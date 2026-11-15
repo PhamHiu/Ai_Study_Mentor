@@ -1,0 +1,42 @@
+# IDE
+.idea/
+.vs/
+.vscode/
+*.iml
+*.user
+*.suo
+.DS_Store
+
+# .NET
+[Bb]in/
+[Oo]bj/
+
+# Android / Gradle
+.gradle/
+build/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+*.keystore
+*.jks
+
+# Ghi chú / kế hoạch cá nhân (không đưa lên repo nhóm)
+/mytask/
+
+# Thư viện front-end: tải bằng LibMan (libman.json) khi build
+Server_Web_Ai_Study_Mentor/wwwroot/lib/
+
+# Thư viện bên thứ ba: chỉ khai báo (Gradle / NuGet / LibMan / npm), build sẽ tự tải về
+node_modules/
+**/libs/
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+!App_Ai_Study_Mentor/gradle/wrapper/gradle-wrapper.jar
+*.aar
+*.nupkg
+*.dll
+packages/
+
+# Tài liệu Word: giữ trên máy, không đưa lên git
+*.docx

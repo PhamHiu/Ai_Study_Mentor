@@ -1,0 +1,23 @@
+# R8 keep rules của app (AGP gộp mọi file trong src/main/keepRules) — 06, Mục 4
+# https://d.android.com/r/tools/r8/keep-rules
+
+# ── kotlinx.serialization: giữ serializer của DTO @Serializable ──
+-keepattributes *Annotation*, InnerClasses, Signature, Exceptions
+-keepclassmembers @kotlinx.serialization.Serializable class com.aistudymentor.** {
+    *** Companion;
+    kotlinx.serialization.KSerializer serializer(...);
+}
+-keepclasseswithmembers class com.aistudymentor.** {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+-keep,includedescriptorclasses class com.aistudymentor.**$$serializer { *; }
+
+# ── Retrofit: giữ interface Api và generic của hàm suspend ──
+-keep,allowobfuscation,allowshrinking interface retrofit2.Call
+-keep,allowobfuscation,allowshrinking class retrofit2.Response
+-keep,allowobfuscation,allowshrinking class kotlin.coroutines.Continuation
+-keep interface com.aistudymentor.data.remote.api.** { *; }
+
+# ── SQLCipher: thư viện native gọi ngược vào lớp Java ──
+-keep class net.zetetic.database.** { *; }
+-dontwarn net.zetetic.database.**

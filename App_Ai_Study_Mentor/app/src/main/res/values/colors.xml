@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <!-- Màu thương hiệu (Material 3) -->
+    <color name="brand_primary">#FF3F51B5</color>
+    <color name="brand_on_primary">#FFFFFFFF</color>
+    <color name="brand_primary_container">#FFDEE0FF</color>
+    <color name="brand_secondary">#FF00897B</color>
+    <color name="brand_primary_dark">#FFBAC3FF</color>
+    <color name="brand_on_primary_dark">#FF0F1F6E</color>
+    <color name="brand_primary_container_dark">#FF2A3A8A</color>
+    <color name="brand_secondary_dark">#FF4DB6AC</color>
+    <color name="splash_background">#FF3F51B5</color>
+</resources>

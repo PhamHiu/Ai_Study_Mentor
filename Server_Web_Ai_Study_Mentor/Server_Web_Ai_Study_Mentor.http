@@ -1,0 +1,4 @@
+@host = http://localhost:5231
+
+### Trang chủ (kiểm tra server chạy)
+GET {{host}}/

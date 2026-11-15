@@ -1,0 +1,18 @@
+<resources>
+    <!-- Theme Material 3 của app -->
+    <style name="Base.Theme.App_Ai_Study_Mentor" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/brand_primary</item>
+        <item name="colorOnPrimary">@color/brand_on_primary</item>
+        <item name="colorPrimaryContainer">@color/brand_primary_container</item>
+        <item name="colorSecondary">@color/brand_secondary</item>
+    </style>
+
+    <style name="Theme.App_Ai_Study_Mentor" parent="Base.Theme.App_Ai_Study_Mentor" />
+
+    <!-- Splash (core-splashscreen) — MainActivity gọi installSplashScreen() -->
+    <style name="Theme.App_Ai_Study_Mentor.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_round</item>
+        <item name="postSplashScreenTheme">@style/Theme.App_Ai_Study_Mentor</item>
+    </style>
+</resources>

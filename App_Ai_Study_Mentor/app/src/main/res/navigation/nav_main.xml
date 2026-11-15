@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 1 graph cho cả app (06, Mục 7.2). Màn bắt đầu do MainActivity đặt theo phiên đăng nhập. Destination đặt tên <tên>Fragment; mỗi người chỉ THÊM khối của mình. -->
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_main"
+    app:startDestination="@id/homeFragment">
+
+    <!-- ── BottomNav: 5 tab ── -->
+    <fragment
+        android:id="@+id/homeFragment"
+        android:name="com.aistudymentor.ui.home.HomeFragment"
+        android:label="@string/nav_home" />
+
+    <fragment
+        android:id="@+id/historyFragment"
+        android:name="com.aistudymentor.ui.history.HistoryFragment"
+        android:label="@string/nav_history" />
+
+    <fragment
+        android:id="@+id/gameListFragment"
+        android:name="com.aistudymentor.ui.game.GameListFragment"
+        android:label="@string/nav_game" />
+
+    <fragment
+        android:id="@+id/progressFragment"
+        android:name="com.aistudymentor.ui.progress.ProgressFragment"
+        android:label="@string/nav_progress" />
+
+    <fragment
+        android:id="@+id/profileFragment"
+        android:name="com.aistudymentor.ui.profile.ProfileFragment"
+        android:label="@string/nav_profile">
+        <action
+            android:id="@+id/action_profile_to_feedback"
+            app:destination="@id/feedbackFragment" />
+        <action
+            android:id="@+id/action_profile_to_profileSetup"
+            app:destination="@id/profileSetupFragment" />
+    </fragment>
+
+    <!-- ── auth (A): login · (sau) register · forgotPassword · mfaVerify ── -->
+    <fragment
+        android:id="@+id/loginFragment"
+        android:name="com.aistudymentor.ui.auth.LoginFragment"
+        android:label="@string/login_title" />
+
+    <!-- ── profile (A): profileSetup ── -->
+    <fragment
+        android:id="@+id/profileSetupFragment"
+        android:name="com.aistudymentor.ui.profile.ProfileSetupFragment"
+        android:label="@string/profile_setup_title" />
+    <!-- ── chat ── -->
+    <!-- ── history: bookmark ── -->
+    <!-- ── game: stageList · quizPlay · quizResult ── -->
+    <!-- ── gamification: reward · leaderboard ── -->
+    <!-- ── notification ── -->
+
+    <!-- ── feedback (A) — [Bước 11 — Điều hướng] ── -->
+    <fragment
+        android:id="@+id/feedbackFragment"
+        android:name="com.aistudymentor.ui.feedback.FeedbackFragment"
+        android:label="@string/feedback_title" />
+</navigation>

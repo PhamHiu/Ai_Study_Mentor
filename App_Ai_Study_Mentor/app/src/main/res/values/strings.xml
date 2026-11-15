@@ -1,0 +1,66 @@
+<resources>
+    <!-- Quy ước tên: <nhóm>_<mô tả> (06, Mục 12). Mỗi người chỉ THÊM dòng vào khối của mình. -->
+    <string name="app_name">AI Study Mentor</string>
+
+    <!-- ── Điều hướng (BottomNav) ── -->
+    <string name="nav_home">Trang chủ</string>
+    <string name="nav_history">Lịch sử</string>
+    <string name="nav_game">Game</string>
+    <string name="nav_progress">Tiến độ</string>
+    <string name="nav_profile">Hồ sơ</string>
+
+    <!-- ── Trạng thái màn hình dùng chung ── -->
+    <string name="state_loading">Đang tải…</string>
+    <string name="state_empty">Chưa có dữ liệu</string>
+    <string name="state_error">Có lỗi xảy ra, vui lòng thử lại</string>
+    <string name="state_retry">Thử lại</string>
+    <string name="action_back">Quay lại</string>
+
+    <!-- ── A: đăng nhập ── -->
+    <string name="login_title">Đăng nhập</string>
+    <string name="login_subtitle">Học cùng AI Study Mentor</string>
+    <string name="login_email">Email</string>
+    <string name="login_password">Mật khẩu</string>
+    <string name="login_button">Đăng nhập</string>
+
+    <!-- ── A: hồ sơ ── -->
+    <string name="profile_open_feedback">Gửi phản hồi</string>
+    <string name="profile_edit">Sửa hồ sơ học tập</string>
+    <string name="profile_setup_title">Hồ sơ học tập</string>
+    <string name="profile_setup_display_name">Tên hiển thị</string>
+    <string name="profile_setup_level">Cấp học (bắt buộc)</string>
+    <string name="profile_setup_subjects">Môn quan tâm</string>
+    <string name="profile_setup_style">Phong cách giải thích</string>
+    <string name="profile_setup_save">Lưu</string>
+    <string name="level_thcs">THCS</string>
+    <string name="level_thpt">THPT</string>
+    <string name="level_daihoc">Đại học</string>
+    <string name="subject_math">Toán</string>
+    <string name="subject_physics">Vật lý</string>
+    <string name="subject_chemistry">Hóa học</string>
+    <string name="subject_biology">Sinh học</string>
+    <string name="subject_literature">Ngữ văn</string>
+    <string name="subject_english">Tiếng Anh</string>
+    <string name="subject_history">Lịch sử</string>
+    <string name="subject_geography">Địa lý</string>
+    <string name="style_concise">Ngắn gọn</string>
+    <string name="style_step_by_step">Từng bước</string>
+    <string name="style_example">Nhiều ví dụ</string>
+
+    <!-- ── A: phản hồi (F59) ── -->
+    <string name="feedback_title">Gửi phản hồi</string>
+    <string name="feedback_category_label">Loại phản hồi</string>
+    <string name="feedback_category_suggestion">Góp ý</string>
+    <string name="feedback_category_bug">Báo lỗi</string>
+    <string name="feedback_category_feature">Đề xuất tính năng</string>
+    <string name="feedback_category_ai_answer">AI trả lời chưa đúng</string>
+    <string name="feedback_content_hint">Nội dung phản hồi</string>
+    <string name="feedback_send">Gửi</string>
+    <string name="feedback_offline_note">Phản hồi được lưu trên máy và tự gửi khi có mạng.</string>
+
+    <!-- ── B ── -->
+
+    <!-- ── C ── -->
+
+    <!-- ── D ── -->
+</resources>
