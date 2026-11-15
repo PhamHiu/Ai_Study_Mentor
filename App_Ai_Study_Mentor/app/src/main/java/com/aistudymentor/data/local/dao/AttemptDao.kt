@@ -7,6 +7,7 @@ import androidx.room.Query
 import androidx.room.Update
 import com.aistudymentor.data.local.entity.QuizAnswerEntity
 import com.aistudymentor.data.local.entity.QuizAttemptEntity
+import com.aistudymentor.utils.AppConstants
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -47,6 +48,38 @@ interface AttemptDao {
     suspend fun getAnswers(attemptLocalId: Long): List<QuizAnswerEntity>
 
     // ── C: thêm truy vấn ở đây ──
+
+    @Query("SELECT * FROM quiz_attempts WHERE local_id = :localId")
+    suspend fun getAttempt(localId: Long): QuizAttemptEntity?
+
+    /** Câu trả lời của 1 lượt — màn Kết quả theo dõi để cập nhật khi bật "Cần ghi nhớ". */
+    @Query("SELECT * FROM quiz_answers WHERE attempt_local_id = :attemptLocalId")
+    fun observeAnswers(attemptLocalId: Long): Flow<List<QuizAnswerEntity>>
+
+    @Query("SELECT * FROM quiz_answers WHERE attempt_local_id = :attemptLocalId AND question_local_id = :questionLocalId")
+    suspend fun findAnswer(attemptLocalId: Long, questionLocalId: Long): QuizAnswerEntity?
+
+    /** Màn đã có lượt nộp nào khác [exceptLocalId] chưa ⇒ quyết định lượt này là "lượt đầu" (thưởng XP) hay "làm lại". */
+    @Query(
+        "SELECT EXISTS(SELECT 1 FROM quiz_attempts WHERE quiz_local_id = :quizLocalId " +
+            "AND status = '${AppConstants.AttemptStatus.DONE}' AND local_id != :exceptLocalId)"
+    )
+    suspend fun hasDoneAttempt(quizLocalId: Long, exceptLocalId: Long): Boolean
+
+    /** Số lần làm lại ĐÃ được +XP của 1 màn kể từ [fromMillis] — luật "làm lại +2 XP, 1 lần / màn / ngày". */
+    @Query(
+        "SELECT COUNT(*) FROM quiz_attempts WHERE quiz_local_id = :quizLocalId " +
+            "AND status = '${AppConstants.AttemptStatus.DONE}' AND is_xp_rewarded = 0 " +
+            "AND xp_earned > 0 AND completed_at >= :fromMillis"
+    )
+    suspend fun countRetakeXpSince(quizLocalId: Long, fromMillis: Long): Int
+
+    /** Bật / tắt "Cần ghi nhớ" của 1 câu; trả số dòng đã sửa (0 ⇒ câu đó chưa có câu trả lời). */
+    @Query(
+        "UPDATE quiz_answers SET need_remember = :value " +
+            "WHERE attempt_local_id = :attemptLocalId AND question_local_id = :questionLocalId"
+    )
+    suspend fun updateNeedRemember(attemptLocalId: Long, questionLocalId: Long, value: Boolean): Int
 
     // ── D: thêm truy vấn thống kê ở đây ──
 }

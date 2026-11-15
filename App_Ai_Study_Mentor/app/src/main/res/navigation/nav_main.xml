@@ -96,7 +96,34 @@
         android:label="@string/profile_setup_title" />
     <!-- ── chat ── -->
     <!-- ── history: bookmark ── -->
-    <!-- ── game: stageList · quizPlay · quizResult ── -->
+    <!-- ── game (C): stageList · quizPlay · quizResult ──
+         Mở bằng navigate(R.id.<màn>, bundleOf(AppConstants.NavArgs.<KEY> to id)) — khóa: gameId · quizId · attemptLocalId -->
+    <fragment
+        android:id="@+id/stageListFragment"
+        android:name="com.aistudymentor.ui.game.StageListFragment"
+        android:label="@string/nav_game">
+        <argument
+            android:name="gameId"
+            app:argType="long" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/quizPlayFragment"
+        android:name="com.aistudymentor.ui.game.QuizPlayFragment"
+        android:label="@string/nav_game">
+        <argument
+            android:name="quizId"
+            app:argType="long" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/quizResultFragment"
+        android:name="com.aistudymentor.ui.game.QuizResultFragment"
+        android:label="@string/nav_game">
+        <argument
+            android:name="attemptLocalId"
+            app:argType="long" />
+    </fragment>
     <!-- ── gamification: reward · leaderboard ── -->
     <!-- ── notification ── -->
 

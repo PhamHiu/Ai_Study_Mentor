@@ -52,6 +52,13 @@ object AppConstants {
         const val GAME = "game"; const val PRACTICE = "practice"; const val INSIGHT = "insight"
     }
     object Xp       { const val CHAT = 5; const val PRACTICE_PER_CORRECT = 5; const val REVIEW = 2; const val RETAKE = 2 }
+    // ── C: game · làm bài ──
+    /** Trạng thái lượt làm bài — `quiz_attempts.status`. */
+    object AttemptStatus { const val IN_PROGRESS = "IN_PROGRESS"; const val DONE = "DONE" }
+    /** Nguồn XP — `xp_ledger.source_type` (06, Mục 6.1). Chốt chung với D. */
+    object XpSource {
+        const val CHAT = "chat"; const val PRACTICE = "practice"; const val QUIZ = "quiz"; const val REVIEW = "review"; const val RETAKE = "retake"
+    }
     /**
      * Tên khóa cấu hình trong bảng `app_settings` (06, Mục 6.1 — bảng "Khóa cấu hình").
      * Đọc qua `IConfigRepository`, KHÔNG gõ chuỗi trực tiếp.

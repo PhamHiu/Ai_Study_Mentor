@@ -158,4 +158,6 @@ dependencies {
     // Biểu đồ
     implementation(libs.mpandroidchart)
 
+    // Unit test (src/test) — JUnit 4
+    testImplementation(libs.junit)
 }

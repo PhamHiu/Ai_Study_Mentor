@@ -46,6 +46,8 @@ firebaseBom = "35.2.0"
 coil = "3.6.3"
 markwon = "4.6.2"
 mpAndroidChart = "v3.1.0"
+# Test (C — QuizGraderTest, SubmitQuizUseCaseTest)
+junit = "4.13.2"
 
 [libraries]
 # Nền tảng
@@ -116,6 +118,9 @@ markwon-ext-tables = { group = "io.noties.markwon", name = "ext-tables", version
 
 # Biểu đồ (JitPack)
 mpandroidchart = { group = "com.github.PhilJay", name = "MPAndroidChart", version.ref = "mpAndroidChart" }
+
+# Test
+junit = { group = "junit", name = "junit", version.ref = "junit" }
 
 
 [plugins]
