@@ -2,6 +2,8 @@ package com.aistudymentor.data.repository
 
 import android.app.Activity
 import android.content.Intent
+import android.net.Uri
+import android.util.Log
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.NoCredentialException
 import com.aistudymentor.data.remote.integration.GoogleSignInClient
@@ -92,11 +94,28 @@ class AuthRepositoryImpl @Inject constructor(
     }
 
     override fun handleDeeplink(intent: Intent): AuthDeeplink {
-        val uri = intent.data ?: return AuthDeeplink.NONE
-        if (uri.scheme != DEEPLINK_SCHEME || uri.host != DEEPLINK_HOST) return AuthDeeplink.NONE
+        val uri = intent.data ?: return AuthDeeplink.None
+        if (uri.scheme != DEEPLINK_SCHEME || uri.host != DEEPLINK_HOST) return AuthDeeplink.None
+        // Lỗi nằm ở fragment (#error=…) hoặc query (?error=…) tùy bước Supabase gặp lỗi
+        val params = (uri.fragment.orEmpty() + "&" + uri.encodedQuery.orEmpty()).split("&")
+            .mapNotNull { it.split("=", limit = 2).takeIf { kv -> kv.size == 2 } }
+            .associate { (k, v) -> k to Uri.decode(v.replace("+", " ")) }
+        params["error"]?.let { error ->
+            Log.w(TAG, "Deep link đăng nhập lỗi: $error / ${params["error_code"]} / ${params["error_description"]}")
+            return AuthDeeplink.Error(deeplinkErrorMessage(params["error_code"], params["error_description"]))
+        }
         supabase.handleDeeplinks(intent)          // tự nhập phiên ⇒ observeSession() phát LoggedIn
         // Luồng IMPLICIT: Supabase gắn "type=recovery" vào fragment khi mở từ email đặt lại mật khẩu
-        return if (uri.fragment?.contains("type=recovery") == true) AuthDeeplink.PASSWORD_RECOVERY else AuthDeeplink.SIGN_IN
+        return if (params["type"] == "recovery") AuthDeeplink.PasswordRecovery else AuthDeeplink.SignIn
+    }
+
+    /** Lỗi trong deep link ⇒ câu tiếng Việt. */
+    private fun deeplinkErrorMessage(code: String?, description: String?): String = when {
+        description?.contains("email", ignoreCase = true) == true && description.contains("provider", ignoreCase = true) ->
+            "Tài khoản Facebook/Google không cung cấp email. Hãy cấp quyền email hoặc dùng cách đăng nhập khác."
+        code == "otp_expired" -> "Liên kết đã hết hạn, vui lòng gửi lại"
+        code == "access_denied" || description?.contains("denied", ignoreCase = true) == true -> "Bạn đã hủy đăng nhập"
+        else -> "Đăng nhập không thành công" + (description?.let { ": $it" } ?: "")
     }
 
     override suspend fun signOut(): AppResult<Unit> = call { supabase.auth.signOut() }
@@ -143,5 +162,6 @@ class AuthRepositoryImpl @Inject constructor(
         const val DEEPLINK_SCHEME = "aistudymentor"
         const val DEEPLINK_HOST = "login-callback"
         const val REDIRECT_URL = "$DEEPLINK_SCHEME://$DEEPLINK_HOST"
+        private const val TAG = "AuthRepository"
     }
 }

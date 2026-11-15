@@ -59,7 +59,7 @@ class FakeLoginAuthRepository @Inject constructor(
 
     override suspend fun updatePassword(newPassword: String): AppResult<Unit> = AppResult.Success(Unit)
 
-    override fun handleDeeplink(intent: Intent): AuthDeeplink = AuthDeeplink.NONE
+    override fun handleDeeplink(intent: Intent): AuthDeeplink = AuthDeeplink.None
 
     override suspend fun signOut(): AppResult<Unit> {
         session.value = AuthState.LoggedOut

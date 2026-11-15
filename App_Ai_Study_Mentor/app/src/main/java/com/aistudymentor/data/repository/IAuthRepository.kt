@@ -58,4 +58,13 @@ interface IAuthRepository {
 }
 
 /** Kết quả [IAuthRepository.handleDeeplink]. */
-enum class AuthDeeplink { NONE, SIGN_IN, PASSWORD_RECOVERY }
+sealed interface AuthDeeplink {
+    /** Không phải deep link đăng nhập. */
+    data object None : AuthDeeplink
+    /** Đăng nhập (Facebook, xác nhận email) — phiên tới qua `observeSession()`. */
+    data object SignIn : AuthDeeplink
+    /** Mở từ email đặt lại mật khẩu ⇒ hiện màn Đặt mật khẩu mới. */
+    data object PasswordRecovery : AuthDeeplink
+    /** Supabase trả lỗi (vd Facebook không cấp email, người dùng hủy) ⇒ báo cho người dùng. */
+    data class Error(val message: String) : AuthDeeplink
+}
