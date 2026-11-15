@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App bar của các màn tài khoản: chỉ có nút quay lại (prototype appbar({back})) -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingStart="14dp"
+    android:paddingTop="6dp"
+    android:paddingEnd="14dp"
+    android:paddingBottom="10dp">
+
+    <ImageButton
+        android:id="@+id/btnBack"
+        style="@style/Widget.App.BackButton"
+        android:contentDescription="@string/action_back" />
+</FrameLayout>

@@ -1,0 +1,12 @@
+using Server_Web_Ai_Study_Mentor.MentorDB.Entities;
+
+namespace Server_Web_Ai_Study_Mentor.Interfaces.Repositories;
+
+public interface IUserRepository
+{
+    /// <summary>Tra user theo <c>sub</c> của JWT Supabase (chỉ đọc, không theo dõi thay đổi).</summary>
+    Task<User?> GetByAuthUserIdAsync(Guid authUserId, CancellationToken ct = default);
+
+    /// <summary>Lấy user để sửa (có theo dõi thay đổi).</summary>
+    Task<User?> GetByIdAsync(long userId, CancellationToken ct = default);
+}

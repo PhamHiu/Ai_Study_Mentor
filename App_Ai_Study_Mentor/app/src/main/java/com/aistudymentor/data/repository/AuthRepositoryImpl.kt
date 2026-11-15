@@ -1,15 +1,27 @@
 package com.aistudymentor.data.repository
 
+import android.app.Activity
+import android.content.Intent
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.NoCredentialException
+import com.aistudymentor.data.remote.integration.GoogleSignInClient
 import com.aistudymentor.utils.AppConstants
 import com.aistudymentor.utils.AppResult
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.exception.AuthErrorCode
 import io.github.jan.supabase.auth.exception.AuthRestException
+import io.github.jan.supabase.auth.handleDeeplinks
+import io.github.jan.supabase.auth.providers.Facebook
+import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.auth.providers.builtin.Email
+import io.github.jan.supabase.auth.providers.builtin.IDToken
 import io.github.jan.supabase.auth.status.SessionStatus
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import java.io.IOException
 import javax.inject.Inject
 
@@ -20,7 +32,8 @@ import javax.inject.Inject
  * Mọi lỗi được đổi thành [AppResult.Error] — không ném exception lên UseCase / ViewModel (luật A5).
  */
 class AuthRepositoryImpl @Inject constructor(
-    private val supabase: SupabaseClient
+    private val supabase: SupabaseClient,
+    private val googleSignInClient: GoogleSignInClient
 ) : IAuthRepository {
 
     override fun observeSession(): Flow<AuthState> =
@@ -42,23 +55,71 @@ class AuthRepositoryImpl @Inject constructor(
             this.email = email
             this.password = password
         }
-        val user = checkNotNull(supabase.auth.currentUserOrNull()) { "Không lấy được thông tin tài khoản" }
-        AuthState.LoggedIn(user.id, user.email ?: email)
+        currentUser(fallbackEmail = email)
     }
 
-    override suspend fun signUp(email: String, password: String): AppResult<Unit> = call {
-        supabase.auth.signUpWith(Email) {
+    override suspend fun signInWithGoogle(activity: Activity): AppResult<AuthState.LoggedIn> = call {
+        val google = googleSignInClient.getIdToken(activity)
+        supabase.auth.signInWith(IDToken) {
+            idToken = google.idToken
+            provider = Google
+            nonce = google.rawNonce
+        }
+        currentUser(fallbackEmail = "")
+    }
+
+    override suspend fun signInWithFacebook(): AppResult<Unit> = call {
+        supabase.auth.signInWith(Facebook)        // mở trình duyệt; phiên về qua handleDeeplink
+    }
+
+    override suspend fun signUp(email: String, password: String, displayName: String): AppResult<Boolean> = call {
+        supabase.auth.signUpWith(Email, redirectUrl = REDIRECT_URL) {
             this.email = email
             this.password = password
+            data = buildJsonObject { put("display_name", displayName) }
         }
-        Unit
+        // Project bật "Confirm email" ⇒ chưa có phiên, phải mở email xác nhận
+        supabase.auth.currentSessionOrNull() == null
     }
 
     override suspend fun sendPasswordReset(email: String): AppResult<Unit> = call {
-        supabase.auth.resetPasswordForEmail(email)
+        supabase.auth.resetPasswordForEmail(email, redirectUrl = REDIRECT_URL)
+    }
+
+    override suspend fun updatePassword(newPassword: String): AppResult<Unit> = call {
+        supabase.auth.updateUser { password = newPassword }
+        Unit
+    }
+
+    override fun handleDeeplink(intent: Intent): AuthDeeplink {
+        val uri = intent.data ?: return AuthDeeplink.NONE
+        if (uri.scheme != DEEPLINK_SCHEME || uri.host != DEEPLINK_HOST) return AuthDeeplink.NONE
+        supabase.handleDeeplinks(intent)          // tự nhập phiên ⇒ observeSession() phát LoggedIn
+        // Luồng IMPLICIT: Supabase gắn "type=recovery" vào fragment khi mở từ email đặt lại mật khẩu
+        return if (uri.fragment?.contains("type=recovery") == true) AuthDeeplink.PASSWORD_RECOVERY else AuthDeeplink.SIGN_IN
     }
 
     override suspend fun signOut(): AppResult<Unit> = call { supabase.auth.signOut() }
+
+    /** Lỗi Supabase thường gặp ⇒ câu tiếng Việt; lỗi lạ thì giữ mô tả gốc. */
+    private fun vietnameseMessage(e: AuthRestException): String = when (e.errorCode) {
+        AuthErrorCode.InvalidCredentials -> "Email hoặc mật khẩu không đúng"
+        AuthErrorCode.EmailNotConfirmed -> "Email chưa được xác nhận. Hãy mở liên kết trong email để kích hoạt tài khoản"
+        AuthErrorCode.UserAlreadyExists, AuthErrorCode.EmailExists -> "Email này đã được đăng ký"
+        AuthErrorCode.WeakPassword -> "Mật khẩu chưa đủ mạnh"
+        AuthErrorCode.SamePassword -> "Mật khẩu mới phải khác mật khẩu cũ"
+        AuthErrorCode.UserBanned -> "Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên."
+        AuthErrorCode.OverRequestRateLimit, AuthErrorCode.OverEmailSendRateLimit -> "Bạn thao tác quá nhiều lần, vui lòng thử lại sau ít phút"
+        AuthErrorCode.EmailAddressNotAuthorized -> "Hệ thống chưa gửi được email tới địa chỉ này"
+        AuthErrorCode.ProviderDisabled, AuthErrorCode.OauthProviderNotSupported -> "Phương thức đăng nhập này chưa được bật"
+        AuthErrorCode.SessionExpired, AuthErrorCode.SessionNotFound -> "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại"
+        else -> e.errorDescription.ifBlank { "Có lỗi xảy ra, vui lòng thử lại" }
+    }
+
+    private fun currentUser(fallbackEmail: String): AuthState.LoggedIn {
+        val user = checkNotNull(supabase.auth.currentUserOrNull()) { "Không lấy được thông tin tài khoản" }
+        return AuthState.LoggedIn(user.id, user.email ?: fallbackEmail)
+    }
 
     /** Chạy 1 lệnh gọi Supabase và đổi lỗi thành thông báo tiếng Việt dễ hiểu. */
     private suspend fun <T> call(block: suspend () -> T): AppResult<T> =
@@ -66,10 +127,21 @@ class AuthRepositoryImpl @Inject constructor(
             AppResult.Success(block())
         } catch (e: AuthRestException) {
             // Lỗi do Supabase trả về: sai mật khẩu, email đã tồn tại, mật khẩu yếu…
-            AppResult.Error(AppConstants.ErrorCode.UNAUTHORIZED, e.errorDescription.ifBlank { "Email hoặc mật khẩu không đúng" })
+            AppResult.Error(AppConstants.ErrorCode.UNAUTHORIZED, vietnameseMessage(e))
+        } catch (e: GetCredentialCancellationException) {
+            AppResult.Error(AppConstants.ErrorCode.CANCELLED, "")
+        } catch (e: NoCredentialException) {
+            AppResult.Error(AppConstants.ErrorCode.UNKNOWN, "Máy chưa có tài khoản Google nào")
         } catch (e: IOException) {
             AppResult.Error(AppConstants.ErrorCode.NETWORK, "Không có kết nối mạng")
         } catch (e: Exception) {
             AppResult.Error(AppConstants.ErrorCode.UNKNOWN, "Có lỗi xảy ra, vui lòng thử lại")
         }
+
+    companion object {
+        /** Deep link nhận kết quả Facebook / xác nhận email / đặt lại mật khẩu — khai báo ở AndroidManifest + Supabase › URL Configuration. */
+        const val DEEPLINK_SCHEME = "aistudymentor"
+        const val DEEPLINK_HOST = "login-callback"
+        const val REDIRECT_URL = "$DEEPLINK_SCHEME://$DEEPLINK_HOST"
+    }
 }

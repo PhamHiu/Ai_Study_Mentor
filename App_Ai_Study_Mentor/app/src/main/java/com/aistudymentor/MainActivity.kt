@@ -1,5 +1,6 @@
 package com.aistudymentor
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -23,8 +24,9 @@ import kotlinx.coroutines.launch
 
 /**
  * Single Activity: NavHost + BottomNav (06, Mục 7.2).
- * - Màn đầu do [MainViewModel] quyết định (Login / ProfileSetup / Home); giữ splash tới khi biết.
- * - BottomNav chỉ hiện ở 5 tab chính, ẩn ở Login, ProfileSetup và các màn con.
+ * - Màn đầu do [MainViewModel] quyết định (Chào mừng / ProfileSetup / Home); giữ splash tới khi biết.
+ * - BottomNav chỉ hiện ở 5 tab chính, ẩn ở các màn tài khoản, ProfileSetup và các màn con.
+ * - Nhận deep link `aistudymentor://login-callback` (launchMode singleTask ⇒ về [onNewIntent]).
  */
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
@@ -63,6 +65,28 @@ class MainActivity : AppCompatActivity() {
                 viewModel.destination.filterNotNull().collect { open(it) }
             }
         }
+
+        if (savedInstanceState == null) handleDeeplink(intent)   // app mở lần đầu từ deep link
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleDeeplink(intent)
+    }
+
+    private fun handleDeeplink(intent: Intent) {
+        viewModel.handleDeeplink(intent)
+        openPasswordRecoveryIfReady()
+    }
+
+    /** Mở màn Đặt mật khẩu mới khi đã nhận liên kết đặt lại mật khẩu VÀ phiên đã đăng nhập xong. */
+    private fun openPasswordRecoveryIfReady() {
+        val loggedIn = viewModel.handledDestination.let { it != null && it != StartDestination.LOGIN }
+        if (graphReady && loggedIn && viewModel.pendingPasswordRecovery) {
+            viewModel.pendingPasswordRecovery = false
+            navController.navigate(R.id.updatePasswordFragment)
+        }
     }
 
     /** Mở màn [destination]: lần đầu thì gắn nav graph với màn đó làm điểm bắt đầu; sau đó thì xóa back stack rồi chuyển. */
@@ -85,11 +109,12 @@ class MainActivity : AppCompatActivity() {
             navController.navigate(targetId, null, navOptions { popUpTo(navController.graph.id) { inclusive = true } })
             viewModel.handledDestination = destination
         }
+        openPasswordRecoveryIfReady()
     }
 
     /** Màn [StartDestination] ⇒ id destination trong `nav_main.xml`. */
     private fun idOf(destination: StartDestination) = when (destination) {
-        StartDestination.LOGIN -> R.id.loginFragment
+        StartDestination.LOGIN -> R.id.welcomeFragment
         StartDestination.PROFILE_SETUP -> R.id.profileSetupFragment
         StartDestination.HOME -> R.id.homeFragment
     }

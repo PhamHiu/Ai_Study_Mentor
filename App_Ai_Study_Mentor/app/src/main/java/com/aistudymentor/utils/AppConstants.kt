@@ -19,6 +19,7 @@ object AppConstants {
         const val ACCOUNT_LOCKED = "ACCOUNT_LOCKED"; const val PARENT_MISSING = "PARENT_MISSING"
         const val QUOTA_EXCEEDED = "QUOTA_EXCEEDED"; const val AI_UNAVAILABLE = "AI_UNAVAILABLE"
         const val NETWORK = "NETWORK"; const val NO_DATA = "NO_DATA"; const val UNKNOWN = "UNKNOWN"
+        const val CANCELLED = "CANCELLED"   // của app: người dùng tự hủy (đóng hộp chọn tài khoản Google) ⇒ không báo lỗi
     }
     /** Cấp học (F03) — `users.education_level`. */
     object EducationLevel {

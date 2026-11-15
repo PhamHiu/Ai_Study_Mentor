@@ -13,7 +13,11 @@ import com.aistudymentor.data.local.dao.GamificationDao
 import com.aistudymentor.data.local.dao.NotificationDao
 import com.aistudymentor.data.local.dao.OutboxDao
 import com.aistudymentor.data.local.dao.ProfileDao
+import com.aistudymentor.data.remote.api.AccountApi
+import com.aistudymentor.data.remote.integration.AuthInterceptor
 import com.aistudymentor.data.remote.integration.SecureSessionManager
+import com.aistudymentor.data.repository.AuthRepositoryImpl
+import io.github.jan.supabase.auth.FlowType
 import com.aistudymentor.utils.AppJson
 import com.aistudymentor.utils.SecureStorage
 import dagger.Module
@@ -55,12 +59,19 @@ object AppModule {
     @Provides @Singleton
     fun provideSupabase(sessionManager: SecureSessionManager): SupabaseClient =
         createSupabaseClient(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_ANON_KEY) {
-            install(Auth) { this.sessionManager = sessionManager }
+            install(Auth) {
+                this.sessionManager = sessionManager
+                // Deep link aistudymentor://login-callback (Facebook, xác nhận email, đặt lại mật khẩu)
+                scheme = AuthRepositoryImpl.DEEPLINK_SCHEME
+                host = AuthRepositoryImpl.DEEPLINK_HOST
+                flowType = FlowType.IMPLICIT          // để nhận biết liên kết đặt lại mật khẩu (type=recovery)
+            }
             install(Storage)
         }
 
-    @Provides @Singleton                              // client gọi SERVER (sẽ gắn AuthInterceptor)
-    fun provideOkHttp(): OkHttpClient = OkHttpClient.Builder()
+    @Provides @Singleton                              // client gọi SERVER: có gắn token Supabase
+    fun provideOkHttp(authInterceptor: AuthInterceptor): OkHttpClient = OkHttpClient.Builder()
+        .addInterceptor(authInterceptor)
         .apply {
             if (BuildConfig.DEBUG) addInterceptor(HttpLoggingInterceptor().setLevel(HttpLoggingInterceptor.Level.BODY))
         }
@@ -79,7 +90,8 @@ object AppModule {
         .build()
 
     // ── Api (1 dòng / Api) ───────────────────────────────────────────────
-    // Giai đoạn demo KHÔNG tạo Api (09, Mục 4.2) — thêm ở giai đoạn Đồng bộ.
+    @Provides @Singleton fun provideAccountApi(retrofit: Retrofit): AccountApi = retrofit.create(AccountApi::class.java)
+    // ConfigApi, SyncApi, LeaderboardApi: thêm ở giai đoạn Đồng bộ.
 
     // ── Database + Dao (1 dòng / Dao) ────────────────────────────────────
 

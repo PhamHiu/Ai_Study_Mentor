@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Tab Hồ sơ: sửa hồ sơ học tập, gửi phản hồi. Giai đoạn Đăng nhập thêm: thông tin tài khoản, 2FA, đăng xuất. -->
+<!-- Tab Hồ sơ: sửa hồ sơ học tập, gửi phản hồi, đăng xuất. Sau thêm: thông tin tài khoản, 2FA. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:gravity="center"
@@ -28,4 +29,14 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/spacing_lg"
         android:text="@string/profile_open_feedback" />
+
+    <!-- Đăng xuất (prototype m-profile: .btn.block.danger) -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnLogout"
+        style="@style/Widget.App.Button.Danger"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_lg"
+        android:text="@string/logout_button"
+        app:icon="@drawable/ic_logout" />
 </LinearLayout>

@@ -1,5 +1,8 @@
 package com.aistudymentor.fakedata
 
+import android.app.Activity
+import android.content.Intent
+import com.aistudymentor.data.repository.AuthDeeplink
 import com.aistudymentor.data.repository.AuthState
 import com.aistudymentor.data.repository.IAuthRepository
 import com.aistudymentor.utils.AppResult
@@ -39,9 +42,24 @@ class FakeLoginAuthRepository @Inject constructor(
         return AppResult.Success(loggedIn)
     }
 
-    override suspend fun signUp(email: String, password: String): AppResult<Unit> = AppResult.Success(Unit)
+    override suspend fun signInWithGoogle(activity: Activity): AppResult<AuthState.LoggedIn> = signIn("", "")
+
+    override suspend fun signInWithFacebook(): AppResult<Unit> {
+        signIn("", "")
+        return AppResult.Success(Unit)
+    }
+
+    /** Giả lập project không bật "Confirm email" ⇒ đăng nhập luôn. */
+    override suspend fun signUp(email: String, password: String, displayName: String): AppResult<Boolean> {
+        signIn(email, password)
+        return AppResult.Success(false)
+    }
 
     override suspend fun sendPasswordReset(email: String): AppResult<Unit> = AppResult.Success(Unit)
+
+    override suspend fun updatePassword(newPassword: String): AppResult<Unit> = AppResult.Success(Unit)
+
+    override fun handleDeeplink(intent: Intent): AuthDeeplink = AuthDeeplink.NONE
 
     override suspend fun signOut(): AppResult<Unit> {
         session.value = AuthState.LoggedOut
