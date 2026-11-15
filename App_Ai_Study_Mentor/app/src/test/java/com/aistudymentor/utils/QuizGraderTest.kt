@@ -1,0 +1,77 @@
+package com.aistudymentor.utils
+
+import com.aistudymentor.data.local.entity.QuestionEntity
+import com.aistudymentor.utils.AppConstants.Difficulty
+import com.aistudymentor.utils.AppConstants.QuestionType
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Unit test cho [QuizGrader] — chạy trên máy tính, không cần emulator (Run ▶ cạnh tên lớp). */
+class QuizGraderTest {
+
+    private fun question(
+        type: String,
+        correct: String,
+        accepted: List<String> = emptyList(),
+        points: Double = 20.0
+    ) = QuestionEntity(
+        quizLocalId = 1, questionText = "?", questionType = type,
+        optionA = "Vô nghiệm", optionB = "Một nghiệm kép x = 2", optionC = "Hai nghiệm phân biệt", optionD = "Vô số nghiệm",
+        correctAnswer = correct, acceptedAnswers = accepted,
+        difficultyQuestions = Difficulty.MEDIUM, points = points, position = 1
+    )
+
+    // ── Trắc nghiệm ──
+
+    @Test fun `trac nghiem - dung chu cai, khong phan biet hoa thuong`() {
+        val q = question(QuestionType.MULTIPLE_CHOICE, "B")
+        assertTrue(QuizGrader.isCorrect(q, "B"))
+        assertTrue(QuizGrader.isCorrect(q, " b "))
+        assertFalse(QuizGrader.isCorrect(q, "A"))
+    }
+
+    @Test fun `trac nghiem - gui noi dung lua chon cung duoc cham dung`() {
+        val q = question(QuestionType.MULTIPLE_CHOICE, "B")
+        assertTrue(QuizGrader.isCorrect(q, "Một nghiệm kép x = 2"))
+        assertFalse(QuizGrader.isCorrect(q, "Vô nghiệm"))
+    }
+
+    // ── Điền chỗ trống / trả lời ngắn ──
+
+    @Test fun `dien cho trong - bo dau, khoang trang, ky hieu mu`() {
+        val q = question(QuestionType.FILL_BLANK, "b²-4ac", accepted = listOf("b^2-4ac"))
+        assertTrue(QuizGrader.isCorrect(q, "b^2 - 4ac"))
+        assertTrue(QuizGrader.isCorrect(q, "B² − 4AC"))
+        assertFalse(QuizGrader.isCorrect(q, "b-4ac"))
+    }
+
+    @Test fun `tra loi ngan - chap nhan danh sach dap an thay the`() {
+        val q = question(QuestionType.SHORT_ANSWER, "0", accepted = listOf("không", "bằng 0"))
+        assertTrue(QuizGrader.isCorrect(q, "0"))
+        assertTrue(QuizGrader.isCorrect(q, "Không"))
+        assertTrue(QuizGrader.isCorrect(q, "khong"))
+        assertTrue(QuizGrader.isCorrect(q, "Bằng 0."))
+        assertFalse(QuizGrader.isCorrect(q, "1"))
+    }
+
+    @Test fun `bo trong thi sai`() {
+        val q = question(QuestionType.SHORT_ANSWER, "7")
+        assertFalse(QuizGrader.isCorrect(q, ""))
+        assertFalse(QuizGrader.isCorrect(q, "   "))
+        assertFalse(QuizGrader.isCorrect(q, null))
+    }
+
+    // ── Điểm ──
+
+    @Test fun `grade - dung duoc tron diem, sai 0 diem`() {
+        val q = question(QuestionType.SHORT_ANSWER, "7", points = 30.0)
+        assertEquals(QuizGrader.Grade(true, 30.0), QuizGrader.grade(q, "7"))
+        assertEquals(QuizGrader.Grade(false, 0.0), QuizGrader.grade(q, "8"))
+    }
+
+    @Test fun `normalize - chu d va dau tieng Viet`() {
+        assertEquals("dao ham bang 0", QuizGrader.normalize("  Đạo   hàm bằng 0. "))
+    }
+}
