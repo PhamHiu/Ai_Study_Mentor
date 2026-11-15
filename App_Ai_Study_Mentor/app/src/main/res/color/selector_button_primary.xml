@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nút chính: teal; bị tắt thì mờ 45% (prototype .btn[disabled]) -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:alpha="0.45" android:color="@color/teal" android:state_enabled="false" />
+    <item android:color="@color/teal" />
+</selector>

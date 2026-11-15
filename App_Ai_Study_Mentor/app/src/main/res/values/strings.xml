@@ -16,12 +16,78 @@
     <string name="state_retry">Thử lại</string>
     <string name="action_back">Quay lại</string>
 
-    <!-- ── A: đăng nhập ── -->
-    <string name="login_title">Đăng nhập</string>
-    <string name="login_subtitle">Học cùng AI Study Mentor</string>
+    <!-- ── A: chào mừng (prototype m-welcome) ── -->
+    <string name="welcome_title">Chào mừng</string>
+    <string name="welcome_card_question_label">Câu hỏi của bạn</string>
+    <string name="welcome_card_question">x² − 5x + 6 = 0</string>
+    <string name="welcome_card_answer_title">Giải từng bước</string>
+    <string name="welcome_card_answer">Δ = 25 − 24 = 1 → x₁ = 3, x₂ = 2</string>
+    <string name="welcome_tag_xp">+5 XP</string>
+    <string name="welcome_tag_streak">7 ngày</string>
+    <string name="welcome_levels">THCS · THPT · Đại học</string>
+    <string name="welcome_headline">Gia sư AI luôn sẵn sàng giải đáp bài tập của bạn</string>
+    <string name="welcome_body">Chụp đề, nhận lời giải từng bước, luyện tập bằng game và theo dõi tiến bộ mỗi ngày.</string>
+    <string name="welcome_register">Tạo tài khoản miễn phí</string>
+    <string name="welcome_login">Tôi đã có tài khoản</string>
+    <string name="welcome_terms">Tiếp tục nghĩa là bạn đồng ý Điều khoản và Chính sách quyền riêng tư. Người dùng dưới 16 tuổi cần phụ huynh đồng ý.</string>
+
+    <!-- ── A: đăng nhập (prototype m-login) ── -->
+    <string name="login_title">Chào mừng trở lại</string>
+    <string name="login_subtitle">Đăng nhập để xem lịch sử câu hỏi, câu trả lời đã lưu và thống kê học tập.</string>
     <string name="login_email">Email</string>
     <string name="login_password">Mật khẩu</string>
     <string name="login_button">Đăng nhập</string>
+    <string name="login_forgot">Quên mật khẩu?</string>
+    <string name="login_or">hoặc</string>
+    <string name="login_google">Tiếp tục với Google</string>
+    <string name="login_facebook">Tiếp tục với Facebook</string>
+    <string name="login_no_account">Chưa có tài khoản?</string>
+    <string name="login_register">Đăng ký</string>
+
+    <!-- ── A: đăng ký (prototype m-register) ── -->
+    <string name="register_title">Tạo tài khoản</string>
+    <string name="register_subtitle">Chỉ mất 1 phút. Lịch sử học tập được lưu an toàn trên mọi thiết bị.</string>
+    <string name="register_display_name">Tên hiển thị</string>
+    <string name="register_confirm_password">Nhập lại mật khẩu</string>
+    <string name="register_terms">Tôi đồng ý Điều khoản sử dụng. Nếu dưới 16 tuổi, tôi đã có sự đồng ý của phụ huynh.</string>
+    <string name="register_button">Tạo tài khoản</string>
+    <string name="register_check_email_title">Xác nhận email</string>
+    <string name="register_check_email_body">Chúng tôi đã gửi liên kết xác nhận tới %1$s. Mở liên kết trên điện thoại này để bắt đầu học.</string>
+    <string name="register_back_to_login">Quay lại đăng nhập</string>
+
+    <!-- ── A: độ mạnh mật khẩu (F42) ── -->
+    <string name="password_strength_label">Độ mạnh mật khẩu</string>
+    <string name="password_strength_0">Rất yếu</string>
+    <string name="password_strength_1">Yếu</string>
+    <string name="password_strength_2">Trung bình</string>
+    <string name="password_strength_3">Khá mạnh</string>
+    <string name="password_strength_4">Mạnh</string>
+    <string name="password_rule_length">Tối thiểu 8 ký tự</string>
+    <string name="password_rule_upper">Có chữ in hoa</string>
+    <string name="password_rule_digit">Có chữ số</string>
+    <string name="password_rule_special">Có ký tự đặc biệt</string>
+
+    <!-- ── A: quên mật khẩu (prototype m-forgot) ── -->
+    <string name="forgot_title">Quên mật khẩu?</string>
+    <string name="forgot_subtitle">Nhập email đã đăng ký, chúng tôi sẽ gửi liên kết để bạn đặt mật khẩu mới.</string>
+    <string name="forgot_send">Gửi liên kết đặt lại</string>
+    <string name="forgot_sent_title">Kiểm tra hộp thư</string>
+    <string name="forgot_sent_body">Nếu &lt;b&gt;%1$s&lt;/b&gt; đã đăng ký, bạn sẽ nhận được liên kết đặt lại mật khẩu trong vài phút. Liên kết hết hạn sau 60 phút.</string>
+    <string name="forgot_resend">Gửi lại email</string>
+
+    <!-- ── A: đặt mật khẩu mới (mở từ liên kết trong email) ── -->
+    <string name="update_password_title">Đặt mật khẩu mới</string>
+    <string name="update_password_subtitle">Chọn mật khẩu mới cho tài khoản của bạn.</string>
+    <string name="update_password_new">Mật khẩu mới</string>
+    <string name="update_password_save">Lưu mật khẩu mới</string>
+    <string name="update_password_done">Đã đổi mật khẩu</string>
+
+    <!-- ── A: đăng xuất ── -->
+    <string name="logout_button">Đăng xuất</string>
+    <string name="logout_pending_title">Còn dữ liệu chưa sao lưu</string>
+    <string name="logout_pending_message">Còn %1$d mục chưa sao lưu lên máy chủ. Nếu sau đó đăng nhập tài khoản khác, dữ liệu này sẽ bị xóa khỏi máy. Vẫn đăng xuất?</string>
+    <string name="logout_confirm">Vẫn đăng xuất</string>
+    <string name="action_cancel">Hủy</string>
 
     <!-- ── A: hồ sơ ── -->
     <string name="profile_open_feedback">Gửi phản hồi</string>

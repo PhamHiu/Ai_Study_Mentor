@@ -3,6 +3,7 @@ package com.aistudymentor.usecase.auth
 import com.aistudymentor.data.repository.AuthState
 import com.aistudymentor.data.repository.IAccountRepository
 import com.aistudymentor.data.repository.IAuthRepository
+import com.aistudymentor.data.repository.ISyncRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -24,11 +25,13 @@ enum class StartDestination { LOGIN, PROFILE_SETUP, HOME }
  * - Còn lại ⇒ [StartDestination.HOME]
  *
  * Bỏ qua trạng thái `Loading` (đang khôi phục phiên) — MainActivity giữ splash tới khi có kết quả.
- * Đã đăng nhập ⇒ bảo đảm Room có hồ sơ (phiên khôi phục lúc mở app chưa qua LoginUseCase).
+ * Đã đăng nhập (email, Google, Facebook hoặc khôi phục phiên) ⇒ chuẩn bị Room cho đúng user
+ * (đổi user ⇒ xóa dữ liệu cũ — 11, Mục 3.3) rồi bảo đảm Room có hồ sơ.
  */
 class GetStartDestinationUseCase @Inject constructor(
     private val authRepository: IAuthRepository,
-    private val accountRepository: IAccountRepository
+    private val accountRepository: IAccountRepository,
+    private val syncRepository: ISyncRepository
 ) {
     @OptIn(ExperimentalCoroutinesApi::class)
     operator fun invoke(): Flow<StartDestination> =
@@ -37,6 +40,7 @@ class GetStartDestinationUseCase @Inject constructor(
             .flatMapLatest { session ->
                 when (session) {
                     is AuthState.LoggedIn -> flow {
+                        syncRepository.prepareForUser(session.userUid)
                         accountRepository.ensureLocalProfile(session.userUid, session.email)
                         emitAll(accountRepository.observeProfile().map { profile ->
                             if (profile?.educationLevel == null) StartDestination.PROFILE_SETUP else StartDestination.HOME

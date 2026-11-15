@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Bảng màu tối theo prototype (prefers-color-scheme: dark) -->
+    <color name="bg">#0A1514</color>
+    <color name="surface">#11201E</color>
+    <color name="surface_2">#162926</color>
+    <color name="surface_3">#1D3430</color>
+    <color name="line">#25413D</color>
+    <color name="ink">#E2F1EE</color>
+    <color name="ink_2">#A2BCB7</color>
+    <color name="ink_3">#6F8C87</color>
+    <color name="teal">#2DD4BF</color>
+    <color name="teal_strong">#5EEAD4</color>
+    <color name="teal_soft">#123E39</color>
+    <color name="on_teal">#04201D</color>
+    <color name="coral">#FB7185</color>
+    <color name="coral_strong">#FDA4AF</color>
+    <color name="coral_soft">#3B1A22</color>
+    <color name="on_coral">#3A0A14</color>
+    <color name="sun">#FCD34D</color>
+    <color name="sun_strong">#FCD34D</color>
+    <color name="sun_soft">#382D10</color>
+    <color name="ok">#4ADE80</color>
+    <color name="ok_soft">#0F3220</color>
+    <color name="warn">#FBBF24</color>
+    <color name="bad">#F87171</color>
+    <color name="bad_soft">#3A1616</color>
+
+    <color name="splash_background">#11201E</color>
+</resources>

@@ -6,6 +6,7 @@
 | **Căn cứ** | `base/AI_Study_Mentor_SDD.md` v0.8 (Mục 1.7, 3.3, 3.5, 3.8, 3.9) · `base/AI_Study_Mentor_User_MVP_Function_List.md` · `05_Cau_Truc_Backend_WebAdmin.md` |
 | **Bản v2 (đề xuất)** | **App gọi trực tiếp AI và dịch vụ ngoài → ghi Room → đồng bộ lên server.** Server chỉ còn 2 việc với app: **backup** dữ liệu và **cấp cấu hình** (setting, prompt, giới hạn request). Tóm tắt thay đổi: Mục 0 · việc còn lại ở các tài liệu khác: Mục 15 |
 | **API (v3)** | Đồng bộ **App-first**: 4 Api, 5 endpoint; bản ghi định danh bằng `uid`, gửi lại không sai, không mất dữ liệu — phía app: Mục 8 · hợp đồng API: `05`, Mục 5 |
+| **⚠️ Đồng bộ (QUAN TRỌNG)** | Thiết kế + giải pháp đồng bộ (10 tiêu chí, D1–D9): **`11_Dong_Bo_Du_Lieu.md`** — đọc trước khi viết bất kỳ phần nào ghi / sửa / xóa dữ liệu cần backup hoặc phần đồng bộ; Mục 8.5 chỉ cần đọc mục nào theo từng việc |
 | **Mục tiêu** | Cấu trúc MVVM đơn giản cho người mới: 1 module, ít package, luồng một chiều, mỗi nghiệp vụ là 1 UseCase, mỗi Repository phụ trách 1 nhóm chức năng |
 | **Công nghệ** | Kotlin · XML + ViewBinding · Fragment + Navigation · ViewModel + StateFlow · Hilt · Retrofit + kotlinx.serialization · Gemini / OpenAI (REST, gọi trực tiếp) · Supabase Auth + Storage (supabase-kt) · Room + SQLCipher · WorkManager · FCM |
 | **IDE** | Android Studio (bản stable mới nhất) · `minSdk 26` |
@@ -518,7 +519,7 @@ Tên bảng và tên cột **khớp ERD** (`ERD_UML/01_erd.puml`); chỉ khác �
 | R2 | **Tên bảng = tên bảng server** (`messages`, `quizzes`…); **tên cột = tên cột ERD** (`snake_case`, dùng `@ColumnInfo(name = "…")`) | Đọc ERD là biết Room; dễ viết mapper DTO ⇄ Entity |
 | R3 | Bảng **server tạo** dùng khóa của server làm khóa chính | `users` (`user_uid` = id Supabase Auth), `notifications` (`uid` do server sinh), `level_rewards` (`reward_id`), `app_settings` (`setting_key`) |
 | R4 | Bảng **app tự tạo** dùng `local_id` tự tăng (khóa ngoại trong Room) + **`uid`** (UUID sinh ngay lúc tạo, `UNIQUE`) — định danh dùng chung với server, **không bao giờ đổi** | `conversations`, `messages`, `games`, `quizzes`, `questions`, `quiz_attempts`, `xp_ledger`, `user_level_rewards`, `ai_usage_logs`, `feedback`. Riêng `quiz_answers`, `conversation_summary` chỉ có khóa cục bộ: gửi kèm bảng cha (câu trả lời khớp theo `uid` của câu hỏi) |
-| R11 | Bảng **sửa được sau khi tạo** có **`row_version`** (`Int`, bắt đầu 1, +1 mỗi lần sửa, cùng transaction với Outbox) | `users`, `conversations`, `messages`, `quiz_attempts`, `user_level_rewards`, `notifications`. Bảng còn lại chỉ thêm, khi gửi dùng `rowVersion = 1`. Server dựa vào số này để biết bản nào mới hơn (`05`, Mục 5.1) |
+| R11 | Bảng **sửa được sau khi tạo** có **`row_version`** (`Int`, bắt đầu 1, +1 khi sửa theo luật gộp D2 — `11` Mục 3.2, cùng transaction với Outbox) | `users`, `conversations`, `messages`, `quiz_attempts`, `user_level_rewards`, `notifications`. Bảng còn lại chỉ thêm, khi gửi dùng `rowVersion = 1`. Server dựa vào số này để biết bản nào mới hơn (`05`, Mục 5.1) |
 | R5 | Cột chỉ server dùng thì **không lưu** (`auth_user_id`, `fcm_token`, `created_by_admin`…) | Nhỏ gọn, không lộ dữ liệu thừa |
 | R6 | Giá trị suy ra (derived) **không lưu**, tính khi đọc (ERD ghi rõ ở `quizzes`: `source`, `mode`, `total_questions`) | Dùng `COUNT`, `JOIN`, `@Relation` |
 | R7 | Thời gian lưu `Long` (epoch millis UTC); mapper đổi từ chuỗi ISO 8601 của API | Sắp xếp và so sánh nhanh |
@@ -806,35 +807,7 @@ Quy tắc:
 
 ### 6.2 Hai loại trạng thái
 
-Hai trạng thái **độc lập** nhau: câu hỏi chờ AI trả lời (không liên quan server) và bản ghi chờ backup.
-
-**1. Câu hỏi chờ AI** — `MessageEntity.requestState`:
-
-```
-RECEIVED ──(có mạng: GetAiAnswerUseCase)──► PROCESSING ──(AI trả lời, đã ghi Room)──► COMPLETED
-   ▲                                            │
-   └────────────── lỗi mạng ────────────────────┘──(QUOTA_EXCEEDED / AI_UNAVAILABLE / nội dung bị chặn)──► FAILED
-```
-
-**2. Chờ backup** — `OutboxEntity.status` (màn hình tra Outbox theo `entity` + `uid` của bản ghi):
-
-```
-sửa Room ──► PENDING ──(SyncWorker lấy ra)──► SYNCING ──(APPLIED / IGNORED, không có bản sửa mới hơn)──► XÓA DÒNG = đã đồng bộ
-               ▲                                │
-               ├─ có bản sửa mới hơn ───────────┤  (queued_version > rowVersion đã gửi)
-               ├─ lỗi mạng (không tính lần thử) ┤
-               └─ 5xx / RETRY (retryCount + 1) ─┘──(REJECTED, hoặc retryCount > MAX_RETRY)──► FAILED
-```
-
-| Trạng thái | Hiển thị |
-|---|---|
-| `RECEIVED` | Icon đồng hồ — "Sẽ gửi khi có mạng" |
-| `PROCESSING` | Icon xoay — AI đang trả lời |
-| Có dòng Outbox `PENDING` / `SYNCING` | Icon đồng hồ / xoay — "Chờ đồng bộ" |
-| Không có dòng Outbox | Icon tích — "Đã đồng bộ" |
-| Dòng Outbox `FAILED` | Icon cảnh báo + nút "Thử lại" |
-
-Nút "Thử lại": câu hỏi `FAILED` ⇒ gọi lại `GetAiAnswerUseCase`; dòng Outbox `FAILED` ⇒ về `PENDING` (`retryCount = 0`) rồi `SyncScheduler.enqueue()`.
+Hai trạng thái **độc lập**: câu hỏi chờ AI (`MessageEntity.requestState`: `RECEIVED` → `PROCESSING` → `COMPLETED` | `FAILED`) và bản ghi chờ backup (`OutboxEntity.status`: `PENDING` → `SYNCING` → xóa dòng | `FAILED`). ⚠️ Sơ đồ chuyển trạng thái, cách hiển thị, nút "Thử lại": **`11_Dong_Bo_Du_Lieu.md`** Mục 2.3, 3.4, 3.9.
 
 ### 6.3 Mở database bằng SQLCipher
 
@@ -852,20 +825,7 @@ fun provideDatabase(@ApplicationContext context: Context, secureStorage: SecureS
 
 ### 6.4 Áp dụng dữ liệu tải về — không ghi đè dữ liệu chưa backup
 
-Handler của từng loại (`repository/sync/`) áp dụng mỗi `SyncItemDto` theo đúng thứ tự:
-
-| # | Trường hợp | Làm gì |
-|---|---|---|
-| 1 | Máy chưa có `uid` này | Thêm mới. Tra `local_id` của bảng cha theo `…Uid`; **chưa có cha ⇒ dừng loại này**, không lưu con trỏ, lượt sau lấy lại |
-| 2 | Có, và Outbox **còn dòng** của bản ghi này | **Giữ bản máy** (sẽ được push lên); chỉ nhận field server sở hữu |
-| 3 | Có, Outbox không còn dòng, `rowVersion` về **≥** bản máy | Ghi đè bằng bản server ⇒ 2 máy cùng sửa sẽ về cùng dữ liệu |
-| 4 | Có, `rowVersion` về **<** bản máy | Bỏ qua |
-| 5 | `deleted = true` | Xóa ở máy, trừ trường hợp 2 |
-
-- **Field server sở hữu luôn lấy từ server:** `status`, `admin_note` của `feedback`; nội dung `notifications` (trừ `is_read`). `app_settings`, `level_rewards` thay toàn bộ khi `GET /config` trả `changed: true`.
-- **Không dùng `OnConflictStrategy.REPLACE` cho bảng cha** (`conversations`, `games`, `quizzes`). `REPLACE` xóa dòng cũ rồi chèn lại, kích hoạt `ON DELETE CASCADE` và **xóa luôn tin nhắn / bài làm con**. Dùng `UPDATE` theo `uid`.
-- Mỗi trang pull áp dụng trong **1 transaction**, commit xong mới lưu con trỏ `nextAfter`. App tắt giữa chừng thì lượt sau tải lại trang đó — áp dụng lại không sao vì đi theo `uid` + `rowVersion`.
-- Sau khi nhận `xp`: tính lại `total_xp`, `level`, streak từ `xp_ledger`.
+Handler áp dụng theo `uid` + `rowVersion`: còn dòng Outbox ⇒ giữ bản máy · `deleted = true` ⇒ xóa thắng sửa · **không** dùng `OnConflictStrategy.REPLACE` cho bảng cha · mỗi trang 1 transaction rồi mới lưu con trỏ. ⚠️ Bảng các trường hợp và lưu ý: **`11_Dong_Bo_Du_Lieu.md`** Mục 3.1, 3.7, 3.10.
 
 ### 6.5 Mẫu code Entity
 
@@ -980,9 +940,11 @@ class Converters {
 
 | Package | Màn hình | Chức năng | ViewModel dùng UseCase |
 |---|---|---|---|
-| `auth` | `LoginFragment` | F02 đăng nhập | `LoginUseCase` |
-| | `RegisterFragment` | F01, F42 (thanh độ mạnh mật khẩu) | `RegisterUseCase` |
+| `auth` | `WelcomeFragment` | Màn chào mừng khi chưa đăng nhập (prototype m-welcome) | — (chỉ điều hướng) |
+| | `LoginFragment` | F02 đăng nhập: email/mật khẩu, Google (Credential Manager ⇒ ID token), Facebook (trình duyệt ⇒ deep link `aistudymentor://login-callback`) | `LoginUseCase`, `LoginWithGoogleUseCase`, `LoginWithFacebookUseCase` |
+| | `RegisterFragment` | F01, F42 (thanh độ mạnh mật khẩu) | `RegisterUseCase`, `EvaluatePasswordUseCase` |
 | | `ForgotPasswordFragment` | F02 quên mật khẩu (email đặt lại) | `ResetPasswordUseCase` |
+| | `UpdatePasswordFragment` | F02 đặt mật khẩu mới — mở từ liên kết trong email (deep link `type=recovery`) | `UpdatePasswordUseCase`, `EvaluatePasswordUseCase` |
 | | `MfaVerifyFragment` | F43 nhập mã TOTP | `VerifyMfaUseCase` |
 | `profile` | `ProfileSetupFragment` | F03–F05 (lần đầu đăng nhập + chỉnh sửa) | `GetProfileUseCase`, `SaveProfileUseCase` |
 | | `ProfileFragment` | Hồ sơ, bật/tắt 2FA, mở Phản hồi, đăng xuất | `GetProfileUseCase`, `ToggleMfaUseCase`, `LogoutUseCase` |
@@ -1029,136 +991,37 @@ MainActivity (Single Activity, BottomNav ẩn ở auth/profileSetup)
 
 ## 8. Đồng bộ App-first — `SyncWorker`
 
-App ghi Room trước, xong thao tác ngay. Server chỉ nhận **backup**, trả lại dữ liệu khi **khôi phục** và cấp **cấu hình**. Hợp đồng API đầy đủ: `05`, Mục 5. Phía app có 3 thứ bảo đảm không mất dữ liệu:
-
-| Cơ chế | Ở đâu | Chặn được |
-|---|---|---|
-| `uid` + `row_version` + Outbox 1 dòng / bản ghi, nội dung đọc lúc gửi | Mục 6.1 | Ghi trùng khi gửi lại; mất lần sửa xảy ra trong lúc đang gửi |
-| Áp dụng dữ liệu tải về theo `uid`, giữ bản máy khi còn dòng Outbox | Mục 6.4 | Bản server đè dữ liệu chưa backup |
-| Không xóa Room khi còn dữ liệu chưa backup, trừ khi người dùng đồng ý | Mục 8.3 | Mất dữ liệu khi hết phiên, bị khóa, đăng xuất |
+> ⚠️ **QUAN TRỌNG** — toàn bộ thiết kế và giải pháp đồng bộ ở **`11_Dong_Bo_Du_Lieu.md`**. Các mục dưới chỉ tóm tắt.
 
 ### 8.1 Khi nào chạy
 
-| Thời điểm | Ai gọi `SyncScheduler.enqueue()` |
-|---|---|
-| Vừa ghi Outbox, hoặc có câu hỏi `RECEIVED` chưa trả lời được | Các `RepositoryImpl` nghiệp vụ |
-| Đăng nhập xong (khôi phục phần còn lại ở nền) | `ISyncRepository.loadAfterLogin()` |
-| Có FCM token mới · nhận push FCM (thông báo mới, Admin trả lời phản hồi) | `AppFirebaseMessagingService` |
-| Mở app | `MainActivity.onCreate` |
-| Kéo làm mới / "Đồng bộ ngay" | `SyncAllUseCase` ⇒ `ISyncRepository.requestSync()` |
-| Mất mạng rồi có lại | WorkManager tự chạy work đang chờ (điều kiện `NetworkType.CONNECTED`) |
-
-```kotlin
-// sync/SyncScheduler.kt
-class SyncScheduler @Inject constructor(@ApplicationContext private val context: Context) {
-    fun enqueue() {
-        val request = OneTimeWorkRequestBuilder<SyncWorker>()
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
-            .build()
-        // APPEND_OR_REPLACE: đang chạy thì xếp thêm 1 lượt sau đó ⇒ thay đổi ghi trong lúc worker chạy không bị bỏ quên
-        WorkManager.getInstance(context).enqueueUniqueWork("sync", ExistingWorkPolicy.APPEND_OR_REPLACE, request)
-    }
-}
-```
+`SyncScheduler.enqueue()` (unique work `"sync"`, cần mạng, backoff tăng dần) được gọi khi: vừa ghi Outbox · có câu hỏi `RECEIVED` · đăng nhập xong · FCM token mới / nhận push · mở app · kéo làm mới / "Đồng bộ ngay". ⚠️ **`11_Dong_Bo_Du_Lieu.md`** Mục 2.5.
 
 ### 8.2 Worker làm gì (theo thứ tự)
 
-```
-SyncWorker.doWork()                                     — unique work "sync" ⇒ mỗi lúc chỉ 1 worker chạy
-  0. DỌN     Outbox SYNCING ⇒ PENDING (lượt trước bị tắt giữa chừng) · tin nhắn PROCESSING treo ⇒ RECEIVED
-  1. CẤU HÌNH  refreshConfig(): GET /config?version=<config.version đang có>
-               ├─ changed ⇒ ghi app_settings + level_rewards + config.version (1 transaction)
-               ├─ giữ latestSeq (trong bộ nhớ, chỉ dùng cho bước 5 của lượt này)
-               └─ 403 ACCOUNT_LOCKED ⇒ báo "Tài khoản đã bị khóa", về màn đăng nhập, GIỮ Room (Mục 8.3), dừng
-  2. FCM     sendPendingFcmToken(): PUT /me/fcm-token  (token chờ nằm ở SecureStorage)
-  3. HỎI AI  mỗi tin nhắn RECEIVED: getAiAnswerUseCase(messageLocalId)            ─► Gemini / OpenAI (trực tiếp)
-               ├─ chưa có khóa AI (chưa tải được cấu hình) ⇒ giữ RECEIVED
-               └─ câu đầu kèm ảnh/PDF chưa kiểm tra trùng: kiểm tra trước — trùng ⇒ lưu duplicate_of_local_id,
-                  DỪNG hội thoại này (popup hiện khi user mở hội thoại — Mục 9.2)
-               (đặt trước PUSH để câu trả lời mới được backup ngay trong lượt này)
-  4. PUSH    pushOutbox() — lặp tới khi hết PENDING hoặc chỉ còn mục RETRY:
-               a. tin nhắn có local_attachment_uri mà chưa có image_url:
-                  StorageClient.upload(<authUid>/<uid>.<đuôi>, upsert = true) ⇒ điền image_url  ─► Supabase Storage
-                  lỗi ⇒ để dòng này PENDING, lượt sau
-               b. lấy ≤ 100 dòng PENDING, sắp theo thứ tự loại (cha trước con: AppConstants.SyncEntity.ORDER) rồi
-                  created_at ⇒ đổi SYNCING
-               c. mỗi dòng: handler.loadChange(uid) dựng snapshot từ Room (rowVersion hiện tại)
-                  bản ghi không còn (bản nháp đã xóa) ⇒ xóa dòng Outbox
-               d. POST /sync/push  — cha và con đi CÙNG lô vì con trỏ tới cha bằng uid
-               e. mỗi kết quả:
-                    APPLIED / IGNORED ⇒ deleteIfSent(id, rowVersion đã gửi); trả 0 (có bản sửa mới hơn) ⇒ PENDING
-                    RETRY             ⇒ PENDING, retryCount + 1
-                    REJECTED          ⇒ FAILED + last_error ("Báo lỗi" trên màn hình)
-  5. PULL    pullAll(latestSeq) — từng loại theo thứ tự cha → con:
-               profile ─► conversation ─► message ─► game ─► attempt ─► xp ─► ai_usage ─► user_reward
-               ─► notification ─► feedback
-               BỎ QUA loại có latestSeq ≤ pull_cursor.loại (server không có gì mới) ⇒ lượt không có gì mới
-               chỉ tốn 1 request ở bước 1
-               lặp: GET /sync/pull?entity=<loại>&after=<pull_cursor.loại>
-                    ⇒ handler.applyPulled(...) cả trang trong 1 transaction (Mục 6.4) ⇒ lưu pull_cursor.loại = nextAfter
-                    ⇒ hasMore = false thì sang loại kế
-               gặp bản ghi con chưa có cha ⇒ dừng loại đó, GIỮ con trỏ (lượt sau lấy lại)
-  6. KẾT THÚC  lưu last_sync_at
-               ├─ lỗi mạng  ⇒ dòng đang SYNCING về PENDING (không tăng retryCount) ⇒ Result.retry()  (backoff)
-               ├─ lỗi 5xx   ⇒ retryCount + 1, về PENDING; vượt MAX_RETRY (5) ⇒ FAILED ⇒ Result.retry()
-               ├─ 401       ⇒ supabase-kt không làm mới được phiên ⇒ về màn đăng nhập, GIỮ Room ⇒ Result.success()
-               └─ còn mục RETRY ⇒ Result.retry() · hết việc ⇒ Result.success()
-```
-
-> Server **không gọi AI, không chấm lại, không tính XP**: chỉ lưu bản sao theo `uid` + `rowVersion` và trả lại khi app pull (`05`, Mục 5).
+Dọn ⇒ cấu hình (`GET /config`) ⇒ FCM token ⇒ hỏi AI các câu `RECEIVED` ⇒ push Outbox ⇒ pull từng loại cha → con ⇒ kết thúc (`success` / `retry`). ⚠️ Từng bước và xử lý lỗi: **`11_Dong_Bo_Du_Lieu.md`** Mục 2.5, 3.4.
 
 ### 8.3 Đăng nhập, đăng xuất — không mất dữ liệu
 
-`SecureStorage` giữ `owner_uid` (user đang sở hữu dữ liệu trong Room). Room chỉ bị xóa ở 2 chỗ trong bảng dưới.
-
-| Tình huống | App làm |
-|---|---|
-| **Đăng nhập** (cần mạng) | 1. Supabase Auth (+ 2FA) ⇒ có `authUid` · 2. `prepareForUser(authUid)`: khác `owner_uid` ⇒ còn dòng Outbox thì hỏi "Máy còn N mục chưa sao lưu của tài khoản khác, tiếp tục sẽ xóa"; đồng ý ⇒ **xóa con trỏ pull trước, rồi `clearAllTables()`**, lưu `owner_uid` mới · 3. `loadAfterLogin()`: `GET /config` (bản đủ, lỗi mạng thì dùng bản đang có / mặc định) ⇒ pull `profile` (lỗi ⇒ báo thử lại) ⇒ vào màn hình · 4. `requestSync()`: `SyncWorker` khôi phục các loại còn lại ở nền |
-| **Phiên hết hạn / 401** | supabase-kt tự làm mới token; không được ⇒ về màn đăng nhập, **giữ Room và Outbox**. Đăng nhập lại đúng user ⇒ đồng bộ tiếp như chưa có gì |
-| **Tài khoản bị khóa / 403** | Báo, về màn đăng nhập, **giữ Room** (Admin mở khóa thì đồng bộ tiếp) |
-| **Bấm "Đăng xuất"** | Còn dòng Outbox ⇒ chạy đồng bộ ngay (có mạng); vẫn còn ⇒ hỏi "Còn N mục chưa sao lưu sẽ mất. Vẫn đăng xuất?" ⇒ đồng ý mới đăng xuất + xóa con trỏ + `clearAllTables()` |
-| **Gỡ app / đổi máy** | Đã backup ⇒ về lại qua pull khi đăng nhập. Chưa backup ⇒ mất — giới hạn của offline-first; Home luôn hiện số mục chờ (`GetSyncStatusUseCase`) để người dùng biết |
-
-Thứ tự "xóa con trỏ trước, xóa Room sau": app tắt giữa 2 bước thì con trỏ đã về 0 ⇒ lần sau tải lại đủ. Làm ngược lại có thể để Room trống mà con trỏ vẫn ở cuối ⇒ không bao giờ tải lại.
+Room chỉ bị xóa khi đổi user hoặc đăng xuất **và** người dùng đồng ý (xóa con trỏ pull trước, `clearAllTables()` sau); 401 / 403 giữ nguyên Room. ⚠️ **`11_Dong_Bo_Du_Lieu.md`** Mục 3.3.
 
 ### 8.4 `ISyncHandler` — 1 lớp / 1 loại dữ liệu
 
-`SyncRepositoryImpl` không biết chi tiết từng bảng; mỗi loại dữ liệu có 1 handler trong `data/repository/sync/` (giống `Services/Sync/Handlers/` của server). Thêm loại dữ liệu mới = thêm 1 handler + 1 dòng `@IntoSet`, không sửa `SyncRepositoryImpl`.
+Mỗi loại 1 handler trong `data/repository/sync/` (`loadChange` cho push, `applyPulled` cho pull), đăng ký `@Binds @IntoSet`; thêm loại mới **không** sửa `SyncRepositoryImpl`. ⚠️ Interface, DTO: **`11_Dong_Bo_Du_Lieu.md`** Mục 2.6, 2.7.
 
-```kotlin
-// data/repository/sync/ISyncHandler.kt
-interface ISyncHandler {
-    val entity: String                                            // AppConstants.SyncEntity.*
-    /** PUSH: dựng snapshot từ Room; null nếu bản ghi không còn */
-    suspend fun loadChange(uid: String): SyncChangeDto?
-    /** PULL: áp dụng 1 bản ghi theo Mục 6.4; false = chưa có bản ghi cha ⇒ dừng loại này */
-    suspend fun applyPulled(item: SyncItemDto, hasPendingChange: Boolean): Boolean
-}
+### 8.5 ⚠️ QUAN TRỌNG — Đồng bộ dữ liệu: đọc `11_Dong_Bo_Du_Lieu.md`
 
-// data/remote/dto/sync/ — cùng tên với DTOs/Sync/ của server
-@Serializable data class SyncChangeDto(val entity: String, val uid: String, val rowVersion: Int,
-                                       val deleted: Boolean = false, val data: JsonElement)
-@Serializable data class SyncPushRequestDto(val changes: List<SyncChangeDto>)
-@Serializable data class SyncChangeResultDto(val entity: String, val uid: String, val status: String, val errorCode: String? = null)
-@Serializable data class SyncPushResultDto(val results: List<SyncChangeResultDto>)
-@Serializable data class SyncItemDto(val uid: String, val rowVersion: Int, val deleted: Boolean = false,
-                                     val seq: Long, val data: JsonElement)
-@Serializable data class SyncPullResponseDto(val items: List<SyncItemDto>, val nextAfter: Long, val hasMore: Boolean)
-```
+> Toàn bộ thiết kế và giải pháp đồng bộ (10 tiêu chí, D1–D9) nằm ở **`11_Dong_Bo_Du_Lieu.md`** — tài liệu gốc, **bắt buộc đọc** trước khi viết bất kỳ phần nào dưới đây. Mục 6.2, 6.4, 8.1–8.4 chỉ là tóm tắt; chỗ nào khác nhau thì theo `11`.
 
-```kotlin
-// SyncRepositoryImpl.pushOutbox() — phần ghi nhận kết quả (bước 4e)
-response.results.forEach { r ->
-    val sent = sentRows.getValue(r.entity to r.uid)           // dòng Outbox + rowVersion đã gửi
-    when (r.status) {
-        PushStatus.APPLIED, PushStatus.IGNORED ->
-            if (outboxDao.deleteIfSent(sent.localId, sent.rowVersion) == 0) outboxDao.markPending(sent.localId)
-        PushStatus.RETRY    -> outboxDao.markRetry(sent.localId, r.errorCode)        // PENDING + retryCount + 1
-        PushStatus.REJECTED -> outboxDao.markFailed(sent.localId, r.errorCode)
-    }
-}
-```
+| Khi làm (app) | Đọc ở `11` |
+|---|---|
+| Repository **ghi / sửa** dữ liệu cần backup (hồ sơ, chat, bookmark, game / bài làm, XP / reward, đã đọc thông báo, phản hồi) | Mục 2.3 (Outbox) · 3.2 (D2) · 3.3 · 3.6 (D4) |
+| Bất kỳ thao tác **xóa** | Mục 3.7 (D5) |
+| Áp dụng dữ liệu pull (`applyPulled`) | Mục 3.1 · 3.7 · 3.10 (D9) |
+| `OutboxDao`, `SyncScheduler`, `SyncWorker`, `SyncRepositoryImpl`, `<Loại>SyncHandler` | Phần 2 (toàn bộ) · Phần 3 (cả 10 mục) |
+| Đăng nhập / đăng xuất / đổi tài khoản | Mục 3.3 |
+| Nút "Thử lại", trạng thái đồng bộ (`GetSyncStatusUseCase`) | Mục 3.4 (D6) · 3.9 (D8) |
+| Upload ảnh / PDF (`StorageClient`), xử lý HTTP 429 | Mục 3.8 (D7b, D7d) |
 
 ---
 

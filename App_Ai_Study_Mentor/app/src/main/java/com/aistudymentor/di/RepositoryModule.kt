@@ -12,6 +12,8 @@ import com.aistudymentor.data.repository.temp.TempGamificationRepository
 import com.aistudymentor.data.repository.IAccountRepository
 import com.aistudymentor.data.repository.IConfigRepository
 import com.aistudymentor.data.repository.IFeedbackRepository
+import com.aistudymentor.data.repository.ISyncRepository
+import com.aistudymentor.data.repository.SyncRepositoryImpl
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -32,6 +34,7 @@ abstract class RepositoryModule {
     @Binds abstract fun bindConfigRepository(impl: ConfigRepositoryImpl): IConfigRepository
     @Binds abstract fun bindAccountRepository(impl: AccountRepositoryImpl): IAccountRepository
     @Binds abstract fun bindFeedbackRepository(impl: FeedbackRepositoryImpl): IFeedbackRepository
+    @Binds abstract fun bindSyncRepository(impl: SyncRepositoryImpl): ISyncRepository
 
     // ── B ──
 

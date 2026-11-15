@@ -5,7 +5,7 @@
 | ID  | Chức năng           | Mô tả                                                                                  |
 | --- | ------------------- | -------------------------------------------------------------------------------------- |
 | F01 | Register            | Đăng ký tài khoản bằng email.                                                          |
-| F02 | Login               | Đăng nhập an toàn để truy cập lịch sử câu hỏi, câu trả lời đã lưu và thống kê học tập; hỗ trợ đăng xuất và quên mật khẩu. |
+| F02 | Login               | Đăng nhập an toàn để truy cập lịch sử câu hỏi, câu trả lời đã lưu và thống kê học tập; hỗ trợ đăng xuất và quên mật khẩu. Đăng nhập bằng email/mật khẩu, Google hoặc Facebook (qua Supabase Auth). |
 | F03 | Set education level | Chọn cấp học: THCS, THPT hoặc đại học.                                                 |
 | F04 | Choose subjects     | Chọn các môn học quan tâm.                                                             |
 | F05 | Explanation style   | Chọn phong cách giải thích: ngắn gọn, chi tiết hoặc từng bước.                         |
