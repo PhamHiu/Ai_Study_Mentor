@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Màu riêng của nhóm Game (C) — lấy từ bảng màu prototype (document/prototype). Bản tối: values-night/colors_game.xml -->
+<resources>
+    <color name="game_teal">#FF0D9488</color>
+    <color name="game_teal_strong">#FF0B7A70</color>
+    <color name="game_teal_soft">#FFD3F1EC</color>
+    <color name="game_on_teal">#FFFFFFFF</color>
+    <color name="game_coral">#FFFB7185</color>
+    <color name="game_coral_strong">#FFE11D48</color>
+    <color name="game_coral_soft">#FFFFE4E8</color>
+    <color name="game_on_coral">#FF3A0A14</color>
+    <color name="game_sun">#FFFBBF24</color>
+    <color name="game_sun_strong">#FFB45309</color>
+    <color name="game_sun_soft">#FFFEF3C7</color>
+    <color name="game_ok">#FF15803D</color>
+    <color name="game_ok_soft">#FFDCFCE7</color>
+    <color name="game_bad">#FFDC2626</color>
+    <color name="game_bad_soft">#FFFEE2E2</color>
+    <color name="game_line">#FFD7E7E3</color>
+    <color name="game_surface_2">#FFEEF6F4</color>
+</resources>

@@ -3,6 +3,12 @@ package com.aistudymentor.di
 import com.aistudymentor.data.repository.AccountRepositoryImpl
 import com.aistudymentor.data.repository.ConfigRepositoryImpl
 import com.aistudymentor.data.repository.FeedbackRepositoryImpl
+import com.aistudymentor.data.repository.GameRepositoryImpl
+import com.aistudymentor.data.repository.IAiRepository
+import com.aistudymentor.data.repository.IGameRepository
+import com.aistudymentor.data.repository.IGamificationRepository
+import com.aistudymentor.data.repository.temp.TempAiRepository
+import com.aistudymentor.data.repository.temp.TempGamificationRepository
 import com.aistudymentor.data.repository.IAccountRepository
 import com.aistudymentor.data.repository.IConfigRepository
 import com.aistudymentor.data.repository.IFeedbackRepository
@@ -30,6 +36,11 @@ abstract class RepositoryModule {
     // ── B ──
 
     // ── C ──
+    @Binds abstract fun bindGameRepository(impl: GameRepositoryImpl): IGameRepository
+    // TẠM (C): bản giả để làm Game khi B / D chưa xong. XÓA 2 dòng này khi B có AiRepositoryImpl, D có GamificationRepositoryImpl
+    // (lúc đó B, D tự thêm @Binds của mình ở khối B, D) — rồi xóa thư mục data/repository/temp/.
+    @Binds abstract fun bindTempAiRepository(impl: TempAiRepository): IAiRepository
+    @Binds abstract fun bindTempGamificationRepository(impl: TempGamificationRepository): IGamificationRepository
 
     // ── D ──
 }

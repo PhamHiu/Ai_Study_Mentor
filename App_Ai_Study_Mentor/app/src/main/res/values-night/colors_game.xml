@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Màu nhóm Game (C) — theme tối, theo prototype -->
+<resources>
+    <color name="game_teal">#FF2DD4BF</color>
+    <color name="game_teal_strong">#FF5EEAD4</color>
+    <color name="game_teal_soft">#FF123E39</color>
+    <color name="game_on_teal">#FF04201D</color>
+    <color name="game_coral">#FFFB7185</color>
+    <color name="game_coral_strong">#FFFDA4AF</color>
+    <color name="game_coral_soft">#FF3B1A22</color>
+    <color name="game_on_coral">#FF3A0A14</color>
+    <color name="game_sun">#FFFCD34D</color>
+    <color name="game_sun_strong">#FFFCD34D</color>
+    <color name="game_sun_soft">#FF382D10</color>
+    <color name="game_ok">#FF4ADE80</color>
+    <color name="game_ok_soft">#FF0F3220</color>
+    <color name="game_bad">#FFF87171</color>
+    <color name="game_bad_soft">#FF3A1616</color>
+    <color name="game_line">#FF25413D</color>
+    <color name="game_surface_2">#FF162926</color>
+</resources>
