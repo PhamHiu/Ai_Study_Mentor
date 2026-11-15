@@ -1,26 +1,56 @@
 package com.aistudymentor.data.repository
 
-import com.aistudymentor.data.remote.dto.game.AiQuestionDto
+import com.aistudymentor.data.remote.dto.progress.InsightDto
+import com.aistudymentor.data.remote.integration.ai.AiAnswerDto
+import com.aistudymentor.data.remote.integration.ai.AiQuestionDto
 import com.aistudymentor.utils.AppResult
 
 /**
- * Cổng DUY NHẤT gọi AI (06, Mục 4.1). CHỦ: B.
+ * [Bước 4 — Interface Repository] Cổng DUY NHẤT gọi AI trong toàn ứng dụng (06, Mục 4.1, 5.1; 09, Mục 3).
  *
- * ⚠ BẢN TẠM DO C VIẾT — chỉ có hàm C cần (theo `09`, Mục 3: B chốt chữ ký, người khác dùng bản giả khi chờ).
- * Khi B đẩy `IAiRepository` thật lên: GIỮ bản của B, chỉ cần bản đó có hàm [generateQuestions] đúng chữ ký dưới đây
- * (hoặc báo C sửa chỗ gọi trong `CreateGameUseCase`, `CreatePracticeFromChatUseCase`).
+ * Phụ trách:
+ * - Chặn từ khóa không phù hợp (`abuse.blocked_keywords` — F45)
+ * - Kiểm tra giới hạn lượt gọi trong ngày (`quota.chat_per_day`, `quota.game_per_day`)
+ * - Nạp cấp học & phong cách giải thích từ hồ sơ học sinh
+ * - Gọi `AiGateway` (Gemini ⇒ lỗi chuyển sang OpenAI)
+ * - Ghi nhật ký `ai_usage_logs` + xếp hàng `outbox` (`ai_usage`)
+ *
+ * Người dùng:
+ * - B: [ask], [extractText], [improve] (trong `usecase/chat/`)
+ * - C: [generateQuestions] (trong `CreateGameUseCase`, `CreatePracticeFromChatUseCase`)
+ * - D: [insight] (trong `GetInsightsUseCase`)
  */
 interface IAiRepository {
 
     /**
-     * Nhờ AI sinh [count] câu hỏi (06, Mục 4.1 — `feature` = `game` | `practice`).
-     * B lo: chặn nội dung xấu, quota `quota.game_per_day`, prompt `prompt.questions`, Gemini (lỗi ⇒ OpenAI), ghi `ai_usage_logs`.
+     * Hỏi đáp bài tập (F06–F14): phân tích môn học & độ khó, trả lời kèm các bước giải,
+     * khái niệm chính, lỗi thường gặp và câu hỏi gợi ý tiếp theo.
      *
-     * @param feature `AppConstants.AiFeature.GAME` | `PRACTICE`
-     * @param questionType `AppConstants.QuestionType.*` hoặc `"MIXED"` (trộn 3 loại)
-     * @param difficulty `AppConstants.Difficulty.*` (`MIXED` = AI trộn Dễ / Trung bình / Khó)
-     * @param context ngữ cảnh thêm, vd tóm tắt hội thoại khi tạo Practice
-     * @return lỗi `QUOTA_EXCEEDED` | `AI_UNAVAILABLE` | `NETWORK` | `VALIDATION_ERROR` qua [AppResult.Error]
+     * @param question nội dung câu hỏi dạng chữ.
+     * @param attachmentPath đường dẫn tệp ảnh/PDF trong bộ nhớ app (nếu có).
+     * @param conversationSummary tóm tắt ngữ cảnh của hội thoại (nếu đang hỏi tiếp).
+     * @param styleOverride phong cách giải thích người dùng chọn riêng cho câu hỏi này (nếu có).
+     */
+    suspend fun ask(
+        question: String,
+        attachmentPath: String? = null,
+        conversationSummary: String? = null,
+        styleOverride: String? = null
+    ): AppResult<AiAnswerDto>
+
+    /**
+     * Trích xuất văn bản đề bài từ ảnh / PDF đính kèm (phục vụ kiểm tra câu hỏi trùng — 06, Mục 4.1).
+     */
+    suspend fun extractText(attachmentPath: String): AppResult<String>
+
+    /**
+     * Cải thiện câu trả lời AI trước đó theo yêu cầu ("Giải thích thêm", "Ngắn gọn hơn"... — F11).
+     */
+    suspend fun improve(originalAnswer: String, instruction: String): AppResult<String>
+
+    /**
+     * Nhờ AI sinh [count] câu hỏi (06, Mục 4.1 — `feature` = `game` | `practice`).
+     * Dành cho nhóm C (`CreateGameUseCase`, `CreatePracticeFromChatUseCase`).
      */
     suspend fun generateQuestions(
         feature: String,
@@ -30,4 +60,34 @@ interface IAiRepository {
         count: Int,
         context: String? = null
     ): AppResult<List<AiQuestionDto>>
+
+    /**
+     * Sinh danh sách câu hỏi cho Game / Practice / Exam (F21–F26 — cung cấp cho nhóm C & B).
+     *
+     * @param topic chủ đề bài tập.
+     * @param questionTypes danh sách loại câu hỏi (`AppConstants.QuestionType.*`).
+     * @param difficulty độ khó (`EASY` | `MEDIUM` | `HARD` | `MIXED`).
+     * @param count số lượng câu hỏi cần tạo.
+     * @param contextSummary nội dung tóm tắt hội thoại (khi tạo `PRACTICE` từ hội thoại).
+     * @param isPractice `true` nếu tạo từ hội thoại (`feature = practice`), `false` nếu tạo game (`feature = game`).
+     */
+    suspend fun generateQuestions(
+        topic: String,
+        questionTypes: List<String>,
+        difficulty: String,
+        count: Int,
+        contextSummary: String? = null,
+        isPractice: Boolean = false
+    ): AppResult<List<AiQuestionDto>>
+
+    /**
+     * Phân tích số liệu học tập và đưa ra nhận xét tiến độ (F32 — cung cấp cho nhóm D).
+     */
+    suspend fun insight(statsSummary: String): AppResult<InsightDto>
+
+    /**
+     * Đếm số lượt hỏi AI đã dùng hôm nay và giới hạn tối đa trong ngày (hiển thị trên màn Đặt câu hỏi / Home).
+     * @return `Pair(usedToday, maxPerDay)`
+     */
+    suspend fun getChatQuotaStatus(): Pair<Int, Int>
 }
