@@ -59,10 +59,24 @@ class ObserveMessagesUseCase @Inject constructor(
         return remaining to max
     }
 
+    suspend fun countMessages(conversationLocalId: Long): Int = chatRepository.countMessages(conversationLocalId)
+
+    suspend fun getRecentTitles(limit: Int): List<String> = chatRepository.getRecentTitles(limit)
+
+    /** Rút 2–4 trọng tâm luyện tập từ CẢ hội thoại (cho chip "Bạn muốn luyện gì?"); lỗi / offline ⇒ danh sách rỗng. */
+    suspend fun suggestPracticeFocus(conversationLocalId: Long): List<String> {
+        val messages = chatRepository.observeMessages(conversationLocalId).firstOrNull().orEmpty()
+            .filter { !ChatRepositoryImpl.isGuardMessage(it.content) }
+        val transcript = buildTranscript(messages).takeLast(2500)
+        if (transcript.isBlank()) return emptyList()
+        return (aiRepository.suggestPracticeFocus(transcript) as? AppResult.Success)?.data.orEmpty()
+    }
+
     /**
      * Sinh bộ câu hỏi luyện tập tương tự từ ngữ cảnh hội thoại hiện tại (`#m-practice-sheet` — F16)
      * và lưu vào bảng `games` / `quizzes` / `questions` (`game_mode = PRACTICE`).
      *
+     * @param focus trọng tâm người học muốn luyện (chip AI gợi ý hoặc tự gõ) — ưu tiên hơn chủ đề chung của hội thoại.
      * @return `quizLocalId` vừa tạo.
      */
     suspend fun createPracticeFromConversation(
@@ -70,7 +84,8 @@ class ObserveMessagesUseCase @Inject constructor(
         count: Int,
         difficulty: String,
         questionTypes: List<String> = emptyList(),
-        topicOverride: String? = null
+        topicOverride: String? = null,
+        focus: String? = null
     ): AppResult<Long> {
         val conv = chatRepository.getConversation(conversationLocalId)
         val summary = chatRepository.getSummary(conversationLocalId)
@@ -98,6 +113,10 @@ class ObserveMessagesUseCase @Inject constructor(
             appendLine("Chủ đề học sinh muốn luyện tập: $topic")
             if (topicOverride.isNullOrBlank().not()) {
                 appendLine("(Học sinh đã tự chọn chủ đề này — ưu tiên bám sát chủ đề, dùng hội thoại làm ngữ cảnh.)")
+            }
+            focus?.trim()?.takeIf { it.isNotBlank() }?.let {
+                appendLine("TRỌNG TÂM học sinh muốn luyện: $it")
+                appendLine("(Mọi câu hỏi PHẢI xoay quanh trọng tâm này, dùng hội thoại làm ngữ cảnh; không lặp lại nguyên văn câu học sinh đã hỏi.)")
             }
             if (transcript.isNotBlank()) {
                 appendLine()

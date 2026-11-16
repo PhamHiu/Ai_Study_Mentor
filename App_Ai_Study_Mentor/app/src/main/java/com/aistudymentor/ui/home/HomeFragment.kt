@@ -6,11 +6,12 @@ import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import com.aistudymentor.R
 import com.aistudymentor.databinding.FragmentHomeBinding
-import com.aistudymentor.ui.chat.DuplicateQuestionDialog
-import com.aistudymentor.ui.chat.PracticeSetupDialog
 import dagger.hilt.android.AndroidEntryPoint
 
-/** Tab Trang chủ kèm menu kiểm thử các chức năng Phần B. */
+/**
+ * Tab Trang chủ tạm: lối vào Hỏi AI và Lịch sử. Các hộp thoại "phát hiện câu hỏi trùng" / "luyện tập" chỉ mở từ bên trong
+ * màn chat bằng dữ liệu thật (không còn nút mở bằng dữ liệu giả).
+ */
 @AndroidEntryPoint
 class HomeFragment : Fragment(R.layout.fragment_home) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -20,23 +21,9 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         binding.btnOpenChat.setOnClickListener {
             findNavController().navigate(R.id.action_home_to_chat)
         }
-
-        binding.btnOpenDuplicate.setOnClickListener {
-            DuplicateQuestionDialog.newInstance(
-                matchedConversationLocalId = 1L,
-                title = "Định lý Pytago",
-                subject = "MATH",
-                messageCount = 4,
-                hasBookmark = true
-            ).show(childFragmentManager, DuplicateQuestionDialog.TAG)
-        }
-
-        binding.btnOpenPractice.setOnClickListener {
-            PracticeSetupDialog.newInstance(
-                topic = "Bài tập từ hội thoại hiện tại",
-                subject = "MATH"
-            ).show(childFragmentManager, PracticeSetupDialog.TAG)
-        }
+        // Lối vào thử tạm cho Dịch thuật và Máy tính Casio — Trang chủ thật do Hiếu thiết kế.
+        binding.btnOpenTranslate.setOnClickListener { findNavController().navigate(R.id.action_home_to_translate) }
+        binding.btnOpenCalculator.setOnClickListener { findNavController().navigate(R.id.action_home_to_calculator) }
 
         binding.btnOpenHistory.setOnClickListener {
             findNavController().navigate(R.id.historyFragment)

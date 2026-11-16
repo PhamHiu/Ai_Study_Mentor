@@ -13,7 +13,9 @@ data class AiRequestDto(
     val userPrompt: String,
     val attachmentBytes: ByteArray? = null,
     val attachmentMimeType: String? = null,
-    val expectJson: Boolean = true
+    val expectJson: Boolean = true,
+    /** Trần số token đầu ra (rút ngắn thời gian chờ); `null` = mặc định của nhà cung cấp. */
+    val maxOutputTokens: Int? = null
 )
 
 /** Kết quả thô trả về từ nhà cung cấp AI kèm số token để ghi `ai_usage_logs`. */

@@ -6,6 +6,7 @@ import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
 import androidx.room.withTransaction
 import com.aistudymentor.data.local.AppDatabase
+import com.aistudymentor.data.local.dao.AnsweredQuestionRow
 import com.aistudymentor.data.local.dao.ConversationDao
 import com.aistudymentor.data.local.dao.GameDao
 import com.aistudymentor.data.local.dao.GamificationDao
@@ -69,6 +70,8 @@ class ChatRepositoryImpl @Inject constructor(
     override suspend fun getConversation(conversationLocalId: Long): ConversationEntity? =
         conversationDao.getConversation(conversationLocalId)
 
+    override suspend fun getRecentTitles(limit: Int): List<String> = conversationDao.getRecentTitles(limit)
+
     override suspend fun getSummary(conversationLocalId: Long): String? =
         conversationDao.getSummary(conversationLocalId)?.summary?.let { unpackSummaryText(it) }
 
@@ -112,10 +115,7 @@ class ChatRepositoryImpl @Inject constructor(
                         )
                     }
                     if (size > AppConstants.Upload.MAX_BYTES) {
-                        return@withContext AppResult.Error(
-                            AppConstants.ErrorCode.VALIDATION,
-                            "Kích thước tệp vượt quá giới hạn 5 MiB."
-                        )
+                        return@withContext fileTooLarge(directFile.name, size)
                     }
                     val mime = resolveMimeFromName(directFile.name)
                     if (mime !in AppConstants.Upload.ALLOWED_MIME) {
@@ -174,6 +174,12 @@ class ChatRepositoryImpl @Inject constructor(
                     )
                 }
 
+                // Quá 5 MB (ảnh hay PDF) ⇒ từ chối và báo rõ dung lượng; KHÔNG nén ngầm ảnh lớn rồi nhận như trước.
+                if (declaredSize < 0L) declaredSize = measureUriSize(uri)
+                if (declaredSize > AppConstants.Upload.MAX_BYTES) {
+                    return@withContext fileTooLarge(displayName, declaredSize)
+                }
+
                 val ext = if (normalizedMime.startsWith("image/")) "jpg" else extensionForMime(normalizedMime)
                 val destDir = File(context.filesDir, "attachments").apply { mkdirs() }
                 val destFile = File(destDir, "${UUID.randomUUID()}.$ext")
@@ -194,13 +200,6 @@ class ChatRepositoryImpl @Inject constructor(
                     }
                 }
 
-                if (declaredSize > AppConstants.Upload.MAX_BYTES) {
-                    return@withContext AppResult.Error(
-                        AppConstants.ErrorCode.VALIDATION,
-                        "Kích thước tệp vượt quá giới hạn 5 MiB."
-                    )
-                }
-
                 val inputStream = resolver.openInputStream(uri)
                     ?: return@withContext AppResult.Error(
                         AppConstants.ErrorCode.VALIDATION,
@@ -217,10 +216,7 @@ class ChatRepositoryImpl @Inject constructor(
                             if (copiedBytes > AppConstants.Upload.MAX_BYTES) {
                                 output.close()
                                 destFile.delete()
-                                return@withContext AppResult.Error(
-                                    AppConstants.ErrorCode.VALIDATION,
-                                    "Kích thước tệp vượt quá giới hạn 5 MiB."
-                                )
+                                return@withContext fileTooLarge(displayName, copiedBytes)
                             }
                             output.write(buffer, 0, read)
                             read = input.read(buffer)
@@ -252,6 +248,31 @@ class ChatRepositoryImpl @Inject constructor(
                 )
             }
         }
+
+    /** Báo tệp quá giới hạn kèm tên + dung lượng thật (mã `FILE_TOO_LARGE` để ChatViewModel hiện tiêu đề riêng). */
+    private fun fileTooLarge(name: String, bytes: Long): AppResult.Error {
+        val mb = String.format(Locale("vi"), "%.1f", bytes / 1_048_576.0)
+        val limitMb = AppConstants.Upload.MAX_BYTES / 1_048_576L
+        return AppResult.Error(
+            ERROR_FILE_TOO_LARGE,
+            "“${name.take(40)}” nặng $mb MB, vượt giới hạn $limitMb MB. Hãy chọn tệp nhỏ hơn hoặc chụp lại ở độ phân giải thấp hơn."
+        )
+    }
+
+    /** Đếm byte thật khi hệ thống không báo `SIZE` (một số ứng dụng thư viện / camera). */
+    private fun measureUriSize(uri: Uri): Long = runCatching {
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            var total = 0L
+            val buf = ByteArray(DEFAULT_BUFFER_SIZE)
+            while (true) {
+                val n = input.read(buf)
+                if (n < 0) break
+                total += n
+                if (total > AppConstants.Upload.MAX_BYTES) break   // đã vượt, khỏi đọc hết
+            }
+            total
+        } ?: -1L
+    }.getOrDefault(-1L)
 
     private fun compressImageUriToDest(uri: Uri, destFile: File): Boolean {
         val resolver = context.contentResolver
@@ -341,6 +362,58 @@ class ChatRepositoryImpl @Inject constructor(
             }
         }
         return bestMatch
+    }
+
+    /** Vector câu hỏi cũ giữ trong bộ nhớ (không tính lại tối đa 300 vector mỗi lần hỏi). */
+    private val questionVectorCache = java.util.concurrent.ConcurrentHashMap<String, FloatArray>()
+
+    private fun cachedQuestionVector(question: String): FloatArray {
+        if (questionVectorCache.size > 600) questionVectorCache.clear()
+        return questionVectorCache.getOrPut(question) { embedQuestionVector(question) }
+    }
+
+    override suspend fun findSimilarAnswered(questionText: String): SimilarAnswered? {
+        val normalizedQuery = normalizeForComparison(questionText)
+        if (normalizedQuery.length < 5) return null
+        val queryVector = embedQuestionVector(questionText)
+        val queryFingerprint = numericFingerprint(questionText)
+
+        var best: AnsweredQuestionRow? = null
+        var bestSim = 0f
+        for (row in conversationDao.getAnsweredQuestions(ANSWERED_SCAN_LIMIT)) {
+            if (row.answerLocalId == null || isGuardMessage(row.question)) continue
+            if (row.question == ATTACHMENT_ONLY_QUESTION) continue
+            val sim = cosineSimilarity(queryVector, cachedQuestionVector(row.question))
+            if (sim > bestSim) { bestSim = sim; best = row }
+        }
+        val row = best ?: return null
+        if (bestSim < SIMILAR_CANDIDATE_MIN) return null
+
+        val answerMsg = conversationDao.getMessage(row.answerLocalId ?: return null) ?: return null
+        val parsed = parseStructuredAiMessage(answerMsg.content)
+        if (parsed.stepsMarkdown.isBlank()) return null
+        val conv = conversationDao.getConversation(row.conversationLocalId)
+
+        val answer = AiAnswerDto(
+            answer = parsed.stepsMarkdown,
+            steps = emptyList(),
+            keyConcepts = parsed.keyConcept.lines()
+                .map { it.trim().removePrefix("•").removePrefix("-").trim() }.filter { it.isNotBlank() },
+            commonMistakes = parsed.commonMistake.lines()
+                .map { it.trim().removePrefix("•").removePrefix("-").trim() }.filter { it.isNotBlank() },
+            followUps = parsed.followUps,
+            subject = conv?.subject ?: parsed.subject,
+            difficulty = parsed.difficulty,
+            suggestedTitle = parsed.summary.removePrefix("Đề bài:").trim().ifBlank { conv?.title },
+            summary = parsed.summary
+        )
+        return SimilarAnswered(
+            question = row.question,
+            conversationLocalId = row.conversationLocalId,
+            answer = answer,
+            similarity = bestSim,
+            numbersMatch = queryFingerprint == numericFingerprint(row.question)
+        )
     }
 
     override suspend fun findSemanticCachedAnswer(
@@ -491,7 +564,8 @@ class ChatRepositoryImpl @Inject constructor(
 
     override suspend fun saveAiAnswerAndRewardXp(
         userMessageLocalId: Long,
-        aiAnswer: AiAnswerDto
+        aiAnswer: AiAnswerDto,
+        rewardXp: Boolean
     ): AppResult<MessageEntity> {
         val userMsg = conversationDao.getMessage(userMessageLocalId)
             ?: return AppResult.Error(AppConstants.ErrorCode.NO_DATA, "Không tìm thấy câu hỏi gốc.")
@@ -541,7 +615,10 @@ class ChatRepositoryImpl @Inject constructor(
                 null
             }
             val resolvedTitle = if (newTopic != null &&
-                ConversationTopic.shouldReplaceTitle(conv.title, titleLocked, topicSimilarity, conv.subject, resolvedSubject)
+                ConversationTopic.shouldReplaceTitle(
+                    conv.title, titleLocked, topicSimilarity, conv.subject, resolvedSubject,
+                    turns = conversationDao.countMessages(conv.localId) / 2
+                )
             ) {
                 newTopic
             } else {
@@ -582,39 +659,41 @@ class ChatRepositoryImpl @Inject constructor(
                 now = now
             )
 
-            // 5. Cộng +5 XP vào xp_ledger + cập nhật users.total_xp & level trong cùng transaction (06, Mục 9.2)
-            val xpEntry = XpLedgerEntity(
-                sourceType = XP_SOURCE_CHAT,
-                sourceRefUid = aiMsg.uid,
-                xpAmount = AppConstants.Xp.CHAT,
-                createdAt = now
-            )
-            gamificationDao.insertXp(xpEntry)
-            outboxDao.enqueue(
-                entity = AppConstants.SyncEntity.XP,
-                uid = xpEntry.uid,
-                version = 1,
-                now = now
-            )
-
-            val profile = profileDao.get()
-            if (profile != null) {
-                val totalXp = gamificationDao.sumXp()
-                val newLevel = calculateLevel(totalXp)
-                val nextProfileVersion = profile.rowVersion + 1
-                val updatedProfile = profile.copy(
-                    totalXp = totalXp,
-                    level = newLevel,
-                    updatedAt = now,
-                    rowVersion = nextProfileVersion
+            if (rewardXp) {
+                // 5. Cộng +5 XP vào xp_ledger + cập nhật users.total_xp & level trong cùng transaction (06, Mục 9.2)
+                val xpEntry = XpLedgerEntity(
+                    sourceType = XP_SOURCE_CHAT,
+                    sourceRefUid = aiMsg.uid,
+                    xpAmount = AppConstants.Xp.CHAT,
+                    createdAt = now
                 )
-                profileDao.update(updatedProfile)
+                gamificationDao.insertXp(xpEntry)
                 outboxDao.enqueue(
-                    entity = AppConstants.SyncEntity.PROFILE,
-                    uid = updatedProfile.userUid,
-                    version = nextProfileVersion,
+                    entity = AppConstants.SyncEntity.XP,
+                    uid = xpEntry.uid,
+                    version = 1,
                     now = now
                 )
+
+                val profile = profileDao.get()
+                if (profile != null) {
+                    val totalXp = gamificationDao.sumXp()
+                    val newLevel = calculateLevel(totalXp)
+                    val nextProfileVersion = profile.rowVersion + 1
+                    val updatedProfile = profile.copy(
+                        totalXp = totalXp,
+                        level = newLevel,
+                        updatedAt = now,
+                        rowVersion = nextProfileVersion
+                    )
+                    profileDao.update(updatedProfile)
+                    outboxDao.enqueue(
+                        entity = AppConstants.SyncEntity.PROFILE,
+                        uid = updatedProfile.userUid,
+                        version = nextProfileVersion,
+                        now = now
+                    )
+                }
             }
 
             aiMsg.copy(localId = aiLocalId)
@@ -1309,6 +1388,27 @@ class ChatRepositoryImpl @Inject constructor(
         // ── Semantic Vector Embedding (256-dim L2-normalized) & Cosine Similarity (>= 85%) ──
 
         const val SEMANTIC_SIMILARITY_THRESHOLD = 0.85f
+
+        /** Mã lỗi tệp đính kèm quá lớn (> `AppConstants.Upload.MAX_BYTES`). */
+        const val ERROR_FILE_TOO_LARGE = "FILE_TOO_LARGE"
+
+        /** Quét tối đa bấy nhiêu câu hỏi đã trả lời gần nhất khi tìm câu trùng (đủ nhanh, vẫn là dữ liệu trên máy). */
+        private const val ANSWERED_SCAN_LIMIT = 300
+
+        /** Dưới mức này coi như câu hoàn toàn khác — không tốn lệnh AI xác nhận. */
+        const val SIMILAR_CANDIDATE_MIN = 0.60f
+
+        /** Từ mức này (cùng số liệu) tái dùng đáp án cũ ngay, không cần hỏi AI. */
+        const val SIMILAR_REUSE_NOW = 0.92f
+
+        /**
+         * "Dấu vân tay số": chỉ giữ chữ số + toán tử so sánh/cộng trừ (đã quy "x²" ⇒ "^2") của câu hỏi. Hai câu cùng chữ nhưng khác số
+         * (2x²−7x+3 / 2x²−7x+5) có vân tay khác nhau ⇒ không bao giờ tái dùng đáp án.
+         */
+        fun numericFingerprint(text: String): String =
+            text.lowercase()
+                .replace("²", "^2").replace("³", "^3").replace("−", "-").replace("–", "-").replace("×", "*").replace("÷", "/")
+                .filter { it.isDigit() || it in "+-*/=<>^" }
         private const val EMBEDDING_DIM = 256
         private const val EMBED_PREFIX = "<!--AISM_EMBED:"
         private const val EMBED_SUFFIX = "-->"

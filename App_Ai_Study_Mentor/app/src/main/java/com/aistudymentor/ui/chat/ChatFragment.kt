@@ -1,6 +1,7 @@
 package com.aistudymentor.ui.chat
 
 import android.Manifest
+import com.aistudymentor.utils.Pal
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -23,6 +24,8 @@ import androidx.core.content.FileProvider
 import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
 import androidx.core.widget.doOnTextChanged
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
@@ -63,6 +66,9 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
     private var messageAdapter: MessageAdapter? = null
     private var pendingCameraFile: File? = null
     private var lastRenderedMessageCount: Int = 0
+    private var quickChipFollowUps: List<String> = emptyList()
+    private var quickChipsForChitChat: Boolean = false
+    private var quickChipsSignature: String = ""
 
     /** Xin quyền Máy ảnh (CAMERA) trước khi chụp ảnh đề bài. */
     private val requestCameraPermissionLauncher = registerForActivityResult(
@@ -145,6 +151,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
             onOpenSavedClick = { runCatching { findNavController().navigate(R.id.historyFragment) } },
             onOpenGameClick = { runCatching { findNavController().navigate(R.id.gameListFragment) } }
         )
+        adapter.wasStreamed = { convId, createdAt -> viewModel.wasAnswerStreamed(convId, createdAt) }
         messageAdapter = adapter
         binding.rvMessages.apply {
             layoutManager = LinearLayoutManager(requireContext()).apply {
@@ -183,12 +190,19 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
         }
 
         // 2 nút Gợi ý câu hỏi ở màn khởi đầu (#m-ask)
+        viewModel.refreshStarterSuggestions()
+        collectWhenStarted(viewModel.starterSuggestions) { list ->
+            binding.btnSampleMath.isVisible = list.isNotEmpty()
+            binding.btnSamplePhysics.isVisible = list.size >= 2
+            list.getOrNull(0)?.let { binding.tvSampleOne.text = it }
+            list.getOrNull(1)?.let { binding.tvSampleTwo.text = it }
+        }
         binding.btnSampleMath.setOnClickListener {
-            binding.edtStarterQuestion.setText("Vì sao lá cây có màu xanh?")
+            binding.edtStarterQuestion.setText(binding.tvSampleOne.text)
             binding.edtStarterQuestion.setSelection(binding.edtStarterQuestion.text.length)
         }
         binding.btnSamplePhysics.setOnClickListener {
-            binding.edtStarterQuestion.setText("Cách dùng \"used to\" và \"be used to\"")
+            binding.edtStarterQuestion.setText(binding.tvSampleTwo.text)
             binding.edtStarterQuestion.setSelection(binding.edtStarterQuestion.text.length)
         }
 
@@ -228,31 +242,14 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
         }
 
         // Gửi câu hỏi tiếp theo từ thanh composer màn 10 (#m-chat)
+        binding.edtComposerInput.doOnTextChanged { _, _, _, _ -> refreshQuickChips() }
+
         binding.btnComposerSend.setOnClickListener {
             val text = binding.edtComposerInput.text?.toString().orEmpty()
             viewModel.submitQuestion(text)
             if (text.isNotBlank()) {
                 binding.edtComposerInput.setText("")
             }
-        }
-
-        // 3 gợi ý hỏi tiếp động từ câu trả lời AI (#m-chat)
-        binding.btnFollowUpExample.setOnClickListener {
-            val q = binding.tvFollowUp1.text?.toString().orEmpty()
-            if (q.isNotBlank()) viewModel.submitQuestion(q)
-        }
-        binding.btnFollowUpFormula.setOnClickListener {
-            val q = binding.tvFollowUp2.text?.toString().orEmpty()
-            if (q.isNotBlank()) viewModel.submitQuestion(q)
-        }
-        binding.btnFollowUpThird.setOnClickListener {
-            val q = binding.tvFollowUp3.text?.toString().orEmpty()
-            if (q.isNotBlank()) viewModel.submitQuestion(q)
-        }
-
-        // Mở BottomSheet tạo bài luyện tập từ hội thoại (#m-practice-sheet)
-        binding.cardPracticeCta.setOnClickListener {
-            showPracticeSetupSheet()
         }
 
         // Điều hướng khi đang ngoại tuyến hoặc hết lượt
@@ -278,12 +275,12 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
         )
         for ((chip, isSelected) in chips) {
             chip.chipBackgroundColor = ColorStateList.valueOf(
-                Color.parseColor(if (isSelected) "#123E39" else "#11201E")
+                Color.parseColor(if (isSelected) "#D3F1EC" else "#FFFFFF")
             )
             chip.chipStrokeColor = ColorStateList.valueOf(
-                Color.parseColor(if (isSelected) "#2DD4BF" else "#25413D")
+                Color.parseColor(if (isSelected) "#0D9488" else "#D7E7E3")
             )
-            chip.setTextColor(Color.parseColor(if (isSelected) "#5EEAD4" else "#E2F1EE"))
+            chip.setTextColor(Color.parseColor(if (isSelected) "#0B7A70" else "#0F2E2B"))
         }
     }
 
@@ -301,8 +298,29 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
             renderAttachmentPreview(attached)
         }
 
+        // Chữ AI chảy về (streaming): hiện ngay trong thẻ tạm, ẩn chấm "đang phân tích" khi đã có chữ.
+        collectWhenStarted(viewModel.streamingText) { text ->
+            val hasText = !text.isNullOrBlank()
+            val wasHidden = !binding.layoutStreamingCard.isVisible
+            binding.layoutStreamingCard.isVisible = hasText
+            if (hasText) {
+                binding.tvStreamingText.text = MessageAdapter.cleanStreamingText(text.orEmpty())
+                binding.layoutAiThinking.isVisible = false
+                if (wasHidden) {
+                    // Lần đầu có chữ: cuộn tới đầu thẻ để người dùng đọc từ trên xuống.
+                    binding.layoutStreamingCard.post {
+                        val b = _binding ?: return@post
+                        b.scrollActiveChat.smoothScrollTo(0, (b.rvMessages.top + b.layoutStreamingCard.top - 24).coerceAtLeast(0))
+                    }
+                }
+            } else {
+                binding.layoutAiThinking.isVisible = viewModel.isBusy.value
+            }
+        }
+
         collectWhenStarted(viewModel.isBusy) { busy ->
-            binding.layoutAiThinking.isVisible = busy
+            binding.layoutAiThinking.isVisible = busy && binding.layoutStreamingCard.isVisible.not()
+            refreshQuickChips()
             if (!busy) messageAdapter?.onImproveFinished()   // AI lỗi ⇒ hộp "Giải thích thêm" không kẹt ở "Đang soạn…"
         }
 
@@ -334,6 +352,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
                 alert?.type == GuardAlertType.BLOCKED_CONTENT || alert?.type == GuardAlertType.INVALID_FILE
             binding.layoutRateLimitBanner.isVisible = alert?.type == GuardAlertType.RATE_LIMIT
             binding.layoutQuotaExceededCard.isVisible = alert?.type == GuardAlertType.QUOTA_EXCEEDED
+            if (alert?.type == GuardAlertType.QUOTA_EXCEEDED) binding.tvQuotaExceededTitle.text = alert.title
 
             if (alert != null && (alert.type == GuardAlertType.BLOCKED_CONTENT || alert.type == GuardAlertType.INVALID_FILE)) {
                 binding.tvGuardTitle.text = alert.title
@@ -411,10 +430,35 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             maxLines = 2
         }
-        val container = FrameLayout(requireContext()).apply {
+        val suggestBtn = android.widget.TextView(requireContext()).apply {
+            text = getString(R.string.chat_rename_ai_suggest)
+            setTextColor(Pal.TEAL_STRONG)
+            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13f)
+            setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_chat_sparkle, 0, 0, 0)
+            compoundDrawablePadding = (6 * density).toInt()
+            setPadding(0, (10 * density).toInt(), 0, (4 * density).toInt())
+            setOnClickListener {
+                isEnabled = false
+                text = getString(R.string.chat_rename_ai_thinking)
+                viewLifecycleOwner.lifecycleScope.launch {
+                    val suggestion = viewModel.suggestConversationTitle()
+                    if (!suggestion.isNullOrBlank()) {
+                        input.setText(suggestion)
+                        input.setSelection(input.text.length)
+                    }
+                    text = getString(R.string.chat_rename_ai_suggest)
+                    isEnabled = true
+                }
+            }
+        }
+        val container = android.widget.LinearLayout(requireContext()).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
             val side = (22 * density).toInt()
             setPadding(side, (10 * density).toInt(), side, 0)
-            addView(input, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
+            addView(input, android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(suggestBtn, android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.chat_rename_title)
@@ -500,32 +544,14 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
         val lastAiMsg = messages.lastOrNull { it.sender == ChatRepositoryImpl.SENDER_AI }
         if (lastAiMsg != null) {
             val parsed = ChatRepositoryImpl.parseStructuredAiMessage(lastAiMsg.content)
-            val followUps = parsed.followUps
-            binding.layoutFollowUpSection.isVisible = true
-
-            if (followUps.isNotEmpty()) {
-                binding.btnFollowUpExample.isVisible = true
-                binding.tvFollowUp1.text = followUps[0]
-            } else {
-                binding.btnFollowUpExample.isVisible = false
-            }
-
-            if (followUps.size >= 2) {
-                binding.btnFollowUpFormula.isVisible = true
-                binding.tvFollowUp2.text = followUps[1]
-            } else {
-                binding.btnFollowUpFormula.isVisible = false
-            }
-
-            if (followUps.size >= 3) {
-                binding.btnFollowUpThird.isVisible = true
-                binding.tvFollowUp3.text = followUps[2]
-            } else {
-                binding.btnFollowUpThird.isVisible = false
-            }
+            quickChipFollowUps = parsed.followUps
+            // Không có gợi ý và không có "Khái niệm chính" ⇒ tin nhắn chào hỏi / gõ sai: chỉ hiện chip hướng dẫn.
+            quickChipsForChitChat = parsed.followUps.isEmpty() && parsed.keyConcept.isBlank()
         } else {
-            binding.layoutFollowUpSection.isVisible = false
+            quickChipFollowUps = emptyList()
+            quickChipsForChitChat = false
         }
+        refreshQuickChips()
 
         val hasPendingOfflineMsg = messages.any {
             it.sender == ChatRepositoryImpl.SENDER_USER &&
@@ -706,7 +732,8 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
             title = prompt.matchedTitle,
             subject = prompt.matchedSubject,
             messageCount = prompt.matchedMessageCount,
-            hasBookmark = prompt.matchedHasBookmark
+            hasBookmark = prompt.matchedHasBookmark,
+            updatedAt = prompt.matchedUpdatedAt
         )
         dialog.onOpenOldConversation = { matchedId ->
             viewModel.onDuplicateOpenOld(matchedId)
@@ -715,6 +742,77 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
             viewModel.onDuplicateContinueNew()
         }
         dialog.show(childFragmentManager, DuplicateQuestionDialog.TAG)
+    }
+
+    /**
+     * Hàng chip gợi ý hỏi tiếp (kiểu chat nhanh) cố định trên ô nhập: tối đa 3 gợi ý của AI + chip "Luyện tập thêm".
+     * Tin nhắn chào hỏi / gõ sai ⇒ chỉ chip hướng dẫn. Tự ẩn khi AI đang xử lý, đang gõ, hoặc hết lượt hỏi.
+     */
+    private fun refreshQuickChips() {
+        val b = _binding ?: return
+        val typing = !b.edtComposerInput.text.isNullOrBlank()
+        val busy = viewModel.isBusy.value
+        val locked = !b.edtComposerInput.isEnabled
+        val hasLearning = quickChipFollowUps.isNotEmpty()
+        val show = !typing && !busy && !locked && (hasLearning || quickChipsForChitChat)
+
+        val signature = "$hasLearning|$quickChipsForChitChat|${quickChipFollowUps.joinToString("¦")}"
+        if (show && signature != quickChipsSignature) {
+            quickChipsSignature = signature
+            b.layoutQuickChips.removeAllViews()
+            if (hasLearning) {
+                // "Luyện tập thêm" đứng ĐẦU hàng, rồi mới tới các gợi ý hỏi tiếp.
+                b.layoutQuickChips.addView(
+                    buildQuickChip(getString(R.string.chat_quick_chip_practice), R.drawable.ic_chat_target, true) {
+                        showPracticeSetupSheet()
+                    }
+                )
+                quickChipFollowUps.take(3).forEach { q ->
+                    b.layoutQuickChips.addView(buildQuickChip(q, R.drawable.ic_chat_sparkle, false) {
+                        viewModel.submitQuestion(q)
+                    })
+                }
+            } else {
+                b.layoutQuickChips.addView(
+                    buildQuickChip(getString(R.string.chat_quick_chip_send_photo), R.drawable.ic_chat_camera, false) {
+                        showAttachmentSourceSheet()
+                    }
+                )
+                b.layoutQuickChips.addView(
+                    buildQuickChip(getString(R.string.chat_quick_chip_ask_concept), R.drawable.ic_chat_book, false) {
+                        b.edtComposerInput.requestFocus()
+                    }
+                )
+            }
+            b.scrollQuickChips.scrollTo(0, 0)
+        }
+        b.scrollQuickChips.isVisible = show
+    }
+
+    private fun buildQuickChip(label: String, iconRes: Int, highlight: Boolean, onClick: () -> Unit): View {
+        val ctx = requireContext()
+        val d = resources.displayMetrics.density
+        return android.widget.TextView(ctx).apply {
+            text = label
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            maxWidth = (240 * d).toInt()
+            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14f)
+            setTextColor(android.graphics.Color.parseColor(if (highlight) "#B45309" else "#0F2E2B"))
+            setBackgroundResource(if (highlight) R.drawable.bg_chat_quick_chip_practice else R.drawable.bg_chat_quick_chip)
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding((12 * d).toInt(), (8 * d).toInt(), (14 * d).toInt(), (8 * d).toInt())
+            setCompoundDrawablesRelativeWithIntrinsicBounds(iconRes, 0, 0, 0)
+            compoundDrawablePadding = (6 * d).toInt()
+            compoundDrawableTintList = android.content.res.ColorStateList.valueOf(
+                android.graphics.Color.parseColor(if (highlight) "#B45309" else "#0B7A70")
+            )
+            layoutParams = android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { marginEnd = (8 * d).toInt() }
+            setOnClickListener { onClick() }
+        }
     }
 
     private fun showPracticeSetupSheet() {
@@ -738,8 +836,9 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
             topic = actualTopic,
             subject = conv?.subject
         )
-        sheet.onStartPractice = { count, difficulty, types, topic ->
-            viewModel.createPracticeFromConversation(count, difficulty, types, topic)
+        sheet.focusLoader = { viewModel.loadPracticeFocusSuggestions() }
+        sheet.onStartPractice = { count, difficulty, types, topic, focus ->
+            viewModel.createPracticeFromConversation(count, difficulty, types, topic, focus)
         }
         sheet.show(childFragmentManager, PracticeSetupDialog.TAG)
     }

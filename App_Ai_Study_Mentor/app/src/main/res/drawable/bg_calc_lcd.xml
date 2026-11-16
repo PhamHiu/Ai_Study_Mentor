@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Màn hình LCD của máy tính: nền xanh nhạt kiểu LCD, viền mảnh -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#E4F1E8" />
+    <stroke android:width="1.5dp" android:color="@color/line" />
+    <corners android:radius="16dp" />
+</shape>

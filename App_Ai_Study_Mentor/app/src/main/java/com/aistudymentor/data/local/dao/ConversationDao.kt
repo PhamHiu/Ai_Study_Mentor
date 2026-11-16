@@ -101,5 +101,47 @@ interface ConversationDao {
     @Query("SELECT * FROM messages WHERE conversation_local_id = :conversationLocalId AND sender = 'ai' ORDER BY created_at DESC LIMIT 1")
     suspend fun getLatestAiMessage(conversationLocalId: Long): MessageEntity?
 
+    /**
+     * Các câu hỏi đã được AI trả lời (mọi hội thoại, kể cả câu hỏi tiếp), kèm `local_id` câu trả lời liền sau — để chống trùng
+     * và tái dùng đáp án. Chỉ đọc, không đổi schema.
+     */
+    @Query(
+        "SELECT u.content AS question, u.conversation_local_id AS conversationLocalId, " +
+            "(SELECT a.local_id FROM messages a WHERE a.conversation_local_id = u.conversation_local_id " +
+            "AND a.sender = 'ai' AND a.created_at > u.created_at ORDER BY a.created_at ASC LIMIT 1) AS answerLocalId " +
+            "FROM messages u WHERE u.sender = 'user' AND u.request_state = 'COMPLETED' " +
+            "ORDER BY u.created_at DESC LIMIT :limit"
+    )
+    suspend fun getAnsweredQuestions(limit: Int): List<AnsweredQuestionRow>
+
+    /** Tên các hội thoại gần đây (mới cập nhật trước) — dùng cá nhân hóa câu trả lời AI; chỉ đọc. */
+    @Query("SELECT title FROM conversations WHERE title IS NOT NULL AND title != '' ORDER BY updated_at DESC LIMIT :limit")
+    suspend fun getRecentTitles(limit: Int): List<String>
+
+    /**
+     * Tên các chủ đề YÊU THÍCH: hội thoại đánh dấu yêu thích hoặc có tin nhắn đã lưu (bookmark), mới cập nhật trước.
+     * Dùng cá nhân hóa câu trả lời AI; chỉ đọc.
+     */
+    @Query(
+        "SELECT c.title FROM conversations c WHERE c.title IS NOT NULL AND c.title != '' AND (c.is_favorite = 1 OR EXISTS " +
+            "(SELECT 1 FROM messages m WHERE m.conversation_local_id = c.local_id AND m.bookmark = 1)) " +
+            "ORDER BY c.updated_at DESC LIMIT :limit"
+    )
+    suspend fun getFavoriteTopics(limit: Int): List<String>
+
+    /** Nội dung các câu luyện tập làm SAI gần đây — cho AI biết dạng bài người học hay yếu; chỉ đọc. */
+    @Query(
+        "SELECT q.question_text FROM quiz_answers a JOIN questions q ON q.local_id = a.question_local_id " +
+            "WHERE a.is_correct = 0 ORDER BY a.local_id DESC LIMIT :limit"
+    )
+    suspend fun getRecentWrongQuestionTexts(limit: Int): List<String>
+
     // ── D: thêm truy vấn đọc ở đây (tìm kiếm, lọc môn, bookmark, thống kê…) ──
 }
+
+/** Dòng kết quả của [ConversationDao.getAnsweredQuestions]: câu hỏi của người dùng + câu trả lời AI liền sau (nếu có). */
+data class AnsweredQuestionRow(
+    val question: String,
+    val conversationLocalId: Long,
+    val answerLocalId: Long?
+)

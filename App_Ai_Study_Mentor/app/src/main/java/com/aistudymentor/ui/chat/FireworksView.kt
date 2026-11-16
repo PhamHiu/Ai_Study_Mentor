@@ -1,6 +1,7 @@
 package com.aistudymentor.ui.chat
 
 import android.content.Context
+import com.aistudymentor.utils.Pal
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -300,15 +301,15 @@ class FireworksView @JvmOverloads constructor(
         const val DRAG = 0.972f         // lực cản mỗi khung 60fps
 
         val PALETTE = intArrayOf(
-            Color.parseColor("#2DD4BF"),   // teal (màu chính của app)
-            Color.parseColor("#5EEAD4"),   // teal sáng
-            Color.parseColor("#FCD34D"),   // sun
-            Color.parseColor("#FB7185"),   // coral
+            Pal.TEAL,   // teal (màu chính của app)
+            Pal.TEAL_STRONG,   // teal sáng
+            Pal.SUN_STRONG,   // sun
+            Pal.CORAL,   // coral
             Color.parseColor("#60A5FA"),   // sky
             Color.parseColor("#A78BFA")    // violet
         )
         val SOFT_PALETTE = intArrayOf(
-            Color.parseColor("#5EEAD4"),
+            Pal.TEAL_STRONG,
             Color.parseColor("#93C5FD"),
             Color.parseColor("#FDE68A")
         )

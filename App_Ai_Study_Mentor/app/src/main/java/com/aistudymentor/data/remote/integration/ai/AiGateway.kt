@@ -25,7 +25,8 @@ data class AiParsedOutcome<T>(
 @Singleton
 class AiGateway @Inject constructor(
     private val geminiProvider: GeminiProvider,
-    private val openAiProvider: OpenAiProvider
+    private val openAiProvider: OpenAiProvider,
+    private val health: AiProviderHealth
 ) {
 
     /**
@@ -45,10 +46,14 @@ class AiGateway @Inject constructor(
         openAiApiKey: String,
         openAiModel: String,
         onFailedAttempt: (suspend (provider: String, model: String, errorMsg: String) -> Unit)? = null,
+        onDelta: (suspend (String) -> Unit)? = null,
+        onRestart: (suspend () -> Unit)? = null,
         parser: (String) -> T
     ): AppResult<AiParsedOutcome<T>> {
         val primaryKey = geminiApiKey.ifBlank { GeminiProvider.DEFAULT_GOOGLE_GEMINI_KEY }
-        val primaryModel = geminiModel.ifBlank { GeminiProvider.DEFAULT_GOOGLE_GEMINI_MODEL }
+        val configuredModel = geminiModel.ifBlank { GeminiProvider.DEFAULT_GOOGLE_GEMINI_MODEL }
+        // Thang bậc Gemini: model cấu hình → các model nhẹ (hạn mức riêng, nhanh) → OpenAI dự phòng.
+        val geminiLadder = (listOf(configuredModel) + GEMINI_FALLBACK_MODELS).distinct()
         val fallbackKey = openAiApiKey.ifBlank { OpenAiProvider.DEFAULT_OPENAI_VILAO_KEY }
         val fallbackModel = openAiModel.ifBlank { OpenAiProvider.DEFAULT_OPENAI_VILAO_MODEL }
 
@@ -56,8 +61,13 @@ class AiGateway @Inject constructor(
 
         // ── Bước 1 & 2: Gọi API Chính (Gemini) trước và kiểm tra kết quả ──
         if (primaryKey.isNotBlank()) {
+          for (primaryModel in geminiLadder) {
+            if (health.isBlocked(AiProviderHealth.keyFor(geminiProvider.providerName, primaryModel))) {
+                Log.i(TAG, "Bỏ qua Gemini $primaryModel (đang khóa do hết hạn mức / quá tải)")
+                continue
+            }
             try {
-                when (val geminiRes = geminiProvider.generate(request, primaryKey, primaryModel)) {
+                when (val geminiRes = geminiProvider.generate(request, primaryKey, primaryModel, onDelta)) {
                     is AppResult.Success -> {
                         val parsed = runCatching { parser(geminiRes.data.rawText) }
                         if (parsed.isSuccess) {
@@ -82,6 +92,7 @@ class AiGateway @Inject constructor(
                             "Gemini thất bại (code=${geminiRes.code}, http=${geminiRes.httpStatus}): ${geminiRes.message} -> Tự động chuyển sang OpenAI (ChatGPT)"
                         )
                         onFailedAttempt?.invoke(geminiProvider.providerName, primaryModel, geminiRes.message)
+                        onRestart?.invoke()
                         lastError = geminiRes
                     }
                 }
@@ -93,12 +104,13 @@ class AiGateway @Inject constructor(
                 onFailedAttempt?.invoke(geminiProvider.providerName, primaryModel, errMsg)
                 lastError = AppResult.Error(AppConstants.ErrorCode.AI_UNAVAILABLE, errMsg)
             }
+          }
         }
 
         // ── Bước 3: Tự động chuyển sang gọi API Phụ (OpenAI / ChatGPT) ──
         if (fallbackKey.isNotBlank()) {
             try {
-                when (val openAiRes = openAiProvider.generate(request, fallbackKey, fallbackModel)) {
+                when (val openAiRes = openAiProvider.generate(request, fallbackKey, fallbackModel, onDelta)) {
                     is AppResult.Success -> {
                         val parsed = runCatching { parser(openAiRes.data.rawText) }
                         if (parsed.isSuccess) {
@@ -139,5 +151,8 @@ class AiGateway @Inject constructor(
 
     companion object {
         private const val TAG = "AiGateway"
+
+        /** Model Gemini nhẹ dùng khi model chính hết hạn mức (đã đo 16/11/2026: 3.5-flash-lite ~1,6s, 3.1-flash-lite ~3,4s). */
+        val GEMINI_FALLBACK_MODELS = listOf("gemini-3.5-flash-lite", "gemini-3.1-flash-lite")
     }
 }

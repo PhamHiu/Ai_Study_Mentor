@@ -30,7 +30,8 @@ import javax.inject.Singleton
 @Singleton
 class GeminiProvider @Inject constructor(
     @Named("ai") private val httpClient: OkHttpClient,
-    private val json: Json
+    private val json: Json,
+    private val health: AiProviderHealth
 ) : IAiProvider {
 
     override val providerName: String = "gemini"
@@ -38,7 +39,8 @@ class GeminiProvider @Inject constructor(
     override suspend fun generate(
         request: AiRequestDto,
         apiKey: String,
-        model: String
+        model: String,
+        onDelta: (suspend (String) -> Unit)?
     ): AppResult<AiResultDto> = withContext(Dispatchers.IO) {
         val targetApiKey = apiKey.trim().ifBlank { DEFAULT_GOOGLE_GEMINI_KEY }
         val targetModel = model.trim().let { m ->
@@ -51,7 +53,12 @@ class GeminiProvider @Inject constructor(
 
         try {
             // Khóa chỉ gửi qua header `X-goog-api-key` (không để trên URL ⇒ không lộ trong log)
-            val urlString = "$GOOGLE_GEMINI_BASE_URL/models/$targetModel:generateContent"
+            // Có onDelta ⇒ nhận chữ theo luồng (SSE) để hiện ngay; không ⇒ chờ trọn câu như cũ.
+            val urlString = if (onDelta != null) {
+                "$GOOGLE_GEMINI_BASE_URL/models/$targetModel:streamGenerateContent?alt=sse"
+            } else {
+                "$GOOGLE_GEMINI_BASE_URL/models/$targetModel:generateContent"
+            }
             val url = URL(urlString)
             val connection = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
@@ -96,6 +103,7 @@ class GeminiProvider @Inject constructor(
 
                 val generationConfig = JSONObject().apply {
                     put("temperature", 0.2)
+                    request.maxOutputTokens?.let { put("maxOutputTokens", it) }
                     if (request.expectJson) {
                         put("responseMimeType", "application/json")
                     }
@@ -114,6 +122,9 @@ class GeminiProvider @Inject constructor(
             }
 
             val responseCode = connection.responseCode
+            if (onDelta != null && responseCode == HttpURLConnection.HTTP_OK) {
+                return@withContext readSse(connection, targetModel, onDelta)
+            }
             val responseText = if (responseCode == HttpURLConnection.HTTP_OK) {
                 connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
             } else {
@@ -163,7 +174,15 @@ class GeminiProvider @Inject constructor(
                     in 500..599 -> AppConstants.ErrorCode.AI_UNAVAILABLE
                     else -> AppConstants.ErrorCode.AI_UNAVAILABLE
                 }
-                Log.w(TAG, "Google Gemini API lỗi HTTP $responseCode ($targetModel): $responseText -> Kích hoạt Fallback sang OpenAI")
+                // Ngắt mạch: 429 (hết hạn mức) / 503 (quá tải) ⇒ khóa model này một lúc để các câu sau bỏ qua ngay.
+                when (responseCode) {
+                    429 -> health.blockFor(
+                        AiProviderHealth.keyFor(providerName, targetModel),
+                        AiProviderHealth.parseRetryDelayMillis(responseText) ?: if (responseText.contains("PerDay")) 3_600_000L else 60_000L
+                    )
+                    503 -> health.blockFor(AiProviderHealth.keyFor(providerName, targetModel), 45_000L)
+                }
+                Log.w(TAG, "Google Gemini API lỗi HTTP $responseCode ($targetModel): ${responseText.take(300)} -> chuyển bậc kế")
                 AppResult.Error(
                     code = errorCode,
                     message = "Google Gemini trả mã lỗi $responseCode: $responseText",
@@ -183,6 +202,60 @@ class GeminiProvider @Inject constructor(
                 message = "Lỗi kết nối Google Gemini: ${e.message}"
             )
         }
+    }
+
+    /**
+     * Đọc luồng SSE của `streamGenerateContent`: mỗi dòng `data: {json}` chứa một đoạn chữ mới ⇒ gọi [onDelta] ngay.
+     * Bỏ phần "thought". Trả toàn văn + số token ở cuối để ghi `ai_usage_logs` như bản không-stream.
+     */
+    private suspend fun readSse(
+        connection: HttpURLConnection,
+        targetModel: String,
+        onDelta: suspend (String) -> Unit
+    ): AppResult<AiResultDto> {
+        val full = StringBuilder()
+        var inputTokens = 0
+        var outputTokens = 0
+        connection.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
+            while (true) {
+                val line = reader.readLine() ?: break
+                if (!line.startsWith("data:")) continue
+                val payload = line.removePrefix("data:").trim()
+                if (payload.isEmpty() || payload == "[DONE]") continue
+                val chunk = runCatching { JSONObject(payload) }.getOrNull() ?: continue
+                val parts = chunk.optJSONArray("candidates")?.optJSONObject(0)
+                    ?.optJSONObject("content")?.optJSONArray("parts")
+                for (i in 0 until (parts?.length() ?: 0)) {
+                    val part = parts?.optJSONObject(i) ?: continue
+                    if (part.optBoolean("thought", false)) continue
+                    val text = part.optString("text")
+                    if (text.isNotEmpty()) {
+                        full.append(text)
+                        onDelta(text)
+                    }
+                }
+                chunk.optJSONObject("usageMetadata")?.let { usage ->
+                    inputTokens = usage.optInt("promptTokenCount", inputTokens)
+                    outputTokens = usage.optInt("candidatesTokenCount", outputTokens)
+                }
+            }
+        }
+        if (full.isBlank()) {
+            return AppResult.Error(
+                AppConstants.ErrorCode.AI_UNAVAILABLE,
+                "Google Gemini ($targetModel) trả về nội dung rỗng",
+                httpStatus = HttpURLConnection.HTTP_OK
+            )
+        }
+        return AppResult.Success(
+            AiResultDto(
+                rawText = cleanJsonFence(full.toString()),
+                provider = providerName,
+                model = targetModel,
+                inputTokens = inputTokens,
+                outputTokens = outputTokens
+            )
+        )
     }
 
     private fun cleanJsonFence(raw: String): String =

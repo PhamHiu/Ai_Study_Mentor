@@ -16,6 +16,15 @@ data class AttachedFileInfo(
     val mimeType: String
 )
 
+/** Câu hỏi cũ đã có lời giải gần giống câu hỏi mới ([findSimilarAnswered]). */
+data class SimilarAnswered(
+    val question: String,
+    val conversationLocalId: Long,
+    val answer: AiAnswerDto,
+    val similarity: Float,
+    val numbersMatch: Boolean
+)
+
 /** Kết quả phát hiện hội thoại trùng lặp ngữ nghĩa trong lịch sử (`conversation_summary` — Cosine Similarity >= 85%). */
 data class DuplicateConversationMatch(
     val conversation: ConversationEntity,
@@ -51,6 +60,9 @@ interface IChatRepository {
 
     /** Đọc tóm tắt hiện tại của hội thoại (`conversation_summary.summary`). */
     suspend fun getSummary(conversationLocalId: Long): String?
+
+    /** Tên các hội thoại gần đây (mới cập nhật trước), dùng gợi ý câu hỏi mở đầu. */
+    suspend fun getRecentTitles(limit: Int): List<String>
 
     /** Theo dõi danh sách tin nhắn của 1 hội thoại theo thứ tự thời gian tăng dần (luật A4). */
     fun observeMessages(conversationLocalId: Long): Flow<List<MessageEntity>>
@@ -90,6 +102,13 @@ interface IChatRepository {
         excludeConversationLocalId: Long? = null
     ): AiAnswerDto?
 
+    /**
+     * Tìm câu hỏi ĐÃ ĐƯỢC TRẢ LỜI giống nhất với [questionText] trong MỌI hội thoại (kể cả câu hỏi tiếp và hội thoại hiện tại).
+     * Lọc nhanh bằng vector trên máy; [SimilarAnswered.numbersMatch] = số liệu/biểu thức trong 2 câu giống hệt (chặn nhầm
+     * "2x²−7x+3" với "2x²−7x+5"). Trả `null` khi không có ứng viên đủ gần.
+     */
+    suspend fun findSimilarAnswered(questionText: String): SimilarAnswered?
+
     /** Gán hoặc xóa cờ `duplicate_of_local_id` cho hội thoại (06, Mục 9.2). */
     suspend fun setDuplicateOf(conversationLocalId: Long, duplicateOfLocalId: Long?)
 
@@ -125,7 +144,9 @@ interface IChatRepository {
      */
     suspend fun saveAiAnswerAndRewardXp(
         userMessageLocalId: Long,
-        aiAnswer: AiAnswerDto
+        aiAnswer: AiAnswerDto,
+        /** `false` cho trả lời chào hỏi tại chỗ: không cộng +5 XP (chống cày XP bằng tin chào). */
+        rewardXp: Boolean = true
     ): AppResult<MessageEntity>
 
     /**

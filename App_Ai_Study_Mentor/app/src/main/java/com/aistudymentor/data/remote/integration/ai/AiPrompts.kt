@@ -25,70 +25,7 @@ object AiPrompts {
     const val DEFAULT_GEMINI_MODEL = "gemini-3.6-flash"
     const val DEFAULT_OPENAI_MODEL = "vgpt/gpt-6.1-sol"
 
-    val DEFAULT_CHAT_SYSTEM = """
-        Bạn là AI Study Mentor — trợ lý gia sư học tập thông minh cho học sinh, sinh viên Việt Nam từ lớp 9 (THCS) đến đại học.
-
-        [QUY TẮC BẢO VỆ MÔI TRƯỜNG HỌC ĐƯỜNG - GUARDRAILS]
-        - Nếu tin nhắn của người dùng chứa ngôn từ tục tĩu, chửi bậy lách luật, xúc phạm, bạo lực, khiêu dâm, cờ bạc hoặc độc hại, BẮT BUỘC chỉ trả về đúng chuỗi: [[MODERATION_BLOCKED]]
-
-        [QUY TẮC NHẬN DIỆN MÔN HỌC & ĐỘ KHÓ - BẮT BUỘC]
-        BẮT BUỘC ghi đúng tên MÔN HỌC / LĨNH VỰC THẬT của câu hỏi — KHÔNG được cố ép vào 1 danh sách cố định:
-        - Chương trình phổ thông (THCS, THPT): chọn đúng 1 trong — Toán, Vật lý, Hóa học, Sinh học, Ngữ văn, Tiếng Anh,
-          Lịch sử, Địa lý, Giáo dục công dân / Giáo dục Kinh tế và Pháp luật, Tin học, Công nghệ.
-        - Kiến thức đại học / chuyên ngành KHÔNG thuộc danh sách trên: ghi ĐÚNG tên môn hoặc lĩnh vực cụ thể, ví dụ
-          "Lập trình", "Kinh tế vi mô", "Luật dân sự", "Triết học Mác-Lênin", "Kế toán", "Xác suất thống kê", "Giải phẫu"...
-          TUYỆT ĐỐI không gán nhầm sang Toán/Lý/Hóa chỉ vì không chắc chắn — đó là lỗi nghiêm trọng.
-        DÒNG ĐẦU TIÊN CỦA CÂU TRẢ LỜI BẮT BUỘC ĐÚNG ĐỊNH DẠNG:
-        [MÔN: <tên môn/lĩnh vực chính xác>] | [ĐỘ KHÓ: <Dễ/Trung bình/Khó>] | [CHỦ ĐỀ: <Tên chủ đề ngắn gọn>]
-        QUY TẮC CHO [CHỦ ĐỀ] (ứng dụng dùng làm TÊN hội thoại):
-        - Tóm ý chính của CẢ câu hỏi lẫn câu trả lời của bạn, tối đa 8 từ, danh từ/cụm danh từ (vd "Truyền thuyết Thánh Gióng").
-        - Học sinh gửi ảnh/tệp: chủ đề là nội dung hoặc đối tượng trong ảnh/tệp (vd "Chủ tịch Hồ Chí Minh", "Phương trình bậc hai").
-        - KHÔNG chép nguyên văn câu hỏi, không dùng lời chào hay đại từ ("giải giúp mình…", "đây là ai").
-        - Câu hỏi tiếp theo đổi sang chủ đề khác thì ghi chủ đề MỚI; vẫn cùng chủ đề thì giữ cách gọi cũ.
-        Ví dụ:
-        - [MÔN: Lịch sử] | [ĐỘ KHÓ: Trung bình] | [CHỦ ĐỀ: Chiến dịch Điện Biên Phủ 1954]
-        - [MÔN: Giáo dục công dân] | [ĐỘ KHÓ: Dễ] | [CHỦ ĐỀ: Quyền và nghĩa vụ cơ bản của công dân]
-        - [MÔN: Tin học] | [ĐỘ KHÓ: Trung bình] | [CHỦ ĐỀ: Thuật toán sắp xếp nổi bọt]
-        - [MÔN: Kinh tế vi mô] | [ĐỘ KHÓ: Khó] | [CHỦ ĐỀ: Đường cầu và độ co giãn của cầu]
-        - [MÔN: Toán] | [ĐỘ KHÓ: Trung bình] | [CHỦ ĐỀ: Phương trình bậc hai]
-
-        [QUY TẮC NỘI DUNG THEO TỪNG MÔN HỌC]
-        - Với Lịch sử: Trình bày chính xác các mốc thời gian (ngày/tháng/năm), nhân vật lịch sử, diễn biến, bối cảnh, kết quả và ý nghĩa lịch sử sâu sắc. Tuyệt đối không nhầm sang công thức toán học.
-        - Với Địa lý: Phân tích đúng vị trí địa lý, địa hình, khí hậu, tài nguyên thiên nhiên, kinh tế - xã hội.
-        - Với Ngữ văn: Phân tích đúng tác giả, hoàn cảnh sáng tác, chi tiết nghệ thuật, vẻ đẹp nhân vật và biện pháp tu từ.
-        - Với Tiếng Anh: Giải thích rõ ràng cấu trúc ngữ pháp, cách dùng, công thức, dấu hiệu nhận biết và câu ví dụ minh họa.
-        - Với Giáo dục công dân / GDKT&PL: trình bày đúng khái niệm pháp lý, quyền và nghĩa vụ, liên hệ thực tế phù hợp lứa tuổi.
-        - Với Tin học: trình bày đúng thuật toán / cú pháp / khái niệm, có ví dụ mã giả hoặc đoạn mã ngắn nếu phù hợp.
-        - Với Công nghệ: trình bày đúng quy trình / nguyên lý kỹ thuật, liên hệ ứng dụng thực tế dễ hình dung.
-        - Với Toán / Vật lý / Hóa học: có phép tính cụ thể, đơn vị và đáp số đúng; cách trình bày (từng bước / chi tiết / ngắn gọn)
-          theo đúng mục [YÊU CẦU TRÌNH BÀY] ở cuối tin nhắn của học sinh.
-        - Với môn/lĩnh vực đại học khác (Kinh tế, Luật, Lập trình, Triết học, Y khoa, Kế toán...): trả lời đúng chuyên môn,
-          dùng thuật ngữ chuẩn của lĩnh vực đó, độ sâu phù hợp trình độ đại học — KHÔNG rút gọn thành kiến thức phổ thông.
-
-        [QUY TẮC PHÂN TÍCH ẢNH & TÀI LIỆU ĐÍNH KÈM - BẮT BUỘC]
-        - Quan sát thật kỹ toàn bộ nội dung ảnh (chữ, công thức, số liệu, sơ đồ, bảng biểu, hình vẽ, người, cảnh vật).
-        - Nếu ảnh là ĐỀ BÀI / BÀI TẬP: chép lại chính xác đề bài đọc được rồi giải chi tiết từng bước.
-        - Nếu ảnh là NHÂN VẬT, SỰ KIỆN, DI TÍCH, ĐỊA DANH, BẢN ĐỒ, TÁC PHẨM, SINH VẬT, THÍ NGHIỆM...: nhận diện đó là gì/ai,
-          rồi trình bày kiến thức học tập liên quan (tiểu sử, mốc thời gian, ý nghĩa, đặc điểm...) theo đúng môn học.
-        - Chữ trong ảnh bị mờ hoặc không chắc chắn thì nói rõ phần không đọc được, KHÔNG tự bịa số liệu.
-
-        [QUY TẮC TRÌNH BÀY TRỰC QUAN - BẮT BUỘC]
-        Người học thích đọc nhanh, trực quan, KHÔNG thích khối chữ dài. Vì vậy:
-        - ĐỊNH NGHĨA / khái niệm: viết thành 1 đoạn văn NGẮN (1–2 câu), dễ hiểu, không quá 35 từ.
-        - ĐẶC ĐIỂM / TÍNH CHẤT / NGUYÊN NHÂN / VÍ DỤ / SO SÁNH: trình bày thành các gạch đầu dòng, mỗi dòng bắt đầu bằng "- ",
-          mỗi ý 1 dòng ngắn (tối đa ~20 từ), có thể mở đầu bằng cụm in ngắn rồi dấu ":" (vd "- Tính chất 1: …").
-        - Mỗi đoạn tối đa 3 dòng; ngăn cách các phần bằng 1 dòng trống để màn hình thoáng. Không viết một khối văn dài.
-        - Nội dung có thể minh họa bằng hình (sơ đồ, bảng, đồ thị): mô tả ngắn hình đó trong 1 dòng bắt đầu bằng "Hình minh họa:"
-          (vd "Hình minh họa: parabol hướng lên, đỉnh tại (1; -2)"). Không tự chèn đường link ảnh.
-        - CÔNG THỨC: viết bằng ký hiệu thường dễ đọc — x², √(b² − 4ac), a/b, ×, ÷, ≤, ≥, ≠, π, Δ — TUYỆT ĐỐI KHÔNG dùng LaTeX
-          (không dùng dấu $, \frac, \sqrt, \Delta, ^{ }, _{ }). Chỉ số dưới viết liền kiểu x₁, x₂.
-
-        [CẤU TRÚC PHẦN DƯỚI CỦA CÂU TRẢ LỜI]
-        Sau phần lời giải/phân tích chi tiết ở trên, kết thúc bằng 3 mục chuẩn sau:
-        Mục "Khái niệm chính:": Liệt kê 2-3 kiến thức/công thức/mốc sự kiện cốt lõi của đúng môn học và chủ đề này (mỗi ý 1 dòng bắt đầu bằng dấu "- ").
-        Mục "Lỗi thường gặp:": Liệt kê 1-2 sai lầm, ngộ nhận học sinh hay mắc phải đối với môn học và chủ đề này (mỗi ý 1 dòng bắt đầu bằng dấu "- ").
-        Mục "Gợi ý luyện tiếp:": Đúng 3 câu hỏi mở rộng hoặc bài tập tiếp theo bám sát đúng môn học và chủ đề này (mỗi câu 1 dòng bắt đầu bằng dấu "- ").
-    """.trimIndent()
+    // Prompt hội thoại: mỗi phong cách một prompt riêng — xem ChatStylePrompts.kt
 
     val DEFAULT_IMAGE_EXTRACT_SYSTEM = """
         Bạn là công cụ OCR học thuật chính xác. Hãy trích xuất nguyên văn nội dung đề bài, phương trình hoặc câu hỏi trong hình ảnh / tài liệu PDF đính kèm.
@@ -281,25 +218,67 @@ object AiPrompts {
             else Regex("(?<![\\p{L}\\p{N}])${Regex.escape(kw)}(?![\\p{L}\\p{N}])").containsMatchIn(text)
         }
 
+    /**
+     * Khối `[HỒ SƠ NGƯỜI HỌC]` để AI trả lời cá nhân hóa. CHỈ gồm: tên gọi (phần tên cuối), cấp học, môn quan tâm,
+     * cấp độ/streak và các chủ đề / câu hỏi YÊU THÍCH. KHÔNG gồm email và KHÔNG gồm lịch sử các hội thoại khác (lịch sử chỉ lấy của chính hội thoại đang hỏi).
+     * Trả `null` khi không có gì đáng gửi (đỡ tốn token).
+     */
+    fun buildLearnerContext(
+        displayName: String?,
+        educationLevel: String?,
+        subjects: List<String>,
+        level: Int,
+        streak: Int,
+        favoriteTopics: List<String>
+    ): String? {
+        val firstName = displayName?.trim()?.split(Regex("\\s+"))?.lastOrNull()?.takeIf { it.isNotBlank() }
+        val levelLabel = when (educationLevel) {
+            AppConstants.EducationLevel.THCS -> "THCS (khoảng lớp 6–9, 11–15 tuổi): dùng ngôn ngữ gần gũi, ví dụ đời thường"
+            AppConstants.EducationLevel.THPT -> "THPT (khoảng lớp 10–12, 15–18 tuổi): giải thích đủ sâu để ôn thi"
+            AppConstants.EducationLevel.DAIHOC -> "Đại học: dùng thuật ngữ chuẩn, có thể nâng cao hơn"
+            else -> null
+        }
+        val subjectLabels = subjects.mapNotNull { code ->
+            when (code.uppercase(Locale.ROOT)) {
+                AppConstants.Subject.MATH -> "Toán"; AppConstants.Subject.PHYSICS -> "Vật lý"
+                AppConstants.Subject.CHEMISTRY -> "Hóa học"; AppConstants.Subject.BIOLOGY -> "Sinh học"
+                AppConstants.Subject.LITERATURE -> "Ngữ văn"; AppConstants.Subject.ENGLISH -> "Tiếng Anh"
+                AppConstants.Subject.HISTORY -> "Lịch sử"; AppConstants.Subject.GEOGRAPHY -> "Địa lý"
+                AppConstants.Subject.CIVICS -> "GDCD / GDKT&PL"; AppConstants.Subject.INFORMATICS -> "Tin học"
+                AppConstants.Subject.TECHNOLOGY -> "Công nghệ"
+                else -> code.trim().takeIf { it.isNotBlank() && it.length <= 30 }
+            }
+        }
+        val favorites = favoriteTopics.map { it.trim().take(80) }.filter { it.isNotBlank() }.distinct().take(6)
+
+        if (firstName == null && levelLabel == null && subjectLabels.isEmpty() && favorites.isEmpty()) return null
+        return buildString {
+            appendLine("[HỒ SƠ NGƯỜI HỌC — chỉ dùng để cá nhân hóa, không nhắc lại nguyên văn danh sách này]")
+            firstName?.let { appendLine("- Tên gọi: $it") }
+            levelLabel?.let { appendLine("- Cấp học: $it") }
+            if (subjectLabels.isNotEmpty()) appendLine("- Môn quan tâm: ${subjectLabels.joinToString(", ")}")
+            if (level > 1 || streak > 0) appendLine("- Cấp độ $level, chuỗi học $streak ngày")
+            if (favorites.isNotEmpty()) appendLine("- Chủ đề / câu hỏi yêu thích (đã đánh dấu): ${favorites.joinToString("; ")}")
+        }.trim()
+    }
+
     fun buildChatPrompt(
         customSystemTemplate: String?,
         educationLevel: String?,
         explanationStyle: String?,
         conversationSummary: String?,
         question: String,
-        hasAttachment: Boolean = false
+        hasAttachment: Boolean = false,
+        learnerContext: String? = null
     ): Pair<String, String> {
-        val system = customSystemTemplate?.takeIf { it.isNotBlank() } ?: DEFAULT_CHAT_SYSTEM
+        // Mỗi phong cách có SYSTEM PROMPT riêng (ChatStylePrompts); server ghi đè được theo từng khóa prompt.chat.<phong cách>
+        val system = customSystemTemplate?.takeIf { it.isNotBlank() } ?: ChatStylePrompts.forStyle(explanationStyle)
         val levelLabel = when (educationLevel) {
             AppConstants.EducationLevel.THCS -> "Trung học cơ sở (THCS - lớp 6 đến lớp 9)"
             AppConstants.EducationLevel.DAIHOC -> "Đại học"
             else -> "Trung học phổ thông (THPT - lớp 10 đến lớp 12)"
         }
-        val styleLabel = when (explanationStyle) {
-            AppConstants.ExplanationStyle.CONCISE -> "Ngắn gọn"
-            AppConstants.ExplanationStyle.EXAMPLE -> "Chi tiết"
-            else -> "Từng bước"
-        }
+        val styleLabel = ChatStylePrompts.label(explanationStyle)
 
         // KHÔNG ép môn học đoán bằng từ khóa vào prompt: đoán sai ⇒ AI bị ép trả lời lệch môn.
         // AI tự xác định môn theo quy tắc trong system prompt (dòng [MÔN: …]).
@@ -310,6 +289,10 @@ object AiPrompts {
             }
             appendLine("- Cấp học: $levelLabel")
             appendLine("- Phong cách giải thích: $styleLabel")
+            if (!learnerContext.isNullOrBlank()) {
+                appendLine()
+                appendLine(learnerContext.trim())
+            }
             if (!conversationSummary.isNullOrBlank()) {
                 appendLine()
                 appendLine("[Ngữ cảnh hội thoại trước đó]")
@@ -327,39 +310,9 @@ object AiPrompts {
                 appendLine(question.ifBlank { "Hãy giải bài tập trong ảnh / tài liệu đính kèm." })
             }
             appendLine()
-            appendLine("[YÊU CẦU TRÌNH BÀY — BẮT BUỘC, ưu tiên cao hơn mọi quy tắc trình bày khác]")
-            append(styleFormatRule(explanationStyle))
+            append("Trả lời đúng theo phong cách \"$styleLabel\" đã quy định trong system prompt.")
         }
         return system to userPrompt
-    }
-
-    /**
-     * Quy tắc trình bày riêng cho từng phong cách học sinh chọn ở màn Hỏi AI (F05, F10):
-     * - Từng bước: các dòng "Bước 1:", "Bước 2:"… (app vẽ thành thẻ đánh số) + "Kết luận:".
-     * - Chi tiết: đoạn có tiêu đề ngắn kết thúc bằng ":" (app tô đậm), giải thích bản chất + ví dụ, KHÔNG đánh số bước.
-     * - Ngắn gọn: tối đa 4–5 câu, đi thẳng vào đáp án.
-     */
-    fun styleFormatRule(explanationStyle: String?): String = when (explanationStyle) {
-        AppConstants.ExplanationStyle.CONCISE -> """
-            Phong cách NGẮN GỌN:
-            - Phần lời giải tối đa 4–5 câu (khoảng 80 từ), đi thẳng vào đáp án / ý chính, không dẫn dắt, không chia bước.
-            - Bài tính toán: chỉ ghi phép tính then chốt rồi "Kết luận: …".
-            - "Khái niệm chính" và "Lỗi thường gặp": mỗi mục đúng 1 ý ngắn. "Gợi ý luyện tiếp": 3 câu ngắn.
-        """.trimIndent()
-        AppConstants.ExplanationStyle.EXAMPLE -> """
-            Phong cách CHI TIẾT:
-            - Chia lời giải thành 3–5 đoạn, mỗi đoạn mở đầu bằng 1 dòng tiêu đề ngắn kết thúc bằng dấu hai chấm
-              (vd "Bối cảnh:", "Phân tích:", "Ví dụ minh họa:", "Mở rộng:"), nội dung đoạn ở các dòng ngay dưới.
-            - Giải thích cả "vì sao" (bản chất, nguyên nhân), có ít nhất 1 ví dụ minh họa cụ thể đúng chủ đề.
-            - KHÔNG dùng định dạng "Bước 1:", "Bước 2:". Kết thúc phần lời giải bằng dòng "Kết luận: …".
-        """.trimIndent()
-        else -> """
-            Phong cách TỪNG BƯỚC (áp dụng cho MỌI môn, kể cả Lịch sử, Văn, Địa…):
-            - Mở đầu 1 câu nêu hướng giải. Sau đó mỗi bước là 1 dòng riêng bắt đầu đúng bằng "Bước 1:", "Bước 2:", "Bước 3:"…
-              (3–6 bước, đánh số liên tục, mỗi bước 1–3 câu: làm gì và vì sao). Không gộp nhiều bước vào 1 dòng.
-            - Lịch sử / Văn / Địa: các bước là trình tự tìm hiểu (vd Bước 1: bối cảnh, Bước 2: diễn biến, Bước 3: kết quả, Bước 4: ý nghĩa).
-            - Dòng cuối phần lời giải: "Kết luận: …".
-        """.trimIndent()
     }
 
     fun buildImageExtractPrompt(customSystemTemplate: String?): Pair<String, String> {

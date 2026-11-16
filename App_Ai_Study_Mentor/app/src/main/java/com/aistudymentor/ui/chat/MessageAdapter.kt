@@ -1,6 +1,7 @@
 package com.aistudymentor.ui.chat
 
 import android.graphics.BitmapFactory
+import com.aistudymentor.utils.Pal
 import android.graphics.Color
 import android.graphics.Typeface
 import android.net.Uri
@@ -23,6 +24,7 @@ import com.aistudymentor.databinding.ItemMessageAiBinding
 import com.aistudymentor.databinding.ItemMessageUserBinding
 import com.aistudymentor.usecase.chat.ImproveAnswerUseCase
 import com.aistudymentor.utils.AppConstants
+import com.aistudymentor.utils.DifficultyStyle
 import io.noties.markwon.Markwon
 import java.io.File
 import java.text.SimpleDateFormat
@@ -42,10 +44,14 @@ class MessageAdapter(
     private val onOpenGameClick: () -> Unit = {}
 ) : ListAdapter<MessageEntity, RecyclerView.ViewHolder>(DiffCallback) {
 
+    /** (hộiThoạiId, thờiĐiểmTạo) ⇒ tin AI này vừa được nhận theo luồng (streaming) nên KHÔNG gõ chữ giả lần hai. */
+    var wasStreamed: (conversationLocalId: Long, createdAt: Long) -> Boolean = { _, _ -> false }
+
     /** Tin nhắn đang chờ AI soạn "Giải thích thêm" (hiện hộp ở trạng thái đang soạn). */
     private val pendingExtraIds = mutableSetOf<Long>()
     /** Tin nhắn đã có "Giải thích thêm" nhưng người dùng thu gọn. */
     private val collapsedExtraIds = mutableSetOf<Long>()
+    private val expandedNoteIds = mutableSetOf<Long>()
     /** Nội dung đã hiển thị lần trước — để biết lời giải / phần giải thích thêm vừa thay đổi mà chạy hiệu ứng. */
     private val lastStepsHash = mutableMapOf<Long, Int>()
     private val lastExtraText = mutableMapOf<Long, String>()
@@ -124,7 +130,7 @@ class MessageAdapter(
                 binding.layoutUserBubble.isVisible = true
                 binding.layoutUserBubble.setBackgroundResource(R.drawable.bg_chat_bubble_user)
                 binding.tvUserContent.text = masked
-                binding.tvUserContent.setTextColor(Color.parseColor("#04201D"))
+                binding.tvUserContent.setTextColor(Pal.ON_TEAL)
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
                     binding.layoutUserBubble.setRenderEffect(
                         android.graphics.RenderEffect.createBlurEffect(
@@ -135,7 +141,7 @@ class MessageAdapter(
                     )
                 }
                 binding.layoutUserBubble.alpha = 0.85f
-                binding.tvUserContent.setShadowLayer(8f, 0f, 0f, Color.parseColor("#04201D"))
+                binding.tvUserContent.setShadowLayer(8f, 0f, 0f, Pal.ON_TEAL)
                 binding.cardUserImage.isVisible = false
                 binding.layoutPdfBadge.isVisible = false
                 binding.layoutUserMetaRow.isVisible = false
@@ -194,10 +200,10 @@ class MessageAdapter(
 
             if (isPendingOffline || isFailed) {
                 binding.layoutUserBubble.setBackgroundResource(R.drawable.bg_chat_bubble_user_pending)
-                binding.tvUserContent.setTextColor(Color.parseColor("#E2F1EE"))
+                binding.tvUserContent.setTextColor(Pal.INK)
             } else {
                 binding.layoutUserBubble.setBackgroundResource(R.drawable.bg_chat_bubble_user)
-                binding.tvUserContent.setTextColor(Color.parseColor("#04201D"))
+                binding.tvUserContent.setTextColor(Pal.ON_TEAL)
             }
 
             // Hiển thị tệp đính kèm (ảnh JPG/PNG hoặc PDF)
@@ -229,7 +235,7 @@ class MessageAdapter(
                 binding.layoutPdfBadge.isVisible = false
             }
 
-            val timeText = formatTime(item.createdAt).ifBlank { "09:12" }
+            val timeText = formatTime(item.createdAt).ifBlank { "" }
             val statusLabel = when (item.requestState) {
                 AppConstants.RequestState.RECEIVED -> "🕒 Sẽ gửi khi có mạng"
                 AppConstants.RequestState.PROCESSING -> "Đang phân tích câu hỏi…"
@@ -239,9 +245,9 @@ class MessageAdapter(
             binding.tvUserMeta.text = if (isPendingOffline) statusLabel else "$timeText · $statusLabel"
             binding.tvUserMeta.setTextColor(
                 when (item.requestState) {
-                    AppConstants.RequestState.RECEIVED -> Color.parseColor("#FBBF24")
-                    AppConstants.RequestState.FAILED -> Color.parseColor("#F87171")
-                    else -> Color.parseColor("#6F8C87")
+                    AppConstants.RequestState.RECEIVED -> Pal.SUN_STRONG
+                    AppConstants.RequestState.FAILED -> Pal.BAD
+                    else -> Pal.INK_3
                 }
             )
 
@@ -269,7 +275,15 @@ class MessageAdapter(
             val parsed = ChatRepositoryImpl.parseStructuredAiMessage(item.content)
 
             binding.tvAiSubjectTag.text = displaySubjectName(parsed.subject)
+            // Trả lời chào hỏi tại chỗ (chủ đề "Trò chuyện") không cộng XP ⇒ ẩn huy hiệu +XP.
+            (binding.tvAiXpBadge.parent as? android.view.View)?.isVisible = parsed.summary != "Trò chuyện"
             binding.tvAiDifficultyTag.text = "Độ khó: ${displayDifficultyName(parsed.difficulty)}"
+            // Dễ xanh · Trung bình vàng · Khó đỏ
+            DifficultyStyle.paletteFor(parsed.difficulty).let { palette ->
+                binding.tvAiDifficultyTag.background =
+                    DifficultyStyle.pillBackground(parsed.difficulty, binding.root.resources.displayMetrics.density)
+                binding.tvAiDifficultyTag.setTextColor(palette.text)
+            }
             binding.tvAiTopicTag.text = deriveTopicBadge(parsed.summary, parsed.stepsMarkdown)
 
             // Chỉ chạy hiệu ứng gõ chữ khi câu trả lời MỚI hoặc LỜI GIẢI vừa đổi ("Ngắn gọn hơn").
@@ -277,7 +291,8 @@ class MessageAdapter(
             val stepsHash = parsed.stepsMarkdown.hashCode()
             val prevStepsHash = lastStepsHash.put(item.localId, stepsHash)
             val stepsRewritten = prevStepsHash != null && prevStepsHash != stepsHash
-            val isFreshAiReply = (System.currentTimeMillis() - item.createdAt) < 25_000L
+            val isFreshAiReply = (System.currentTimeMillis() - item.createdAt) < 25_000L &&
+                !wasStreamed(item.conversationLocalId, item.createdAt)
             val signature = "${item.localId}_$stepsHash"
             val shouldAnimateTypewriter = (isFreshAiReply || stepsRewritten) && animatedAiSignatures.add(signature)
 
@@ -292,22 +307,19 @@ class MessageAdapter(
                 )
             } else {
                 bindStructuredSteps(parsed.stepsMarkdown)
-                binding.layoutConceptBox.isVisible = conceptFormatted.isNotBlank()
-                binding.tvConceptContent.text = conceptFormatted
-                binding.layoutMistakeBox.isVisible = mistakeFormatted.isNotBlank()
-                binding.tvMistakeContent.text = mistakeFormatted
             }
+            bindQuickNotes(item.localId, conceptFormatted, mistakeFormatted)
 
             bindExtraExplain(item.localId, parsed.extraExplain)
 
             if (item.bookmark) {
                 binding.btnMsgBookmark.text = "Đã lưu"
-                binding.btnMsgBookmark.setTextColor(Color.parseColor("#FCD34D"))
+                binding.btnMsgBookmark.setTextColor(Pal.SUN_STRONG)
                 binding.ivMsgBookmark.setImageResource(R.drawable.ic_chat_bookmark_filled)
                 binding.layoutBtnBookmark.setBackgroundResource(R.drawable.bg_chat_action_btn_on)
             } else {
                 binding.btnMsgBookmark.text = "Lưu"
-                binding.btnMsgBookmark.setTextColor(Color.parseColor("#A2BCB7"))
+                binding.btnMsgBookmark.setTextColor(Pal.INK_2)
                 binding.ivMsgBookmark.setImageResource(R.drawable.ic_chat_bookmark)
                 binding.layoutBtnBookmark.setBackgroundResource(R.drawable.bg_chat_action_btn)
             }
@@ -344,6 +356,32 @@ class MessageAdapter(
          * Hộp "Giải thích thêm": đang soạn ⇒ tiêu đề nhấp nháy · có nội dung ⇒ hiện (trượt + mờ dần khi vừa về) ·
          * người dùng thu gọn ⇒ ẩn. Nhãn nút đổi theo trạng thái.
          */
+        /**
+         * Thẻ "Ghi nhớ nhanh" gộp Khái niệm chính + Lỗi thường gặp. Ẩn hẳn khi cả hai trống
+         * (chào hỏi, gõ sai…); mặc định thu gọn, bấm tiêu đề để mở/đóng (nhớ theo từng tin nhắn).
+         */
+        private fun bindQuickNotes(messageId: Long, concept: String, mistake: String) {
+            val hasAny = concept.isNotBlank() || mistake.isNotBlank()
+            binding.layoutQuickNotes.isVisible = hasAny
+            if (!hasAny) return
+
+            binding.tvConceptContent.text = concept
+            binding.layoutConceptBox.isVisible = concept.isNotBlank()
+            binding.tvMistakeContent.text = mistake
+            binding.layoutMistakeBox.isVisible = mistake.isNotBlank()
+
+            fun applyState() {
+                val open = messageId in expandedNoteIds
+                binding.layoutQuickNotesBody.isVisible = open
+                binding.ivQuickNotesChevron.rotation = if (open) 270f else 90f
+            }
+            applyState()
+            binding.layoutQuickNotesHeader.setOnClickListener {
+                if (!expandedNoteIds.remove(messageId)) expandedNoteIds.add(messageId)
+                applyState()
+            }
+        }
+
         private fun bindExtraExplain(messageId: Long, extraText: String) {
             if (extraText.isNotBlank()) pendingExtraIds.remove(messageId)
             val loading = messageId in pendingExtraIds
@@ -440,10 +478,9 @@ class MessageAdapter(
                         ).apply {
                             marginEnd = (10 * density).toInt()
                         }
-                        setBackgroundResource(R.drawable.bg_chat_step_num)
                         gravity = Gravity.CENTER
-                        text = numStr
-                        setTextColor(Color.parseColor("#5EEAD4"))
+                        text = "$numStr."
+                        setTextColor(Pal.TEAL_STRONG)
                         setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                         setTypeface(typeface, Typeface.BOLD)
                     }
@@ -454,7 +491,7 @@ class MessageAdapter(
                             ViewGroup.LayoutParams.WRAP_CONTENT,
                             1f
                         )
-                        setTextColor(Color.parseColor("#E2F1EE"))
+                        setTextColor(Pal.INK)
                         setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
                         setLineSpacing((5 * density), 1f)
                         text = bodyStr
@@ -545,10 +582,9 @@ class MessageAdapter(
                         ).apply {
                             marginEnd = (10 * density).toInt()
                         }
-                        setBackgroundResource(R.drawable.bg_chat_step_num)
                         gravity = Gravity.CENTER
-                        text = numStr
-                        setTextColor(Color.parseColor("#5EEAD4"))
+                        text = "$numStr."
+                        setTextColor(Pal.TEAL_STRONG)
                         setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                         setTypeface(typeface, Typeface.BOLD)
                     }
@@ -559,7 +595,7 @@ class MessageAdapter(
                             ViewGroup.LayoutParams.WRAP_CONTENT,
                             1f
                         )
-                        setTextColor(Color.parseColor("#E2F1EE"))
+                        setTextColor(Pal.INK)
                         setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
                         setLineSpacing((5 * density), 1f)
                         text = ""
@@ -587,15 +623,7 @@ class MessageAdapter(
                 }
             }
 
-            if (conceptText.isNotBlank()) {
-                binding.tvConceptContent.text = ""
-                segments.add(binding.tvConceptContent to conceptText)
-            }
-            if (mistakeText.isNotBlank()) {
-                binding.tvMistakeContent.text = ""
-                segments.add(binding.tvMistakeContent to mistakeText)
-            }
-
+            // "Ghi nhớ nhanh" thu gọn mặc định ⇒ không gõ chữ vào phần đang ẩn; bindQuickNotes() điền nội dung ngay.
             runTypewriterQueue(segments, 0)
         }
 
@@ -655,7 +683,7 @@ class MessageAdapter(
         /** Chỉ tin nhắn vừa tạo trong khoảng này mới chạy hiệu ứng xuất hiện (mở lại hội thoại cũ thì không). */
         private const val ENTER_ANIM_WINDOW_MS = 4_000L
 
-        private val HEADING_COLOR = Color.parseColor("#5EEAD4")
+        private val HEADING_COLOR = Pal.TEAL_STRONG
         private val HEADING_LINE = Regex("^[^.!?]{2,60}:$")
         private val LEAD_LABEL = Regex("^(Kết luận|Đáp án|Đáp số|Ý nghĩa|Lưu ý|Hình minh họa)\\s*:", RegexOption.IGNORE_CASE)
 
@@ -695,8 +723,23 @@ class MessageAdapter(
             return try {
                 SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(epochMillis))
             } catch (_: Exception) {
-                "09:12"
+                ""
             }
+        }
+
+        /**
+         * Làm sạch chữ AI ĐANG CHẢY VỀ để hiện tạm: bỏ dòng đầu `[MÔN…] | [ĐỘ KHÓ…] | [CHỦ ĐỀ…]`, cắt phần "Khái niệm chính / Lỗi thường gặp /
+         * Gợi ý luyện tiếp" (hiện ở bản chính thức), đổi công thức LaTeX sang chữ đọc được và tô tiêu đề đoạn.
+         */
+        fun cleanStreamingText(raw: String): CharSequence {
+            var body = raw.trimStart()
+            if (body.startsWith("[M")) {
+                val lineEnd = body.indexOf('\n')
+                body = if (lineEnd >= 0) body.substring(lineEnd + 1) else ""
+            }
+            val cut = Regex("(?im)^[\\s#*💡⚠️✨\\-•]*(Khái niệm chính|Lỗi thường gặp|Gợi ý luyện tiếp)").find(body)
+            if (cut != null) body = body.substring(0, cut.range.first)
+            return styleSectionHeadings(stripMarkdownNoise(body))
         }
 
         private fun stripMarkdownNoise(raw: String): String {
@@ -730,20 +773,13 @@ class MessageAdapter(
                 .joinToString("\n") { line -> "• $line" }
         }
 
+        /** Nhãn chủ đề trên thẻ trả lời: lấy đúng chủ đề AI đã đặt ([CHỦ ĐỀ]); không dùng bảng từ khóa cố định. */
         private fun deriveTopicBadge(summary: String, stepsMarkdown: String): String {
             val cleanSummary = summary.removePrefix("Đề bài:").trim()
-            if (cleanSummary.isNotBlank() && cleanSummary.length <= 32) {
-                return cleanSummary
-            }
-            val combined = "$summary $stepsMarkdown".lowercase(Locale.ROOT)
             return when {
-                combined.contains("bậc hai") || combined.contains("x²") || combined.contains("x^2") -> "Phương trình bậc hai"
-                combined.contains("pytago") -> "Định lý Pytago"
-                combined.contains("newton") -> "Định luật Newton"
-                combined.contains("used to") -> "Cấu trúc used to"
-                combined.contains("quang hợp") || combined.contains("lá cây") || combined.contains("diệp lục") -> "Quang hợp & Diệp lục"
-                cleanSummary.isNotBlank() -> cleanSummary.take(28) + "…"
-                else -> "Kiến thức trọng tâm"
+                cleanSummary.isBlank() -> "Kiến thức trọng tâm"
+                cleanSummary.length <= 32 -> cleanSummary
+                else -> cleanSummary.take(28).trimEnd() + "…"
             }
         }
 

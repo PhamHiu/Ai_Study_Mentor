@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import com.aistudymentor.BuildConfig
 import com.aistudymentor.data.local.AppDatabase
 import com.aistudymentor.data.local.dao.AiUsageDao
+import com.aistudymentor.data.local.dao.ConversationDao
 import com.aistudymentor.data.local.dao.OutboxDao
 import com.aistudymentor.data.local.dao.ProfileDao
 import com.aistudymentor.data.local.entity.AiUsageLogEntity
@@ -52,17 +53,166 @@ class AiRepositoryImpl @Inject constructor(
     private val aiGateway: AiGateway,
     private val aiUsageDao: AiUsageDao,
     private val profileDao: ProfileDao,
+    private val conversationDao: ConversationDao,
+    private val onDeviceOcr: com.aistudymentor.data.remote.integration.ai.OnDeviceOcr,
+    private val pdfRasterizer: com.aistudymentor.data.remote.integration.ai.PdfRasterizer,
+    private val onDeviceTranslator: com.aistudymentor.data.remote.integration.ai.OnDeviceTranslator,
     private val outboxDao: OutboxDao,
     private val configRepository: IConfigRepository,
     private val syncScheduler: SyncScheduler,
     private val json: Json
 ) : IAiRepository {
 
+    override suspend fun judgeSameQuestion(questionA: String, questionB: String): AppResult<String> {
+        val request = AiRequestDto(
+            systemPrompt = "Bạn so sánh 2 câu hỏi học tập. Chỉ trả lời ĐÚNG MỘT TỪ: SAME nếu hỏi cùng một vấn đề với cùng số liệu " +
+                "(đáp án giống nhau); RELATED nếu cùng chủ đề nhưng hỏi khía cạnh/số liệu khác; DIFFERENT nếu khác chủ đề.",
+            userPrompt = "A: ${questionA.trim().take(400)}\nB: ${questionB.trim().take(400)}",
+            expectJson = false
+        )
+        // Cố ý KHÔNG kiểm quota và KHÔNG ghi nhật ký thành công: đây là lệnh nội bộ giúp tiết kiệm lượt hỏi của người dùng.
+        return when (
+            val outcome = callGateway(AppConstants.AiFeature.INSIGHT, request) { raw ->
+                val word = raw.trim().uppercase()
+                when {
+                    "SAME" in word -> "SAME"
+                    "RELATED" in word -> "RELATED"
+                    else -> "DIFFERENT"
+                }
+            }
+        ) {
+            is AppResult.Success -> AppResult.Success(outcome.data.data)
+            is AppResult.Error -> outcome
+        }
+    }
+
+    override suspend fun suggestTitle(transcript: String): AppResult<String> {
+        val request = AiRequestDto(
+            systemPrompt = "Bạn đặt tên chủ đề cho một cuộc trò chuyện học tập. Đọc nội dung rồi chỉ trả lời ĐÚNG MỘT tên chủ đề " +
+                "3–6 từ, danh từ/cụm danh từ, đúng môn học, KHÔNG chào hỏi, KHÔNG dấu ngoặc kép, KHÔNG giải thích, KHÔNG chép nguyên văn câu hỏi.",
+            userPrompt = transcript,
+            expectJson = false
+        )
+        return when (val outcome = callGateway(AppConstants.AiFeature.INSIGHT, request) { raw -> raw.trim().lineSequence().first().trim() }) {
+            is AppResult.Success -> {
+                val title = com.aistudymentor.utils.ConversationTopic.normalizeUserTitle(
+                    outcome.data.data.trim('"', '“', '”', '.', '*', ' ')
+                )
+                if (title.isNullOrBlank()) AppResult.Error(AppConstants.ErrorCode.AI_UNAVAILABLE, "AI chưa gợi ý được tên.") else AppResult.Success(title)
+            }
+            is AppResult.Error -> outcome
+        }
+    }
+
+    override suspend fun suggestPracticeFocus(transcript: String): AppResult<List<String>> {
+        val request = AiRequestDto(
+            systemPrompt = "Bạn là gia sư. Đọc cuộc trò chuyện học tập rồi liệt kê 3 đến 4 TRỌNG TÂM LUYỆN TẬP cụ thể mà học sinh có thể " +
+                "muốn luyện (dạng bài / kiến thức đã được nói tới, bám sát hội thoại). Mỗi dòng 1 trọng tâm, 4–10 từ, tiếng Việt, " +
+                "KHÔNG đánh số, KHÔNG gạch đầu dòng, KHÔNG giải thích thêm.",
+            userPrompt = transcript,
+            expectJson = false
+        )
+        return when (
+            val outcome = callGateway(AppConstants.AiFeature.INSIGHT, request) { raw ->
+                raw.lines().map { it.trim().trimStart('-', '•', '*', ' ').replace(Regex("^\\d+[.)]\\s*"), "").trim() }
+                    .filter { it.length in 4..80 }.distinct().take(4)
+            }
+        ) {
+            is AppResult.Success ->
+                if (outcome.data.data.isEmpty()) AppResult.Error(AppConstants.ErrorCode.AI_UNAVAILABLE, "AI chưa gợi ý được trọng tâm.")
+                else AppResult.Success(outcome.data.data)
+            is AppResult.Error -> outcome
+        }
+    }
+
+    override suspend fun recognizeText(imagePath: String, ocr: com.aistudymentor.utils.TranslateLanguage.Ocr): String {
+        val file = File(imagePath)
+        if (!file.exists() || !file.canRead()) return ""
+        val bitmap = withContext(Dispatchers.IO) {
+            compressImageBytes(file)?.let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) }
+                ?: android.graphics.BitmapFactory.decodeFile(file.absolutePath)
+        } ?: return ""
+        return try { onDeviceOcr.readText(bitmap, ocr).trim() } finally { bitmap.recycle() }
+    }
+
+    override suspend fun translateText(
+        text: String,
+        from: com.aistudymentor.utils.TranslateLanguage,
+        to: com.aistudymentor.utils.TranslateLanguage
+    ): AppResult<TranslationOutput> {
+        val source = text.trim().take(6000)
+        if (source.isBlank()) return AppResult.Error(ErrorCode.VALIDATION, "Không có chữ để dịch.")
+        val request = AiRequestDto(
+            systemPrompt = translateSystem(from, to),
+            userPrompt = source,
+            expectJson = false,
+            maxOutputTokens = 3000
+        )
+        val ai = executeAndLog(AppConstants.AiFeature.INSIGHT, request) { raw -> raw.trim() }
+        if (ai is AppResult.Success && ai.data.isNotBlank()) {
+            return AppResult.Success(TranslationOutput(original = source, translated = ai.data))
+        }
+        // AI hết lượt / lỗi ⇒ dự phòng ML Kit Translate trên máy.
+        val local = onDeviceTranslator.translate(source, from, to)
+        return if (!local.isNullOrBlank()) {
+            AppResult.Success(TranslationOutput(original = source, translated = local, onDevice = true))
+        } else {
+            (ai as? AppResult.Error) ?: AppResult.Error(ErrorCode.AI_UNAVAILABLE, "Chưa dịch được. Hãy kiểm tra mạng rồi thử lại.")
+        }
+    }
+
+    override suspend fun translateImage(
+        imagePath: String,
+        from: com.aistudymentor.utils.TranslateLanguage,
+        to: com.aistudymentor.utils.TranslateLanguage
+    ): AppResult<TranslationOutput> {
+        val attachment = loadAttachment(imagePath)
+            ?: return AppResult.Error(ErrorCode.VALIDATION, "Không đọc được ảnh.")
+        val request = AiRequestDto(
+            systemPrompt = translateSystem(from, to),
+            userPrompt = "Read ALL text in the image (including handwriting) and translate it from ${from.aiName} to ${to.aiName}. If there is no readable text, reply exactly: [NO_TEXT]",
+            attachmentBytes = attachment.first,
+            attachmentMimeType = attachment.second,
+            expectJson = false,
+            maxOutputTokens = 3000
+        )
+        return when (val ai = executeAndLog(AppConstants.AiFeature.INSIGHT, request) { raw -> raw.trim() }) {
+            is AppResult.Success ->
+                if (ai.data.isBlank() || ai.data.contains("[NO_TEXT]")) {
+                    AppResult.Error(ErrorCode.VALIDATION, "Không thấy chữ trong ảnh. Hãy chụp rõ hơn.")
+                } else {
+                    AppResult.Success(TranslationOutput(original = "", translated = ai.data))
+                }
+            is AppResult.Error -> ai
+        }
+    }
+
+    private fun translateSystem(from: com.aistudymentor.utils.TranslateLanguage, to: com.aistudymentor.utils.TranslateLanguage): String =
+        "You are a professional translator. Translate the given text from ${from.aiName} into natural, accurate ${to.aiName}. " +
+            "Preserve line breaks, numbering, math formulas and proper names. Output ONLY the ${to.aiName} translation, no commentary."
+
+    /** Hồ sơ người học gửi kèm câu hỏi để AI cá nhân hóa (không gồm email / nội dung chat cũ). Lỗi đọc ⇒ bỏ qua. */
+    private suspend fun buildLearnerContext(profile: com.aistudymentor.data.local.entity.ProfileEntity?): String? =
+        runCatching {
+            AiPrompts.buildLearnerContext(
+                displayName = profile?.displayName,
+                educationLevel = profile?.educationLevel,
+                subjects = profile?.subjects.orEmpty(),
+                level = profile?.level ?: 1,
+                streak = profile?.currentStreak ?: 0,
+                // Câu hỏi / chủ đề YÊU THÍCH (hội thoại đánh dấu yêu thích hoặc có tin nhắn đã lưu). KHÔNG đọc lịch sử các hội thoại khác.
+                favoriteTopics = conversationDao.getFavoriteTopics(6)
+                    .filterNot { com.aistudymentor.utils.ConversationTopic.isPlaceholderTitle(it) }
+            )
+        }.getOrNull()
+
     override suspend fun ask(
         question: String,
         attachmentPath: String?,
         conversationSummary: String?,
-        styleOverride: String?
+        styleOverride: String?,
+        onDelta: (suspend (String) -> Unit)?,
+        onRestart: (suspend () -> Unit)?
     ): AppResult<AiAnswerDto> {
         // 1. Chặn từ khóa vi phạm (F45)
         checkBlockedKeywords(question)?.let { return it }
@@ -77,28 +227,46 @@ class AiRepositoryImpl @Inject constructor(
         // 3. Đọc hồ sơ & tải đính kèm (ảnh/PDF đã được nén tối ưu) & dựng prompt
         val attachment = loadAttachment(attachmentPath)
         val profile = profileDao.get()
-        val promptTemplate = configRepository.getString(ConfigKey.PROMPT_CHAT)
+        val styleForPrompt = styleOverride ?: profile?.explanationStyle
+        // Mỗi phong cách một khóa prompt riêng trên server; chưa có thì dùng khóa chung `prompt.chat`, rồi mặc định trong ChatStylePrompts.
+        val styleKey = when (styleForPrompt) {
+            AppConstants.ExplanationStyle.CONCISE -> ConfigKey.PROMPT_CHAT_CONCISE
+            AppConstants.ExplanationStyle.EXAMPLE -> ConfigKey.PROMPT_CHAT_DETAIL
+            else -> ConfigKey.PROMPT_CHAT_STEP
+        }
+        val promptTemplate = configRepository.getString(styleKey)?.takeIf { it.isNotBlank() }
+            ?: configRepository.getString(ConfigKey.PROMPT_CHAT)
         val (systemPrompt, userPrompt) = AiPrompts.buildChatPrompt(
             customSystemTemplate = promptTemplate,
             educationLevel = profile?.educationLevel,
             explanationStyle = styleOverride ?: profile?.explanationStyle,
             conversationSummary = conversationSummary,
             question = question,
-            hasAttachment = attachment != null
+            hasAttachment = attachment != null,
+            learnerContext = buildLearnerContext(profile)
         )
+        val effectiveStyle = styleOverride ?: profile?.explanationStyle
 
         val request = AiRequestDto(
             systemPrompt = systemPrompt,
             userPrompt = userPrompt,
             attachmentBytes = attachment?.first,
             attachmentMimeType = attachment?.second,
-            expectJson = false // Tắt chế độ mong đợi JSON vì prompt mới cấm xuất JSON
+            expectJson = false, // Tắt chế độ mong đợi JSON vì prompt mới cấm xuất JSON
+            // Trần token đầu ra theo phong cách ⇒ AI không viết dài quá mức cần (gồm cả token suy nghĩ của Gemini 3.x nên để dư: ngắn gọn 1500 · từng bước 2500 · chi tiết 3000).
+            maxOutputTokens = when (effectiveStyle) {
+                AppConstants.ExplanationStyle.CONCISE -> 1500
+                AppConstants.ExplanationStyle.EXAMPLE -> 3000
+                else -> 2500
+            }
         )
 
         // 4 & 5. Gọi AI và ghi nhật ký (kèm kiểm duyệt đầu ra Tầng 2 & 3)
         val result = executeAndLog(
             feature = AppConstants.AiFeature.CHAT,
             request = request,
+            onDelta = onDelta,
+            onRestart = onRestart,
             parser = { raw ->
                 if (raw.contains("[[MODERATION_BLOCKED]]", ignoreCase = true)) {
                     throw IllegalStateException("MODERATION_BLOCKED")
@@ -114,28 +282,27 @@ class AiRepositoryImpl @Inject constructor(
         return result
     }
 
+    /**
+     * Đọc chữ trong ảnh/PDF để kiểm tra câu hỏi trùng: dùng ML Kit TRÊN MÁY (0 lượt AI, chạy cả khi offline).
+     * Ảnh không có đủ chữ in (ảnh nhân vật, cảnh vật, chữ viết tay) ⇒ trả lỗi để bỏ qua kiểm tra trùng — KHÔNG gọi AI chỉ để đọc chữ.
+     */
     override suspend fun extractText(attachmentPath: String): AppResult<String> {
-        val attachment = loadAttachment(attachmentPath)
-            ?: return AppResult.Error(ErrorCode.VALIDATION, "Không đọc được tệp đính kèm")
-
-        val promptTemplate = configRepository.getString(ConfigKey.PROMPT_IMAGE_EXTRACT)
-        val (systemPrompt, userPrompt) = AiPrompts.buildImageExtractPrompt(promptTemplate)
-        val request = AiRequestDto(
-            systemPrompt = systemPrompt,
-            userPrompt = userPrompt,
-            attachmentBytes = attachment.first,
-            attachmentMimeType = attachment.second,
-            expectJson = true
-        )
-
-        return executeAndLog(
-            feature = AppConstants.AiFeature.IMAGE_EXTRACT,
-            request = request,
-            parser = { raw ->
-                runCatching { json.decodeFromString<AiTextResponseDto>(raw).text }
-                    .getOrElse { raw.trim() }
+        val file = File(attachmentPath)
+        if (!file.exists() || !file.canRead()) return AppResult.Error(ErrorCode.VALIDATION, "Không đọc được tệp đính kèm")
+        val bitmap = withContext(Dispatchers.IO) {
+            if (file.extension.equals("pdf", ignoreCase = true)) {
+                pdfRasterizer.firstPageBitmap(file)
+            } else {
+                compressImageBytes(file)?.let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) }
+                    ?: android.graphics.BitmapFactory.decodeFile(file.absolutePath)
             }
-        )
+        } ?: return AppResult.Error(ErrorCode.VALIDATION, "Không đọc được tệp đính kèm")
+        val text = try { onDeviceOcr.readText(bitmap) } finally { bitmap.recycle() }
+        return if (text.count { it.isLetter() } >= com.aistudymentor.data.remote.integration.ai.OnDeviceOcr.MIN_LETTERS) {
+            AppResult.Success(text.replace(Regex("\\s+"), " ").trim())
+        } else {
+            AppResult.Error(ErrorCode.VALIDATION, "Ảnh không có đủ chữ để so sánh")
+        }
     }
 
     override suspend fun improve(originalAnswer: String, instruction: String): AppResult<String> {
@@ -544,9 +711,11 @@ class AiRepositoryImpl @Inject constructor(
     private suspend fun <T> executeAndLog(
         feature: String,
         request: AiRequestDto,
+        onDelta: (suspend (String) -> Unit)? = null,
+        onRestart: (suspend () -> Unit)? = null,
         parser: (String) -> T
     ): AppResult<T> =
-        when (val outcome = callGateway(feature, request, parser)) {
+        when (val outcome = callGateway(feature, request, onDelta, onRestart, parser)) {
             is AppResult.Success -> {
                 val raw: AiResultDto = outcome.data.rawResult
                 recordUsageLog(
@@ -571,6 +740,8 @@ class AiRepositoryImpl @Inject constructor(
     private suspend fun <T> callGateway(
         feature: String,
         request: AiRequestDto,
+        onDelta: (suspend (String) -> Unit)? = null,
+        onRestart: (suspend () -> Unit)? = null,
         parser: (String) -> T
     ): AppResult<AiParsedOutcome<T>> {
         // Đọc khóa AI và model từ cấu hình server; bản debug cho phép fallback sang BuildConfig (G4, G5)
@@ -615,6 +786,8 @@ class AiRepositoryImpl @Inject constructor(
                         errorMessage = errMsg
                     )
                 },
+                onDelta = onDelta,
+                onRestart = onRestart,
                 parser = parser
             )
         } ?: AppResult.Error(code = ErrorCode.AI_UNAVAILABLE, message = AI_UNAVAILABLE_MESSAGE)
@@ -771,33 +944,17 @@ class AiRepositoryImpl @Inject constructor(
         val concepts = conceptBlock.lines()
             .map { cleanPlainLine(it) }
             .filter { it.isNotBlank() }
-            .ifEmpty {
-                listOf(
-                    "Nắm vững định nghĩa và công thức cốt lõi của dạng bài",
-                    "Áp dụng đúng các bước biến đổi và kiểm tra lại kết quả"
-                )
-            }
 
+        // Không bịa nội dung mẫu khi AI không viết các mục này (chào hỏi, gõ sai, ngoài chủ đề):
+        // danh sách rỗng ⇒ giao diện tự ẩn thẻ "Ghi nhớ nhanh" và hàng chip gợi ý.
         val mistakes = mistakeBlock.lines()
             .map { cleanPlainLine(it) }
             .filter { it.isNotBlank() }
-            .ifEmpty {
-                listOf(
-                    "Nhầm dấu hoặc bỏ sót điều kiện xác định của bài toán"
-                )
-            }
 
         val followUps = followUpBlock.lines()
             .map { cleanPlainLine(it) }
             .filter { it.isNotBlank() }
             .take(3)
-            .ifEmpty {
-                listOf(
-                    "Cho mình thêm 1 ví dụ tương tự về phần này",
-                    "Tóm tắt công thức và mẹo ghi nhớ nhanh",
-                    "Khi nào dạng bài này có trường hợp đặc biệt?"
-                )
-            }
 
         return AiAnswerDto(
             answer = cleanMainBody,

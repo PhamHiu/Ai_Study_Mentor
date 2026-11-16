@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
@@ -12,16 +13,17 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_chat_card_ai"
         android:orientation="vertical"
-        android:padding="14dp">
+        android:paddingTop="2dp"
+        android:paddingBottom="2dp">
 
         <!-- Header (.ai-head): .ai-dot + AI Study Mentor + .tag.sun (+5 XP) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:visibility="gone">
 
             <FrameLayout
                 android:layout_width="26dp"
@@ -34,7 +36,7 @@
                     android:layout_gravity="center"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_chat_sparkle"
-                    app:tint="#5EEAD4" />
+                    app:tint="@color/teal_strong" />
             </FrameLayout>
 
             <TextView
@@ -44,7 +46,7 @@
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
                 android:text="@string/chat_ai_sender"
-                android:textColor="#A2BCB7"
+                android:textColor="@color/ink_2"
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
@@ -71,7 +73,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="4dp"
                     android:text="+5 XP"
-                    android:textColor="#FCD34D"
+                    android:textColor="@color/sun_strong"
                     android:textSize="11.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -81,9 +83,9 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:visibility="gone">
 
             <LinearLayout
                 android:layout_width="wrap_content"
@@ -107,8 +109,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="4dp"
-                    android:text="Toán"
-                    android:textColor="#5EEAD4"
+                    tools:text="Toán"
+                    android:textColor="@color/teal_strong"
                     android:textSize="11.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -123,8 +125,8 @@
                 android:paddingTop="3dp"
                 android:paddingEnd="9dp"
                 android:paddingBottom="3dp"
-                android:text="Độ khó: Dễ"
-                android:textColor="#4ADE80"
+                tools:text="Độ khó: Dễ"
+                android:textColor="@color/ok"
                 android:textSize="11.5sp"
                 android:textStyle="bold" />
 
@@ -140,8 +142,8 @@
                 android:paddingTop="3dp"
                 android:paddingEnd="9dp"
                 android:paddingBottom="3dp"
-                android:text="Phương trình bậc hai"
-                android:textColor="#A2BCB7"
+                tools:text="Phương trình bậc hai"
+                android:textColor="@color/ink_2"
                 android:textSize="11.5sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -153,7 +155,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:lineSpacingExtra="6dp"
-            android:textColor="#E2F1EE"
+            android:textColor="@color/ink"
             android:textSize="16sp"
             android:visibility="gone" />
 
@@ -173,7 +175,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:lineSpacingExtra="6dp"
-            android:textColor="#E2F1EE"
+            android:textColor="@color/ink"
             android:textSize="16sp" />
 
         <!-- Hộp Giải thích thêm (.box teal-soft khi nhấn Giải thích thêm) -->
@@ -182,8 +184,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:background="@drawable/bg_chat_improve_box"
-            android:orientation="vertical"
+                        android:orientation="vertical"
             android:paddingStart="12dp"
             android:paddingTop="10dp"
             android:paddingEnd="12dp"
@@ -202,7 +203,7 @@
                     android:layout_height="14dp"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_chat_wand"
-                    app:tint="#5EEAD4" />
+                    app:tint="@color/teal_strong" />
 
                 <!-- Tiêu đề đổi theo trạng thái: "Đang soạn giải thích thêm…" / "Giải thích thêm" (MessageAdapter) -->
                 <TextView
@@ -211,7 +212,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
                     android:text="@string/chat_action_more_detail"
-                    android:textColor="#5EEAD4"
+                    android:textColor="@color/teal_strong"
                     android:textSize="12sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -223,9 +224,61 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:lineSpacingExtra="5dp"
-                android:textColor="#E2F1EE"
+                android:textColor="@color/ink"
                 android:textSize="15sp" />
         </LinearLayout>
+
+        <!-- Thẻ "Ghi nhớ nhanh": gộp Khái niệm chính + Lỗi thường gặp, thu gọn được; ẩn khi AI không viết 2 mục này -->
+        <LinearLayout
+            android:id="@+id/layoutQuickNotes"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/layoutQuickNotesHeader"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="12dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="10dp">
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_chat_bulb" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:text="@string/chat_quick_notes_title"
+                    android:textColor="@color/ink"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <ImageView
+                    android:id="@+id/ivQuickNotesChevron"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:contentDescription="@null"
+                    android:rotation="90"
+                    android:src="@drawable/ic_chat_chevron_right" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/layoutQuickNotesBody"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
 
         <!-- Hộp Khái niệm chính (F09 — .box.concept) -->
         <LinearLayout
@@ -233,8 +286,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:background="@drawable/bg_chat_concept_box"
-            android:orientation="vertical"
+                        android:orientation="vertical"
             android:paddingStart="12dp"
             android:paddingTop="10dp"
             android:paddingEnd="12dp"
@@ -257,7 +309,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
                     android:text="@string/chat_concept_label"
-                    android:textColor="#38BDF8"
+                    android:textColor="@color/chat_blue"
                     android:textSize="12sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -268,7 +320,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:lineSpacingExtra="5dp"
-                android:textColor="#E2F1EE"
+                android:textColor="@color/ink"
                 android:textSize="15sp" />
         </LinearLayout>
 
@@ -278,8 +330,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:background="@drawable/bg_chat_mistake_box"
-            android:orientation="vertical"
+                        android:orientation="vertical"
             android:paddingStart="12dp"
             android:paddingTop="10dp"
             android:paddingEnd="12dp"
@@ -302,7 +353,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
                     android:text="@string/chat_mistake_label"
-                    android:textColor="#FDA4AF"
+                    android:textColor="@color/coral_strong"
                     android:textSize="12sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -313,16 +364,20 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:lineSpacingExtra="5dp"
-                android:textColor="#E2F1EE"
+                android:textColor="@color/ink"
                 android:textSize="15sp" />
+        </LinearLayout>
+
+            </LinearLayout>
         </LinearLayout>
 
         <!-- Divider -->
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
-            android:layout_marginTop="10dp"
-            android:background="#25413D" />
+            android:layout_marginTop="2dp"
+            android:visibility="gone"
+            android:background="@color/line" />
 
         <!-- Hàng nút thao tác dưới tin nhắn AI (.ai-actions): Lưu · Giải thích thêm · Ngắn gọn hơn · Báo sai -->
         <HorizontalScrollView
@@ -340,18 +395,17 @@
                     android:id="@+id/layoutBtnBookmark"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_chat_action_btn"
-                    android:gravity="center_vertical"
+                                        android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingStart="9dp"
-                    android:paddingTop="5dp"
-                    android:paddingEnd="9dp"
-                    android:paddingBottom="5dp">
+                    android:paddingStart="8dp"
+                    android:paddingTop="8dp"
+                    android:paddingEnd="8dp"
+                    android:paddingBottom="8dp">
 
                     <ImageView
                         android:id="@+id/ivMsgBookmark"
-                        android:layout_width="13dp"
-                        android:layout_height="13dp"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
                         android:contentDescription="@null"
                         android:src="@drawable/ic_chat_bookmark" />
 
@@ -361,27 +415,27 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="5dp"
                         android:text="@string/chat_action_bookmark"
-                        android:textColor="#A2BCB7"
+                        android:textColor="@color/ink_2"
                         android:textSize="11.5sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        android:visibility="gone" />
                 </LinearLayout>
 
                 <LinearLayout
                     android:id="@+id/layoutBtnMoreDetail"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:background="@drawable/bg_chat_action_btn"
-                    android:gravity="center_vertical"
+                    android:layout_marginStart="2dp"
+                                        android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingStart="9dp"
-                    android:paddingTop="5dp"
-                    android:paddingEnd="9dp"
-                    android:paddingBottom="5dp">
+                    android:paddingStart="8dp"
+                    android:paddingTop="8dp"
+                    android:paddingEnd="8dp"
+                    android:paddingBottom="8dp">
 
                     <ImageView
-                        android:layout_width="13dp"
-                        android:layout_height="13dp"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
                         android:contentDescription="@null"
                         android:src="@drawable/ic_chat_wand" />
 
@@ -391,27 +445,27 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="5dp"
                         android:text="@string/chat_action_more_detail"
-                        android:textColor="#A2BCB7"
+                        android:textColor="@color/ink_2"
                         android:textSize="11.5sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        android:visibility="gone" />
                 </LinearLayout>
 
                 <LinearLayout
                     android:id="@+id/layoutBtnShorter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:background="@drawable/bg_chat_action_btn"
-                    android:gravity="center_vertical"
+                    android:layout_marginStart="2dp"
+                                        android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingStart="9dp"
-                    android:paddingTop="5dp"
-                    android:paddingEnd="9dp"
-                    android:paddingBottom="5dp">
+                    android:paddingStart="8dp"
+                    android:paddingTop="8dp"
+                    android:paddingEnd="8dp"
+                    android:paddingBottom="8dp">
 
                     <ImageView
-                        android:layout_width="13dp"
-                        android:layout_height="13dp"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
                         android:contentDescription="@null"
                         android:src="@drawable/ic_chat_list" />
 
@@ -421,27 +475,27 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="5dp"
                         android:text="@string/chat_action_shorter"
-                        android:textColor="#A2BCB7"
+                        android:textColor="@color/ink_2"
                         android:textSize="11.5sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        android:visibility="gone" />
                 </LinearLayout>
 
                 <LinearLayout
                     android:id="@+id/layoutBtnReport"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:background="@drawable/bg_chat_action_btn"
-                    android:gravity="center_vertical"
+                    android:layout_marginStart="2dp"
+                                        android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingStart="9dp"
-                    android:paddingTop="5dp"
-                    android:paddingEnd="9dp"
-                    android:paddingBottom="5dp">
+                    android:paddingStart="8dp"
+                    android:paddingTop="8dp"
+                    android:paddingEnd="8dp"
+                    android:paddingBottom="8dp">
 
                     <ImageView
-                        android:layout_width="13dp"
-                        android:layout_height="13dp"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
                         android:contentDescription="@null"
                         android:src="@drawable/ic_chat_flag" />
 
@@ -451,9 +505,10 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="5dp"
                         android:text="@string/chat_action_report"
-                        android:textColor="#A2BCB7"
+                        android:textColor="@color/ink_2"
                         android:textSize="11.5sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        android:visibility="gone" />
                 </LinearLayout>
             </LinearLayout>
         </HorizontalScrollView>

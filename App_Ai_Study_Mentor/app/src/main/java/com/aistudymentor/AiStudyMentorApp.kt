@@ -1,6 +1,7 @@
 package com.aistudymentor
 
 import android.app.Application
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import dagger.hilt.android.HiltAndroidApp
@@ -15,6 +16,12 @@ import javax.inject.Inject
 class AiStudyMentorApp : Application(), Configuration.Provider {
 
     @Inject lateinit var workerFactory: HiltWorkerFactory
+
+    override fun onCreate() {
+        super.onCreate()
+        // Giao diện SÁNG cố định (yêu cầu thiết kế): không theo chế độ tối của hệ thống.
+        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
+    }
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()

@@ -18,10 +18,12 @@ interface IAiProvider {
      * @param request nội dung system prompt, user prompt và tệp đính kèm (nếu có).
      * @param apiKey khóa API lấy từ cấu hình hoặc `BuildConfig` (bản debug).
      * @param model tên model cần gọi (vd `gemini-2.5-flash` hoặc `gpt-4o-mini`).
+     * @param onDelta khác `null` ⇒ nhận chữ theo luồng (streaming) và gọi hàm này với từng đoạn chữ mới; kết quả cuối vẫn là toàn văn.
      */
     suspend fun generate(
         request: AiRequestDto,
         apiKey: String,
-        model: String
+        model: String,
+        onDelta: (suspend (String) -> Unit)? = null
     ): AppResult<AiResultDto>
 }

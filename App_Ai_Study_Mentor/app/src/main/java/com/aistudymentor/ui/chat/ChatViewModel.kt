@@ -14,6 +14,7 @@ import com.aistudymentor.usecase.chat.GetAiAnswerUseCase
 import com.aistudymentor.usecase.chat.ImproveAnswerUseCase
 import com.aistudymentor.usecase.chat.ObserveMessagesUseCase
 import com.aistudymentor.usecase.chat.RenameConversationUseCase
+import com.aistudymentor.usecase.chat.SuggestConversationTitleUseCase
 import com.aistudymentor.utils.AppConstants
 import com.aistudymentor.utils.AppResult
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -26,6 +27,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -53,6 +55,7 @@ data class DuplicatePromptState(
     val matchedSubject: String?,
     val matchedMessageCount: Int,
     val matchedHasBookmark: Boolean,
+    val matchedUpdatedAt: Long,
     val pendingQuestionText: String,
     val pendingAttachmentPath: String?
 )
@@ -74,13 +77,29 @@ class ChatViewModel @Inject constructor(
     private val getAiAnswerUseCase: GetAiAnswerUseCase,
     private val improveAnswerUseCase: ImproveAnswerUseCase,
     private val observeMessagesUseCase: ObserveMessagesUseCase,
-    private val renameConversationUseCase: RenameConversationUseCase
+    private val renameConversationUseCase: RenameConversationUseCase,
+    private val suggestConversationTitleUseCase: SuggestConversationTitleUseCase,
+    private val accountRepository: com.aistudymentor.data.repository.IAccountRepository,
+    private val streamBus: com.aistudymentor.usecase.chat.AiStreamBus
 ) : ViewModel() {
+
+
+    /** Gợi ý câu hỏi ở màn bắt đầu: theo môn quan tâm trong hồ sơ + chủ đề gần đây (không còn 2 câu mẫu cố định). */
+    private val _starterSuggestions = MutableStateFlow<List<String>>(emptyList())
+    val starterSuggestions: StateFlow<List<String>> = _starterSuggestions.asStateFlow()
 
     private val _conversationLocalId = MutableStateFlow(
         savedStateHandle.get<Long>(AppConstants.NavArgs.CONVERSATION_LOCAL_ID) ?: -1L
     )
     val conversationLocalId: StateFlow<Long> = _conversationLocalId.asStateFlow()
+
+    /** Chữ AI đang chảy về của hội thoại hiện tại (null/rỗng khi không có) — ChatFragment hiện thẻ trả lời tạm. */
+    val streamingText: StateFlow<String?> = kotlinx.coroutines.flow.combine(streamBus.current, _conversationLocalId) { cur, id ->
+        cur?.takeIf { it.conversationLocalId == id }?.text
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    fun wasAnswerStreamed(conversationLocalId: Long, createdAt: Long): Boolean =
+        streamBus.wasStreamed(conversationLocalId, createdAt)
 
     val conversation: StateFlow<ConversationEntity?> = _conversationLocalId
         .flatMapLatest { id ->
@@ -161,8 +180,9 @@ class ChatViewModel @Inject constructor(
                             matchedConversationLocalId = matched.localId,
                             matchedTitle = matched.title ?: "Hội thoại trước đây",
                             matchedSubject = matched.subject,
-                            matchedMessageCount = 2,
+                            matchedMessageCount = observeMessagesUseCase.countMessages(matched.localId),
                             matchedHasBookmark = matched.isFavorite,
+                            matchedUpdatedAt = matched.updatedAt,
                             pendingQuestionText = "",
                             pendingAttachmentPath = null
                         )
@@ -211,7 +231,7 @@ class ChatViewModel @Inject constructor(
                 is AppResult.Error -> {
                     _guardAlert.value = GuardAlertState(
                         type = GuardAlertType.INVALID_FILE,
-                        title = "Tệp đính kèm không được hỗ trợ",
+                        title = if (result.code == com.aistudymentor.data.repository.ChatRepositoryImpl.ERROR_FILE_TOO_LARGE) "Tệp quá lớn" else "Tệp đính kèm không được hỗ trợ",
                         message = result.message
                     )
                 }
@@ -321,6 +341,7 @@ class ChatViewModel @Inject constructor(
                             matchedSubject = dupMatch.conversation.subject,
                             matchedMessageCount = dupMatch.messageCount,
                             matchedHasBookmark = dupMatch.hasBookmark,
+                            matchedUpdatedAt = dupMatch.conversation.updatedAt,
                             pendingQuestionText = trimmedText,
                             pendingAttachmentPath = currentAttachmentPath
                         )
@@ -505,6 +526,16 @@ class ChatViewModel @Inject constructor(
         }
     }
 
+    /** Nút "AI gợi ý tên": trả tên gợi ý từ cả hội thoại (chưa lưu) hoặc `null` + toast lý do khi lỗi / offline. */
+    suspend fun suggestConversationTitle(): String? {
+        val convId = _conversationLocalId.value
+        if (convId <= 0L) return null
+        return when (val result = suggestConversationTitleUseCase(convId)) {
+            is AppResult.Success -> result.data
+            is AppResult.Error -> { _toastMessage.emit(result.message); null }
+        }
+    }
+
     fun toggleConversationFavorite() {
         val convId = _conversationLocalId.value
         if (convId <= 0L) return
@@ -522,12 +553,17 @@ class ChatViewModel @Inject constructor(
     private val _navigateToQuiz = MutableSharedFlow<Long>(extraBufferCapacity = 1)
     val navigateToQuiz: SharedFlow<Long> = _navigateToQuiz.asSharedFlow()
 
+    /** Chip "Bạn muốn luyện gì?": AI rút trọng tâm từ cả hội thoại; lỗi / offline ⇒ rỗng. */
+    suspend fun loadPracticeFocusSuggestions(): List<String> =
+        observeMessagesUseCase.suggestPracticeFocus(_conversationLocalId.value.coerceAtLeast(0L))
+
     /** Tạo bộ câu hỏi luyện tập tương tự từ hội thoại hiện tại (`#m-practice-sheet` — F16). */
     fun createPracticeFromConversation(
         count: Int,
         difficulty: String,
         questionTypes: List<String> = emptyList(),
-        topic: String? = null
+        topic: String? = null,
+        focus: String? = null
     ) {
         val convId = _conversationLocalId.value.coerceAtLeast(0L)
 
@@ -536,7 +572,7 @@ class ChatViewModel @Inject constructor(
             _isBusy.value = true
             _guardAlert.value = null
             try {
-                when (val result = observeMessagesUseCase.createPracticeFromConversation(convId, count, difficulty, questionTypes, topic)) {
+                when (val result = observeMessagesUseCase.createPracticeFromConversation(convId, count, difficulty, questionTypes, topic, focus)) {
                     is AppResult.Success -> {
                         val quizLocalId = result.data
                         _toastMessage.emit("Đã tạo bộ $count câu hỏi luyện tập!")
@@ -557,7 +593,12 @@ class ChatViewModel @Inject constructor(
     private suspend fun handleAiAnswerResult(result: AppResult<MessageEntity>) {
         when (result) {
             is AppResult.Success -> {
-                _toastMessage.emit("Nhận câu trả lời AI thành công (+${AppConstants.Xp.CHAT} XP)")
+                // Trả lời chào hỏi tại chỗ (chủ đề "Trò chuyện") không cộng XP ⇒ không hiện thông báo +XP.
+                val chitChat = com.aistudymentor.data.repository.ChatRepositoryImpl
+                    .parseStructuredAiMessage(result.data.content).summary == "Trò chuyện"
+                if (!chitChat) {
+                    _toastMessage.emit("Nhận câu trả lời AI thành công (+${AppConstants.Xp.CHAT} XP)")
+                }
             }
             is AppResult.Error -> {
                 if (result.code == AppConstants.ErrorCode.NETWORK) {
@@ -577,12 +618,27 @@ class ChatViewModel @Inject constructor(
         }
     }
 
+    /** Tiêu đề thẻ hết lượt, số lượt lấy từ hạn mức thật ([quotaState]) chứ không ghi cứng 30. */
+    fun refreshStarterSuggestions() {
+        viewModelScope.launch {
+            val profile = accountRepository.observeProfile().firstOrNull()
+            val titles = runCatching { observeMessagesUseCase.getRecentTitles(5) }.getOrDefault(emptyList())
+            val day = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR)
+            _starterSuggestions.value = com.aistudymentor.utils.StarterSuggestions.pick(profile?.subjects.orEmpty(), titles, day)
+        }
+    }
+
+    private fun quotaExhaustedTitle(): String {
+        val max = _quotaState.value.second.takeIf { it > 0 } ?: AppConstants.Defaults.CHAT_PER_DAY
+        return "Đã dùng hết $max/$max câu hỏi hôm nay"
+    }
+
     private fun handleErrorAlert(code: String, message: String) {
         when (code) {
             AppConstants.ErrorCode.QUOTA_EXCEEDED -> {
                 _guardAlert.value = GuardAlertState(
                     type = GuardAlertType.QUOTA_EXCEEDED,
-                    title = "Đã dùng hết 30/30 câu hỏi hôm nay",
+                    title = quotaExhaustedTitle(),
                     message = message
                 )
             }

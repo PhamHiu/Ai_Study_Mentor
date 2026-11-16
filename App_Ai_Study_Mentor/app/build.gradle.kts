@@ -133,6 +133,14 @@ dependencies {
     implementation(libs.googleid)
 
     // Lưu cục bộ — Room + SQLCipher
+    // B: đọc chữ trong ảnh/PDF ngay trên máy (kiểm tra câu trùng không tốn lượt AI) — ML Kit Text Recognition, mô hình gói sẵn
+    implementation(libs.mlkit.text.recognition)
+    // B (Dịch thuật): đọc chữ Trung / Nhật / Hàn trên máy + dịch offline dự phòng khi hết lượt AI
+    implementation(libs.mlkit.text.recognition.chinese)
+    implementation(libs.mlkit.text.recognition.japanese)
+    implementation(libs.mlkit.text.recognition.korean)
+    implementation(libs.mlkit.translate)
+
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)

@@ -13,6 +13,12 @@
         <action
             android:id="@+id/action_home_to_chat"
             app:destination="@id/chatFragment" />
+        <action
+            android:id="@+id/action_home_to_translate"
+            app:destination="@id/translateFragment" />
+        <action
+            android:id="@+id/action_home_to_calculator"
+            app:destination="@id/calculatorFragment" />
     </fragment>
 
     <fragment
@@ -98,6 +104,16 @@
         android:id="@+id/profileSetupFragment"
         android:name="com.aistudymentor.ui.profile.ProfileSetupFragment"
         android:label="@string/profile_setup_title" />
+    <!-- ── dịch thuật · máy tính Casio (B) ── -->
+    <fragment
+        android:id="@+id/translateFragment"
+        android:name="com.aistudymentor.ui.translate.TranslateFragment"
+        android:label="@string/translate_title" />
+    <fragment
+        android:id="@+id/calculatorFragment"
+        android:name="com.aistudymentor.ui.calculator.CalculatorFragment"
+        android:label="@string/calc_title" />
+
     <!-- ── chat ── -->
     <fragment
         android:id="@+id/chatFragment"

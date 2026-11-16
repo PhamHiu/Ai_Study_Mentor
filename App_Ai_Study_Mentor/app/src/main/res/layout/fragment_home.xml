@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0A1514"
+    android:background="@color/bg"
     android:fillViewport="true">
 
     <LinearLayout
@@ -15,8 +15,8 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="MENU TEST PHẦN B (TẠM THỜI)"
-            android:textColor="#6F8C87"
+            android:text="AI STUDY MENTOR"
+            android:textColor="@color/ink_3"
             android:textSize="11.5sp"
             android:textStyle="bold" />
 
@@ -25,8 +25,8 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:layout_marginBottom="16dp"
-            android:text="Hỏi AI &amp; Hội thoại (08 → 13)"
-            android:textColor="#E2F1EE"
+            android:text="Học cùng AI"
+            android:textColor="@color/ink"
             android:textSize="18sp"
             android:textStyle="bold" />
 
@@ -35,47 +35,47 @@
             android:layout_width="match_parent"
             android:layout_height="50dp"
             android:layout_marginBottom="10dp"
-            android:backgroundTint="#123E39"
+            android:backgroundTint="@color/teal_soft"
             android:gravity="start|center_vertical"
-            android:text="08, 10, 12, 13 · Đặt câu hỏi &amp; Hội thoại AI"
+            android:text="Hỏi AI &amp; Hội thoại"
             android:textAllCaps="false"
-            android:textColor="#5EEAD4"
+            android:textColor="@color/teal_strong"
             android:textSize="14sp"
             android:textStyle="bold"
             app:cornerRadius="12dp"
-            app:strokeColor="#2DD4BF"
+            app:strokeColor="@color/teal"
             app:strokeWidth="1dp" />
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnOpenDuplicate"
+            android:id="@+id/btnOpenTranslate"
             android:layout_width="match_parent"
             android:layout_height="50dp"
             android:layout_marginBottom="10dp"
-            android:backgroundTint="#11201E"
+            android:backgroundTint="@color/surface"
             android:gravity="start|center_vertical"
-            android:text="09 · Phát hiện câu hỏi trùng"
+            android:text="Dịch thuật (Việt ⇄ Anh, Trung, Nhật, Hàn, Đức…)"
             android:textAllCaps="false"
-            android:textColor="#E2F1EE"
+            android:textColor="@color/ink"
             android:textSize="14sp"
             android:textStyle="bold"
             app:cornerRadius="12dp"
-            app:strokeColor="#25413D"
+            app:strokeColor="@color/line"
             app:strokeWidth="1dp" />
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnOpenPractice"
+            android:id="@+id/btnOpenCalculator"
             android:layout_width="match_parent"
             android:layout_height="50dp"
             android:layout_marginBottom="10dp"
-            android:backgroundTint="#11201E"
+            android:backgroundTint="@color/surface"
             android:gravity="start|center_vertical"
-            android:text="11 · Tạo luyện tập từ hội thoại"
+            android:text="Máy tính Casio fx-580"
             android:textAllCaps="false"
-            android:textColor="#E2F1EE"
+            android:textColor="@color/ink"
             android:textSize="14sp"
             android:textStyle="bold"
             app:cornerRadius="12dp"
-            app:strokeColor="#25413D"
+            app:strokeColor="@color/line"
             app:strokeWidth="1dp" />
 
         <com.google.android.material.button.MaterialButton
@@ -83,10 +83,10 @@
             android:layout_width="match_parent"
             android:layout_height="46dp"
             android:layout_marginTop="8dp"
-            android:backgroundTint="#162926"
-            android:text="14, 15, 16 · Lịch sử &amp; Thư viện"
+            android:backgroundTint="@color/surface_2"
+            android:text="Lịch sử &amp; Thư viện"
             android:textAllCaps="false"
-            android:textColor="#A2BCB7"
+            android:textColor="@color/ink_2"
             android:textSize="13sp"
             app:cornerRadius="12dp" />
 

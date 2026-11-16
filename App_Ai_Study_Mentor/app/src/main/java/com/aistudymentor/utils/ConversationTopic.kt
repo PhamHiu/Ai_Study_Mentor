@@ -18,7 +18,10 @@ object ConversationTopic {
     const val TITLE_ATTACHMENT = "Câu hỏi từ ảnh/PDF"
     const val TITLE_GUARD = "Hội thoại mới"
 
-    private val PLACEHOLDER_TITLES = setOf(TITLE_NEW, TITLE_ATTACHMENT, TITLE_GUARD)
+    /** "Trò chuyện" = chủ đề AI ghi cho tin nhắn chào hỏi / không có nội dung học ⇒ coi như tên tạm. */
+    const val TITLE_CHITCHAT = "Trò chuyện"
+
+    private val PLACEHOLDER_TITLES = setOf(TITLE_NEW, TITLE_ATTACHMENT, TITLE_GUARD, TITLE_CHITCHAT)
 
     /** Độ dài tối đa của tên hiển thị (tự đặt hoặc do người dùng sửa). */
     const val MAX_TITLE_LENGTH = 60
@@ -61,14 +64,17 @@ object ConversationTopic {
         locked: Boolean,
         topicSimilarity: Float?,
         currentSubject: String?,
-        newSubject: String?
+        newSubject: String?,
+        turns: Int = 0
     ): Boolean {
         if (locked) return false
         if (isPlaceholderTitle(currentTitle)) return true
         val subjectChanged = isKnownSubject(currentSubject) && isKnownSubject(newSubject) &&
             !currentSubject!!.trim().equals(newSubject!!.trim(), ignoreCase = true)
         val similarity = topicSimilarity ?: return subjectChanged
-        val threshold = if (subjectChanged) SIMILARITY_IF_SUBJECT_CHANGED else SIMILARITY_SAME_TOPIC
+        // Hội thoại đã dài (>= 3 lượt) có chủ đề chủ đạo ổn định: cần lệch xa hơn mới đổi tên, tránh nhảy theo 1 câu hỏi lẻ.
+        val sameTopic = if (turns >= 3) SIMILARITY_SAME_TOPIC * 0.65f else SIMILARITY_SAME_TOPIC
+        val threshold = if (subjectChanged) SIMILARITY_IF_SUBJECT_CHANGED else sameTopic
         return similarity < threshold
     }
 

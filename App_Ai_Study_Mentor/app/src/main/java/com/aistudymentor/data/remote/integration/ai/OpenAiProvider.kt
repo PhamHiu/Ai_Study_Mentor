@@ -25,7 +25,8 @@ import javax.inject.Singleton
 @Singleton
 class OpenAiProvider @Inject constructor(
     @Named("ai") private val httpClient: OkHttpClient,
-    private val json: Json
+    private val json: Json,
+    private val pdfRasterizer: PdfRasterizer
 ) : IAiProvider {
 
     override val providerName: String = "openai"
@@ -33,7 +34,8 @@ class OpenAiProvider @Inject constructor(
     override suspend fun generate(
         request: AiRequestDto,
         apiKey: String,
-        model: String
+        model: String,
+        onDelta: (suspend (String) -> Unit)?
     ): AppResult<AiResultDto> = withContext(Dispatchers.IO) {
         val targetApiKey = apiKey.trim().ifBlank { DEFAULT_OPENAI_VILAO_KEY }
         val targetModel = if (model.isBlank() || model == "gpt-4o-mini") {
@@ -43,6 +45,23 @@ class OpenAiProvider @Inject constructor(
         }
 
         try {
+            // OpenAI dự phòng chỉ nhận ẢNH: PDF được đổi sang ảnh TRANG ĐẦU (trước đây tệp bị bỏ âm thầm ⇒ AI trả lời như chưa thấy PDF).
+            var attBytes = request.attachmentBytes
+            var attMime = request.attachmentMimeType
+            var userPromptText = request.userPrompt
+            if (attBytes != null && attMime == "application/pdf") {
+                val page = pdfRasterizer.firstPageJpeg(attBytes)
+                if (page != null) {
+                    attBytes = page
+                    attMime = "image/jpeg"
+                    userPromptText = "(Ảnh đính kèm là TRANG 1 của tệp PDF.)\n" + userPromptText
+                } else {
+                    Log.w(TAG, "Không dựng được trang PDF cho OpenAI dự phòng — gửi không kèm tệp")
+                }
+            }
+            val finalBytes = attBytes
+            val finalMime = attMime
+
             val url = URL(VILAO_CHAT_COMPLETIONS_URL)
             val connection = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
@@ -58,7 +77,8 @@ class OpenAiProvider @Inject constructor(
             val jsonBody = JSONObject().apply {
                 put("model", targetModel)
                 put("temperature", 0.2)
-                put("max_tokens", 2048)
+                put("max_tokens", request.maxOutputTokens ?: 2048)
+                if (onDelta != null) put("stream", true)
 
                 val messagesArray = JSONArray().apply {
                     if (request.systemPrompt.isNotBlank()) {
@@ -72,13 +92,13 @@ class OpenAiProvider @Inject constructor(
 
                     val userMessageObj = JSONObject().apply {
                         put("role", "user")
-                        if (request.attachmentBytes != null && !request.attachmentMimeType.isNullOrBlank() && request.attachmentMimeType.startsWith("image/")) {
-                            val base64Data = Base64.encodeToString(request.attachmentBytes, Base64.NO_WRAP)
-                            val dataUri = "data:${request.attachmentMimeType};base64,$base64Data"
+                        if (finalBytes != null && !finalMime.isNullOrBlank() && finalMime.startsWith("image/")) {
+                            val base64Data = Base64.encodeToString(finalBytes, Base64.NO_WRAP)
+                            val dataUri = "data:$finalMime;base64,$base64Data"
                             val contentParts = JSONArray().apply {
                                 put(JSONObject().apply {
                                     put("type", "text")
-                                    put("text", request.userPrompt)
+                                    put("text", userPromptText)
                                 })
                                 put(JSONObject().apply {
                                     put("type", "image_url")
@@ -89,7 +109,7 @@ class OpenAiProvider @Inject constructor(
                             }
                             put("content", contentParts)
                         } else {
-                            put("content", request.userPrompt)
+                            put("content", userPromptText)
                         }
                     }
                     put(userMessageObj)
@@ -103,6 +123,9 @@ class OpenAiProvider @Inject constructor(
             }
 
             val responseCode = connection.responseCode
+            if (onDelta != null && responseCode == HttpURLConnection.HTTP_OK) {
+                return@withContext readSse(connection, targetModel, onDelta)
+            }
             val responseText = if (responseCode == HttpURLConnection.HTTP_OK) {
                 connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
             } else {
@@ -163,6 +186,53 @@ class OpenAiProvider @Inject constructor(
             Log.w(TAG, "OpenAI Fallback ngoại lệ ($targetModel): ${e.message}")
             AppResult.Error(AppConstants.ErrorCode.NETWORK, "Lỗi khi gọi API dự phòng: ${e.message}")
         }
+    }
+
+    /** Đọc luồng SSE kiểu OpenAI (`data: {choices:[{delta:{content}}]}` … `data: [DONE]`) và đẩy từng đoạn chữ qua [onDelta]. */
+    private suspend fun readSse(
+        connection: HttpURLConnection,
+        targetModel: String,
+        onDelta: suspend (String) -> Unit
+    ): AppResult<AiResultDto> {
+        val full = StringBuilder()
+        var inputTokens = 0
+        var outputTokens = 0
+        connection.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
+            while (true) {
+                val line = reader.readLine() ?: break
+                if (!line.startsWith("data:")) continue
+                val payload = line.removePrefix("data:").trim()
+                if (payload.isEmpty()) continue
+                if (payload == "[DONE]") break
+                val chunk = runCatching { JSONObject(payload) }.getOrNull() ?: continue
+                val text = chunk.optJSONArray("choices")?.optJSONObject(0)
+                    ?.optJSONObject("delta")?.optString("content").orEmpty()
+                if (text.isNotEmpty()) {
+                    full.append(text)
+                    onDelta(text)
+                }
+                chunk.optJSONObject("usage")?.let { usage ->
+                    inputTokens = usage.optInt("prompt_tokens", inputTokens)
+                    outputTokens = usage.optInt("completion_tokens", outputTokens)
+                }
+            }
+        }
+        if (full.isBlank()) {
+            return AppResult.Error(
+                AppConstants.ErrorCode.AI_UNAVAILABLE,
+                "OpenAI ($targetModel) trả về nội dung rỗng",
+                httpStatus = HttpURLConnection.HTTP_OK
+            )
+        }
+        return AppResult.Success(
+            AiResultDto(
+                rawText = cleanJsonFence(full.toString()),
+                provider = providerName,
+                model = targetModel,
+                inputTokens = inputTokens,
+                outputTokens = outputTokens
+            )
+        )
     }
 
     private fun cleanJsonFence(raw: String): String =

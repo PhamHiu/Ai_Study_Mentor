@@ -16,7 +16,7 @@
         android:layout_height="5dp"
         android:layout_gravity="center_horizontal"
         android:layout_marginBottom="12dp"
-        android:background="#1D3430" />
+        android:background="@color/surface_3" />
 
     <!-- Header: Thêm đề bài + Close -->
     <LinearLayout
@@ -31,7 +31,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="Thêm đề bài"
-            android:textColor="#E2F1EE"
+            android:textColor="@color/ink"
             android:textSize="17sp"
             android:textStyle="bold" />
 
@@ -43,7 +43,7 @@
             android:contentDescription="Đóng"
             android:padding="9dp"
             android:src="@drawable/ic_chat_close"
-            app:tint="#E2F1EE" />
+            app:tint="@color/ink" />
     </LinearLayout>
 
     <!-- Option 1: Chụp ảnh đề bài -->
@@ -81,7 +81,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Chụp ảnh đề bài"
-                android:textColor="#E2F1EE"
+                android:textColor="@color/ink"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -90,7 +90,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="Căn khung để AI đọc rõ chữ và công thức"
-                android:textColor="#A2BCB7"
+                android:textColor="@color/ink_2"
                 android:textSize="12sp" />
         </LinearLayout>
     </LinearLayout>
@@ -117,7 +117,7 @@
                 android:layout_gravity="center"
                 android:contentDescription="@null"
                 android:src="@drawable/ic_chat_image"
-                app:tint="#38BDF8" />
+                app:tint="@color/chat_blue" />
         </FrameLayout>
 
         <LinearLayout
@@ -131,7 +131,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Chọn từ thư viện ảnh"
-                android:textColor="#E2F1EE"
+                android:textColor="@color/ink"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -140,7 +140,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="JPG, PNG"
-                android:textColor="#A2BCB7"
+                android:textColor="@color/ink_2"
                 android:textSize="12sp" />
         </LinearLayout>
     </LinearLayout>
@@ -180,7 +180,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Tải tệp PDF"
-                android:textColor="#E2F1EE"
+                android:textColor="@color/ink"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -189,7 +189,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="Trang đầu tiên được dùng làm đề bài"
-                android:textColor="#A2BCB7"
+                android:textColor="@color/ink_2"
                 android:textSize="12sp" />
         </LinearLayout>
     </LinearLayout>
@@ -211,7 +211,7 @@
             android:layout_marginTop="2dp"
             android:contentDescription="@null"
             android:src="@drawable/ic_chat_alert"
-            app:tint="#F87171" />
+            app:tint="@color/bad" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -224,7 +224,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="bai_tap.heic không được hỗ trợ"
-                android:textColor="#F87171"
+                android:textColor="@color/bad"
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
@@ -233,7 +233,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="Hãy chọn ảnh JPG, PNG hoặc tệp PDF dưới 5 MiB."
-                android:textColor="#F87171"
+                android:textColor="@color/bad"
                 android:textSize="12sp" />
         </LinearLayout>
     </LinearLayout>
