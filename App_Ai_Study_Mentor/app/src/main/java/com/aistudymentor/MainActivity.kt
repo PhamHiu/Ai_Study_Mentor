@@ -86,11 +86,11 @@ class MainActivity : AppCompatActivity() {
         openPasswordRecoveryIfReady()
     }
 
-    /** Mở màn Đặt mật khẩu mới khi đã nhận liên kết đặt lại mật khẩu VÀ phiên đã đăng nhập xong. */
+    /** Mở màn Đặt mật khẩu mới khi đã xác thực mã OTP / mở link recovery VÀ phiên đã đăng nhập xong. */
     private fun openPasswordRecoveryIfReady() {
         val loggedIn = viewModel.handledDestination.let { it != null && it != StartDestination.LOGIN }
-        if (graphReady && loggedIn && viewModel.pendingPasswordRecovery) {
-            viewModel.pendingPasswordRecovery = false
+        // Chỉ "tiêu" cờ khi đã sẵn sàng điều hướng (thứ tự && quan trọng)
+        if (graphReady && loggedIn && viewModel.consumePasswordRecovery()) {
             navController.navigate(R.id.updatePasswordFragment)
         }
     }
