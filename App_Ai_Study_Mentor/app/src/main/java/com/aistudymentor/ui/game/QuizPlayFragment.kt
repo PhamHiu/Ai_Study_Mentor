@@ -144,7 +144,7 @@ class QuizPlayFragment : Fragment(R.layout.fragment_quiz_play) {
         binding.tvPointsLabel.text = getString(R.string.quiz_points_label, GameUi.points(question.points))
         binding.btnFlag.isVisible = timed
         binding.btnFlag.text = getString(if (question.localId in ui.flagged) R.string.quiz_flagged else R.string.quiz_flag)
-        binding.tvQuestion.text = question.questionText
+        binding.tvQuestion.text = QuizTextRenderer.render(context, question.questionText)
 
         // ── Trả lời ──
         val isChoice = question.questionType == QuestionType.MULTIPLE_CHOICE
@@ -179,7 +179,7 @@ class QuizPlayFragment : Fragment(R.layout.fragment_quiz_play) {
         options().forEachIndexed { i, button ->
             val text = texts[i]
             button.isVisible = !text.isNullOrBlank()
-            button.text = "${LETTERS[i]}    ${text.orEmpty()}"
+            button.text = QuizTextRenderer.renderOption(context, LETTERS[i], text)
             button.isClickable = !ui.revealed && !ui.submitting
 
             // Chỉ lộ đáp án đúng khi đã trả lời ở chế độ phản hồi ngay (Exam: chỉ tô lựa chọn đang chọn)
@@ -235,9 +235,9 @@ class QuizPlayFragment : Fragment(R.layout.fragment_quiz_play) {
         binding.tvFeedbackTitle.text = if (ok) getString(R.string.quiz_correct, GameUi.points(answer.pointsEarned)) else getString(R.string.quiz_wrong)
 
         binding.tvCorrectAnswer.isVisible = !ok
-        binding.tvCorrectAnswer.text = getString(R.string.quiz_correct_answer, correctAnswerText(question))
+        binding.tvCorrectAnswer.text = QuizTextRenderer.render(context, getString(R.string.quiz_correct_answer, correctAnswerText(question)))
         binding.tvExplanation.isVisible = !question.explanation.isNullOrBlank()
-        binding.tvExplanation.text = question.explanation
+        binding.tvExplanation.text = QuizTextRenderer.render(context, getString(R.string.quiz_explanation, question.explanation.orEmpty()))
         binding.btnRemember.text = getString(if (answer.needRemember) R.string.quiz_remembered else R.string.quiz_remember)
     }
 

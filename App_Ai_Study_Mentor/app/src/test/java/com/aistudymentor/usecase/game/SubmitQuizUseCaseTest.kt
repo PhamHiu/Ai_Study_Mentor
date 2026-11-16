@@ -158,6 +158,7 @@ class SubmitQuizUseCaseTest {
         override suspend fun getQuizzes(gameLocalId: Long) = listOf(quiz)
         override suspend fun getPracticeSource(conversationLocalId: Long): PracticeSource? = null
         override suspend fun saveBundle(game: GameEntity, stages: List<NewStage>): AppResult<SavedGame> = error("không dùng")
+        override suspend fun deleteGame(gameLocalId: Long): AppResult<Unit> = AppResult.Success(Unit)
         override suspend fun findInProgressAttempt(quizLocalId: Long): QuizAttemptEntity? = null
         override suspend fun startAttempt(quizLocalId: Long): QuizAttemptEntity = error("không dùng")
         override suspend fun saveAnswer(answer: QuizAnswerEntity) = Unit

@@ -232,6 +232,9 @@
     <string name="game_tag_exam">EXAM · %1$d câu · %2$d phút</string>
     <string name="game_tag_practice">LUYỆN TẬP · từ hội thoại</string>
     <string name="game_tag_completed">Hoàn thành</string>
+    <string name="game_delete">Xóa</string>
+    <string name="game_delete_title">Xóa trò chơi?</string>
+    <string name="game_delete_message">\"%1$s\" cùng toàn bộ câu hỏi và bài đã làm sẽ bị xóa khỏi máy và khỏi bản sao lưu ở lần đồng bộ tới. XP đã nhận được giữ nguyên. Không thể hoàn tác.</string>
     <string name="game_best_score">Điểm cao nhất %1$s</string>
     <string name="game_not_played">Chưa làm</string>
     <string name="game_difficulty_easy">Dễ</string>
@@ -300,6 +303,7 @@
     <string name="quiz_correct">Chính xác! +%1$s điểm</string>
     <string name="quiz_wrong">Chưa đúng</string>
     <string name="quiz_correct_answer">Đáp án: %1$s</string>
+    <string name="quiz_explanation">Giải thích: %1$s</string>
     <string name="quiz_remember">Đánh dấu cần ghi nhớ</string>
     <string name="quiz_remembered">Đã đánh dấu cần ghi nhớ</string>
     <string name="quiz_next">Câu tiếp theo</string>
