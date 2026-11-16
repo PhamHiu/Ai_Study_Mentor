@@ -51,6 +51,17 @@ object AppConstants {
         const val GAME = "game"; const val PRACTICE = "practice"; const val INSIGHT = "insight"
     }
     object Xp       { const val CHAT = 5; const val PRACTICE_PER_CORRECT = 5; const val REVIEW = 2; const val RETAKE = 2 }
+    /** D: nguồn xp_ledger, dùng chung cho B/C/D (06, Mục 6.1; README, Mục 3.1). */
+    object XpSourceType {
+        const val CHAT = "chat"
+        const val PRACTICE = "practice"
+        const val QUIZ = "quiz"
+        const val REVIEW = "review"
+        const val RETAKE = "retake"
+        val ALL = listOf(CHAT, PRACTICE, QUIZ, REVIEW, RETAKE)
+    }
+    /** D: trạng thái user_level_rewards (06, Mục 6.1). */
+    object RewardStatus { const val UNCLAIMED = "unclaimed"; const val CLAIMED = "claimed" }
     /**
      * Tên khóa cấu hình trong bảng `app_settings` (06, Mục 6.1 — bảng "Khóa cấu hình").
      * Đọc qua `IConfigRepository`, KHÔNG gõ chuỗi trực tiếp.

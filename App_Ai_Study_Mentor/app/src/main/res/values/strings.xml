@@ -62,5 +62,35 @@
 
     <!-- ── C ── -->
 
-    <!-- ── D ── -->
+    <!-- ── D: lịch sử · bookmark · ôn tập ── -->
+    <string name="history_title">Lịch sử học tập</string>
+    <string name="history_bookmarks">Đã đánh dấu</string>
+    <string name="history_search_hint">Tìm trong câu hỏi và câu trả lời</string>
+    <string name="history_subject_label">Môn học</string>
+    <string name="history_all_subjects">Tất cả môn học</string>
+    <string name="history_unknown_subject">Chưa xác định môn</string>
+    <string name="history_frequent_topics">Gợi ý ôn tập</string>
+    <string name="history_recent">Hội thoại gần đây</string>
+    <string name="history_empty">Chưa có hội thoại. Các câu hỏi đã lưu sẽ xuất hiện ở đây.</string>
+    <string name="history_no_results">Không tìm thấy hội thoại phù hợp. Hãy thử từ khóa hoặc môn khác.</string>
+    <string name="history_empty_bookmarks">Chưa có câu trả lời được đánh dấu. Mở hội thoại và chọn Lưu câu trả lời.</string>
+    <string name="history_missing_conversation">Hội thoại không còn tồn tại hoặc chưa có nội dung.</string>
+    <string name="history_title_fallback">Hội thoại học tập</string>
+    <string name="history_preview_fallback">Mở hội thoại để xem lại nội dung.</string>
+    <string name="history_item_meta">%1$s · %2$d câu hỏi</string>
+    <string name="history_review_title">Ôn tập hội thoại</string>
+    <string name="history_bookmark_title">Câu trả lời đã lưu</string>
+    <string name="history_sender_user">Câu hỏi của bạn</string>
+    <string name="history_sender_ai">AI Study Mentor</string>
+    <string name="history_save_answer">Lưu câu trả lời</string>
+    <string name="history_remove_bookmark">Bỏ đánh dấu</string>
+    <string name="history_open_conversation">Mở hội thoại</string>
+    <string name="history_review_complete">Hoàn tất ôn tập · +2 XP</string>
+    <string name="history_review_note">Đọc lại nội dung rồi xác nhận để nhận XP ôn tập.</string>
+    <string name="history_review_earned">Bạn đã nhận +%1$d XP cho lần ôn tập này.</string>
+    <string name="history_review_already_rewarded">Hôm nay bạn đã nhận XP cho hội thoại này. Bạn vẫn có thể tiếp tục ôn.</string>
+    <string name="history_review_saving">Đang ghi nhận ôn tập…</string>
+    <string name="history_attachment">Câu hỏi có tệp đính kèm.</string>
+    <string name="history_pending_answer">Câu hỏi chưa có câu trả lời.</string>
+
 </resources>

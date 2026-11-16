@@ -38,5 +38,9 @@ interface ProfileDao {
     @Update
     suspend fun update(profile: ProfileEntity)
 
-    // ── D: XP · level · streak — D thêm hàm ở đây (vd updateXp(total, level, streak…)) ──
+    // ── D: XP · level · streak ──
+    /** Chỉ sửa số liệu D, giữ nguyên các field hồ sơ của A. Gọi trong transaction + Outbox profile. */
+    @Query("UPDATE users SET total_xp = :total, level = :level, current_streak = :currentStreak, longest_streak = :longestStreak, updated_at = :now, row_version = row_version + 1 WHERE user_uid = :userUid")
+    suspend fun updateXp(userUid: String, total: Long, level: Int, currentStreak: Int, longestStreak: Int, now: Long)
+
 }

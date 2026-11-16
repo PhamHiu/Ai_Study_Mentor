@@ -32,4 +32,10 @@ abstract class RepositoryModule {
     // ── C ──
 
     // ── D ──
+    @Binds abstract fun bindHistoryRepository(
+        impl: com.aistudymentor.data.repository.HistoryRepositoryImpl
+    ): com.aistudymentor.data.repository.IHistoryRepository
+    @Binds abstract fun bindGamificationRepository(
+        impl: com.aistudymentor.data.repository.GamificationRepositoryImpl
+    ): com.aistudymentor.data.repository.IGamificationRepository
 }

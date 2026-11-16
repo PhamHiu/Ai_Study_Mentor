@@ -50,7 +50,18 @@
         android:name="com.aistudymentor.ui.profile.ProfileSetupFragment"
         android:label="@string/profile_setup_title" />
     <!-- ── chat ── -->
-    <!-- ── history: bookmark ── -->
+    <!-- ── history (D): bookmark · đọc lại hội thoại offline ── -->
+    <fragment
+        android:id="@+id/bookmarkFragment"
+        android:name="com.aistudymentor.ui.history.BookmarkFragment"
+        android:label="@string/history_bookmark_title" />
+    <fragment
+        android:id="@+id/conversationReviewFragment"
+        android:name="com.aistudymentor.ui.history.ConversationReviewFragment"
+        android:label="@string/history_review_title">
+        <argument android:name="conversationLocalId" app:argType="long" />
+        <argument android:name="messageUid" app:argType="string" android:defaultValue="" />
+    </fragment>
     <!-- ── game: stageList · quizPlay · quizResult ── -->
     <!-- ── gamification: reward · leaderboard ── -->
     <!-- ── notification ── -->

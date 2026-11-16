@@ -1,3 +1,5 @@
+
+
 # AI Study Mentor — App Android
 
 App cho Student. Kiến trúc MVVM, **ghi Room trước, đồng bộ sau**. Tài liệu gốc:
@@ -52,6 +54,108 @@ App cho Student. Kiến trúc MVVM, **ghi Room trước, đồng bộ sau**. Tà
 | Mạng | `utils/NetworkMonitor` | `isOnlineNow()`, `isOnline: Flow<Boolean>` |
 | Trạng thái màn hình | `UiState` + `renderState(...)` (`utils/Extensions.kt`) + `view_state_loading/empty/error.xml` | Xem KDoc của `renderState` |
 | Mã hóa chuỗi | `utils/SecureStorage` | Lưu session, token… |
+
+### 3.1 Hợp đồng dữ liệu phần D — điểm giao với B/C
+
+Theo `06` Mục 3/5/6.1 và `09` Mục 3. Chữ ký dùng chung:
+
+```kotlin
+suspend fun addXp(sourceType: String, sourceRefUid: String, xpAmount: Int): AppResult<Int>
+suspend fun hasXpToday(sourceType: String, sourceRefUid: String): Boolean
+```
+
+- Gọi từ **UseCase**, qua `IGamificationRepository`. Nguồn dùng `AppConstants.XpSourceType`.
+- `sourceRefUid` là **UUID của bản ghi nguồn**, không truyền `localId`, không sinh UUID mới mỗi lần gọi.
+  Riêng ví dụ `addXp("chat", messageLocalId, 5)` ở `06` Mục 9.1 được cụ thể hóa thành **UID tin nhắn AI**
+  theo R4 và dữ liệu mẫu hiện tại.
+- `Success(n)` là số XP **thực cộng**, `Success(0)` khi trùng / hết lượt ngày hoặc XP đầu vào bằng 0.
+  XP âm, nguồn sai hoặc UID không hợp lệ trả `VALIDATION_ERROR`; chưa có hồ sơ trả `NO_DATA`.
+- `hasXpToday` chỉ đọc ledger trong ngày Việt Nam (`DateUtils.VN_ZONE`), phục vụ kiểm tra / hiển thị.
+  **Implementation của addXp vẫn phải kiểm tra trùng và ghi trong một transaction**, kể cả caller đã kiểm tra trước.
+  Không tạo ledger / đổi streak khi cộng 0; chỉ hẹn đồng bộ sau khi commit.
+- B lưu câu trả lời thành công rồi cộng XP. C phân biệt lượt đầu / làm lại, tính XP và lưu `xp_earned`;
+  retry trả 0 không được ghi đè XP đã lưu của lượt làm trước đó.
+
+| Nguồn | sourceRefUid | XP do UseCase truyền | Giới hạn |
+|---|---|---|---|
+| `CHAT` | UID tin nhắn **AI** đã lưu | `Xp.CHAT` = 5 | Một lần cho tin nhắn; không thưởng improve |
+| `PRACTICE` | UID attempt DONE đầu tiên được thưởng | `Xp.PRACTICE_PER_CORRECT` × số câu đúng | Một lần cho attempt; C bảo đảm là lượt đầu |
+| `QUIZ` | UID attempt DONE đầu tiên được thưởng | Cấu hình `xp.stage_reward` (mặc định 20/40/60, EXAM 50) | Một lần cho attempt; C bảo đảm là lượt đầu |
+| `REVIEW` | UID hội thoại | `Xp.REVIEW` = 2 | Một lần / hội thoại / ngày Việt Nam |
+| `RETAKE` | UID **quiz**, không phải UID attempt | `Xp.RETAKE` = 2 | Một lần / quiz / ngày Việt Nam |
+
+DTO giữ đúng vị trí trong `06`:
+
+- `history/`: `HistoryItemDto`, `SubjectCountDto`.
+- `progress/`: `ProgressSummaryDto` (kèm số liệu theo ngày), `InsightDto`.
+- `gamification/`: `XpStatusDto`, `LeaderboardDto`.
+- `config/LevelRewardDto`, `record/XpEntryDto`, `record/UserRewardDto` chuẩn bị cho cấu hình / đồng bộ sau này.
+
+Các trường và quy ước được mô tả trong KDoc của DTO / interface. DTO dùng thời gian ISO 8601 UTC;
+tham số lọc Room dùng epoch millis UTC; ngày biểu đồ và giới hạn ngày XP theo giờ Việt Nam.
+Theo `06` Mục 6.1 (D11), `reviewTimeMillis` là thời gian **làm lại quiz**; hiện chưa đo thời gian đọc câu trả lời AI.
+
+Đã có `GamificationRepositoryImpl` và binding Hilt cho `IGamificationRepository`. B/C inject interface
+vào UseCase để cộng XP thật trong Room. Đã có HistoryRepositoryImpl; Progress triển khai ở bước sau.
+Chưa thêm API server; `getLeaderboard()` trả `NO_DATA`, bảng xếp hạng vẫn ẩn ở demo.
+
+### 3.2 Lõi XP và kiểm thử phần D
+
+- `LevelCalculator`: mốc cấu hình tăng dần, fallback mặc định khi cấu hình lỗi; sau mốc cuối ×2,
+  tránh tràn Long. Ví dụ 117 XP ⇒ Lv2, đạt 17/150 XP trong cấp hiện tại.
+- `addXp`: transaction gồm kiểm tra trùng, ledger, hồ sơ (chỉ field XP/level/streak), mở các reward
+  đủ cấp, Outbox. Cùng UUID được chuẩn hóa trước khi kiểm tra trùng; tổng XP tính từ ledger.
+- Streak đếm các ngày có XP theo Việt Nam, mỗi ngày chỉ tính một lần. Hoạt động gần nhất hôm qua
+  vẫn giữ chuỗi; bỏ trọn một ngày thì về 0. Flow XP tự đọc lại khi sang ngày hoặc dữ liệu/cấu hình đổi.
+- Nhận thưởng có thể gọi lại an toàn; `claimedAt` và `rowVersion` chỉ đổi ở lần nhận đầu.
+  Lỗi transaction rollback toàn bộ. Lỗi hẹn backup sau commit vẫn giữ kết quả thành công và Outbox.
+- Không đổi bảng/cột/version DB. Danh mục thưởng demo đã có trong `FakeDataSeeder`, giữ nguyên.
+
+Kiểm thử hiện tại: dự án dùng Hilt và XML Views; trước phần D chưa có test/dependency test.
+Bổ sung JUnit4 và AndroidX Test Runner cho phạm vi logic/Room, chưa kiểm thử giao diện.
+Constructor nội bộ cho phép thay clock và việc hẹn backup; các DAO và transaction vẫn là Room thật.
+`GamificationTestRunner` dùng Application rỗng để không chạy seed/đăng nhập của app.
+Test tạo DB **trong bộ nhớ riêng**, không xóa/sửa DB dữ liệu demo trên máy.
+
+Chạy trong `App_Ai_Study_Mentor/`:
+
+```text
+./gradlew :app:testDebugUnitTest :app:assembleDebug
+./gradlew :app:connectedDebugAndroidTest
+```
+
+Unit test kiểm tra mốc level, cấu hình lỗi, XP lớn. Test trên thiết bị kiểm tra cộng đồng thời,
+giới hạn qua 00:00 Việt Nam, streak, mở/nhận thưởng, version Outbox, rollback khi SQLite lỗi,
+cấu hình Room và lỗi hẹn backup. Chưa có kiểm thử mã hóa SQLCipher trong nhóm test này.
+Dependency test được ghim theo [JUnit4](https://junit.org/junit4/dependency-info.html) và
+[AndroidX Test Runner](https://developer.android.com/jetpack/androidx/releases/test#runner-1.7.0).
+
+### 3.3 Lịch sử, Bookmark và ôn tập offline (D)
+
+- `HistoryRepositoryImpl` đọc Room qua khối D của `ConversationDao`; không sửa truy vấn B,
+  không đổi bảng/cột/version. `HistoryRow` chỉ là projection để đổi epoch millis sang DTO ISO.
+- Tìm kiếm chuỗi con trong tin nhắn, kết hợp lọc môn; `%`, `_`, `\\` được hiểu là ký tự thường.
+  Mỗi hội thoại chỉ hiện một lần, sắp theo cập nhật mới nhất rồi localId giảm dần.
+- Thống kê môn chỉ đếm tin nhắn user, giữ nhóm chưa xác định môn. Gợi ý ôn tập của MVP dùng
+  title/summary hội thoại, xếp theo số câu hỏi rồi lần cập nhật; chưa phân cụm chủ đề bằng AI.
+- Bookmark thuộc **tin nhắn AI**, không phải `conversations.is_favorite`. Đảo trạng thái,
+  tăng rowVersion và xếp Outbox message cùng transaction; gỡ bookmark vẫn giữ nguyên câu trả lời.
+- Luồng: tab Lịch sử → tìm/lọc hoặc chọn gợi ý → đọc lại hội thoại → chọn **Hoàn tất ôn tập**.
+  UseCase kiểm tra còn hội thoại và có câu trả lời AI, rồi gọi `addXp(REVIEW, conversation.uid, 2)`.
+  Mở danh sách / xem gợi ý / đổi bookmark không tự thưởng XP.
+- Tab Lịch sử → **Đã đánh dấu** → mở hội thoại sẽ cuộn tới câu trả lời đã chọn.
+  Các màn dùng ViewModel → UseCase → Repository, đủ loading/empty/error, có nút thử lại.
+  Từ khóa/bộ lọc dùng SavedStateHandle; RecyclerView chờ dữ liệu trước khi khôi phục vị trí cuộn.
+- B chưa có ChatFragment: `ConversationReviewFragment` trong `ui/history/` là màn đọc lại của D,
+  không soạn tin nhắn / gọi AI / tạo Practice. Các UseCase đọc hỗ trợ cũng nằm trong `usecase/history/`.
+  Nội dung Markdown, bảng và công thức block dùng thư viện Markwon đã có. Tệp đính kèm có nhãn,
+  chưa có trình xem ảnh/PDF trong màn ôn tập.
+
+Kiểm thử bổ sung: `HistoryUseCasesTest` dùng Fake Repository cho điều kiện ôn tập và lỗi/cancellation;
+`HistoryRepositoryTest` dùng Room in-memory trên thiết bị cho tìm kiếm ký tự đặc biệt, lọc môn,
+thứ tự, thống kê, bookmark/Outbox, rollback, cập nhật Flow và cộng XP ôn tập thật.
+Chạy cùng hai lệnh kiểm thử ở Mục 3.2; dữ liệu test tách khỏi dữ liệu demo.
+RecyclerView khai báo trực tiếp theo [AndroidX](https://developer.android.com/jetpack/androidx/releases/recyclerview).
 
 ## 4. Làm 1 chức năng mới — chép theo Feedback
 
