@@ -15,7 +15,7 @@ import com.aistudymentor.utils.UiState
 import com.aistudymentor.utils.collectWhenStarted
 import dagger.hilt.android.AndroidEntryPoint
 
-/** Màn Quên mật khẩu (F02 — prototype m-forgot): 2 trạng thái nhập email / đã gửi. */
+/** Màn Quên mật khẩu (F02 — prototype m-forgot): 2 bước nhập email / nhập mã OTP 6 số. */
 @AndroidEntryPoint
 class ForgotPasswordFragment : Fragment(R.layout.fragment_forgot_password) {
 
@@ -28,12 +28,23 @@ class ForgotPasswordFragment : Fragment(R.layout.fragment_forgot_password) {
         _binding = FragmentForgotPasswordBinding.bind(view)
 
         binding.appBar.btnBack.setOnClickListener { findNavController().navigateUp() }
-        binding.btnBackToLogin.setOnClickListener { findNavController().navigateUp() }
         binding.btnSend.setOnClickListener { viewModel.send(binding.edtEmail.text?.toString().orEmpty()) }
         binding.btnResend.setOnClickListener { viewModel.send(binding.edtEmail.text?.toString().orEmpty()) }
+        binding.btnVerify.setOnClickListener { viewModel.verify(binding.edtCode.text?.toString().orEmpty()) }
         binding.edtEmail.doAfterTextChanged { binding.tilEmail.error = null }
+        binding.edtCode.doAfterTextChanged { binding.tilCode.error = null }
 
         collectWhenStarted(viewModel.uiState) { render(it) }
+        collectWhenStarted(viewModel.verifyState) { renderVerify(it) }
+    }
+
+    /** Bước nhập mã. Thành công thì MainActivity tự mở màn Đặt mật khẩu mới. */
+    private fun renderVerify(state: UiState<Unit>) {
+        val loading = state is UiState.Loading || state is UiState.Success
+        binding.progressVerify.isVisible = loading
+        binding.btnVerify.isEnabled = !loading
+        binding.btnResend.isEnabled = !loading
+        binding.tilCode.error = (state as? UiState.Error)?.message
     }
 
     private fun render(state: UiState<String>) {

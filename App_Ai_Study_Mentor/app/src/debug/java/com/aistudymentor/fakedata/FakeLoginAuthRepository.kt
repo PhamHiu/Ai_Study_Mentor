@@ -57,6 +57,10 @@ class FakeLoginAuthRepository @Inject constructor(
 
     override suspend fun sendPasswordReset(email: String): AppResult<Unit> = AppResult.Success(Unit)
 
+    override suspend fun verifyRecoveryOtp(email: String, code: String): AppResult<Unit> = AppResult.Success(Unit)
+
+    override fun consumePasswordRecovery(): Boolean = false
+
     override suspend fun updatePassword(newPassword: String): AppResult<Unit> = AppResult.Success(Unit)
 
     override fun handleDeeplink(intent: Intent): AuthDeeplink = AuthDeeplink.None
