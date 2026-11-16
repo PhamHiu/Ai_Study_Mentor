@@ -50,6 +50,11 @@ class QuizResultFragment : Fragment(R.layout.fragment_quiz_result) {
             if (state is UiState.Success) render(state.data)
         }
         collectWhenStarted(viewModel.message) { showToast(it) }
+        binding.btnRetryXp.setOnClickListener { viewModel.retryXp() }
+        collectWhenStarted(viewModel.retryingXp) { retrying ->
+            binding.btnRetryXp.isEnabled = !retrying
+            binding.btnRetryXp.setText(if (retrying) R.string.result_xp_retrying else R.string.result_xp_retry)
+        }
     }
 
     private fun render(ui: QuizResultUi) {
@@ -91,6 +96,7 @@ class QuizResultFragment : Fragment(R.layout.fragment_quiz_result) {
         binding.tvDurationTag.text = getString(R.string.result_duration, (seconds / 60).toInt(), (seconds % 60).toInt())
         GameUi.styleTag(binding.tvDurationTag, R.color.game_surface_2, R.color.game_teal_strong, R.drawable.ic_game_timer)
 
+        binding.layoutXpPending.isVisible = attempt.status == AppConstants.AttemptStatus.DONE && attempt.xpEarned == null
         val xp = attempt.xpEarned ?: 0
         binding.tvXpTag.isVisible = xp > 0
         binding.tvXpTag.text = getString(R.string.game_xp_plus, xp)

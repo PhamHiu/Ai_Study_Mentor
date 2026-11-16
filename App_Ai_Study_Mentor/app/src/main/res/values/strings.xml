@@ -312,10 +312,54 @@
     <string name="result_back_to_games">Về danh sách game</string>
     <string name="result_remember_desc">Cần ghi nhớ</string>
 
+    <!-- ── D/C: thử lại XP cho bài đã nộp ── -->
+    <string name="result_xp_pending">Bài làm đã lưu. XP chưa được cộng, bạn có thể thử lại.</string>
+    <string name="result_xp_retry">Thử cộng XP lại</string>
+    <string name="result_xp_retrying">Đang cập nhật XP…</string>
+
+    <!-- ── D: cấp độ và phần thưởng ── -->
+    <string name="reward_title">Cấp độ &amp; phần thưởng</string>
+    <string name="reward_short_title">Phần thưởng</string>
+    <string name="reward_collection">Bộ sưu tập của bạn</string>
+    <string name="reward_counts">%1$d được nhận · %2$d đã nhận</string>
+    <string name="reward_collection_note">Nhận thưởng để lưu vào bộ sưu tập. Tùy chỉnh avatar và giao diện sẽ có trong bản cập nhật sau.</string>
+    <string name="reward_catalog_empty">Chưa có phần thưởng. Hãy quay lại sau.</string>
+    <string name="reward_type_avatar">Ảnh đại diện</string>
+    <string name="reward_type_theme">Giao diện</string>
+    <string name="reward_type_badge">Huy hiệu</string>
+    <string name="reward_type_other">Phần thưởng</string>
+    <string name="reward_requirement">%1$s · Mở ở cấp %2$d</string>
+    <string name="reward_locked">Còn khóa</string>
+    <string name="reward_available">Được nhận</string>
+    <string name="reward_claimed">Đã nhận</string>
+    <string name="reward_claim">Nhận phần thưởng</string>
+    <string name="reward_claiming">Đang nhận…</string>
+    <string name="reward_progress_intro">Xem cấp độ và các phần thưởng bạn đã mở khóa trong quá trình học tập.</string>
+
+    <!-- ── D: Home ── -->
+    <string name="home_subtitle">Mỗi ngày một bước tiến</string>
+    <string name="home_open_profile">Mở hồ sơ cá nhân</string>
+    <string name="home_current_level">Cấp độ hiện tại</string>
+    <string name="home_level">Cấp %1$s</string>
+    <string name="home_total_xp">Tổng %1$s XP</string>
+    <string name="home_level_progress">%1$s / %2$s XP trong cấp này</string>
+    <string name="home_next_level">Còn %1$s XP để lên cấp %2$s</string>
+    <string name="home_max_level">Đã đạt mốc XP cao nhất</string>
+    <string name="home_current_streak">Chuỗi hiện tại</string>
+    <string name="home_longest_streak">Chuỗi dài nhất</string>
+    <string name="home_streak_days">%1$s ngày</string>
+    <string name="home_game">Luyện tập</string>
+    <string name="home_bookmarks">Ôn đã lưu</string>
+    <string name="home_topics_title">Chủ đề nên ôn</string>
+    <string name="home_topics_hint">Những hội thoại bạn hỏi nhiều. Chạm để đọc lại và ôn tập.</string>
+    <string name="home_topics_empty">Chưa có chủ đề để gợi ý. Bạn có thể bắt đầu với một bài luyện tập.</string>
+    <string name="home_history">Lịch sử</string>
+    <string name="home_missing_profile">Chưa có hồ sơ học tập. Vui lòng hoàn tất thiết lập hồ sơ.</string>
+
     <!-- ── D: lịch sử · bookmark · ôn tập ── -->
-    <string name="history_title">Lịch sử học tập</string>
+    <string name="history_title">Lịch sử &amp; Thư viện</string>
     <string name="history_bookmarks">Đã đánh dấu</string>
-    <string name="history_search_hint">Tìm trong câu hỏi và câu trả lời</string>
+    <string name="history_search_hint">Tìm câu hỏi đã hỏi…</string>
     <string name="history_subject_label">Môn học</string>
     <string name="history_all_subjects">Tất cả môn học</string>
     <string name="history_unknown_subject">Chưa xác định môn</string>
@@ -343,4 +387,66 @@
     <string name="history_attachment">Câu hỏi có tệp đính kèm.</string>
     <string name="history_pending_answer">Câu hỏi chưa có câu trả lời.</string>
 
+    <!-- D: History theo prototype m-history; số lượng đọc từ Room -->
+    <string name="history_tab_all">Tất cả</string>
+    <string name="history_tab_subjects">Theo môn</string>
+    <string name="history_library_count">%1$d hội thoại · tự động lưu</string>
+    <string name="history_subject_count">%1$d hội thoại</string>
+    <string name="history_row_meta">%1$s · %2$s · %3$d tin</string>
+    <string name="history_available_offline">Có sẵn ngoại tuyến</string>
+    <string name="history_today">Hôm nay</string>
+    <string name="history_yesterday">Hôm qua</string>
+    <string name="history_subject_other_short">Môn khác</string>
+    <string name="history_subject_civics_short">GDCD / KTPL</string>
+
+    <!-- ── D: tiến độ offline ── -->
+    <string name="progress_title">Tiến độ học tập</string>
+    <string name="progress_week">Tuần</string>
+    <string name="progress_month">Tháng</string>
+    <string name="progress_all">Tất cả</string>
+    <string name="progress_all_dates">Toàn bộ lịch sử · giờ Việt Nam</string>
+    <string name="progress_date_range">%1$s – %2$s · giờ Việt Nam</string>
+    <string name="progress_questions">Tổng câu hỏi AI</string>
+    <string name="progress_accuracy">Độ chính xác quiz</string>
+    <string name="progress_accuracy_note">Chỉ tính đáp án đã trả lời ở lượt hoàn tất đầu tiên của mỗi bài.</string>
+    <string name="progress_answer_counts">%1$s / %2$s đáp án đúng</string>
+    <string name="progress_percentage">%1$s%%</string>
+    <string name="progress_retake_time">Thời gian làm lại bài</string>
+    <string name="progress_time_note">Tổng thời gian các lượt làm lại quiz; chưa đo thời gian đọc câu trả lời AI.</string>
+    <string name="progress_duration">%1$s giờ %2$s phút %3$s giây</string>
+    <string name="progress_attempts">%1$s lượt hoàn tất, gồm cả lượt đầu và làm lại</string>
+    <string name="progress_daily_title">Câu hỏi AI mỗi ngày</string>
+    <string name="progress_daily_note">Vuốt ngang để xem thêm ngày. Tất cả hiển thị các ngày có hoạt động đã lưu.</string>
+    <string name="progress_day_count">%1$s: %2$s câu</string>
+    <string name="progress_subject_title">Môn học dùng nhiều nhất</string>
+    <string name="progress_subject_count">%1$s · %2$s câu hỏi</string>
+    <string name="progress_subject_empty">Chưa có câu hỏi AI trong khoảng này.</string>
+    <string name="progress_empty">Chưa có hoạt động học tập trong khoảng này. Hãy chọn khoảng khác hoặc bắt đầu học.</string>
+    <!-- D: nhận xét tiến độ F32; số liệu và kỳ lấy từ Room -->
+    <string name="progress_insight_title">Nhận xét từ AI</string>
+    <string name="progress_insight_intro">Nhờ AI nhìn lại kỳ học này, chỉ ra điểm mạnh và gợi ý cách ôn tập. Cần kết nối mạng để tạo nhận xét.</string>
+    <string name="progress_insight_generate">Tạo nhận xét AI</string>
+    <string name="progress_insight_refresh">Cập nhật nhận xét</string>
+    <string name="progress_insight_retry">Thử tạo lại nhận xét</string>
+    <string name="progress_insight_loading">AI đang phân tích tiến độ…</string>
+    <string name="progress_insight_today">Cập nhật hôm nay</string>
+    <string name="progress_insight_updated">Cập nhật %1$s</string>
+    <string name="progress_insight_scope">Dựa trên: %1$s</string>
+    <string name="progress_insight_stale">Số liệu đã thay đổi từ khi tạo nhận xét này. Bạn có thể cập nhật để AI xem tiến độ mới nhất.</string>
+    <string name="progress_insight_strengths">Điểm mạnh</string>
+    <string name="progress_insight_weak_areas">Cần củng cố</string>
+    <string name="progress_insight_recommendations">Gợi ý ôn tập</string>
+    <string name="progress_insight_create_practice">Tạo bài ôn theo gợi ý</string>
+    <string name="progress_insight_offline">Cần kết nối mạng để tạo nhận xét mới. Số liệu đã lưu vẫn xem được.</string>
+    <string name="progress_insight_quota">Đã hết lượt AI hôm nay. Bạn có thể tạo nhận xét mới sau 00:00 giờ Việt Nam.</string>
+    <string name="progress_insight_unavailable">AI chưa tạo được nhận xét. Hãy thử lại sau.</string>
+    <!-- D/B: lưu Practice và XP thật trên máy -->
+    <string name="practice_missing">Không tìm thấy lượt làm bài. Hãy mở lại bộ luyện tập.</string>
+    <string name="practice_saved">Đã lưu trên máy</string>
+    <string name="practice_saved_note">Bài làm được chấm và lưu trên máy. Điểm, đáp án và XP vẫn xem được khi ngoại tuyến.</string>
+    <string name="practice_xp_pending">XP đang chờ cộng</string>
+    <string name="practice_xp_zero">Lượt này không nhận thêm XP</string>
+    <string name="practice_xp_received">+%1$d XP đã nhận</string>
+    <string name="practice_xp_retry_note">Điểm và đáp án đã lưu. Chưa cộng được XP; bạn có thể thử lại.</string>
+    <string name="practice_retry_xp">Thử cộng XP lại</string>
 </resources>

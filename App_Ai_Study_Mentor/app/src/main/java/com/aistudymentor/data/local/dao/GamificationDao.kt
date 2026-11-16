@@ -2,6 +2,7 @@ package com.aistudymentor.data.local.dao
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import androidx.room.Upsert
@@ -51,6 +52,16 @@ interface GamificationDao {
     fun observeUserRewards(): Flow<List<UserLevelRewardEntity>>
 
     // ── D: XP · streak · phần thưởng ──
+    @Query("SELECT COUNT(*) FROM level_rewards")
+    suspend fun countLevelRewards(): Int
+
+    /** Bootstrap chỉ thêm khi danh mục trống; không ghi đè cấu hình hiện có. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertDefaultLevelRewards(rewards: List<LevelRewardEntity>)
+
+    @Query("SELECT * FROM user_level_rewards ORDER BY reward_id")
+    suspend fun getUserRewards(): List<UserLevelRewardEntity>
+
     @Query("SELECT EXISTS(SELECT 1 FROM xp_ledger WHERE source_type = :type AND source_ref_uid = :ref)")
     suspend fun hasXp(type: String, ref: String): Boolean
 

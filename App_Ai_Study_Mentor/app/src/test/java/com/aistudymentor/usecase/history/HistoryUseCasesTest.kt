@@ -114,6 +114,8 @@ class HistoryUseCasesTest {
             calls++; last = Triple(sourceType, sourceRefUid, xpAmount)
             return failure ?: AppResult.Success(amount)
         }
+        override suspend fun settleAttemptXp(attemptLocalId: Long, sourceType: String, xpAmount: Int): AppResult<Int> =
+            error("History không chốt XP bài làm.")
         override suspend fun hasXpToday(sourceType: String, sourceRefUid: String) = false
         override fun observeXpStatus() = flowOf<XpStatusDto?>(null)
         override fun observeRewards() = flowOf(emptyList<LevelRewardDto>())

@@ -121,7 +121,9 @@ interface IChatRepository {
      * cập nhật `conversations` (môn học, tiêu đề, `updated_at`, `row_version + 1`), cập nhật `conversation_summary`,
      * cộng **+5 XP** (`xp_ledger` + `users.total_xp`) và xếp hàng `outbox` trong CÙNG 1 transaction Room (06, Mục 9.2).
      *
-     * @return tin nhắn AI vừa được tạo trong Room.
+     * Dùng chung lõi ghi XP của D (mốc cấu hình, streak, mở thưởng); UUID trả lời xác định từ UID câu hỏi.
+     * Gọi lại/đồng thời trả cùng tin nhắn và không cộng thêm XP; lỗi ghi rollback toàn bộ.
+     * @return tin nhắn AI đã lưu trong Room.
      */
     suspend fun saveAiAnswerAndRewardXp(
         userMessageLocalId: Long,
@@ -174,12 +176,6 @@ interface IChatRepository {
 
     /** Lấy tên hiển thị của học sinh đang đăng nhập (mặc định `"Minh Anh"` nếu chưa đặt tên). */
     suspend fun getStudentDisplayName(): String
-
-    /**
-     * Cộng XP hoàn thành bài luyện tập vào `xp_ledger` + cập nhật `users.total_xp` + xếp hàng `outbox`
-     * và gọi `SyncScheduler.enqueue()`.
-     */
-    suspend fun savePracticeResultXp(quizLocalId: Long, xpEarned: Int): AppResult<Boolean>
 
     /** Kích hoạt đồng bộ ngay lập tức (`SyncScheduler.enqueue()`) khi người dùng bấm "↻ Đồng bộ ngay". */
     fun triggerManualSync()

@@ -126,7 +126,10 @@ object AppConstants {
     }
     object Sync     { const val MAX_RETRY = 5; const val PUSH_BATCH = 100; const val PULL_LIMIT = 200; const val WORK_NAME = "sync" }
     object NavArgs {
+        const val OPEN_CAMERA = "openCamera"
         const val CONVERSATION_LOCAL_ID = "conversationLocalId"; const val GAME_ID = "gameId"
         const val QUIZ_ID = "quizId"; const val ATTEMPT_LOCAL_ID = "attemptLocalId"
+        // D → C: chủ đề gợi ý từ nhận xét, chỉ mở form, chưa gọi AI tạo game.
+        const val SUGGESTED_GAME_TOPIC = "suggestedGameTopic"
     }
 }

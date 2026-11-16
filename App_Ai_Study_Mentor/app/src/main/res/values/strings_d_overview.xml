@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="d_capture">Chụp đề bài</string>
+    <string name="d_chat_today">Câu hỏi AI hôm nay</string>
+    <string name="d_game_today">Lượt tạo game</string>
+    <string name="d_usage">%1$d/%2$d</string>
+    <string name="d_usage_hint">Hạn mức AI gồm hỏi bài, giải thích thêm và nhận xét; game gồm tạo game và luyện tập.</string>
+    <string name="d_usage_error">Chưa đọc được hạn mức hôm nay. Chạm để thử lại.</string>
+    <string name="d_accuracy_types">Độ chính xác theo dạng câu</string>
+    <string name="d_type_choice">Trắc nghiệm</string>
+    <string name="d_type_fill">Điền trống</string>
+    <string name="d_type_short">Trả lời ngắn</string>
+    <string name="d_type_unknown">Dạng khác</string>
+    <string name="d_accuracy_row">%1$s · %2$d/%3$d đúng · %4$s</string>
+    <string name="d_rewards_hint">Xem XP, cấp độ và bộ sưu tập phần thưởng</string>
+</resources>

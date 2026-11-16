@@ -4,6 +4,7 @@ import com.aistudymentor.data.repository.IGameRepository
 import com.aistudymentor.utils.AppConstants
 import com.aistudymentor.utils.AppResult
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 
 /**
  * Bắt đầu làm 1 màn (06, Mục 5.2): màn đang có lượt dở ⇒ LÀM TIẾP lượt đó (kèm câu đã trả lời);
@@ -19,7 +20,9 @@ class StartQuizUseCase @Inject constructor(
         } else {
             AppResult.Success(StartedQuiz(gameRepository.startAttempt(quizLocalId), emptyList(), resumed = false))
         }
-    } catch (e: Exception) {
+    } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
         AppResult.Error(AppConstants.ErrorCode.UNKNOWN, "Không bắt đầu được bài làm, vui lòng thử lại")
     }
 }

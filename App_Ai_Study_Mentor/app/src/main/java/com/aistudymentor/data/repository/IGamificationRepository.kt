@@ -39,6 +39,16 @@ interface IGamificationRepository {
     suspend fun addXp(sourceType: String, sourceRefUid: String, xpAmount: Int): AppResult<Int>
 
     /**
+     * Chốt XP THỰC của attempt DONE có xpEarned = null. UseCase chọn nguồn và số XP.
+     * Ghi ledger/profile/reward VÀ attempt.xpEarned + rowVersion/Outbox cùng transaction.
+     * Nguồn quiz/practice dùng UID attempt, retake dùng UID quiz; kiểm giới hạn theo ngày cộng XP.
+     * Success(n) là XP của lượt này, kể cả 0; gọi lại trả kết quả đã chốt, không cộng lại.
+     * Error giữ xpEarned = null để gọi lại an toàn, không làm mất điểm/câu trả lời đã nộp.
+     * Không dùng addXp riêng rồi ghi xpEarned ở transaction khác cho luồng nộp bài.
+     */
+    suspend fun settleAttemptXp(attemptLocalId: Long, sourceType: String, xpAmount: Int): AppResult<Int>
+
+    /**
      * Có ledger cho cặp (sourceType, sourceRefUid) trong [00:00 hôm nay, 00:00 ngày mai),
      * múi giờ Asia/Ho_Chi_Minh (DateUtils.VN_ZONE). Cùng quy ước UUID như addXp.
      * Chỉ đọc, dùng kiểm tra/gợi ý UI; false không bảo đảm lần addXp tiếp theo sẽ được cộng.
@@ -46,14 +56,19 @@ interface IGamificationRepository {
      */
     suspend fun hasXpToday(sourceType: String, sourceRefUid: String): Boolean
 
-    /** Danh mục Room theo levelRequired tăng dần; gộp trạng thái user ở GetRewardsUseCase. */
+    /**
+     * Danh mục Room theo levelRequired/rewardId; gộp trạng thái user ở GetRewardsUseCase.
+     * Khi có hồ sơ, khởi tạo mặc định nếu toàn bộ danh mục trống và mở các thưởng đủ cấp từ ledger.
+     * Giữ danh mục đang có, UID/trạng thái đã mở/nhận; chỉ phần mở mới ghi user_reward + Outbox.
+     * Không có hồ sơ trả danh sách rỗng. Lỗi Room được truyền tới ViewModel để thử lại.
+     */
     fun observeRewards(): Flow<List<LevelRewardDto>>
 
-    /** Các reward đã mở; không có dòng cho reward còn khóa. */
+    /** Các reward đã mở; tự đối chiếu cấp như observeRewards, không có dòng cho thưởng còn khóa. */
     fun observeUserRewards(): Flow<List<UserRewardDto>>
 
     /**
-     * Nhận reward đã mở: cập nhật claimed/claimedAt, tăng rowVersion + Outbox user_reward trong
+     * Đối chiếu cấp thực nếu chưa có bản ghi mở, rồi nhận: cập nhật claimed/claimedAt, tăng rowVersion + Outbox user_reward trong
      * một transaction, rồi hẹn đồng bộ. Gọi lại reward đã nhận trả trạng thái hiện có, không nhận lại.
      * Reward chưa mở trả AppResult.Error với FORBIDDEN; không tồn tại trả NO_DATA.
      */

@@ -11,6 +11,7 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.UUID
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import org.junit.After
@@ -227,6 +228,158 @@ class GamificationRepositoryTest {
             awarded(repo.addXp("chat", uid(), 5))
             assertEquals(5L, observer.await()!!.totalXp)
         }
+    }
+
+    @Test fun attemptXpAndLedgerCommitTogetherAndRetryKeepsGrantedAmount() = runBlocking {
+        val attempt = pendingAttempt()
+        assertEquals(40, awarded(repo.settleAttemptXp(attempt.localId, "quiz", 40)))
+        val saved = db.attemptDao().getAttempt(attempt.localId)!!
+        assertEquals(40, saved.xpEarned)
+        assertEquals(3, saved.rowVersion)
+        assertEquals(attempt.score, saved.score)
+        assertEquals(attempt.completedAt, saved.completedAt)
+        assertEquals(3, db.outboxDao().find("attempt", attempt.uid)!!.queuedVersion)
+        assertEquals(40L, db.gamificationDao().sumXp())
+        assertEquals(40L, db.profileDao().get()!!.totalXp)
+        clock.now = clock.now.plusSeconds(86400)
+        assertEquals(40, awarded(repo.settleAttemptXp(attempt.localId, "quiz", 40)))
+        assertEquals(saved, db.attemptDao().getAttempt(attempt.localId))
+        assertEquals(40L, db.gamificationDao().sumXp())
+        assertEquals(1, scheduled)
+    }
+
+    @Test fun cappedRetakeSettlesZeroAndCannotCollectOnLaterDay() = runBlocking {
+        val first = pendingAttempt(first = false)
+        val second = pendingAttempt(quizId = first.quizLocalId, first = false)
+        assertEquals(2, awarded(repo.settleAttemptXp(first.localId, "retake", 2)))
+        assertEquals(0, awarded(repo.settleAttemptXp(second.localId, "retake", 2)))
+        assertEquals(0, db.attemptDao().getAttempt(second.localId)!!.xpEarned)
+        val quizUid = db.gameDao().getQuiz(first.quizLocalId)!!.uid
+        assertTrue(db.gamificationDao().hasXp("retake", quizUid))
+        assertFalse(db.gamificationDao().hasXp("retake", first.uid))
+        clock.now = clock.now.plusSeconds(86400)
+        assertEquals(0, awarded(repo.settleAttemptXp(second.localId, "retake", 2)))
+        val third = pendingAttempt(quizId = first.quizLocalId, first = false)
+        assertEquals(2, awarded(repo.settleAttemptXp(third.localId, "retake", 2)))
+        assertEquals(4L, db.gamificationDao().sumXp())
+    }
+
+    @Test fun concurrentSettlementOfSameAttemptOnlyWritesOnce() = runBlocking {
+        val attempt = pendingAttempt()
+        val amounts = coroutineScope {
+            (1..20).map { async(Dispatchers.Default) {
+                awarded(repo.settleAttemptXp(attempt.localId, "quiz", 40))
+            } }.awaitAll()
+        }
+        assertTrue(amounts.all { it == 40 }) // Mỗi caller đọc cùng kết quả của lượt đã chốt.
+        assertEquals(40L, db.gamificationDao().sumXp())
+        assertEquals(3, db.attemptDao().getAttempt(attempt.localId)!!.rowVersion)
+        assertEquals(2, db.profileDao().get()!!.rowVersion)
+        assertEquals(3, db.outboxDao().countPending()) // XP + profile + attempt.
+        assertEquals(1, scheduled)
+    }
+
+    @Test fun concurrentRetakesShareDailyCapWithoutMisreportingXp() = runBlocking {
+        val a = pendingAttempt(first = false)
+        val b = pendingAttempt(quizId = a.quizLocalId, first = false)
+        val amounts = coroutineScope {
+            listOf(a, b).map { attempt -> async(Dispatchers.Default) {
+                awarded(repo.settleAttemptXp(attempt.localId, "retake", 2))
+            } }.awaitAll()
+        }
+        assertEquals(listOf(0, 2), amounts.sorted())
+        assertEquals(2L, db.gamificationDao().sumXp())
+        assertEquals(2, listOf(a, b).sumOf { db.attemptDao().getAttempt(it.localId)!!.xpEarned!! })
+    }
+
+    @Test fun attemptOutboxFailureRollsBackXpProfileRewardsAndCanRetry() = runBlocking {
+        val attempt = pendingAttempt()
+        db.outboxDao().enqueue("attempt", attempt.uid, 2, clock.millis())
+        db.openHelper.writableDatabase.execSQL(
+            "CREATE TRIGGER reject_attempt_xp BEFORE UPDATE ON outbox WHEN NEW.entity = 'attempt' " +
+                "BEGIN SELECT RAISE(ABORT, 'forced settlement failure'); END"
+        )
+        assertTrue(repo.settleAttemptXp(attempt.localId, "quiz", 300) is AppResult.Error)
+        assertEquals(attempt, db.attemptDao().getAttempt(attempt.localId))
+        assertEquals(0L, db.gamificationDao().sumXp())
+        assertEquals(0L, db.profileDao().get()!!.totalXp)
+        assertEquals(1, db.profileDao().get()!!.rowVersion)
+        assertTrue(repo.observeUserRewards().first().isEmpty())
+        assertEquals(1, db.outboxDao().countPending())
+        assertEquals(2, db.outboxDao().find("attempt", attempt.uid)!!.queuedVersion)
+        assertEquals(0, scheduled)
+        db.openHelper.writableDatabase.execSQL("DROP TRIGGER reject_attempt_xp")
+        assertEquals(300, awarded(repo.settleAttemptXp(attempt.localId, "quiz", 300)))
+        assertEquals(300, db.attemptDao().getAttempt(attempt.localId)!!.xpEarned)
+        assertEquals(300L, db.gamificationDao().sumXp())
+    }
+
+    @Test fun practiceSettlementUsesAttemptUidAndValidatesState() = runBlocking {
+        val attempt = pendingAttempt(mode = AppConstants.GameMode.PRACTICE)
+        assertTrue(repo.settleAttemptXp(attempt.localId, "quiz", 10) is AppResult.Error)
+        assertTrue(repo.settleAttemptXp(attempt.localId, "practice", -1) is AppResult.Error)
+        assertEquals(10, awarded(repo.settleAttemptXp(attempt.localId, "practice", 10)))
+        assertTrue(db.gamificationDao().hasXp("practice", attempt.uid))
+        val unfinished = pendingAttempt().copy(status = AppConstants.AttemptStatus.IN_PROGRESS, completedAt = null)
+        db.attemptDao().updateAttempt(unfinished)
+        assertTrue(repo.settleAttemptXp(unfinished.localId, "quiz", 40) is AppResult.Error)
+        assertNull(db.attemptDao().getAttempt(unfinished.localId)!!.xpEarned)
+    }
+
+    @Test fun schedulerFailureDoesNotUndoSettledAttemptXp() = runBlocking {
+        val attempt = pendingAttempt()
+        failSchedule = true
+        assertEquals(40, awarded(repo.settleAttemptXp(attempt.localId, "quiz", 40)))
+        assertEquals(40, db.attemptDao().getAttempt(attempt.localId)!!.xpEarned)
+        assertEquals(40L, db.gamificationDao().sumXp())
+        assertEquals(3, db.outboxDao().countPending())
+        failSchedule = false
+        assertEquals(40, awarded(repo.settleAttemptXp(attempt.localId, "quiz", 40)))
+        assertEquals(0, scheduled)
+    }
+
+    @Test fun rewardUseCasesObserveUnlockClaimAndPreserveProfile() = runBlocking {
+        val getRewards = com.aistudymentor.usecase.gamification.GetRewardsUseCase(repo)
+        val claim = com.aistudymentor.usecase.gamification.ClaimRewardUseCase(repo)
+        val events = kotlinx.coroutines.channels.Channel<List<com.aistudymentor.usecase.gamification.RewardItem>>(
+            kotlinx.coroutines.channels.Channel.UNLIMITED)
+        val job = launch { getRewards().collect { events.send(it) } }
+        try {
+            val locked = withTimeout(5000) { events.receive() }
+            assertTrue(locked.all { it.availability == com.aistudymentor.usecase.gamification.RewardAvailability.LOCKED })
+            assertTrue(claim(1) is AppResult.Error)
+            assertEquals(100, awarded(repo.addXp("quiz", uid(), 100)))
+            var unlocked = withTimeout(5000) { events.receive() }
+            while (unlocked.first().availability != com.aistudymentor.usecase.gamification.RewardAvailability.AVAILABLE) {
+                unlocked = withTimeout(5000) { events.receive() }
+            }
+            val before = db.profileDao().get()
+            val first = claim(1) as AppResult.Success
+            var claimed = withTimeout(5000) { events.receive() }
+            while (claimed.first().availability != com.aistudymentor.usecase.gamification.RewardAvailability.CLAIMED) {
+                claimed = withTimeout(5000) { events.receive() }
+            }
+            assertEquals(first.data, (claim(1) as AppResult.Success).data)
+            assertEquals(before, db.profileDao().get()) // Nhận không cộng XP hoặc đổi avatar.
+            val row = db.gamificationDao().findUserReward(1)!!
+            assertEquals(2, row.rowVersion)
+            assertEquals(2, db.outboxDao().find("user_reward", row.uid)!!.queuedVersion)
+            assertEquals(3, db.outboxDao().countPending()) // XP + profile + 1 user_reward, kể cả nhận lại.
+        } finally { job.cancelAndJoin() }
+    }
+
+    private suspend fun pendingAttempt(
+        quizId: Long? = null, first: Boolean = true, mode: String = AppConstants.GameMode.STANDARD
+    ): QuizAttemptEntity {
+        val id = quizId ?: run {
+            val gameId = db.gameDao().insertGame(GameEntity(gameMode = mode, createdAt = clock.millis()))
+            db.gameDao().insertQuiz(QuizEntity(gameLocalId = gameId, totalPoints = 100.0,
+                difficultyQuizzes = AppConstants.Difficulty.EASY, xpReward = 40, createdAt = clock.millis()))
+        }
+        val attempt = QuizAttemptEntity(quizLocalId = id, status = AppConstants.AttemptStatus.DONE,
+            score = 40.0, isXpRewarded = first, startedAt = clock.millis() - 60_000,
+            completedAt = clock.millis(), rowVersion = 2)
+        return attempt.copy(localId = db.attemptDao().insertAttempt(attempt))
     }
 
     private fun uid() = UUID.randomUUID().toString()

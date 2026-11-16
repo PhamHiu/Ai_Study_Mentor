@@ -49,9 +49,9 @@ data class QuizAttemptEntity(
 
     @ColumnInfo(name = "completed_at") val completedAt: Long? = null,
 
-    /** +1 khi tích "cần ôn lại" sau khi nộp (R11). */
+    /** +1 khi nộp, chốt XP hoặc sửa "cần ôn lại" (R11), cùng transaction với Outbox. */
     @ColumnInfo(name = "row_version") val rowVersion: Int = 1,
 
-    /** Chỉ có ở app: XP đã cộng cho lượt này, để hiện "+N XP" (chi tiết ở xp_ledger). */
+    /** XP thực: null = chưa chốt; 0 = đã chốt không nhận XP; >0 = đã cộng. Ghi cùng ledger. */
     @ColumnInfo(name = "xp_earned") val xpEarned: Int? = null
 )

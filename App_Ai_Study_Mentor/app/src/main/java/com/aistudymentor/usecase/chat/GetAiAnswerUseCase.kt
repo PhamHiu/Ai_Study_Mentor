@@ -1,6 +1,8 @@
 package com.aistudymentor.usecase.chat
 
 import com.aistudymentor.data.local.entity.MessageEntity
+import com.aistudymentor.data.remote.integration.ai.AiAnswerDto
+import kotlinx.coroutines.CancellationException
 import com.aistudymentor.data.repository.IAiRepository
 import com.aistudymentor.data.repository.IChatRepository
 import com.aistudymentor.utils.AppConstants
@@ -66,7 +68,7 @@ class GetAiAnswerUseCase @Inject constructor(
                 excludeConversationLocalId = userMsg.conversationLocalId
             )
             if (cachedAnswer != null) {
-                return chatRepository.saveAiAnswerAndRewardXp(
+                return saveAnswer(
                     userMessageLocalId = userMsg.localId,
                     aiAnswer = cachedAnswer
                 )
@@ -83,7 +85,7 @@ class GetAiAnswerUseCase @Inject constructor(
 
         return when (aiResult) {
             is AppResult.Success -> {
-                chatRepository.saveAiAnswerAndRewardXp(
+                saveAnswer(
                     userMessageLocalId = userMsg.localId,
                     aiAnswer = aiResult.data
                 )
@@ -106,5 +108,18 @@ class GetAiAnswerUseCase @Inject constructor(
                 aiResult
             }
         }
+    }
+
+    /** Dùng chung cho cache và mạng; lỗi lưu không để UI kẹt ở trạng thái đang trả lời. */
+    internal suspend fun saveAnswer(userMessageLocalId: Long, aiAnswer: AiAnswerDto): AppResult<MessageEntity> {
+        val result = chatRepository.saveAiAnswerAndRewardXp(userMessageLocalId, aiAnswer)
+        if (result is AppResult.Error) {
+            try {
+                // Repository chỉ đổi trạng thái nếu câu hỏi chưa hoàn tất, trong transaction.
+                chatRepository.updateRequestState(userMessageLocalId, AppConstants.RequestState.FAILED)
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { /* Giữ lỗi lưu gốc nếu Room vẫn chưa ghi được. */ }
+        }
+        return result
     }
 }
