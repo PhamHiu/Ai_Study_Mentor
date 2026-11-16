@@ -82,6 +82,37 @@ class GameRepositoryImpl @Inject constructor(
         return AppResult.Success(saved)
     }
 
+    // ── Xóa game ──
+
+    /**
+     * Xóa theo 11, Mục 3.7 (D5 — xóa đi qua Outbox): máy xóa thật, dòng Outbox ở lại làm "dấu xóa".
+     * Lúc gửi không còn bản ghi trong Room ⇒ gửi `deleted = true` ⇒ server xóa mềm (`is_deleted`), máy khác xóa theo.
+     */
+    override suspend fun deleteGame(gameLocalId: Long): AppResult<Unit> {
+        val deleted = try {
+            db.withTransaction {
+                val game = gameDao.getGame(gameLocalId)
+                if (game == null) {
+                    false
+                } else {
+                    val now = System.currentTimeMillis()
+                    // Lượt đã nộp là lượt đã / sẽ có trên server ⇒ báo xóa từng lượt; lượt làm dở chưa từng được gửi
+                    attemptDao.getAttemptsOfGame(gameLocalId)
+                        .filter { it.status == AttemptStatus.DONE }
+                        .forEach { outboxDao.enqueue(AppConstants.SyncEntity.ATTEMPT, it.uid, it.rowVersion + 1, now) }
+                    // Game không có row_version (luôn gửi 1) ⇒ dấu xóa mang version 2
+                    outboxDao.enqueue(AppConstants.SyncEntity.GAME, game.uid, version = GAME_DELETED_VERSION, now = now)
+                    gameDao.deleteGame(gameLocalId)            // CASCADE: màn, câu hỏi, lượt làm, câu trả lời
+                    true
+                }
+            }
+        } catch (e: Exception) {
+            return AppResult.Error(AppConstants.ErrorCode.UNKNOWN, "Không xóa được trò chơi, vui lòng thử lại")
+        }
+        if (deleted) syncScheduler.enqueue()
+        return AppResult.Success(Unit)
+    }
+
     // ── Làm bài ──
 
     override suspend fun findInProgressAttempt(quizLocalId: Long): QuizAttemptEntity? =
@@ -180,4 +211,9 @@ class GameRepositoryImpl @Inject constructor(
             val game = gameDao.getGame(quiz.gameLocalId) ?: return@combine null
             AttemptDetail(attempt, quiz, game, gameDao.getQuestions(quiz.localId), answers)
         }
+
+    private companion object {
+        /** Game luôn được gửi với `rowVersion = 1` ⇒ dấu xóa dùng version kế tiếp. */
+        const val GAME_DELETED_VERSION = 2
+    }
 }

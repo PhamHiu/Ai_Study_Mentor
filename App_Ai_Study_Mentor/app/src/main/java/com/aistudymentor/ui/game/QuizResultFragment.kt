@@ -105,17 +105,20 @@ class QuizResultFragment : Fragment(R.layout.fragment_quiz_result) {
             row.imgResult.setImageResource(if (ok) R.drawable.ic_game_check else R.drawable.ic_game_close)
             row.imgResult.backgroundTintList = ColorStateList.valueOf(GameUi.color(context, if (ok) R.color.game_ok_soft else R.color.game_coral_soft))
             row.imgResult.imageTintList = ColorStateList.valueOf(GameUi.color(context, if (ok) R.color.game_ok else R.color.game_coral_strong))
-            row.tvQuestion.text = question.questionText
+            row.tvQuestion.text = QuizTextRenderer.render(context, question.questionText)
             row.tvLine.text = getString(
                 R.string.result_answer_line, i + 1,
                 if (ok) "+${GameUi.points(answer?.pointsEarned ?: 0.0)}" else "0"
             )
-            row.tvYourAnswer.text = answer?.selectedAnswer?.let { getString(R.string.result_your_answer, displayAnswer(question, it)) }
-                ?: getString(R.string.result_no_answer)
+            row.tvYourAnswer.text = QuizTextRenderer.render(
+                context,
+                answer?.selectedAnswer?.let { getString(R.string.result_your_answer, displayAnswer(question, it)) }
+                    ?: getString(R.string.result_no_answer)
+            )
             row.tvCorrectAnswer.isVisible = !ok
-            row.tvCorrectAnswer.text = getString(R.string.quiz_correct_answer, displayAnswer(question, question.correctAnswer))
+            row.tvCorrectAnswer.text = QuizTextRenderer.render(context, getString(R.string.quiz_correct_answer, displayAnswer(question, question.correctAnswer)))
             row.tvExplanation.isVisible = !question.explanation.isNullOrBlank()
-            row.tvExplanation.text = question.explanation
+            row.tvExplanation.text = QuizTextRenderer.render(context, getString(R.string.quiz_explanation, question.explanation.orEmpty()))
             row.switchRemember.isChecked = answer?.needRemember == true
             row.switchRemember.setOnCheckedChangeListener { _, checked -> viewModel.toggleRemember(question.localId, checked) }
             binding.layoutAnswers.addView(row.root)

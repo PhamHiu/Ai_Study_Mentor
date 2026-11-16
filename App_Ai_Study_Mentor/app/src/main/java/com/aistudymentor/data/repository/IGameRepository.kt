@@ -41,6 +41,16 @@ interface IGameRepository {
     /** Lưu TRỌN GÓI game + các màn + câu hỏi + Outbox `game` trong 1 transaction, rồi hẹn đồng bộ. */
     suspend fun saveBundle(game: GameEntity, stages: List<NewStage>): AppResult<SavedGame>
 
+    // ── Xóa game ──
+
+    /**
+     * Xóa 1 game (11, Mục 3.7 — D5). Trong 1 transaction: xóa thật ở Room game + các màn, câu hỏi, lượt làm,
+     * câu trả lời, đồng thời xếp "dấu xóa" của game và các lượt đã nộp vào Outbox ⇒ lúc đồng bộ server xóa mềm
+     * (`is_deleted`). XP đã nhận (`xp_ledger`) được giữ nguyên. Không hoàn tác được.
+     * Game không còn tồn tại ⇒ vẫn trả thành công.
+     */
+    suspend fun deleteGame(gameLocalId: Long): AppResult<Unit>
+
     // ── Làm bài ──
 
     suspend fun findInProgressAttempt(quizLocalId: Long): QuizAttemptEntity?
