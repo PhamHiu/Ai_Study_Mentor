@@ -449,8 +449,10 @@ class AiRepositoryImpl @Inject constructor(
                     cleanRaw.equals(optB, ignoreCase = true) || (optB != null && cleanRaw.isNotBlank() && optB.contains(cleanRaw, ignoreCase = true)) -> "B"
                     cleanRaw.equals(optC, ignoreCase = true) || (optC != null && cleanRaw.isNotBlank() && optC.contains(cleanRaw, ignoreCase = true)) -> "C"
                     cleanRaw.equals(optD, ignoreCase = true) || (optD != null && cleanRaw.isNotBlank() && optD.contains(cleanRaw, ignoreCase = true)) -> "D"
-                    else -> "A"
+                    else -> null
                 }
+                // Không xác định được đáp án đúng ⇒ BỎ câu này, không tự gán "A" (đáp án bịa làm học sinh bị chấm sai)
+                if (letter == null) continue
                 rawCorrect = letter
             } else {
                 optA = null
@@ -486,7 +488,7 @@ class AiRepositoryImpl @Inject constructor(
                     questionText = cleanMarkdownText(qText),
                     questionType = resolvedType,
                     options = opts,
-                    correctAnswer = cleanPlainLine(rawCorrect).ifBlank { "A" },
+                    correctAnswer = cleanPlainLine(rawCorrect).ifBlank { continue },
                     acceptedAnswers = acceptedList.map { cleanPlainLine(it) },
                     explanation = cleanMarkdownText(exp),
                     difficulty = diff
@@ -719,16 +721,9 @@ class AiRepositoryImpl @Inject constructor(
             val rawDiff = match.groupValues[2].trim()
             detectedTopic = match.groupValues.getOrNull(3)?.trim()
 
-            detectedSubject = when {
-                rawSubject.contains("Lịch sử", ignoreCase = true) || rawSubject.contains("Sử", ignoreCase = true) -> AppConstants.Subject.HISTORY
-                rawSubject.contains("Địa lý", ignoreCase = true) || rawSubject.contains("Địa", ignoreCase = true) -> AppConstants.Subject.GEOGRAPHY
-                rawSubject.contains("Tiếng Anh", ignoreCase = true) || rawSubject.contains("Anh", ignoreCase = true) -> AppConstants.Subject.ENGLISH
-                rawSubject.contains("Ngữ văn", ignoreCase = true) || rawSubject.contains("Văn", ignoreCase = true) -> AppConstants.Subject.LITERATURE
-                rawSubject.contains("Sinh học", ignoreCase = true) || rawSubject.contains("Sinh", ignoreCase = true) -> AppConstants.Subject.BIOLOGY
-                rawSubject.contains("Hóa học", ignoreCase = true) || rawSubject.contains("Hóa", ignoreCase = true) -> AppConstants.Subject.CHEMISTRY
-                rawSubject.contains("Vật lý", ignoreCase = true) || rawSubject.contains("Lý", ignoreCase = true) -> AppConstants.Subject.PHYSICS
-                else -> AppConstants.Subject.MATH
-            }
+            // Khớp 1 trong các môn phổ thông đã biết ⇒ dùng mã chuẩn; KHÔNG khớp (đại học, chuyên ngành...)
+            // ⇒ GIỮ NGUYÊN đúng tên môn AI đã ghi, không ép về Toán (lỗi cũ gây "nhận diện môn học không hợp logic").
+            detectedSubject = AiPrompts.canonicalSubjectLabel(rawSubject) ?: rawSubject.take(60)
 
             detectedDiff = when {
                 rawDiff.contains("Khó", ignoreCase = true) -> AppConstants.Difficulty.HARD
@@ -739,7 +734,9 @@ class AiRepositoryImpl @Inject constructor(
             remainingRaw = remainingRaw.substring(match.range.last + 1).trim()
         }
 
-        val subject = detectedSubject ?: AiPrompts.detectSubject("$question $raw")
+        // detectedSubject chỉ null khi KHÔNG tìm thấy dòng [MÔN: ...] (AI lỗi định dạng) — khi đó mới dùng
+        // phỏng đoán từ khóa, và cùng lắm trả AppConstants.Subject.OTHER chứ không mặc định về Toán.
+        val subject = detectedSubject ?: AiPrompts.detectSubject("$question $raw") ?: AppConstants.Subject.OTHER
         val difficulty = detectedDiff ?: when {
             raw.contains("tích phân", ignoreCase = true) || raw.contains("đạo hàm", ignoreCase = true) || raw.contains("tham số m", ignoreCase = true) || raw.contains("nâng cao", ignoreCase = true) -> AppConstants.Difficulty.HARD
             raw.contains("hệ phương trình", ignoreCase = true) || raw.contains("used to", ignoreCase = true) -> AppConstants.Difficulty.MEDIUM
@@ -810,7 +807,9 @@ class AiRepositoryImpl @Inject constructor(
             followUps = followUps,
             subject = subject,
             difficulty = difficulty,
-            suggestedTitle = detectedTopic?.takeIf { it.isNotBlank() } ?: cleanPlainLine(question).take(48),
+            // Không có dòng [CHỦ ĐỀ] ⇒ để null: tên hội thoại sẽ lấy từ câu trả lời (ConversationTopic.titleFromAnswer),
+            // KHÔNG lấy câu hỏi thô của người dùng.
+            suggestedTitle = detectedTopic?.takeIf { it.isNotBlank() },
             summary = "Đề bài: ${cleanPlainLine(question)}"
         )
     }

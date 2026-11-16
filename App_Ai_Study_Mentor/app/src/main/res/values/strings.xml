@@ -111,6 +111,10 @@
     <string name="subject_english">Tiếng Anh</string>
     <string name="subject_history">Lịch sử</string>
     <string name="subject_geography">Địa lý</string>
+    <string name="subject_civics">GDCD / GD Kinh tế &amp; Pháp luật</string>
+    <string name="subject_informatics">Tin học</string>
+    <string name="subject_technology">Công nghệ</string>
+    <string name="subject_other">Môn khác (đại học, chuyên ngành…)</string>
     <string name="style_concise">Ngắn gọn</string>
     <string name="style_step_by_step">Từng bước</string>
     <string name="style_example">Nhiều ví dụ</string>
