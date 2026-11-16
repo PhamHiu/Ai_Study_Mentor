@@ -13,7 +13,8 @@ import com.aistudymentor.utils.AppConstants.GameMode
 
 /** Thẻ game trong thư viện (prototype "Danh sách game"). */
 class GameAdapter(
-    private val onClick: (GameCard) -> Unit
+    private val onClick: (GameCard) -> Unit,
+    private val onDelete: (GameCard) -> Unit
 ) : ListAdapter<GameCard, GameAdapter.Holder>(Diff) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
@@ -26,6 +27,7 @@ class GameAdapter(
         fun bind(game: GameCard) {
             val context = binding.root.context
             binding.root.setOnClickListener { onClick(game) }
+            binding.btnDelete.setOnClickListener { onDelete(game) }
             binding.tvTopic.text = game.topic.orEmpty()
             binding.tvType.text = GameUi.typeLabel(context, game.questionType)
 

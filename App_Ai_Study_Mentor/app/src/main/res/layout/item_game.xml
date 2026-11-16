@@ -33,6 +33,19 @@
                 android:id="@+id/tvStatusTag"
                 style="@style/Widget.Game.Tag"
                 android:text="@string/game_tag_completed" />
+
+            <ImageButton
+                android:id="@+id/btnDelete"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="4dp"
+                android:layout_marginEnd="-8dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/game_delete"
+                android:padding="10dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_game_trash"
+                app:tint="@color/game_coral_strong" />
         </LinearLayout>
 
         <TextView

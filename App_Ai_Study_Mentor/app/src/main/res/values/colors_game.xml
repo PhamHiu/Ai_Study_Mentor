@@ -18,4 +18,13 @@
     <color name="game_bad_soft">#FFFEE2E2</color>
     <color name="game_line">#FFD7E7E3</color>
     <color name="game_surface_2">#FFEEF6F4</color>
+    <!-- Code trong câu hỏi: nền + màu từng phần (từ khóa, chuỗi, chú thích, số, tên hàm, kiểu dữ liệu) -->
+    <color name="game_code_bg">#FFF1F5F9</color>
+    <color name="game_code_text">#FF1E293B</color>
+    <color name="game_code_keyword">#FF7C3AED</color>
+    <color name="game_code_string">#FF15803D</color>
+    <color name="game_code_comment">#FF64748B</color>
+    <color name="game_code_number">#FFB45309</color>
+    <color name="game_code_function">#FF1D4ED8</color>
+    <color name="game_code_type">#FF0E7490</color>
 </resources>
