@@ -30,6 +30,17 @@ class GameListFragment : Fragment(R.layout.fragment_game_list) {
     private val binding get() = _binding!!
 
     private val adapter = GameAdapter(onClick = { viewModel.open(it) }, onDelete = { confirmDelete(it) })
+    private var suggestionHandled = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        suggestionHandled = savedInstanceState?.getBoolean("game_suggestion_handled") ?: false
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean("game_suggestion_handled", suggestionHandled)
+        super.onSaveInstanceState(outState)
+    }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -57,6 +68,12 @@ class GameListFragment : Fragment(R.layout.fragment_game_list) {
             if (state is UiState.Success) adapter.submitList(state.data)
         }
         collectWhenStarted(viewModel.message) { showToast(it) }
+        // D → C: chỉ điền gợi ý vào form, không tự gọi AI tạo game.
+        val suggestedTopic = arguments?.getString(AppConstants.NavArgs.SUGGESTED_GAME_TOPIC).orEmpty()
+        if (!suggestionHandled && suggestedTopic.isNotBlank()) {
+            suggestionHandled = true
+            openCreateDialog(suggestedTopic)
+        }
         collectWhenStarted(viewModel.navigation) { nav ->
             when (nav) {
                 is GameNav.Stages -> findNavController().navigate(
@@ -79,10 +96,12 @@ class GameListFragment : Fragment(R.layout.fragment_game_list) {
             .show()
     }
 
-    private fun openCreateDialog() {
+    private fun openCreateDialog(suggestedTopic: String? = null) {
         if (childFragmentManager.findFragmentByTag(CreateGameDialog.TAG) != null) return
         viewModel.startCreate()
-        CreateGameDialog().show(childFragmentManager, CreateGameDialog.TAG)
+        CreateGameDialog().apply {
+            arguments = Bundle().apply { putString(AppConstants.NavArgs.SUGGESTED_GAME_TOPIC, suggestedTopic) }
+        }.show(childFragmentManager, CreateGameDialog.TAG)
     }
 
     override fun onDestroyView() {

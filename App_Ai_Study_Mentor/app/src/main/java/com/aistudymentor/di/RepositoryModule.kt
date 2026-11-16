@@ -46,6 +46,9 @@ abstract class RepositoryModule {
 
 
     // ── D ──
+    @Binds abstract fun bindHomeUsageRepository(
+        impl: com.aistudymentor.data.repository.HomeUsageRepositoryImpl
+    ): com.aistudymentor.data.repository.IHomeUsageRepository
     @Binds abstract fun bindHistoryRepository(
         impl: com.aistudymentor.data.repository.HistoryRepositoryImpl
     ): com.aistudymentor.data.repository.IHistoryRepository
