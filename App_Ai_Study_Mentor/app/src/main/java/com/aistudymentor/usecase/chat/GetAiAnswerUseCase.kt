@@ -30,7 +30,9 @@ class GetAiAnswerUseCase @Inject constructor(
     private val aiRepository: IAiRepository,
     private val networkMonitor: NetworkMonitor,
     private val profileDao: com.aistudymentor.data.local.dao.ProfileDao,
-    private val streamBus: AiStreamBus
+    private val streamBus: AiStreamBus,
+    private val memoryManager: ConversationMemoryManager,
+    private val conversationDao: com.aistudymentor.data.local.dao.ConversationDao
 ) {
     suspend operator fun invoke(
         userMessageLocalId: Long,
@@ -77,54 +79,16 @@ class GetAiAnswerUseCase @Inject constructor(
             )
         }
 
-        // Đánh dấu PROCESSING trước khi xử lý
-        chatRepository.updateRequestState(
-            messageLocalId = userMsg.localId,
-            requestState = AppConstants.RequestState.PROCESSING,
-            scheduleSync = false
-        )
-
-        // Semantic Caching (Cosine Similarity >= 85%): nếu không kèm ảnh/PDF và câu hỏi trùng ngữ nghĩa >= 85%
-        // với câu đã có lời giải trong Room thì trả về ngay lập tức (0ms, không tốn lượt gọi API)
-        if (userMsg.localAttachmentUri.isNullOrBlank()) {
-            val similar = chatRepository.findSimilarAnswered(userMsg.content)
-            if (similar != null && similar.numbersMatch) {
-                var reuse = similar.similarity >= ChatRepositoryImpl.SIMILAR_REUSE_NOW
-                // Chỉ nhờ AI xác nhận ca GẦN GIỐNG (>= 0.75) và chờ tối đa 2,5s: quá thời gian / lỗi ⇒ coi như khác, hỏi AI chính.
-                if (!reuse && similar.similarity >= JUDGE_MIN_SIMILARITY && networkMonitor.isOnlineNow()) {
-                    // Ca mập mờ: hỏi AI 1 lệnh cực ngắn "cùng ý không?" (vài chục token) thay vì giải lại cả bài.
-                    val judgedResult = kotlinx.coroutines.withTimeoutOrNull(JUDGE_TIMEOUT_MS) {
-                        aiRepository.judgeSameQuestion(userMsg.content, similar.question)
-                    }
-                    when (val judged = judgedResult ?: AppResult.Error(AppConstants.ErrorCode.NETWORK, "timeout")) {
-                        is AppResult.Success -> when (judged.data) {
-                            "SAME" -> reuse = true
-                            else -> Unit
-                        }
-                        is AppResult.Error -> Unit
-                    }
-                }
-                // Mỗi phong cách có cách trả lời khác nhau ⇒ chỉ tái dùng đáp án cũ khi cùng phong cách người học đang chọn.
-                val wantedStyle = styleOverride ?: profileDao.get()?.explanationStyle
-                if (reuse && inferStyle(similar.answer.answer) != normalizeStyle(wantedStyle)) reuse = false
-                if (reuse) {
-                    val sameConversation = similar.conversationLocalId == userMsg.conversationLocalId
-                    val reused = if (sameConversation) {
-                        similar.answer.copy(answer = REPEAT_NOTE + "\n\n" + similar.answer.answer)
-                    } else similar.answer
-                    return chatRepository.saveAiAnswerAndRewardXp(
-                        userMessageLocalId = userMsg.localId,
-                        aiAnswer = reused
-                    )
-                }
-            }
+        // Giành quyền xử lý (CAS): nếu nơi khác (SyncWorker / bấm lặp) đã nhận câu này thì dừng, không gọi AI trùng / cộng XP đôi.
+        if (conversationDao.claimForProcessing(userMsg.localId) != 1) {
+            return AppResult.Error(AppConstants.ErrorCode.NO_DATA, "Câu hỏi này đang được xử lý.")
         }
+
+        // Chống trùng: chỉ GỢI Ý mở hội thoại cũ ở câu hỏi đầu (DuplicateDetector, 0 token). Không tự thay câu trả lời mới bằng đáp án cũ.
 
         // Ngữ cảnh = tóm tắt + vài lượt gần nhất của CHÍNH hội thoại này (không đọc các hội thoại khác).
         val baseSummary = chatRepository.getSummary(userMsg.conversationLocalId)
-        val history = buildConversationHistory(userMsg)
-        val currentSummary = listOfNotNull(baseSummary?.takeIf { it.isNotBlank() }, history)
-            .joinToString("\n\n").ifBlank { null }
+        val currentSummary = memoryManager.buildContext(userMsg, baseSummary)
         // Nhận chữ theo luồng: hiện ngay trên màn hình, lưu Room 1 lần khi AI nói xong.
         streamBus.begin(userMsg.conversationLocalId, userMsg.localId)
         val aiResult = try {
@@ -146,7 +110,7 @@ class GetAiAnswerUseCase @Inject constructor(
                 chatRepository.saveAiAnswerAndRewardXp(
                     userMessageLocalId = userMsg.localId,
                     aiAnswer = aiResult.data
-                )
+                ).also { memoryManager.onTurnCompleted(userMsg.conversationLocalId) }
             }
             is AppResult.Error -> {
                 if (aiResult.code == AppConstants.ErrorCode.NETWORK) {
@@ -171,44 +135,6 @@ class GetAiAnswerUseCase @Inject constructor(
         return outcome
     }
 
-    /** Tối đa [HISTORY_TURNS] tin gần nhất của hội thoại này (trừ câu đang hỏi), mỗi tin cắt ngắn để tiết kiệm token. */
-    private suspend fun buildConversationHistory(userMsg: MessageEntity): String? {
-        val previous = chatRepository.observeMessages(userMsg.conversationLocalId).first()
-            .filter { it.localId != userMsg.localId && it.createdAt < userMsg.createdAt }
-            .filterNot { ChatRepositoryImpl.isGuardMessage(it.content) }
-            .takeLast(HISTORY_TURNS)
-        if (previous.isEmpty()) return null
-        return buildString {
-            appendLine("[Các lượt gần nhất của CHÍNH hội thoại này]")
-            for (m in previous) {
-                if (m.sender == ChatRepositoryImpl.SENDER_USER) {
-                    if (m.content != ChatRepositoryImpl.ATTACHMENT_ONLY_QUESTION) appendLine("Học sinh: ${m.content.trim().take(240)}")
-                    else appendLine("Học sinh: (gửi kèm ảnh / tệp)")
-                } else {
-                    val parsed = ChatRepositoryImpl.parseStructuredAiMessage(m.content)
-                    appendLine("Trợ lý: ${parsed.stepsMarkdown.trim().replace(Regex("\\s+"), " ").take(320)}")
-                }
-            }
-        }.trim()
-    }
-
-    /** Đoán phong cách của một câu trả lời đã lưu: có "Bước N:" ⇒ từng bước; ngắn ⇒ ngắn gọn; còn lại ⇒ chi tiết. */
-    private fun inferStyle(answer: String): String = when {
-        Regex("(?m)^\\s*Bước\\s*\\d").containsMatchIn(answer) -> AppConstants.ExplanationStyle.STEP_BY_STEP
-        answer.length < 520 -> AppConstants.ExplanationStyle.CONCISE
-        else -> AppConstants.ExplanationStyle.EXAMPLE
-    }
-
-    private fun normalizeStyle(style: String?): String = when (style) {
-        AppConstants.ExplanationStyle.CONCISE -> AppConstants.ExplanationStyle.CONCISE
-        AppConstants.ExplanationStyle.EXAMPLE -> AppConstants.ExplanationStyle.EXAMPLE
-        else -> AppConstants.ExplanationStyle.STEP_BY_STEP
-    }
-
     private companion object {
-        const val HISTORY_TURNS = 6
-        const val JUDGE_MIN_SIMILARITY = 0.75f
-        const val JUDGE_TIMEOUT_MS = 2_500L
-        const val REPEAT_NOTE = "Bạn đã hỏi ý này ở trên, mình nhắc lại nhanh nhé:"
     }
 }

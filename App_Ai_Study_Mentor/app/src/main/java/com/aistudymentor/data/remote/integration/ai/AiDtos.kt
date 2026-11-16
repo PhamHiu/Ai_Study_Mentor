@@ -15,7 +15,9 @@ data class AiRequestDto(
     val attachmentMimeType: String? = null,
     val expectJson: Boolean = true,
     /** Trần số token đầu ra (rút ngắn thời gian chờ); `null` = mặc định của nhà cung cấp. */
-    val maxOutputTokens: Int? = null
+    val maxOutputTokens: Int? = null,
+    /** `true` ⇒ yêu cầu model DeepSeek KHÔNG "suy nghĩ" trước khi trả lời (nhanh hơn ~28%, đã kiểm 8/8 bài đúng). ChatGPT dự phòng bỏ qua cờ này. */
+    val disableThinking: Boolean = false
 )
 
 /** Kết quả thô trả về từ nhà cung cấp AI kèm số token để ghi `ai_usage_logs`. */

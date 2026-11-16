@@ -79,6 +79,7 @@ class OpenAiProvider @Inject constructor(
                 put("temperature", 0.2)
                 put("max_tokens", request.maxOutputTokens ?: 2048)
                 if (onDelta != null) put("stream", true)
+                if (request.disableThinking) put("thinking", JSONObject().put("type", "disabled"))
 
                 val messagesArray = JSONArray().apply {
                     if (request.systemPrompt.isNotBlank()) {

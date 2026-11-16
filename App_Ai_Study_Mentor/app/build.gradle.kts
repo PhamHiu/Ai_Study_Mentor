@@ -46,7 +46,9 @@ android {
             // Emulator gọi backend chạy trên máy (Server_Web_Ai_Study_Mentor: http://localhost:5231)
             buildConfigField("String", "API_BASE_URL", localProp("API_BASE_URL", "http://10.0.2.2:5231/"))
             // Chỉ bản debug được đọc khóa AI từ local.properties để chạy khi chưa có server (G5)
-            buildConfigField("String", "GEMINI_API_KEY", localProp("GEMINI_API_KEY"))
+            buildConfigField("String", "DEEPSEEK_KEY_MAIN", localProp("DEEPSEEK_KEY_MAIN"))
+            buildConfigField("String", "DEEPSEEK_KEY_MEMORY", localProp("DEEPSEEK_KEY_MEMORY"))
+            buildConfigField("String", "DEEPSEEK_KEY_CONTENT", localProp("DEEPSEEK_KEY_CONTENT"))
             buildConfigField("String", "OPENAI_API_KEY", localProp("OPENAI_API_KEY"))
             // DỮ LIỆU GIẢ (chỉ bản debug): true = đăng nhập giả luôn thành công + bơm dữ liệu mẫu vào Room
             // (src/debug/java/com/aistudymentor/fakedata/). false = đăng nhập Supabase thật. Mọi code xử lý vẫn là code thật.
@@ -55,7 +57,9 @@ android {
         release {
             buildConfigField("String", "API_BASE_URL", localProp("API_BASE_URL_RELEASE", "https://api.aistudymentor.example/"))
             // Bản release KHÔNG chứa khóa AI — lấy từ cấu hình server (A6)
-            buildConfigField("String", "GEMINI_API_KEY", "\"\"")
+            buildConfigField("String", "DEEPSEEK_KEY_MAIN", "\"\"")
+            buildConfigField("String", "DEEPSEEK_KEY_MEMORY", "\"\"")
+            buildConfigField("String", "DEEPSEEK_KEY_CONTENT", "\"\"")
             buildConfigField("String", "OPENAI_API_KEY", "\"\"")
             buildConfigField("Boolean", "USE_FAKE_DATA", "false")   // bản release không có dữ liệu giả
             // R8 — rule ở src/main/keepRules/rules.keep

@@ -58,6 +58,27 @@ class PdfRasterizer @Inject constructor(
         null
     }
 
+    /** Số trang PDF (0 nếu hỏng). */
+    fun pageCount(pdfFile: File): Int = try {
+        ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY).use { fd -> PdfRenderer(fd).use { it.pageCount } }
+    } catch (e: Exception) { 0 }
+
+    /** Trang [index] (từ 0) của PDF thành bitmap rộng [maxWidth] px; `null` nếu lỗi. */
+    fun pageBitmap(pdfFile: File, index: Int, maxWidth: Int = DEFAULT_MAX_WIDTH): Bitmap? = try {
+        ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+            PdfRenderer(fd).use { renderer ->
+                if (index !in 0 until renderer.pageCount) return null
+                renderer.openPage(index).use { page ->
+                    val height = (page.height * (maxWidth.toFloat() / page.width.coerceAtLeast(1))).toInt().coerceAtLeast(1)
+                    val bitmap = Bitmap.createBitmap(maxWidth, height, Bitmap.Config.ARGB_8888)
+                    Canvas(bitmap).drawColor(Color.WHITE)
+                    page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    bitmap
+                }
+            }
+        }
+    } catch (e: Exception) { null }
+
     /** Trang đầu của PDF thành JPEG (chất lượng 80) để gửi AI chỉ nhận ảnh. */
     fun firstPageJpeg(pdfBytes: ByteArray, maxWidth: Int = DEFAULT_MAX_WIDTH): ByteArray? {
         val bitmap = firstPageBitmap(pdfBytes, maxWidth) ?: return null

@@ -56,6 +56,7 @@ class AiRepositoryImpl @Inject constructor(
     private val conversationDao: ConversationDao,
     private val onDeviceOcr: com.aistudymentor.data.remote.integration.ai.OnDeviceOcr,
     private val pdfRasterizer: com.aistudymentor.data.remote.integration.ai.PdfRasterizer,
+    private val contentExtractor: com.aistudymentor.data.remote.integration.ai.AttachmentContentExtractor,
     private val onDeviceTranslator: com.aistudymentor.data.remote.integration.ai.OnDeviceTranslator,
     private val outboxDao: OutboxDao,
     private val configRepository: IConfigRepository,
@@ -63,26 +64,18 @@ class AiRepositoryImpl @Inject constructor(
     private val json: Json
 ) : IAiRepository {
 
-    override suspend fun judgeSameQuestion(questionA: String, questionB: String): AppResult<String> {
+    override suspend fun summarizeMemory(previousMemory: String?, newTurns: String): AppResult<String> {
         val request = AiRequestDto(
-            systemPrompt = "Bạn so sánh 2 câu hỏi học tập. Chỉ trả lời ĐÚNG MỘT TỪ: SAME nếu hỏi cùng một vấn đề với cùng số liệu " +
-                "(đáp án giống nhau); RELATED nếu cùng chủ đề nhưng hỏi khía cạnh/số liệu khác; DIFFERENT nếu khác chủ đề.",
-            userPrompt = "A: ${questionA.trim().take(400)}\nB: ${questionB.trim().take(400)}",
-            expectJson = false
+            systemPrompt = "Bạn là bộ nhớ của gia sư. Gộp BỘ NHỚ CŨ và CÁC LƯỢT MỚI thành bộ nhớ ngắn gọn (tối đa 900 ký tự, tiếng Việt) gồm: " +
+                "chủ đề/môn đang học, đề bài và số liệu quan trọng, kết quả đã giải, điều học sinh còn vướng. Giữ NGUYÊN con số và công thức. " +
+                "Chỉ trả về nội dung bộ nhớ, không giải thích thêm.",
+            userPrompt = "BỘ NHỚ CŨ:\n" + (previousMemory?.takeIf { it.isNotBlank() } ?: "(chưa có)") + "\n\nCÁC LƯỢT MỚI:\n" + newTurns,
+            expectJson = false,
+            maxOutputTokens = 1200
         )
-        // Cố ý KHÔNG kiểm quota và KHÔNG ghi nhật ký thành công: đây là lệnh nội bộ giúp tiết kiệm lượt hỏi của người dùng.
-        return when (
-            val outcome = callGateway(AppConstants.AiFeature.INSIGHT, request) { raw ->
-                val word = raw.trim().uppercase()
-                when {
-                    "SAME" in word -> "SAME"
-                    "RELATED" in word -> "RELATED"
-                    else -> "DIFFERENT"
-                }
-            }
-        ) {
-            is AppResult.Success -> AppResult.Success(outcome.data.data)
-            is AppResult.Error -> outcome
+        return when (val o = callGateway(AppConstants.AiFeature.INSIGHT, request, memory = true) { raw -> raw.trim().take(1200) }) {
+            is AppResult.Success -> if (o.data.data.isBlank()) AppResult.Error(AppConstants.ErrorCode.AI_UNAVAILABLE, "Bộ nhớ rỗng.") else AppResult.Success(o.data.data)
+            is AppResult.Error -> o
         }
     }
 
@@ -225,7 +218,9 @@ class AiRepositoryImpl @Inject constructor(
         )?.let { return it }
 
         // 3. Đọc hồ sơ & tải đính kèm (ảnh/PDF đã được nén tối ưu) & dựng prompt
-        val attachment = loadAttachment(attachmentPath)
+        // AI1: đọc chữ trong tệp trên máy (có cache). Đủ chữ ⇒ gửi VĂN BẢN cho DeepSeek (nhanh, rẻ); không đủ ⇒ ChatGPT nhìn ảnh.
+        val extractedText = attachmentPath?.let { runCatching { contentExtractor.extract(it) }.getOrNull() }
+        val attachment = if (extractedText != null) null else loadAttachment(attachmentPath)
         val profile = profileDao.get()
         val styleForPrompt = styleOverride ?: profile?.explanationStyle
         // Mỗi phong cách một khóa prompt riêng trên server; chưa có thì dùng khóa chung `prompt.chat`, rồi mặc định trong ChatStylePrompts.
@@ -241,8 +236,8 @@ class AiRepositoryImpl @Inject constructor(
             educationLevel = profile?.educationLevel,
             explanationStyle = styleOverride ?: profile?.explanationStyle,
             conversationSummary = conversationSummary,
-            question = question,
-            hasAttachment = attachment != null,
+            question = if (extractedText != null) question + "\n\n[Nội dung đọc từ tệp đính kèm của học sinh]\n" + extractedText else question,
+            hasAttachment = attachment != null || extractedText != null,
             learnerContext = buildLearnerContext(profile)
         )
         val effectiveStyle = styleOverride ?: profile?.explanationStyle
@@ -715,7 +710,7 @@ class AiRepositoryImpl @Inject constructor(
         onRestart: (suspend () -> Unit)? = null,
         parser: (String) -> T
     ): AppResult<T> =
-        when (val outcome = callGateway(feature, request, onDelta, onRestart, parser)) {
+        when (val outcome = callGateway(feature, request, onDelta, onRestart, vision = request.attachmentBytes != null, parser = parser)) {
             is AppResult.Success -> {
                 val raw: AiResultDto = outcome.data.rawResult
                 recordUsageLog(
@@ -742,26 +737,37 @@ class AiRepositoryImpl @Inject constructor(
         request: AiRequestDto,
         onDelta: (suspend (String) -> Unit)? = null,
         onRestart: (suspend () -> Unit)? = null,
+        memory: Boolean = false,
+        vision: Boolean = false,
         parser: (String) -> T
     ): AppResult<AiParsedOutcome<T>> {
         // Đọc khóa AI và model từ cấu hình server; bản debug cho phép fallback sang BuildConfig (G4, G5)
-        val geminiKey = configRepository.getString(ConfigKey.AI_GEMINI_API_KEY)
+        val deepSeekKey = configRepository.getString(ConfigKey.AI_DEEPSEEK_API_KEY)
             ?.takeIf { it.isNotBlank() }
-            ?: if (BuildConfig.DEBUG) BuildConfig.GEMINI_API_KEY else ""
+            ?: if (BuildConfig.DEBUG) BuildConfig.DEEPSEEK_KEY_MAIN else ""
         val openAiKey = configRepository.getString(ConfigKey.AI_OPENAI_API_KEY)
             ?.takeIf { it.isNotBlank() }
             ?: if (BuildConfig.DEBUG) BuildConfig.OPENAI_API_KEY else ""
 
-        val finalGeminiKey = geminiKey.ifBlank {
-            com.aistudymentor.data.remote.integration.ai.GeminiProvider.DEFAULT_GOOGLE_GEMINI_KEY
+        val finalGeminiKey = (when {
+            memory && BuildConfig.DEEPSEEK_KEY_MEMORY.isNotBlank() -> BuildConfig.DEEPSEEK_KEY_MEMORY
+            vision && BuildConfig.DEEPSEEK_KEY_CONTENT.isNotBlank() -> BuildConfig.DEEPSEEK_KEY_CONTENT
+            else -> deepSeekKey
+        }).ifBlank {
+            com.aistudymentor.data.remote.integration.ai.DeepSeekProvider.MAIN_KEY
         }
         val finalOpenAiKey = openAiKey.ifBlank {
             com.aistudymentor.data.remote.integration.ai.OpenAiProvider.DEFAULT_OPENAI_VILAO_KEY
         }
 
         val primaryModel = configRepository.getString(ConfigKey.AI_PRIMARY_MODEL)
-            ?.takeIf { it.isNotBlank() }
-            ?: com.aistudymentor.data.remote.integration.ai.GeminiProvider.DEFAULT_GOOGLE_GEMINI_MODEL
+            ?.takeIf { it.isNotBlank() && !it.startsWith("gemini") }
+            ?: com.aistudymentor.data.remote.integration.ai.DeepSeekProvider.DEFAULT_MAIN_MODEL
+        val roleModel = when {
+            memory -> com.aistudymentor.data.remote.integration.ai.DeepSeekProvider.DEFAULT_MEMORY_MODEL
+            vision -> com.aistudymentor.data.remote.integration.ai.DeepSeekProvider.DEFAULT_CONTENT_MODEL
+            else -> primaryModel
+        }
         val fallbackModel = configRepository.getString(ConfigKey.AI_FALLBACK_MODEL)
             ?.takeIf { it.isNotBlank() }
             ?: com.aistudymentor.data.remote.integration.ai.OpenAiProvider.DEFAULT_OPENAI_VILAO_MODEL
@@ -771,8 +777,8 @@ class AiRepositoryImpl @Inject constructor(
         return withTimeoutOrNull(TOTAL_AI_TIMEOUT_MS) {
             aiGateway.executeWithFallback(
                 request = request,
-                geminiApiKey = finalGeminiKey,
-                geminiModel = primaryModel,
+                primaryApiKey = finalGeminiKey,
+                primaryModel0 = roleModel,
                 openAiApiKey = finalOpenAiKey,
                 openAiModel = fallbackModel,
                 onFailedAttempt = { provider, model, errMsg ->

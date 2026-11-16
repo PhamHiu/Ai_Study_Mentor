@@ -6,6 +6,7 @@ import androidx.room.Query
 import androidx.room.Update
 import androidx.room.Upsert
 import com.aistudymentor.data.local.entity.ConversationEntity
+import com.aistudymentor.data.local.entity.ConversationMemoryEntity
 import com.aistudymentor.data.local.entity.ConversationSummaryEntity
 import com.aistudymentor.data.local.entity.MessageEntity
 import kotlinx.coroutines.flow.Flow
@@ -135,6 +136,23 @@ interface ConversationDao {
             "WHERE a.is_correct = 0 ORDER BY a.local_id DESC LIMIT :limit"
     )
     suspend fun getRecentWrongQuestionTexts(limit: Int): List<String>
+
+    /** Giành quyền xử lý câu hỏi: chỉ 1 nơi đổi được RECEIVED/FAILED ⇒ PROCESSING (trả 1), nơi còn lại nhận 0 ⇒ không gọi AI trùng. */
+    @Query("UPDATE messages SET request_state = 'PROCESSING' WHERE local_id = :localId AND request_state IN ('RECEIVED','FAILED')")
+    suspend fun claimForProcessing(localId: Long): Int
+
+    @Query("SELECT * FROM conversation_memories WHERE conversation_local_id = :conversationLocalId")
+    suspend fun getMemory(conversationLocalId: Long): ConversationMemoryEntity?
+
+    @Upsert
+    suspend fun upsertMemory(memory: ConversationMemoryEntity)
+
+    /** Chỉ ghi khi phiên bản bộ nhớ chưa bị đổi bởi lần cập nhật khác (CAS). */
+    @Query(
+        "UPDATE conversation_memories SET memory_text = :text, memory_version = memory_version + 1, covered_until = :coveredUntil, " +
+            "updated_at = :now WHERE conversation_local_id = :conversationLocalId AND memory_version = :expectedVersion"
+    )
+    suspend fun updateMemoryCas(conversationLocalId: Long, text: String, coveredUntil: Long, now: Long, expectedVersion: Int): Int
 
     // ── D: thêm truy vấn đọc ở đây (tìm kiếm, lọc môn, bookmark, thống kê…) ──
 }

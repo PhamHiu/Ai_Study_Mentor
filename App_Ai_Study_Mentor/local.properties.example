@@ -12,7 +12,9 @@ SUPABASE_ANON_KEY=<anon-key>
 GOOGLE_WEB_CLIENT_ID=<xxxx.apps.googleusercontent.com>
 
 # Chỉ bản debug — để gọi AI khi chưa có server (tùy chọn)
-GEMINI_API_KEY=
+DEEPSEEK_KEY_MAIN=
+DEEPSEEK_KEY_MEMORY=
+DEEPSEEK_KEY_CONTENT=
 OPENAI_API_KEY=
 
 # Chỉ bản debug: true = đăng nhập giả + dữ liệu mẫu (mặc định). false = đăng nhập Supabase thật

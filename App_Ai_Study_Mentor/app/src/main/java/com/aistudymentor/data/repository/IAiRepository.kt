@@ -47,11 +47,8 @@ interface IAiRepository {
      */
     suspend fun extractText(attachmentPath: String): AppResult<String>
 
-    /**
-     * Nhờ AI xác nhận (lệnh cực ngắn, vài chục token) 2 câu hỏi có CÙNG Ý không để tái dùng đáp án cũ, tiết kiệm token.
-     * Trả `SAME` | `RELATED` | `DIFFERENT`. Không tính vào hạn mức hỏi AI; offline/lỗi ⇒ [AppResult.Error].
-     */
-    suspend fun judgeSameQuestion(questionA: String, questionB: String): AppResult<String>
+    /** AI2: gộp các lượt hội thoại cũ [newTurns] vào bộ nhớ [previousMemory]; trả bộ nhớ mới (≤ ~900 ký tự). Không tính hạn mức. */
+    suspend fun summarizeMemory(previousMemory: String?, newTurns: String): AppResult<String>
 
     /** Gợi ý tên chủ đề ngắn (3–6 từ) từ [transcript] cả hội thoại. Không tính vào hạn mức hỏi AI. */
     suspend fun suggestTitle(transcript: String): AppResult<String>

@@ -313,9 +313,7 @@ class ChatRepositoryImpl @Inject constructor(
     ): DuplicateConversationMatch? {
         val normalizedQuery = normalizeForComparison(questionText)
         if (normalizedQuery.length < 5) return null
-        val queryVector = embedQuestionVector(questionText)
-        val queryTokens = tokenizeForComparison(normalizedQuery)
-        if (queryTokens.isEmpty()) return null
+        if (tokenizeForComparison(normalizedQuery).isEmpty()) return null
 
         val summaries = conversationDao.getAllSummaries()
         var bestMatch: DuplicateConversationMatch? = null
@@ -330,22 +328,13 @@ class ChatRepositoryImpl @Inject constructor(
             val firstQuestionLine = cleanSummaryText.lineSequence().firstOrNull()?.removePrefix("Đề bài:")?.trim().orEmpty()
                 .ifBlank { conv.title.orEmpty() }
 
-            // Giải mã Vector 256 chiều đã lưu trong conversation_summary (hoặc tính trực tiếp nếu dòng cũ chưa có vector)
-            val targetVector = unpackEmbeddedVector(summaryRow.summary)
-                ?: embedQuestionVector(firstQuestionLine.ifBlank { cleanSummaryText })
-
-            val cosineSim = cosineSimilarity(queryVector, targetVector)
-
-            // Hỗ trợ thêm kiểm tra bao hàm câu hỏi ngắn và giao tập từ khóa để đạt độ chính xác cao nhất
-            val normalizedSummary = normalizeForComparison(firstQuestionLine.ifBlank { cleanSummaryText })
-            val normalizedTitle = normalizeForComparison(conv.title.orEmpty())
-            val isExactOrSubstring = normalizedQuery.length >= 10 && (
-                normalizedSummary == normalizedQuery ||
-                    normalizedTitle == normalizedQuery ||
-                    (normalizedSummary.contains(normalizedQuery) && normalizedQuery.length >= normalizedSummary.length * 0.75)
-                )
-
-            val effectiveSimilarity = if (isExactOrSubstring) maxOf(cosineSim, 0.92f) else cosineSim
+            // Duplicate Detector 0 token: chuẩn hóa nghiêm ngặt + chốt chặn số/toán tử/ý định + Dice trigram.
+            val candidate = firstQuestionLine.ifBlank { cleanSummaryText }
+            val verdict = com.aistudymentor.utils.DuplicateDetector.compare(questionText, candidate)
+            val titleVerdict = com.aistudymentor.utils.DuplicateDetector.compare(questionText, conv.title.orEmpty())
+            val best = if (titleVerdict.score > verdict.score) titleVerdict else verdict
+            val effectiveSimilarity =
+                if (com.aistudymentor.utils.DuplicateDetector.isSuggestable(best)) maxOf(best.score, SEMANTIC_SIMILARITY_THRESHOLD) else 0f
 
             if (effectiveSimilarity >= SEMANTIC_SIMILARITY_THRESHOLD && effectiveSimilarity > bestSimilarity) {
                 val msgCount = conversationDao.countMessages(conv.localId)

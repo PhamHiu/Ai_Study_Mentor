@@ -88,6 +88,7 @@ object AppConstants {
         const val AI_PRIMARY_MODEL = "ai.primary_model"
         const val AI_FALLBACK_MODEL = "ai.fallback_model"
         const val AI_GEMINI_API_KEY = "ai.gemini_api_key"
+        const val AI_DEEPSEEK_API_KEY = "ai.deepseek_api_key"
         const val AI_OPENAI_API_KEY = "ai.openai_api_key"
         // Prompt (mặc định nằm trong AiPrompts của B)
         const val PROMPT_CHAT = "prompt.chat"   // dùng chung khi chưa có khóa riêng theo phong cách
