@@ -1,0 +1,724 @@
+package com.aistudymentor.ui.chat
+
+import android.Manifest
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.res.ColorStateList
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.MediaStore
+import android.provider.Settings
+import android.text.InputFilter
+import android.text.InputType
+import android.view.View
+import android.widget.EditText
+import android.widget.FrameLayout
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import androidx.core.os.bundleOf
+import androidx.core.view.isVisible
+import androidx.core.widget.doOnTextChanged
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
+import androidx.navigation.fragment.findNavController
+import androidx.recyclerview.widget.LinearLayoutManager
+import com.aistudymentor.R
+import com.aistudymentor.data.local.entity.ConversationEntity
+import com.aistudymentor.data.local.entity.MessageEntity
+import com.aistudymentor.data.repository.AttachedFileInfo
+import com.aistudymentor.data.repository.ChatRepositoryImpl
+import com.aistudymentor.databinding.DialogAttachmentSheetBinding
+import com.aistudymentor.databinding.FragmentChatBinding
+import com.aistudymentor.utils.AppConstants
+import com.aistudymentor.utils.ConversationTopic
+import com.aistudymentor.utils.collectWhenStarted
+import com.aistudymentor.utils.showToast
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import dagger.hilt.android.AndroidEntryPoint
+import io.noties.markwon.Markwon
+import java.io.File
+
+/**
+ * [Bước 10 — Fragment] Màn Hỏi AI & Hội thoại (`#m-ask`, `#m-dup`, `#m-chat`, `#m-practice-sheet`,
+ * `#m-offline-ask`, `#m-guard` trong `prototype/index.html`; Chủ: B).
+ *
+ * Tuân thủ nghiêm ngặt luật A1:
+ * - Chỉ hiển thị dữ liệu thật từ [ChatViewModel] và chuyển sự kiện người dùng vào ViewModel.
+ * - Xin quyền `CAMERA` khi chụp ảnh và quyền `READ_MEDIA_IMAGES` / `READ_EXTERNAL_STORAGE` khi mở Album ảnh.
+ * - Khi ngoại tuyến bấm "Bật mạng" sẽ điều hướng sang Cài đặt mạng của thiết bị.
+ */
+@AndroidEntryPoint
+class ChatFragment : Fragment(R.layout.fragment_chat) {
+
+    private val viewModel: ChatViewModel by viewModels()
+    private var _binding: FragmentChatBinding? = null
+    private val binding get() = _binding!!
+
+    private var messageAdapter: MessageAdapter? = null
+    private var pendingCameraFile: File? = null
+    private var lastRenderedMessageCount: Int = 0
+
+    /** Xin quyền Máy ảnh (CAMERA) trước khi chụp ảnh đề bài. */
+    private val requestCameraPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted: Boolean ->
+        if (granted) {
+            launchCameraCaptureInternal()
+        } else {
+            showToast("Vui lòng cấp quyền Máy ảnh để chụp ảnh đề bài")
+        }
+    }
+
+    /** Xin quyền truy cập Album ảnh (READ_MEDIA_IMAGES trên Android 13+ hoặc READ_EXTERNAL_STORAGE). */
+    private val requestGalleryPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted: Boolean ->
+        if (granted) {
+            openPhotoAlbumInternal()
+        } else {
+            showToast("Vui lòng cấp quyền truy cập Thư viện ảnh để tải ảnh đề bài")
+        }
+    }
+
+    /** Mở Album ảnh của thiết bị (MediaStore.Images). */
+    private val pickGalleryLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val uri: Uri? = result.data?.data
+            if (uri != null) {
+                viewModel.attachFile(uri.toString())
+            }
+        }
+    }
+
+    /** Bộ chọn tệp PDF từ bộ nhớ máy. */
+    private val pickPdfLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            viewModel.attachFile(uri.toString())
+        }
+    }
+
+    /** Chụp ảnh đề bài trực tiếp từ Camera. */
+    private val takePictureLauncher = registerForActivityResult(
+        ActivityResultContracts.TakePicture()
+    ) { success: Boolean ->
+        val file = pendingCameraFile
+        if (success && file != null && file.exists()) {
+            viewModel.attachFile(file.absolutePath)
+        }
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        _binding = FragmentChatBinding.bind(view)
+
+        setupRecyclerView()
+        setupClickListeners()
+        observeViewModel()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Khi người dùng từ màn Cài đặt mạng quay lại app, kiểm tra và tự gửi câu hỏi chờ nếu đã có mạng
+        if (!viewModel.isOffline.value) {
+            viewModel.syncPendingMessagesInCurrentConversation()
+        }
+    }
+
+    private fun setupRecyclerView() {
+        val markwon = Markwon.create(requireContext())
+        val adapter = MessageAdapter(
+            markwon = markwon,
+            onBookmarkClick = { msgId -> viewModel.toggleMessageBookmark(msgId) },
+            onImproveClick = { msgId, mode -> viewModel.improveAnswer(msgId, mode) },
+            onReportClick = { _ -> navigateToFeedback() },
+            onRetryClick = { msgId -> viewModel.retryMessage(msgId) },
+            onOpenSavedClick = { runCatching { findNavController().navigate(R.id.historyFragment) } },
+            onOpenGameClick = { runCatching { findNavController().navigate(R.id.gameListFragment) } }
+        )
+        messageAdapter = adapter
+        binding.rvMessages.apply {
+            layoutManager = LinearLayoutManager(requireContext()).apply {
+                stackFromEnd = false
+            }
+            this.adapter = adapter
+        }
+    }
+
+    private fun setupClickListeners() {
+        binding.btnBack.setOnClickListener {
+            findNavController().navigateUp()
+        }
+
+        binding.btnConversationFavorite.setOnClickListener {
+            viewModel.toggleConversationFavorite()
+        }
+
+        // Bấm "Bật mạng" trên thanh ngoại tuyến ⇒ Điều hướng sang Cài đặt mạng của hệ thống
+        binding.btnSyncPendingNow.setOnClickListener {
+            if (viewModel.isOffline.value) {
+                openNetworkSettings()
+            } else {
+                viewModel.syncPendingMessagesInCurrentConversation()
+            }
+        }
+
+        binding.btnDismissGuard.setOnClickListener {
+            viewModel.dismissGuardAlert()
+        }
+
+        // Đếm số ký tự nhập vào thực tế (0/2000)
+        binding.edtStarterQuestion.doOnTextChanged { text, _, _, _ ->
+            val count = text?.length ?: 0
+            binding.tvCharCount.text = "$count/2000"
+        }
+
+        // 2 nút Gợi ý câu hỏi ở màn khởi đầu (#m-ask)
+        binding.btnSampleMath.setOnClickListener {
+            binding.edtStarterQuestion.setText("Vì sao lá cây có màu xanh?")
+            binding.edtStarterQuestion.setSelection(binding.edtStarterQuestion.text.length)
+        }
+        binding.btnSamplePhysics.setOnClickListener {
+            binding.edtStarterQuestion.setText("Cách dùng \"used to\" và \"be used to\"")
+            binding.edtStarterQuestion.setSelection(binding.edtStarterQuestion.text.length)
+        }
+
+        // Mở BottomSheet Thêm đề bài (#m-ask sheet)
+        binding.layoutStarterUploadBox.setOnClickListener {
+            showAttachmentSourceSheet()
+        }
+        binding.btnComposerAttach.setOnClickListener {
+            showAttachmentSourceSheet()
+        }
+        binding.btnRemoveAttachment.setOnClickListener {
+            viewModel.clearAttachment()
+        }
+        binding.btnRemoveComposerAttachment.setOnClickListener {
+            viewModel.clearAttachment()
+        }
+
+        // Chọn phong cách giải thích (Ngắn gọn / Chi tiết / Từng bước)
+        binding.chipGroupStyle.setOnCheckedStateChangeListener { _, checkedIds ->
+            val checkedId = checkedIds.firstOrNull()
+            val style = when (checkedId) {
+                R.id.chipStyleConcise -> AppConstants.ExplanationStyle.CONCISE
+                R.id.chipStyleDetailed -> AppConstants.ExplanationStyle.EXAMPLE
+                else -> AppConstants.ExplanationStyle.STEP_BY_STEP
+            }
+            updateStyleChipColors(checkedId)
+            viewModel.setExplanationStyle(style)
+        }
+
+        // Bấm nút "Bắt đầu hội thoại" từ màn 08 (#m-ask)
+        binding.btnStarterSend.setOnClickListener {
+            val text = binding.edtStarterQuestion.text?.toString().orEmpty()
+            viewModel.submitQuestion(text)
+            if (text.isNotBlank()) {
+                binding.edtStarterQuestion.setText("")
+            }
+        }
+
+        // Gửi câu hỏi tiếp theo từ thanh composer màn 10 (#m-chat)
+        binding.btnComposerSend.setOnClickListener {
+            val text = binding.edtComposerInput.text?.toString().orEmpty()
+            viewModel.submitQuestion(text)
+            if (text.isNotBlank()) {
+                binding.edtComposerInput.setText("")
+            }
+        }
+
+        // 3 gợi ý hỏi tiếp động từ câu trả lời AI (#m-chat)
+        binding.btnFollowUpExample.setOnClickListener {
+            val q = binding.tvFollowUp1.text?.toString().orEmpty()
+            if (q.isNotBlank()) viewModel.submitQuestion(q)
+        }
+        binding.btnFollowUpFormula.setOnClickListener {
+            val q = binding.tvFollowUp2.text?.toString().orEmpty()
+            if (q.isNotBlank()) viewModel.submitQuestion(q)
+        }
+        binding.btnFollowUpThird.setOnClickListener {
+            val q = binding.tvFollowUp3.text?.toString().orEmpty()
+            if (q.isNotBlank()) viewModel.submitQuestion(q)
+        }
+
+        // Mở BottomSheet tạo bài luyện tập từ hội thoại (#m-practice-sheet)
+        binding.cardPracticeCta.setOnClickListener {
+            // Luyện tập từ hội thoại sẽ được nối ở phần "Nâng cấp luyện tập" (nhánh kế tiếp).
+            showToast("Tính năng luyện tập sẽ sớm có mặt")
+        }
+
+        // Điều hướng khi đang ngoại tuyến hoặc hết lượt
+        binding.cardOfflineHistory.setOnClickListener {
+            runCatching { findNavController().navigate(R.id.historyFragment) }
+        }
+        binding.cardOfflineGame.setOnClickListener {
+            runCatching { findNavController().navigate(R.id.gameListFragment) }
+        }
+        binding.btnGuardSaved.setOnClickListener {
+            runCatching { findNavController().navigate(R.id.historyFragment) }
+        }
+        binding.btnGuardGame.setOnClickListener {
+            runCatching { findNavController().navigate(R.id.gameListFragment) }
+        }
+    }
+
+    private fun updateStyleChipColors(checkedId: Int?) {
+        val chips = listOf(
+            binding.chipStyleConcise to (checkedId == R.id.chipStyleConcise),
+            binding.chipStyleDetailed to (checkedId == R.id.chipStyleDetailed),
+            binding.chipStyleStep to (checkedId == R.id.chipStyleStep || checkedId == null)
+        )
+        for ((chip, isSelected) in chips) {
+            chip.chipBackgroundColor = ColorStateList.valueOf(
+                Color.parseColor(if (isSelected) "#123E39" else "#11201E")
+            )
+            chip.chipStrokeColor = ColorStateList.valueOf(
+                Color.parseColor(if (isSelected) "#2DD4BF" else "#25413D")
+            )
+            chip.setTextColor(Color.parseColor(if (isSelected) "#5EEAD4" else "#E2F1EE"))
+        }
+    }
+
+    private fun observeViewModel() {
+        collectWhenStarted(viewModel.conversation) { conv ->
+            renderConversationHeader(conv, viewModel.messages.value, viewModel.isOffline.value)
+        }
+
+        collectWhenStarted(viewModel.messages) { list ->
+            renderMessages(list, viewModel.isOffline.value)
+            renderConversationHeader(viewModel.conversation.value, list, viewModel.isOffline.value)
+        }
+
+        collectWhenStarted(viewModel.attachedFile) { attached ->
+            renderAttachmentPreview(attached)
+        }
+
+        collectWhenStarted(viewModel.isBusy) { busy ->
+            binding.layoutAiThinking.isVisible = busy
+            if (!busy) messageAdapter?.onImproveFinished()   // AI lỗi ⇒ hộp "Giải thích thêm" không kẹt ở "Đang soạn…"
+        }
+
+        collectWhenStarted(viewModel.busyMessage) { msg ->
+            binding.tvAiThinkingText.text = msg
+        }
+
+        collectWhenStarted(viewModel.isOffline) { offline ->
+            renderOfflineState(offline, viewModel.messages.value)
+            renderConversationHeader(viewModel.conversation.value, viewModel.messages.value, offline)
+        }
+
+        collectWhenStarted(viewModel.quotaState) { (remaining, maxPerDay) ->
+            binding.tvStarterQuotaInfo.text = getString(
+                R.string.chat_quota_info,
+                remaining,
+                maxPerDay,
+                AppConstants.Xp.CHAT
+            )
+            updateComposerQuotaLock(remaining <= 0 || viewModel.conversationQuotaExhausted.value, viewModel.messages.value)
+        }
+
+        collectWhenStarted(viewModel.conversationQuotaExhausted) { exhausted ->
+            updateComposerQuotaLock(exhausted || viewModel.quotaState.value.first <= 0, viewModel.messages.value)
+        }
+
+        collectWhenStarted(viewModel.guardAlert) { alert ->
+            binding.layoutGuardBanner.isVisible =
+                alert?.type == GuardAlertType.BLOCKED_CONTENT || alert?.type == GuardAlertType.INVALID_FILE
+            binding.layoutRateLimitBanner.isVisible = alert?.type == GuardAlertType.RATE_LIMIT
+            binding.layoutQuotaExceededCard.isVisible = alert?.type == GuardAlertType.QUOTA_EXCEEDED
+
+            if (alert != null && (alert.type == GuardAlertType.BLOCKED_CONTENT || alert.type == GuardAlertType.INVALID_FILE)) {
+                binding.tvGuardTitle.text = alert.title
+                binding.tvGuardMessage.text = alert.message
+            }
+        }
+
+        collectWhenStarted(viewModel.duplicatePrompt) { prompt ->
+            if (prompt != null) {
+                showDuplicateDialog(prompt)
+            }
+        }
+
+        collectWhenStarted(viewModel.toastMessage) { msg ->
+            showToast(msg)
+        }
+
+    }
+
+    private fun updateComposerQuotaLock(isQuotaLocked: Boolean, messages: List<MessageEntity>) {
+        val hasQuotaCardInChat = messages.any {
+            it.content.startsWith(ChatRepositoryImpl.QUOTA_MESSAGE_PREFIX)
+        }
+        val locked = isQuotaLocked || hasQuotaCardInChat
+        if (locked) {
+            binding.btnComposerAttach.isVisible = false
+            binding.edtComposerInput.isEnabled = false
+            binding.edtComposerInput.setText("")
+            binding.edtComposerInput.hint = "Hết lượt hỏi hôm nay"
+            binding.edtComposerInput.alpha = 0.6f
+            binding.btnComposerSend.isEnabled = false
+            binding.btnComposerSend.alpha = 0.4f
+        } else {
+            binding.btnComposerAttach.isVisible = true
+            binding.edtComposerInput.isEnabled = true
+            binding.edtComposerInput.hint = getString(R.string.chat_composer_hint)
+            binding.edtComposerInput.alpha = 1.0f
+            binding.btnComposerSend.isEnabled = true
+            binding.btnComposerSend.alpha = 1.0f
+        }
+    }
+
+    /**
+     * Bật / tắt khả năng đổi tên chủ đề ở header: có biểu tượng bút + chạm tiêu đề mở hộp thoại sửa tên.
+     * [conv] = `null` ⇒ chưa có hội thoại thật (chưa có tin nhắn hợp lệ) nên chưa cho sửa.
+     */
+    private fun setTitleRenamable(conv: ConversationEntity?) {
+        binding.tvToolbarTitle.setCompoundDrawablesRelativeWithIntrinsicBounds(
+            0, 0, if (conv != null) R.drawable.ic_chat_edit else 0, 0
+        )
+        binding.tvToolbarTitle.compoundDrawablePadding = (6 * resources.displayMetrics.density).toInt()
+        binding.tvToolbarTitle.contentDescription = if (conv != null) getString(R.string.chat_rename_a11y) else null
+        binding.tvToolbarTitle.setOnClickListener(if (conv != null) View.OnClickListener { showRenameDialog(conv) } else null)
+        binding.tvToolbarTitle.isClickable = conv != null
+    }
+
+    /** Hộp thoại sửa tên chủ đề: điền sẵn tên hiện tại, tối đa [ConversationTopic.MAX_TITLE_LENGTH] ký tự. */
+    private fun showRenameDialog(conv: ConversationEntity) {
+        val density = resources.displayMetrics.density
+        val input = EditText(requireContext()).apply {
+            setText(conv.title.orEmpty())
+            setSelection(text.length)
+            hint = getString(R.string.chat_rename_hint)
+            filters = arrayOf(InputFilter.LengthFilter(ConversationTopic.MAX_TITLE_LENGTH))
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            maxLines = 2
+        }
+        val container = FrameLayout(requireContext()).apply {
+            val side = (22 * density).toInt()
+            setPadding(side, (10 * density).toInt(), side, 0)
+            addView(input, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
+        }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.chat_rename_title)
+            .setView(container)
+            .setPositiveButton(R.string.chat_rename_save) { _, _ -> viewModel.renameConversation(input.text.toString()) }
+            .setNegativeButton(R.string.chat_rename_cancel, null)
+            .show()
+    }
+
+    private fun renderConversationHeader(
+        conv: ConversationEntity?,
+        messages: List<MessageEntity>,
+        isOffline: Boolean
+    ) {
+        if (conv == null || messages.isEmpty()) {
+            binding.tvToolbarTitle.text = getString(R.string.chat_title_new)
+            binding.tvToolbarSubtitle.text = if (isOffline) {
+                getString(R.string.chat_subtitle_offline)
+            } else {
+                getString(R.string.chat_subtitle_auto)
+            }
+            binding.btnConversationFavorite.isVisible = false
+            setTitleRenamable(null)
+        } else {
+            val realMessages = messages.filterNot { ChatRepositoryImpl.isGuardMessage(it.content) }
+            // Môn chưa xác định (AI chưa trả lời) ⇒ không hiện nhãn môn, thay vì hiện bừa một môn
+            val subjectLabel = conv.subject?.takeIf { it.isNotBlank() }?.let { MessageAdapter.displaySubjectName(it) }
+            val statusSuffix = if (isOffline) "Ngoại tuyến" else null
+
+            if (realMessages.isEmpty()) {
+                binding.tvToolbarTitle.text = ConversationTopic.TITLE_GUARD
+                binding.tvToolbarSubtitle.text = listOfNotNull(subjectLabel, statusSuffix).joinToString(" · ")
+                binding.btnConversationFavorite.isVisible = false
+                setTitleRenamable(null)
+            } else {
+                binding.tvToolbarTitle.text = conv.title?.takeIf { it.isNotBlank() }
+                    ?: getString(R.string.chat_title_new)
+                binding.tvToolbarSubtitle.text =
+                    listOfNotNull(subjectLabel, "${realMessages.size} tin nhắn", statusSuffix).joinToString(" · ")
+                setTitleRenamable(conv)
+                binding.btnConversationFavorite.isVisible = true
+                binding.btnConversationFavorite.setImageResource(
+                    if (conv.isFavorite) R.drawable.ic_chat_bookmark_filled else R.drawable.ic_chat_bookmark
+                )
+            }
+        }
+    }
+
+    private fun renderMessages(messages: List<MessageEntity>, isOffline: Boolean) {
+        val hasMessages = messages.isNotEmpty()
+        binding.layoutScreenAsk.isVisible = !hasMessages
+        binding.layoutActiveChat.isVisible = hasMessages
+
+        updateComposerQuotaLock(
+            viewModel.quotaState.value.first <= 0 || viewModel.conversationQuotaExhausted.value,
+            messages
+        )
+
+        val previousCount = lastRenderedMessageCount
+        lastRenderedMessageCount = messages.size
+
+        messageAdapter?.submitList(messages) {
+            if (_binding == null || messages.isEmpty()) return@submitList
+            if (previousCount == 0) {
+                // Khi mới bắt đầu hội thoại, giữ nguyên vị trí ở đầu trang để người dùng đọc từ trên xuống
+                binding.scrollActiveChat.post {
+                    _binding?.scrollActiveChat?.scrollTo(0, 0)
+                }
+            } else if (messages.size > previousCount) {
+                // Khi có tin nhắn mới trong cuộc trò chuyện dài, chỉ cuộn nhẹ tới phần ĐẦU của tin nhắn mới
+                // (tuyệt đối không nhảy thẳng xuống cuối trang để người dùng tự đọc và vuốt xuống)
+                binding.rvMessages.post {
+                    val b = _binding ?: return@post
+                    val lastChild = b.rvMessages.getChildAt(b.rvMessages.childCount - 1)
+                    if (lastChild != null) {
+                        val targetTop = (b.rvMessages.top + lastChild.top - 24).coerceAtLeast(0)
+                        b.scrollActiveChat.smoothScrollTo(0, targetTop)
+                    }
+                }
+            }
+        }
+
+        val lastAiMsg = messages.lastOrNull { it.sender == ChatRepositoryImpl.SENDER_AI }
+        if (lastAiMsg != null) {
+            val parsed = ChatRepositoryImpl.parseStructuredAiMessage(lastAiMsg.content)
+            val followUps = parsed.followUps
+            binding.layoutFollowUpSection.isVisible = true
+
+            if (followUps.isNotEmpty()) {
+                binding.btnFollowUpExample.isVisible = true
+                binding.tvFollowUp1.text = followUps[0]
+            } else {
+                binding.btnFollowUpExample.isVisible = false
+            }
+
+            if (followUps.size >= 2) {
+                binding.btnFollowUpFormula.isVisible = true
+                binding.tvFollowUp2.text = followUps[1]
+            } else {
+                binding.btnFollowUpFormula.isVisible = false
+            }
+
+            if (followUps.size >= 3) {
+                binding.btnFollowUpThird.isVisible = true
+                binding.tvFollowUp3.text = followUps[2]
+            } else {
+                binding.btnFollowUpThird.isVisible = false
+            }
+        } else {
+            binding.layoutFollowUpSection.isVisible = false
+        }
+
+        val hasPendingOfflineMsg = messages.any {
+            it.sender == ChatRepositoryImpl.SENDER_USER &&
+                it.requestState == AppConstants.RequestState.RECEIVED
+        }
+        binding.layoutOfflineCloudCard.isVisible = isOffline || hasPendingOfflineMsg
+        binding.layoutOfflineFeatures.isVisible = isOffline || hasPendingOfflineMsg
+    }
+
+    private fun renderAttachmentPreview(attached: AttachedFileInfo?) {
+        if (attached == null) {
+            binding.layoutAttachmentPreview.isVisible = false
+            binding.layoutStarterUploadBox.isVisible = true
+            binding.layoutComposerAttachment.isVisible = false
+            return
+        }
+
+        val sizeKb = (attached.sizeBytes / 1024L).coerceAtLeast(1L)
+        binding.layoutStarterUploadBox.isVisible = false
+        binding.layoutAttachmentPreview.isVisible = true
+        binding.tvAttachmentName.text = attached.displayName
+        val extLabel = attached.displayName.substringAfterLast('.', "JPG").uppercase()
+        binding.tvAttachmentSize.text = "${sizeKb} KB · $extLabel · AI sẽ trích xuất đề bài"
+
+        if (attached.mimeType == "application/pdf") {
+            binding.ivAttachmentThumb.setImageResource(R.drawable.ic_chat_file)
+        } else {
+            val file = File(attached.localPath)
+            val bmp = if (file.exists()) BitmapFactory.decodeFile(file.absolutePath) else null
+            if (bmp != null) {
+                binding.ivAttachmentThumb.setImageBitmap(bmp)
+            } else {
+                binding.ivAttachmentThumb.setImageURI(Uri.fromFile(file))
+            }
+        }
+
+        binding.layoutComposerAttachment.isVisible = true
+        binding.tvComposerAttachmentName.text = "📎 ${attached.displayName} (${sizeKb} KB)"
+    }
+
+    private fun renderOfflineState(isOffline: Boolean, messages: List<MessageEntity>) {
+        val hasPendingOfflineMsg = messages.any {
+            it.sender == ChatRepositoryImpl.SENDER_USER &&
+                it.requestState == AppConstants.RequestState.RECEIVED
+        }
+
+        binding.layoutOfflineBanner.isVisible = isOffline || hasPendingOfflineMsg
+        binding.btnSyncPendingNow.text = if (isOffline) "Bật mạng" else "Gửi câu chờ"
+        binding.layoutOfflineCloudCard.isVisible = isOffline || hasPendingOfflineMsg
+        binding.layoutOfflineFeatures.isVisible = isOffline || hasPendingOfflineMsg
+
+        if (isOffline) {
+            binding.btnStarterSend.text = getString(R.string.chat_save_offline_cta)
+            binding.btnComposerAttach.alpha = 0.4f
+        } else {
+            binding.btnStarterSend.text = "Bắt đầu hội thoại"
+            binding.btnComposerAttach.alpha = 1.0f
+        }
+    }
+
+    /**
+     * Điều hướng sang Cài đặt mạng / Wi-Fi của thiết bị khi người dùng bấm "Bật mạng".
+     */
+    private fun openNetworkSettings() {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startActivity(Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY))
+            } else {
+                startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
+            }
+        } catch (_: Exception) {
+            try {
+                startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS))
+            } catch (_: Exception) {
+                runCatching { startActivity(Intent(Settings.ACTION_SETTINGS)) }
+            }
+        }
+    }
+
+    /**
+     * Hiển thị BottomSheet "Thêm đề bài" (`#m-ask` sheet).
+     * Kiểm tra và xin quyền runtime (`CAMERA` / `READ_MEDIA_IMAGES` / `READ_EXTERNAL_STORAGE`) trước khi mở Camera hoặc Album ảnh.
+     */
+    private fun showAttachmentSourceSheet() {
+        val dialog = BottomSheetDialog(requireContext())
+        val sheetBinding = DialogAttachmentSheetBinding.inflate(layoutInflater)
+        dialog.setContentView(sheetBinding.root)
+
+        sheetBinding.btnCloseAttachSheet.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        sheetBinding.btnAttachCamera.setOnClickListener {
+            dialog.dismiss()
+            checkPermissionAndLaunchCamera()
+        }
+
+        sheetBinding.btnAttachGallery.setOnClickListener {
+            dialog.dismiss()
+            checkPermissionAndOpenPhotoAlbum()
+        }
+
+        sheetBinding.btnAttachPdf.setOnClickListener {
+            dialog.dismiss()
+            pickPdfLauncher.launch(arrayOf("application/pdf"))
+        }
+
+        dialog.show()
+    }
+
+    private fun checkPermissionAndLaunchCamera() {
+        val hasCameraPerm = ContextCompat.checkSelfPermission(
+            requireContext(),
+            Manifest.permission.CAMERA
+        ) == PackageManager.PERMISSION_GRANTED
+
+        if (hasCameraPerm) {
+            launchCameraCaptureInternal()
+        } else {
+            requestCameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+        }
+    }
+
+    private fun launchCameraCaptureInternal() {
+        try {
+            val dir = File(requireContext().filesDir, "attachments").apply { mkdirs() }
+            val photoFile = File(dir, "camera_${System.currentTimeMillis()}.jpg")
+            pendingCameraFile = photoFile
+            val authority = "${requireContext().packageName}.fileprovider"
+            val uri = FileProvider.getUriForFile(requireContext(), authority, photoFile)
+            takePictureLauncher.launch(uri)
+        } catch (e: Exception) {
+            showToast("Không thể mở Máy ảnh: ${e.message}")
+        }
+    }
+
+    private fun checkPermissionAndOpenPhotoAlbum() {
+        val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Manifest.permission.READ_MEDIA_IMAGES
+        } else {
+            Manifest.permission.READ_EXTERNAL_STORAGE
+        }
+
+        val hasGalleryPerm = ContextCompat.checkSelfPermission(
+            requireContext(),
+            permission
+        ) == PackageManager.PERMISSION_GRANTED
+
+        if (hasGalleryPerm) {
+            openPhotoAlbumInternal()
+        } else {
+            requestGalleryPermissionLauncher.launch(permission)
+        }
+    }
+
+    private fun openPhotoAlbumInternal() {
+        try {
+            val intent = Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI).apply {
+                type = "image/*"
+                putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/jpeg", "image/png"))
+            }
+            pickGalleryLauncher.launch(intent)
+        } catch (_: Exception) {
+            val fallbackIntent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                type = "image/*"
+                putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/jpeg", "image/png"))
+            }
+            pickGalleryLauncher.launch(fallbackIntent)
+        }
+    }
+
+    private fun showDuplicateDialog(prompt: DuplicatePromptState) {
+        val existing = childFragmentManager.findFragmentByTag(DuplicateQuestionDialog.TAG)
+        if (existing != null) return
+
+        val dialog = DuplicateQuestionDialog.newInstance(
+            matchedConversationLocalId = prompt.matchedConversationLocalId,
+            title = prompt.matchedTitle,
+            subject = prompt.matchedSubject,
+            messageCount = prompt.matchedMessageCount,
+            hasBookmark = prompt.matchedHasBookmark
+        )
+        dialog.onOpenOldConversation = { matchedId ->
+            viewModel.onDuplicateOpenOld(matchedId)
+        }
+        dialog.onContinueNewQuestion = {
+            viewModel.onDuplicateContinueNew()
+        }
+        dialog.show(childFragmentManager, DuplicateQuestionDialog.TAG)
+    }
+
+    private fun navigateToFeedback() {
+        try {
+            findNavController().navigate(R.id.action_chat_to_feedback)
+        } catch (_: Exception) {
+            showToast("Mở màn Báo sai / Gửi phản hồi câu trả lời AI")
+        }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        messageAdapter = null
+        _binding = null
+    }
+}

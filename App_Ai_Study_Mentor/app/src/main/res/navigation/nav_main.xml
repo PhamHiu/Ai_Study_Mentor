@@ -9,7 +9,11 @@
     <fragment
         android:id="@+id/homeFragment"
         android:name="com.aistudymentor.ui.home.HomeFragment"
-        android:label="@string/nav_home" />
+        android:label="@string/nav_home">
+        <action
+            android:id="@+id/action_home_to_chat"
+            app:destination="@id/chatFragment" />
+    </fragment>
 
     <fragment
         android:id="@+id/historyFragment"
@@ -95,6 +99,19 @@
         android:name="com.aistudymentor.ui.profile.ProfileSetupFragment"
         android:label="@string/profile_setup_title" />
     <!-- ── chat ── -->
+    <fragment
+        android:id="@+id/chatFragment"
+        android:name="com.aistudymentor.ui.chat.ChatFragment"
+        android:label="@string/chat_title_new">
+        <argument
+            android:name="conversationLocalId"
+            android:defaultValue="-1L"
+            app:argType="long" />
+        <action
+            android:id="@+id/action_chat_to_feedback"
+            app:destination="@id/feedbackFragment" />
+    </fragment>
+
     <!-- ── history: bookmark ── -->
     <!-- ── game (C): stageList · quizPlay · quizResult ──
          Mở bằng navigate(R.id.<màn>, bundleOf(AppConstants.NavArgs.<KEY> to id)) — khóa: gameId · quizId · attemptLocalId -->
