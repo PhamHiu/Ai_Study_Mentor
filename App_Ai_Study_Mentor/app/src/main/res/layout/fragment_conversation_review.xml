@@ -2,8 +2,8 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:background="?attr/colorSurface">
-    <com.google.android.material.appbar.MaterialToolbar android:id="@+id/toolbar"
+    android:orientation="vertical" android:background="@color/bg">
+    <com.google.android.material.appbar.MaterialToolbar android:id="@+id/toolbar" style="@style/Widget.PartD.Toolbar"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         app:title="@string/history_review_title" app:navigationIcon="@drawable/ic_arrow_back"
         app:navigationContentDescription="@string/action_back" />
@@ -15,13 +15,13 @@
         <include android:id="@+id/stateEmpty" layout="@layout/view_state_empty" />
         <include android:id="@+id/stateError" layout="@layout/view_state_error" />
     </FrameLayout>
-    <LinearLayout android:id="@+id/reviewActions" android:layout_width="match_parent"
+    <LinearLayout android:id="@+id/reviewActions" android:background="@color/surface" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:orientation="vertical"
         android:paddingHorizontal="16dp" android:paddingTop="8dp" android:paddingBottom="16dp">
         <TextView android:id="@+id/tvReviewStatus" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:text="@string/history_review_note"
-            android:accessibilityLiveRegion="polite" android:textAppearance="?attr/textAppearanceBodyMedium" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/btnReview"
+            android:accessibilityLiveRegion="polite" style="@style/TextAppearance.PartD.Small" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnReview" style="@style/Widget.PartD.Button"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:minHeight="48dp" android:layout_marginTop="8dp" android:text="@string/history_review_complete" />
     </LinearLayout>

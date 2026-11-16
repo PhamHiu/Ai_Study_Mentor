@@ -18,6 +18,21 @@ class HistoryMessageAdapter(
     private val open: ((MessageEntity) -> Unit)? = null
 ) : ListAdapter<MessageEntity, HistoryMessageAdapter.Holder>(DIFF) {
     private var pending: Set<String> = emptySet()
+    private var reviewStatus: Map<Long, Boolean> = emptyMap()
+    fun updateReviewStatus(value: Map<Long, Boolean>) {
+        if (value != reviewStatus) {
+            reviewStatus = value
+            if (itemCount > 0) notifyItemRangeChanged(0, itemCount)
+        }
+    }
+    private var conversations = emptyMap<Long, com.aistudymentor.data.remote.dto.history.HistoryItemDto>()
+    fun updateConversations(rows: List<com.aistudymentor.data.remote.dto.history.HistoryItemDto>) {
+        val next = rows.associateBy { it.localId }
+        if (conversations != next) {
+            conversations = next
+            if (itemCount > 0) notifyItemRangeChanged(0, itemCount)
+        }
+    }
     init { stateRestorationPolicy = StateRestorationPolicy.PREVENT_WHEN_EMPTY }
     class Holder(val binding: ItemHistoryMessageBinding) : RecyclerView.ViewHolder(binding.root)
 
@@ -34,20 +49,42 @@ class HistoryMessageAdapter(
         val item = getItem(position)
         with(holder.binding) {
             val ai = item.sender == "ai"
+            tvSubjectIcon.isVisible = open != null
+            tvSubjectIcon.bindHistorySubject(conversations[item.conversationLocalId]?.subject)
+            val reviewed = reviewStatus[item.conversationLocalId]
+            tvReviewTag.isVisible = open != null && reviewed != null
+            tvReviewTag.setText(if (reviewed == true) R.string.d_reviewed_today else R.string.d_review_xp)
+            tvReviewTag.setTextColor(androidx.core.content.ContextCompat.getColor(root.context,
+                if (reviewed == true) R.color.ok else R.color.sun_strong))
+            tvReviewTag.backgroundTintList = android.content.res.ColorStateList.valueOf(
+                androidx.core.content.ContextCompat.getColor(root.context,
+                    if (reviewed == true) R.color.ok_soft else R.color.sun_soft))
             tvSender.setText(if (ai) R.string.history_sender_ai else R.string.history_sender_user)
-            tvDate.text = DateUtils.formatVn(item.createdAt)
+            val conversation = conversations[item.conversationLocalId]
+            if (open != null && conversation != null) tvSender.text = conversation.title
+            tvDate.text = if (open != null && conversation != null)
+                root.context.historySubjectLabel(conversation.subject) + " · " + root.context.historyDateLabel(DateUtils.toIso(item.createdAt))
+            else DateUtils.formatVn(item.createdAt)
             val text = item.content.ifBlank {
                 root.context.getString(if (item.localAttachmentUri != null || item.imageUrl != null)
                     R.string.history_attachment else R.string.history_pending_answer)
             }
-            markwon.setMarkdown(tvContent, text)
+            val preview = if (open != null) text.replace(Regex("\\n\\s*\\n"), " ") else text
+            markwon.setMarkdown(tvContent, preview)
+            tvContent.textSize = if (open != null) 12.5f else 13.5f
+            tvContent.maxLines = if (open != null) 4 else Int.MAX_VALUE
+            tvContent.ellipsize = if (open != null) android.text.TextUtils.TruncateAt.END else null
+            tvContent.setTextIsSelectable(open == null)
+            root.setOnClickListener(if (open != null) android.view.View.OnClickListener { open.invoke(item) } else null)
             tvAttachment.isVisible = item.content.isNotBlank() && (item.localAttachmentUri != null || item.imageUrl != null)
             btnBookmark.isVisible = ai
             btnBookmark.isEnabled = item.uid !in pending
-            btnBookmark.setText(if (item.bookmark) R.string.history_remove_bookmark else R.string.history_save_answer)
+            btnBookmark.text = ""
+            btnBookmark.contentDescription = root.context.getString(
+                if (item.bookmark) R.string.history_remove_bookmark else R.string.history_save_answer)
+            btnBookmark.setIconResource(if (item.bookmark) R.drawable.ic_chat_bookmark_filled else R.drawable.ic_chat_bookmark)
             btnBookmark.setOnClickListener { toggle(item.uid) }
-            btnOpen.isVisible = open != null
-            btnOpen.setOnClickListener { open?.invoke(item) }
+
         }
     }
 

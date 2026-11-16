@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aistudymentor.data.local.entity.MessageEntity
 import com.aistudymentor.usecase.history.GetBookmarksUseCase
+import com.aistudymentor.usecase.history.SearchHistoryUseCase
+import com.aistudymentor.usecase.history.ObserveBookmarkReviewStatusUseCase
 import com.aistudymentor.usecase.history.ToggleBookmarkUseCase
 import com.aistudymentor.utils.AppResult
 import com.aistudymentor.utils.UiState
@@ -18,13 +20,19 @@ import javax.inject.Inject
 @HiltViewModel
 class BookmarkViewModel @Inject constructor(
     private val getBookmarks: GetBookmarksUseCase,
-    private val toggleBookmark: ToggleBookmarkUseCase
+    private val toggleBookmark: ToggleBookmarkUseCase,
+    searchHistory: SearchHistoryUseCase,
+    observeReviewStatus: ObserveBookmarkReviewStatusUseCase
 ) : ViewModel() {
     private val reload = MutableStateFlow(0)
     private val events = Channel<String>(Channel.BUFFERED)
     val message = events.receiveAsFlow()
     private val _pending = MutableStateFlow<Set<String>>(emptySet())
     val pending = _pending.asStateFlow()
+    val reviewStatus = reload.flatMapLatest { observeReviewStatus().catch { emit(emptyMap()) } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
+    val conversations = reload.flatMapLatest { searchHistory().catch { emit(emptyList()) } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val uiState: StateFlow<UiState<List<MessageEntity>>> = reload.flatMapLatest {
         getBookmarks().map<List<MessageEntity>, UiState<List<MessageEntity>>> {

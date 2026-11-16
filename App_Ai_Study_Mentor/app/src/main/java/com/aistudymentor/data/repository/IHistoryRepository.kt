@@ -10,7 +10,9 @@ import kotlinx.coroutines.flow.Flow
 interface IHistoryRepository {
 
     /**
-     * Mỗi phần tử là một hội thoại; query tìm chuỗi con trong nội dung tin nhắn (LIKE của MVP).
+     * Mỗi phần tử là một hội thoại; query tìm trong tiêu đề và nội dung tin nhắn (LIKE của MVP).
+     * summary trả về văn bản, không có vector/cờ khóa tên; messageCount đếm mọi tin nhắn.
+     * hasBookmark chỉ xét bookmark của tin nhắn AI, dùng lọc tab Đã đánh dấu.
      * Chuỗi rỗng = tất cả; subject null = mọi môn. query được hiểu là chữ, không phải wildcard SQL.
      * Kết quả không lặp hội thoại, sắp updatedAt giảm dần rồi localId giảm dần.
      */

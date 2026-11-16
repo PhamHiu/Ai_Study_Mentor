@@ -102,13 +102,28 @@ interface ConversationDao {
     suspend fun getLatestAiMessage(conversationLocalId: Long): MessageEntity?
 
     // ── D: lịch sử · bookmark · thống kê (06, Mục 5.1/6.1) ──
+    /** Theo ngày Việt Nam và môn; chỉ đếm câu hỏi user, gồm cả chờ/lỗi AI. */
+    @Query("""
+        SELECT date(m.created_at / 1000, 'unixepoch', '+7 hours') AS date,
+               c.subject, COUNT(*) AS questionCount
+        FROM messages m JOIN conversations c ON c.local_id = m.conversation_local_id
+        WHERE m.sender = 'user'
+          AND (:fromMillis IS NULL OR m.created_at >= :fromMillis)
+          AND (:untilMillis IS NULL OR m.created_at < :untilMillis)
+        GROUP BY date(m.created_at / 1000, 'unixepoch', '+7 hours'), c.subject
+        ORDER BY date
+    """)
+    suspend fun getProgressQuestions(fromMillis: Long?, untilMillis: Long?): List<ProgressQuestionRow>
+
     @Query("""
         SELECT c.local_id AS localId, c.uid, c.title, c.subject, s.summary,
                (SELECT COUNT(*) FROM messages m WHERE m.conversation_local_id = c.local_id AND m.sender = 'user') AS questionCount,
-               c.created_at AS createdAt, c.updated_at AS updatedAt
+               c.created_at AS createdAt, c.updated_at AS updatedAt,
+               (SELECT COUNT(*) FROM messages m WHERE m.conversation_local_id = c.local_id) AS messageCount,
+               EXISTS(SELECT 1 FROM messages m WHERE m.conversation_local_id = c.local_id AND m.sender = 'ai' AND m.bookmark = 1) AS hasBookmark
         FROM conversations c LEFT JOIN conversation_summary s ON s.conversation_local_id = c.local_id
         WHERE (:subject IS NULL OR c.subject = :subject)
-          AND (:pattern = '' OR EXISTS(
+          AND (:pattern = '' OR c.title LIKE :pattern ESCAPE '\' OR EXISTS(
               SELECT 1 FROM messages m WHERE m.conversation_local_id = c.local_id
               AND m.content LIKE :pattern ESCAPE '\'
           ))
@@ -119,7 +134,9 @@ interface ConversationDao {
     @Query("""
         SELECT c.local_id AS localId, c.uid, c.title, c.subject, s.summary,
                (SELECT COUNT(*) FROM messages m WHERE m.conversation_local_id = c.local_id AND m.sender = 'user') AS questionCount,
-               c.created_at AS createdAt, c.updated_at AS updatedAt
+               c.created_at AS createdAt, c.updated_at AS updatedAt,
+               (SELECT COUNT(*) FROM messages m WHERE m.conversation_local_id = c.local_id) AS messageCount,
+               EXISTS(SELECT 1 FROM messages m WHERE m.conversation_local_id = c.local_id AND m.sender = 'ai' AND m.bookmark = 1) AS hasBookmark
         FROM conversations c LEFT JOIN conversation_summary s ON s.conversation_local_id = c.local_id
         WHERE c.local_id = :localId
     """)
@@ -128,7 +145,9 @@ interface ConversationDao {
     @Query("""
         SELECT c.local_id AS localId, c.uid, c.title, c.subject, s.summary,
                (SELECT COUNT(*) FROM messages m WHERE m.conversation_local_id = c.local_id AND m.sender = 'user') AS questionCount,
-               c.created_at AS createdAt, c.updated_at AS updatedAt
+               c.created_at AS createdAt, c.updated_at AS updatedAt,
+               (SELECT COUNT(*) FROM messages m WHERE m.conversation_local_id = c.local_id) AS messageCount,
+               EXISTS(SELECT 1 FROM messages m WHERE m.conversation_local_id = c.local_id AND m.sender = 'ai' AND m.bookmark = 1) AS hasBookmark
         FROM conversations c LEFT JOIN conversation_summary s ON s.conversation_local_id = c.local_id
         WHERE EXISTS(SELECT 1 FROM messages m WHERE m.conversation_local_id = c.local_id AND m.sender = 'user')
         ORDER BY questionCount DESC, c.updated_at DESC, c.local_id DESC LIMIT :limit
