@@ -97,7 +97,9 @@ class ProfileSetupFragment : Fragment(R.layout.fragment_profile_setup) {
             AppConstants.Subject.MATH to R.string.subject_math, AppConstants.Subject.PHYSICS to R.string.subject_physics,
             AppConstants.Subject.CHEMISTRY to R.string.subject_chemistry, AppConstants.Subject.BIOLOGY to R.string.subject_biology,
             AppConstants.Subject.LITERATURE to R.string.subject_literature, AppConstants.Subject.ENGLISH to R.string.subject_english,
-            AppConstants.Subject.HISTORY to R.string.subject_history, AppConstants.Subject.GEOGRAPHY to R.string.subject_geography
+            AppConstants.Subject.HISTORY to R.string.subject_history, AppConstants.Subject.GEOGRAPHY to R.string.subject_geography,
+            AppConstants.Subject.CIVICS to R.string.subject_civics, AppConstants.Subject.INFORMATICS to R.string.subject_informatics,
+            AppConstants.Subject.TECHNOLOGY to R.string.subject_technology, AppConstants.Subject.OTHER to R.string.subject_other
         )
         val styleLabels = mapOf(
             AppConstants.ExplanationStyle.CONCISE to R.string.style_concise,

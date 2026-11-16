@@ -44,8 +44,12 @@ data class AiAnswerDto(
     val commonMistakes: List<String> = emptyList(),
     /** Gợi ý câu hỏi tìm hiểu thêm / luyện tập tiếp theo (F14). */
     val followUps: List<String> = emptyList(),
-    /** Môn học AI tự nhận diện (F08): `AppConstants.Subject.*` (MATH, PHYSICS, CHEMISTRY...). */
-    val subject: String = AppConstants.Subject.MATH,
+    /**
+     * Môn học AI tự nhận diện (F08): 1 trong `AppConstants.Subject.*` (MATH, PHYSICS, CIVICS, INFORMATICS...)
+     * khi là môn phổ thông, hoặc tên tự do (vd "Lập trình", "Kinh tế vi mô") khi là môn/lĩnh vực đại học —
+     * xem `AiPrompts.canonicalSubjectLabel`. `OTHER` chỉ dùng khi không xác định được gì cả.
+     */
+    val subject: String = AppConstants.Subject.OTHER,
     /** Độ khó AI nhận diện (F08): EASY | MEDIUM | HARD. */
     val difficulty: String = AppConstants.Difficulty.MEDIUM,
     /** Tiêu đề ngắn gọn cho hội thoại (dùng cho câu đầu tiên). */

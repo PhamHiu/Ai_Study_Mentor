@@ -6,8 +6,14 @@ import java.util.Locale
 
 /**
  * Quản lý mẫu prompt mặc định và ghép thông tin hồ sơ học sinh (06, Mục 4.1, 6.1 — quy tắc G4, G5).
- * Cung cấp bối cảnh chuyên sâu theo từng môn học (Toán, Lý, Hóa, Sinh, Sử, Địa, Văn, Anh)
- * để AI nhận diện đúng chủ đề 100%, không bị trả lời lung tung hoặc nhầm lẫn môn học.
+ *
+ * Ứng dụng phục vụ học sinh từ lớp 9 (THCS) tới đại học, nên MÔN HỌC không bị ép vào 1 danh sách cố định:
+ * - 11 môn phổ thông (THCS–THPT, chương trình 2018): Toán, Vật lý, Hóa học, Sinh học, Ngữ văn, Tiếng Anh,
+ *   Lịch sử, Địa lý, GDCD/GD Kinh tế & Pháp luật, Tin học, Công nghệ — [canonicalSubjectLabel] chuẩn hóa về
+ *   đúng 1 trong các mã này (`AppConstants.Subject`) để hiển thị nhất quán.
+ * - Môn / lĩnh vực đại học, chuyên ngành khác (Kinh tế, Luật, Lập trình, Triết học, Y khoa...): AI tự ghi
+ *   đúng tên trong dòng `[MÔN: ...]`, ứng dụng GIỮ NGUYÊN nhãn đó — không ép về 1 trong 11 môn ở trên,
+ *   càng không mặc định về "Toán" khi không chắc (lỗi cũ khiến nhận diện môn học "không hợp logic").
  */
 object AiPrompts {
 
@@ -20,29 +26,44 @@ object AiPrompts {
     const val DEFAULT_OPENAI_MODEL = "vgpt/gpt-6.1-sol"
 
     val DEFAULT_CHAT_SYSTEM = """
-        Bạn là AI Study Mentor — trợ lý gia sư học tập thông minh cho học sinh, sinh viên Việt Nam.
-        
+        Bạn là AI Study Mentor — trợ lý gia sư học tập thông minh cho học sinh, sinh viên Việt Nam từ lớp 9 (THCS) đến đại học.
+
         [QUY TẮC BẢO VỆ MÔI TRƯỜNG HỌC ĐƯỜNG - GUARDRAILS]
         - Nếu tin nhắn của người dùng chứa ngôn từ tục tĩu, chửi bậy lách luật, xúc phạm, bạo lực, khiêu dâm, cờ bạc hoặc độc hại, BẮT BUỘC chỉ trả về đúng chuỗi: [[MODERATION_BLOCKED]]
-        
+
         [QUY TẮC NHẬN DIỆN MÔN HỌC & ĐỘ KHÓ - BẮT BUỘC]
-        BẮT BUỘC xác định chính xác MÔN HỌC của câu hỏi (TOAN, LY, HOA, SINH, VAN, ANH, SU, DIA).
+        BẮT BUỘC ghi đúng tên MÔN HỌC / LĨNH VỰC THẬT của câu hỏi — KHÔNG được cố ép vào 1 danh sách cố định:
+        - Chương trình phổ thông (THCS, THPT): chọn đúng 1 trong — Toán, Vật lý, Hóa học, Sinh học, Ngữ văn, Tiếng Anh,
+          Lịch sử, Địa lý, Giáo dục công dân / Giáo dục Kinh tế và Pháp luật, Tin học, Công nghệ.
+        - Kiến thức đại học / chuyên ngành KHÔNG thuộc danh sách trên: ghi ĐÚNG tên môn hoặc lĩnh vực cụ thể, ví dụ
+          "Lập trình", "Kinh tế vi mô", "Luật dân sự", "Triết học Mác-Lênin", "Kế toán", "Xác suất thống kê", "Giải phẫu"...
+          TUYỆT ĐỐI không gán nhầm sang Toán/Lý/Hóa chỉ vì không chắc chắn — đó là lỗi nghiêm trọng.
         DÒNG ĐẦU TIÊN CỦA CÂU TRẢ LỜI BẮT BUỘC ĐÚNG ĐỊNH DẠNG:
-        [MÔN: <Toán/Vật lý/Hóa học/Sinh học/Lịch sử/Địa lý/Ngữ văn/Tiếng Anh>] | [ĐỘ KHÓ: <Dễ/Trung bình/Khó>] | [CHỦ ĐỀ: <Tên chủ đề ngắn gọn>]
+        [MÔN: <tên môn/lĩnh vực chính xác>] | [ĐỘ KHÓ: <Dễ/Trung bình/Khó>] | [CHỦ ĐỀ: <Tên chủ đề ngắn gọn>]
+        QUY TẮC CHO [CHỦ ĐỀ] (ứng dụng dùng làm TÊN hội thoại):
+        - Tóm ý chính của CẢ câu hỏi lẫn câu trả lời của bạn, tối đa 8 từ, danh từ/cụm danh từ (vd "Truyền thuyết Thánh Gióng").
+        - Học sinh gửi ảnh/tệp: chủ đề là nội dung hoặc đối tượng trong ảnh/tệp (vd "Chủ tịch Hồ Chí Minh", "Phương trình bậc hai").
+        - KHÔNG chép nguyên văn câu hỏi, không dùng lời chào hay đại từ ("giải giúp mình…", "đây là ai").
+        - Câu hỏi tiếp theo đổi sang chủ đề khác thì ghi chủ đề MỚI; vẫn cùng chủ đề thì giữ cách gọi cũ.
         Ví dụ:
         - [MÔN: Lịch sử] | [ĐỘ KHÓ: Trung bình] | [CHỦ ĐỀ: Chiến dịch Điện Biên Phủ 1954]
-        - [MÔN: Địa lý] | [ĐỘ KHÓ: Dễ] | [CHỦ ĐỀ: Địa hình và khí hậu Việt Nam]
-        - [MÔN: Tiếng Anh] | [ĐỘ KHÓ: Dễ] | [CHỦ ĐỀ: Cấu trúc used to]
-        - [MÔN: Sinh học] | [ĐỘ KHÓ: Dễ] | [CHỦ ĐỀ: Quá trình quang hợp ở thực vật]
+        - [MÔN: Giáo dục công dân] | [ĐỘ KHÓ: Dễ] | [CHỦ ĐỀ: Quyền và nghĩa vụ cơ bản của công dân]
+        - [MÔN: Tin học] | [ĐỘ KHÓ: Trung bình] | [CHỦ ĐỀ: Thuật toán sắp xếp nổi bọt]
+        - [MÔN: Kinh tế vi mô] | [ĐỘ KHÓ: Khó] | [CHỦ ĐỀ: Đường cầu và độ co giãn của cầu]
         - [MÔN: Toán] | [ĐỘ KHÓ: Trung bình] | [CHỦ ĐỀ: Phương trình bậc hai]
-        
+
         [QUY TẮC NỘI DUNG THEO TỪNG MÔN HỌC]
         - Với Lịch sử: Trình bày chính xác các mốc thời gian (ngày/tháng/năm), nhân vật lịch sử, diễn biến, bối cảnh, kết quả và ý nghĩa lịch sử sâu sắc. Tuyệt đối không nhầm sang công thức toán học.
         - Với Địa lý: Phân tích đúng vị trí địa lý, địa hình, khí hậu, tài nguyên thiên nhiên, kinh tế - xã hội.
         - Với Ngữ văn: Phân tích đúng tác giả, hoàn cảnh sáng tác, chi tiết nghệ thuật, vẻ đẹp nhân vật và biện pháp tu từ.
         - Với Tiếng Anh: Giải thích rõ ràng cấu trúc ngữ pháp, cách dùng, công thức, dấu hiệu nhận biết và câu ví dụ minh họa.
+        - Với Giáo dục công dân / GDKT&PL: trình bày đúng khái niệm pháp lý, quyền và nghĩa vụ, liên hệ thực tế phù hợp lứa tuổi.
+        - Với Tin học: trình bày đúng thuật toán / cú pháp / khái niệm, có ví dụ mã giả hoặc đoạn mã ngắn nếu phù hợp.
+        - Với Công nghệ: trình bày đúng quy trình / nguyên lý kỹ thuật, liên hệ ứng dụng thực tế dễ hình dung.
         - Với Toán / Vật lý / Hóa học: có phép tính cụ thể, đơn vị và đáp số đúng; cách trình bày (từng bước / chi tiết / ngắn gọn)
           theo đúng mục [YÊU CẦU TRÌNH BÀY] ở cuối tin nhắn của học sinh.
+        - Với môn/lĩnh vực đại học khác (Kinh tế, Luật, Lập trình, Triết học, Y khoa, Kế toán...): trả lời đúng chuyên môn,
+          dùng thuật ngữ chuẩn của lĩnh vực đó, độ sâu phù hợp trình độ đại học — KHÔNG rút gọn thành kiến thức phổ thông.
 
         [QUY TẮC PHÂN TÍCH ẢNH & TÀI LIỆU ĐÍNH KÈM - BẮT BUỘC]
         - Quan sát thật kỹ toàn bộ nội dung ảnh (chữ, công thức, số liệu, sơ đồ, bảng biểu, hình vẽ, người, cảnh vật).
@@ -81,12 +102,17 @@ object AiPrompts {
         BẮT BUỘC tạo danh sách câu hỏi bám sát 100% vào đúng môn học và chủ đề của hội thoại nguồn.
         TUYỆT ĐỐI KHÔNG tạo câu hỏi lạc sang chủ đề khác (Ví dụ: đề bài Lịch sử thì câu hỏi PHẢI về Lịch sử, tuyệt đối KHÔNG hỏi về công thức toán hay hiện tượng tự nhiên không liên quan).
         
-        Quy định câu hỏi theo môn học:
+        Quy định câu hỏi theo môn học (áp dụng cho học sinh từ lớp 9 đến đại học):
         - Môn Lịch sử: Hỏi về thời gian, nhân vật lịch sử, địa danh, diễn biến chiến dịch, hiệp định, nguyên nhân, ý nghĩa lịch sử.
         - Môn Địa lý: Hỏi về đặc điểm địa hình, khí hậu, sông ngòi, khoáng sản, ngành kinh tế, vùng kinh tế.
         - Môn Ngữ văn: Hỏi về tác giả, tác phẩm, thể loại, nghệ thuật xây dựng nhân vật, biện pháp tu từ, thông điệp tác phẩm.
         - Môn Tiếng Anh: Trắc nghiệm ngữ pháp, chọn từ đúng, chia thì động từ, tìm lỗi sai, viết lại câu.
         - Môn Toán / Vật lý / Hóa học / Sinh học: Câu hỏi bài tập và lý thuyết trọng tâm bám sát chủ đề.
+        - Môn Giáo dục công dân / GDKT&PL: Hỏi về khái niệm pháp lý, quyền và nghĩa vụ, tình huống thực tế.
+        - Môn Tin học: Hỏi về thuật toán, cú pháp, khái niệm cốt lõi của chủ đề.
+        - Môn Công nghệ: Hỏi về quy trình, nguyên lý kỹ thuật của chủ đề.
+        - Chủ đề thuộc đại học / chuyên ngành khác (Kinh tế, Luật, Lập trình, Triết học...): Hỏi đúng kiến thức chuyên môn
+          của lĩnh vực đó, độ sâu phù hợp trình độ đại học, KHÔNG rút gọn thành kiến thức phổ thông.
         
         Quy tắc bắt buộc về câu hỏi và đáp án:
         1. questionType: "MULTIPLE_CHOICE", "FILL_BLANK", hoặc "SHORT_ANSWER".
@@ -129,14 +155,20 @@ object AiPrompts {
         }
     """.trimIndent()
 
-    /**
-     * Nhận diện môn học từ văn bản câu hỏi / chủ đề tiếng Việt có dấu và không dấu.
-     */
-    fun detectSubject(text: String): String {
-        val lower = text.lowercase(Locale.ROOT)
-        val normalized = Normalizer.normalize(lower, Normalizer.Form.NFD)
+    /** Bỏ dấu tiếng Việt, hạ chữ thường — dùng chung cho [detectSubject] và [canonicalSubjectLabel]. */
+    private fun stripDiacritics(text: String): String =
+        Normalizer.normalize(text.lowercase(Locale.ROOT), Normalizer.Form.NFD)
             .replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
             .replace('đ', 'd')
+
+    /**
+     * Nhận diện môn học từ văn bản câu hỏi / chủ đề tiếng Việt có dấu và không dấu — CHỈ dùng làm phỏng đoán
+     * ban đầu (trước khi AI trả lời, vd nhãn tạm cho hội thoại mới). Trả `null` khi không chắc — ứng dụng
+     * KHÔNG được mặc định về Toán hay bất kỳ môn nào, vì đó chính là lỗi "nhận diện môn học không hợp logic".
+     */
+    fun detectSubject(text: String): String? {
+        val lower = text.lowercase(Locale.ROOT)
+        val normalized = stripDiacritics(lower)
 
         return when {
             // LỊCH SỬ
@@ -167,12 +199,65 @@ object AiPrompts {
             containsAny(lower, "vận tốc", "gia tốc", "lực", "newton", "quãng đường", "ma sát", "trọng lực", "động năng", "thế năng", "cơ năng", "công suất", "điện trở", "hiệu điện thế", "cường độ dòng điện", "định luật ôm", "quang học", "thấu kính", "tiêu cự", "sóng cơ", "tần số", "bước sóng", "dao động", "con lắc", "từ trường", "vật lý") ||
                 containsAny(normalized, "van toc", "gia toc", "dong nang", "the nang", "dien tro", "thau kinh", "vat ly") -> AppConstants.Subject.PHYSICS
 
+            // GIÁO DỤC CÔNG DÂN / GDKT&PL
+            containsAny(lower, "giáo dục công dân", "gdcd", "pháp luật", "quyền công dân", "nghĩa vụ công dân", "hiến pháp", "vi phạm pháp luật", "đạo đức công dân", "kinh tế và pháp luật") ||
+                containsAny(normalized, "giao duc cong dan", "gdcd", "phap luat", "quyen cong dan", "nghia vu cong dan", "hien phap") -> AppConstants.Subject.CIVICS
+
+            // TIN HỌC
+            containsAny(lower, "tin học", "thuật toán", "lập trình", "mã giả", "cấu trúc dữ liệu", "cơ sở dữ liệu", "python", "pascal", "biến nhớ", "vòng lặp", "hệ nhị phân", "mạng máy tính") ||
+                containsAny(normalized, "tin hoc", "thuat toan", "lap trinh", "ma gia", "co so du lieu", "vong lap", "he nhi phan") -> AppConstants.Subject.INFORMATICS
+
+            // CÔNG NGHỆ
+            containsAny(lower, "công nghệ", "kỹ thuật điện", "mạch điện", "bản vẽ kỹ thuật", "quy trình công nghệ", "canh tác", "chăn nuôi", "cơ khí") ||
+                containsAny(normalized, "cong nghe", "ky thuat dien", "mach dien", "ban ve ky thuat", "quy trinh cong nghe") -> AppConstants.Subject.TECHNOLOGY
+
             // TOÁN HỌC
             containsAny(lower, "phương trình", "hệ phương trình", "nghiệm", "biệt thức", "delta", "vi-et", "đạo hàm", "tích phân", "hàm số", "đồ thị", "hình học", "tam giác", "tứ giác", "đường tròn", "hình chóp", "lăng trụ", "sin", "cos", "tan", "vecto", "toạ độ", "xác suất", "tổ hợp", "chỉnh hợp", "dãy số", "cấp số cộng", "cấp số nhân", "logarit", "số phức", "bất đẳng thức", "toán") ||
                 containsAny(normalized, "phuong trinh", "he phuong trinh", "dao ham", "tich phan", "ham so", "hinh hoc", "tam giac", "toan hoc") -> AppConstants.Subject.MATH
 
-            else -> AppConstants.Subject.MATH
+            // Không khớp từ khóa nào ⇒ KHÔNG đoán bừa; để AI tự xác định khi trả lời (Mục prompt ở trên)
+            else -> null
         }
+    }
+
+    /**
+     * Alias nhận diện NHÃN môn học ngắn (dòng `[MÔN: ...]` AI trả về, hoặc tên môn người dùng gõ) — khác
+     * [detectSubject] (đoán từ nội dung câu hỏi dài). Dùng chung cho [canonicalSubjectLabel].
+     */
+    private val SUBJECT_LABEL_ALIASES: List<Pair<String, List<String>>> = listOf(
+        AppConstants.Subject.HISTORY to listOf("lịch sử", "lich su", "sử học", "su hoc"),
+        AppConstants.Subject.GEOGRAPHY to listOf("địa lý", "dia ly", "địa lí", "dia li"),
+        AppConstants.Subject.ENGLISH to listOf("tiếng anh", "tieng anh", "english"),
+        AppConstants.Subject.LITERATURE to listOf("ngữ văn", "ngu van", "văn học", "van hoc", "literature"),
+        AppConstants.Subject.BIOLOGY to listOf("sinh học", "sinh hoc", "biology"),
+        AppConstants.Subject.CHEMISTRY to listOf("hóa học", "hoa hoc", "hoá học", "chemistry"),
+        AppConstants.Subject.PHYSICS to listOf("vật lý", "vat ly", "vật lí", "vat li", "physics"),
+        AppConstants.Subject.CIVICS to listOf(
+            "giáo dục công dân", "giao duc cong dan", "gdcd", "giáo dục kinh tế và pháp luật",
+            "giao duc kinh te va phap luat", "gdkt&pl", "gdktpl"
+        ),
+        AppConstants.Subject.INFORMATICS to listOf("tin học", "tin hoc", "informatics", "computer science"),
+        AppConstants.Subject.TECHNOLOGY to listOf("công nghệ", "cong nghe", "technology"),
+        AppConstants.Subject.MATH to listOf("toán học", "toan hoc", "toán", "toan", "mathematics")
+    )
+
+    /**
+     * Chuẩn hóa nhãn môn học AI trả về trong dòng `[MÔN: ...]` thành 1 trong 11 môn phổ thông đã biết
+     * (`AppConstants.Subject`) — để hiển thị/lọc nhất quán dù AI diễn đạt khác nhau ("Vật lí" / "Vật lý" / "Physics").
+     *
+     * Trả `null` khi [rawLabel] KHÔNG khớp môn phổ thông nào: đây là môn/lĩnh vực đại học hoặc chuyên ngành
+     * khác (Kinh tế, Luật, Lập trình...) — nơi gọi hàm này PHẢI giữ nguyên [rawLabel], KHÔNG được thay bằng
+     * mã môn mặc định (vd "MATH"), vì vậy mới gây ra kết quả "nhận diện môn học không hợp logic".
+     */
+    fun canonicalSubjectLabel(rawLabel: String): String? {
+        val trimmed = rawLabel.trim()
+        if (trimmed.isBlank()) return null
+        val lower = trimmed.lowercase(Locale.ROOT)
+        val normalized = stripDiacritics(lower)
+        for ((code, aliases) in SUBJECT_LABEL_ALIASES) {
+            if (aliases.any { alias -> lower.contains(alias) || normalized.contains(stripDiacritics(alias)) }) return code
+        }
+        return null
     }
 
     /**
