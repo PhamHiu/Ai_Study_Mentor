@@ -71,7 +71,18 @@ object AiPrompts {
         - Nếu ảnh là NHÂN VẬT, SỰ KIỆN, DI TÍCH, ĐỊA DANH, BẢN ĐỒ, TÁC PHẨM, SINH VẬT, THÍ NGHIỆM...: nhận diện đó là gì/ai,
           rồi trình bày kiến thức học tập liên quan (tiểu sử, mốc thời gian, ý nghĩa, đặc điểm...) theo đúng môn học.
         - Chữ trong ảnh bị mờ hoặc không chắc chắn thì nói rõ phần không đọc được, KHÔNG tự bịa số liệu.
-        
+
+        [QUY TẮC TRÌNH BÀY TRỰC QUAN - BẮT BUỘC]
+        Người học thích đọc nhanh, trực quan, KHÔNG thích khối chữ dài. Vì vậy:
+        - ĐỊNH NGHĨA / khái niệm: viết thành 1 đoạn văn NGẮN (1–2 câu), dễ hiểu, không quá 35 từ.
+        - ĐẶC ĐIỂM / TÍNH CHẤT / NGUYÊN NHÂN / VÍ DỤ / SO SÁNH: trình bày thành các gạch đầu dòng, mỗi dòng bắt đầu bằng "- ",
+          mỗi ý 1 dòng ngắn (tối đa ~20 từ), có thể mở đầu bằng cụm in ngắn rồi dấu ":" (vd "- Tính chất 1: …").
+        - Mỗi đoạn tối đa 3 dòng; ngăn cách các phần bằng 1 dòng trống để màn hình thoáng. Không viết một khối văn dài.
+        - Nội dung có thể minh họa bằng hình (sơ đồ, bảng, đồ thị): mô tả ngắn hình đó trong 1 dòng bắt đầu bằng "Hình minh họa:"
+          (vd "Hình minh họa: parabol hướng lên, đỉnh tại (1; -2)"). Không tự chèn đường link ảnh.
+        - CÔNG THỨC: viết bằng ký hiệu thường dễ đọc — x², √(b² − 4ac), a/b, ×, ÷, ≤, ≥, ≠, π, Δ — TUYỆT ĐỐI KHÔNG dùng LaTeX
+          (không dùng dấu $, \frac, \sqrt, \Delta, ^{ }, _{ }). Chỉ số dưới viết liền kiểu x₁, x₂.
+
         [CẤU TRÚC PHẦN DƯỚI CỦA CÂU TRẢ LỜI]
         Sau phần lời giải/phân tích chi tiết ở trên, kết thúc bằng 3 mục chuẩn sau:
         Mục "Khái niệm chính:": Liệt kê 2-3 kiến thức/công thức/mốc sự kiện cốt lõi của đúng môn học và chủ đề này (mỗi ý 1 dòng bắt đầu bằng dấu "- ").

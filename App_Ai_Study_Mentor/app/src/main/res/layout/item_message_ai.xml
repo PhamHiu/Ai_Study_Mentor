@@ -152,9 +152,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:lineSpacingExtra="2dp"
+            android:lineSpacingExtra="6dp"
             android:textColor="#E2F1EE"
-            android:textSize="14sp"
+            android:textSize="16sp"
             android:visibility="gone" />
 
         <!-- Danh sách các bước đánh số 1, 2, 3 (.steps / .step) giống y hệt prototype -->
@@ -172,9 +172,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:lineSpacingExtra="3dp"
+            android:lineSpacingExtra="6dp"
             android:textColor="#E2F1EE"
-            android:textSize="14sp" />
+            android:textSize="16sp" />
 
         <!-- Hộp Giải thích thêm (.box teal-soft khi nhấn Giải thích thêm) -->
         <LinearLayout
@@ -222,9 +222,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:lineSpacingExtra="2dp"
+                android:lineSpacingExtra="5dp"
                 android:textColor="#E2F1EE"
-                android:textSize="13sp" />
+                android:textSize="15sp" />
         </LinearLayout>
 
         <!-- Hộp Khái niệm chính (F09 — .box.concept) -->
@@ -267,9 +267,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:lineSpacingExtra="2dp"
+                android:lineSpacingExtra="5dp"
                 android:textColor="#E2F1EE"
-                android:textSize="13sp" />
+                android:textSize="15sp" />
         </LinearLayout>
 
         <!-- Hộp Lỗi thường gặp (F10 — .box.mistake) -->
@@ -312,9 +312,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:lineSpacingExtra="2dp"
+                android:lineSpacingExtra="5dp"
                 android:textColor="#E2F1EE"
-                android:textSize="13sp" />
+                android:textSize="15sp" />
         </LinearLayout>
 
         <!-- Divider -->
