@@ -369,7 +369,10 @@ class MessageAdapter(
             } else if (hasExtra) {
                 binding.tvExtraExplainTitle.text = "Giải thích thêm"
                 binding.tvExtraExplainContent.isVisible = true
-                markwon.setMarkdown(binding.tvExtraExplainContent, extraText)
+                markwon.setMarkdown(
+                    binding.tvExtraExplainContent,
+                    com.aistudymentor.utils.MathText.toReadable(extraText)
+                )
                 if (justArrived && box.isVisible) {
                     box.alpha = 0f
                     box.translationY = 16f
@@ -426,7 +429,7 @@ class MessageAdapter(
                             ViewGroup.LayoutParams.MATCH_PARENT,
                             ViewGroup.LayoutParams.WRAP_CONTENT
                         ).apply {
-                            if (idx > 0) topMargin = (8 * density).toInt()
+                            if (idx > 0) topMargin = (12 * density).toInt()
                         }
                     }
 
@@ -452,8 +455,8 @@ class MessageAdapter(
                             1f
                         )
                         setTextColor(Color.parseColor("#E2F1EE"))
-                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
-                        setLineSpacing((2 * density), 1f)
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                        setLineSpacing((5 * density), 1f)
                         text = bodyStr
                     }
 
@@ -531,7 +534,7 @@ class MessageAdapter(
                             ViewGroup.LayoutParams.MATCH_PARENT,
                             ViewGroup.LayoutParams.WRAP_CONTENT
                         ).apply {
-                            if (idx > 0) topMargin = (8 * density).toInt()
+                            if (idx > 0) topMargin = (12 * density).toInt()
                         }
                     }
 
@@ -557,8 +560,8 @@ class MessageAdapter(
                             1f
                         )
                         setTextColor(Color.parseColor("#E2F1EE"))
-                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
-                        setLineSpacing((2 * density), 1f)
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                        setLineSpacing((5 * density), 1f)
                         text = ""
                     }
 
@@ -654,7 +657,7 @@ class MessageAdapter(
 
         private val HEADING_COLOR = Color.parseColor("#5EEAD4")
         private val HEADING_LINE = Regex("^[^.!?]{2,60}:$")
-        private val LEAD_LABEL = Regex("^(Kết luận|Đáp án|Đáp số|Ý nghĩa|Lưu ý)\\s*:", RegexOption.IGNORE_CASE)
+        private val LEAD_LABEL = Regex("^(Kết luận|Đáp án|Đáp số|Ý nghĩa|Lưu ý|Hình minh họa)\\s*:", RegexOption.IGNORE_CASE)
 
         /**
          * Tô đậm màu teal các dòng tiêu đề đoạn (dòng ngắn kết thúc bằng ":" — phong cách "Chi tiết")
@@ -697,7 +700,7 @@ class MessageAdapter(
         }
 
         private fun stripMarkdownNoise(raw: String): String {
-            return raw
+            return com.aistudymentor.utils.MathText.toReadable(raw)
                 .replace(Regex("```[a-zA-Z]*"), "")
                 .replace("```", "")
                 .replace(Regex("(?m)^\\s*#+\\s*"), "")
@@ -706,6 +709,7 @@ class MessageAdapter(
                 .replace("__", "")
                 .replace("`", "")
                 .replace(Regex("(?m)^\\s*(?:---|\\*\\*\\*|___)\\s*$"), "")
+                .replace(Regex("(?m)^[ \\t]*[-*][ \\t]+"), "• ")
                 .trim()
         }
 

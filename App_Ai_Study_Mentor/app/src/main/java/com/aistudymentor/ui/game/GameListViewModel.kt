@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aistudymentor.data.remote.dto.game.CreateGameRequestDto
 import com.aistudymentor.usecase.game.CreateGameUseCase
+import com.aistudymentor.usecase.game.DeleteGameUseCase
 import com.aistudymentor.usecase.game.GameCard
 import com.aistudymentor.usecase.game.GameSettings
 import com.aistudymentor.usecase.game.GetGameLibraryUseCase
@@ -54,6 +55,7 @@ class GameListViewModel @Inject constructor(
     getGameLibraryUseCase: GetGameLibraryUseCase,
     private val createGameUseCase: CreateGameUseCase,
     private val getGameSettingsUseCase: GetGameSettingsUseCase,
+    private val deleteGameUseCase: DeleteGameUseCase,
     observeOnlineUseCase: ObserveOnlineUseCase
 ) : ViewModel() {
 
@@ -87,6 +89,10 @@ class GameListViewModel @Inject constructor(
     private val _navigation = Channel<GameNav>(Channel.BUFFERED)
     val navigation: Flow<GameNav> = _navigation.receiveAsFlow()
 
+    /** Thông báo ngắn (Toast): đã xóa game / lỗi khi xóa. */
+    private val _message = Channel<String>(Channel.BUFFERED)
+    val message: Flow<String> = _message.receiveAsFlow()
+
     init {
         viewModelScope.launch {
             val loaded = getGameSettingsUseCase()
@@ -105,6 +111,18 @@ class GameListViewModel @Inject constructor(
             GameNav.Quiz(game.stages.firstOrNull()?.quizLocalId ?: return)
         }
         _navigation.trySend(nav)
+    }
+
+    /** Xóa 1 game sau khi người dùng đã xác nhận. Room đổi ⇒ danh sách tự cập nhật. */
+    fun delete(game: GameCard) {
+        viewModelScope.launch {
+            _message.trySend(
+                when (val result = deleteGameUseCase(game.gameLocalId)) {
+                    is AppResult.Success -> "Đã xóa trò chơi"
+                    is AppResult.Error -> result.message
+                }
+            )
+        }
     }
 
     // ── Popup tạo game ──

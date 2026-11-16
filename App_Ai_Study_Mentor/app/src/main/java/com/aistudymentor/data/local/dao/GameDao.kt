@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * Dao KHUNG của nhóm game: `games` · `quizzes` · `questions` (06, Mục 3). Chủ: C.
- * Game không sửa sau khi tạo ⇒ chỉ có thêm / đọc. C thêm truy vấn ở khối C; D thêm truy vấn đọc ở khối D.
+ * Game không sửa sau khi tạo ⇒ chỉ có thêm / đọc / xóa cả game. C thêm truy vấn ở khối C; D thêm truy vấn đọc ở khối D.
  */
 @Dao
 interface GameDao {
@@ -65,6 +65,13 @@ interface GameDao {
     /** Các màn của 1 game + số liệu làm bài (bản đồ màn). */
     @Query("$QUIZ_STATS_SQL WHERE g.local_id = :gameLocalId ORDER BY q.local_id ASC")
     fun observeQuizStatsOfGame(gameLocalId: Long): Flow<List<QuizStatsRow>>
+
+    /**
+     * Xóa 1 game. Khóa ngoại `CASCADE` tự xóa theo: các màn (`quizzes`), câu hỏi (`questions`),
+     * lượt làm (`quiz_attempts`) và câu trả lời (`quiz_answers`). Trả số dòng đã xóa (0 ⇒ không còn game đó).
+     */
+    @Query("DELETE FROM games WHERE local_id = :gameLocalId")
+    suspend fun deleteGame(gameLocalId: Long): Int
 
     // ── D: thêm truy vấn đọc ở đây ──
 }

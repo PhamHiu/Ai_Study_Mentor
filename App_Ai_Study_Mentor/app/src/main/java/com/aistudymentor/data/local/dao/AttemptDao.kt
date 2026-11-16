@@ -81,5 +81,12 @@ interface AttemptDao {
     )
     suspend fun updateNeedRemember(attemptLocalId: Long, questionLocalId: Long, value: Boolean): Int
 
+    /** Mọi lượt làm của 1 game — đọc `uid` + `row_version` để báo xóa lên server trước khi xóa game. */
+    @Query(
+        "SELECT a.* FROM quiz_attempts a JOIN quizzes q ON q.local_id = a.quiz_local_id " +
+            "WHERE q.game_local_id = :gameLocalId"
+    )
+    suspend fun getAttemptsOfGame(gameLocalId: Long): List<QuizAttemptEntity>
+
     // ── D: thêm truy vấn thống kê ở đây ──
 }

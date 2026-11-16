@@ -18,4 +18,12 @@
     <color name="game_bad_soft">#FF3A1616</color>
     <color name="game_line">#FF25413D</color>
     <color name="game_surface_2">#FF162926</color>
+    <color name="game_code_bg">#FF1E293B</color>
+    <color name="game_code_text">#FFE2E8F0</color>
+    <color name="game_code_keyword">#FFC4B5FD</color>
+    <color name="game_code_string">#FF86EFAC</color>
+    <color name="game_code_comment">#FF94A3B8</color>
+    <color name="game_code_number">#FFFCD34D</color>
+    <color name="game_code_function">#FF93C5FD</color>
+    <color name="game_code_type">#FF67E8F9</color>
 </resources>

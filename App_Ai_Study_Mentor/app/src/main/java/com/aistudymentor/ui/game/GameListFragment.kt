@@ -8,11 +8,14 @@ import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
 import com.aistudymentor.R
 import com.aistudymentor.databinding.FragmentGameListBinding
+import com.aistudymentor.usecase.game.GameCard
 import com.aistudymentor.utils.AppConstants
 import com.aistudymentor.utils.AppConstants.GameMode
 import com.aistudymentor.utils.UiState
 import com.aistudymentor.utils.collectWhenStarted
 import com.aistudymentor.utils.renderState
+import com.aistudymentor.utils.showToast
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 
 /**
@@ -26,7 +29,7 @@ class GameListFragment : Fragment(R.layout.fragment_game_list) {
     private var _binding: FragmentGameListBinding? = null
     private val binding get() = _binding!!
 
-    private val adapter = GameAdapter { viewModel.open(it) }
+    private val adapter = GameAdapter(onClick = { viewModel.open(it) }, onDelete = { confirmDelete(it) })
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -53,6 +56,7 @@ class GameListFragment : Fragment(R.layout.fragment_game_list) {
             )
             if (state is UiState.Success) adapter.submitList(state.data)
         }
+        collectWhenStarted(viewModel.message) { showToast(it) }
         collectWhenStarted(viewModel.navigation) { nav ->
             when (nav) {
                 is GameNav.Stages -> findNavController().navigate(
@@ -63,6 +67,16 @@ class GameListFragment : Fragment(R.layout.fragment_game_list) {
                 )
             }
         }
+    }
+
+    /** Xóa không hoàn tác được ⇒ hỏi lại trước khi xóa. */
+    private fun confirmDelete(game: GameCard) {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.game_delete_title)
+            .setMessage(getString(R.string.game_delete_message, game.topic.orEmpty()))
+            .setNegativeButton(R.string.action_cancel, null)
+            .setPositiveButton(R.string.game_delete) { _, _ -> viewModel.delete(game) }
+            .show()
     }
 
     private fun openCreateDialog() {
