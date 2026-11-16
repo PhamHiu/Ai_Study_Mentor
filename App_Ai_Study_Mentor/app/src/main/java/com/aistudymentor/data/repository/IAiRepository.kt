@@ -82,6 +82,8 @@ interface IAiRepository {
 
     /**
      * Phân tích số liệu học tập và đưa ra nhận xét tiến độ (F32 — cung cấp cho nhóm D).
+     * Dùng chung quota AI văn bản với chat/enhance (quota.chat_per_day); lỗi giữ AppResult.Error.
+     * statsSummary chỉ chứa số liệu tổng hợp; không truyền nội dung tin nhắn hoặc định danh.
      */
     suspend fun insight(statsSummary: String): AppResult<InsightDto>
 

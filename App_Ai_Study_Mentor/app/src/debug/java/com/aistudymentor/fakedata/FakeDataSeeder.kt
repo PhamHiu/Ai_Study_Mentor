@@ -8,7 +8,7 @@ import com.aistudymentor.data.local.entity.ConversationEntity
 import com.aistudymentor.data.local.entity.ConversationSummaryEntity
 import com.aistudymentor.data.local.entity.FeedbackEntity
 import com.aistudymentor.data.local.entity.GameEntity
-import com.aistudymentor.data.local.entity.LevelRewardEntity
+import com.aistudymentor.data.local.seed.DefaultRewardCatalog
 import com.aistudymentor.data.local.entity.MessageEntity
 import com.aistudymentor.data.local.entity.NotificationEntity
 import com.aistudymentor.data.local.entity.ProfileEntity
@@ -33,7 +33,8 @@ import javax.inject.Singleton
  *
  * Quy tắc:
  * - Ghi qua Dao THẬT của dự án, đúng ràng buộc (khóa ngoại, `uid`, `row_version`) như dữ liệu thật.
- * - Chỉ chạy khi Room chưa có hồ sơ (lần đầu / sau khi xóa dữ liệu app) ⇒ gọi nhiều lần không bị nhân đôi.
+ * - Bộ dữ liệu gốc chỉ nạp khi chưa có hồ sơ; fixture Progress bổ sung một lần bằng UID marker.
+ *   Không xóa/ghi đè hồ sơ, XP hoặc phần thưởng đang thử trên máy.
  * - KHÔNG ghi `outbox`: coi như dữ liệu đã có trên server (giống vừa khôi phục) ⇒ không bị đẩy lên server.
  * - KHÔNG ghi `app_settings`: để app dùng cấu hình mặc định (`AppConstants.Defaults`) như khi chưa có server.
  *
@@ -48,12 +49,19 @@ class FakeDataSeeder @Inject constructor(
     /** Hội thoại nguồn của game Practice (gán ở bước B, dùng ở bước C). */
     private var firstConversationLocalId: Long? = null
 
-    /** Bơm dữ liệu nếu Room còn trống. @return `true` nếu vừa bơm. */
+    /** Bộ gốc khi trống + fixture bổ sung idempotent cho tài khoản demo. */
     suspend fun seedIfEmpty(): Boolean = mutex.withLock {
-        if (db.profileDao().get() != null) return false
-        db.withTransaction { seedAll(System.currentTimeMillis()) }
-        logRowCounts()
-        true
+        val now = System.currentTimeMillis()
+        val baseAdded = db.withTransaction {
+            val empty = db.profileDao().get() == null
+            if (empty) seedAll(now)
+            empty
+        }
+        // Fixture tự quản lý transaction; không thu Flow snapshot bên trong transaction ngoài.
+        val progressAdded = ProgressSampleSeeder(db).seedIfMissing(now)
+        val changed = baseAdded || progressAdded
+        if (changed) logRowCounts()
+        changed
     }
 
     /** In số dòng từng bảng ra Logcat (tag `FakeData`) để kiểm tra nhanh dữ liệu giả đã vào DB. */
@@ -232,14 +240,8 @@ class FakeDataSeeder @Inject constructor(
         ledger.forEach { dao.insertXp(it) }
         val totalXp = ledger.sumOf { it.xpAmount }.toLong()     // = 15 + 20 + 2 + 40 + 40 = 117 ⇒ Lv2 (mốc 100)
 
-        // Danh mục reward mẫu (server sở hữu — giai đoạn đồng bộ sẽ thay bằng dữ liệu GET /config)
-        dao.upsertLevelRewards(listOf(
-            LevelRewardEntity(1, 2, "Avatar Cú mèo", "Ảnh đại diện cú mèo chăm học", "avatar", "avatar_owl"),
-            LevelRewardEntity(2, 3, "Theme Đại dương", "Giao diện màu xanh biển", "theme", "theme_ocean"),
-            LevelRewardEntity(3, 4, "Huy hiệu Chăm chỉ", "Học 7 ngày liên tiếp", "badge", "badge_diligent"),
-            LevelRewardEntity(4, 5, "Avatar Phi hành gia", null, "avatar", "avatar_astronaut"),
-            LevelRewardEntity(5, 6, "Theme Thiên hà", null, "theme", "theme_galaxy")
-        ))
+        // Dùng cùng cấu hình sản phẩm với tài khoản thật; XP/trạng thái giả chỉ nằm ở debug.
+        if (dao.countLevelRewards() == 0) dao.insertDefaultLevelRewards(DefaultRewardCatalog.entries)
         // Đã lên Lv2 ⇒ mở reward Lv2, chưa nhận
         dao.insertUserReward(UserLevelRewardEntity(rewardId = 1, status = "unclaimed", unlockedAt = now - DAY + HOUR))
 

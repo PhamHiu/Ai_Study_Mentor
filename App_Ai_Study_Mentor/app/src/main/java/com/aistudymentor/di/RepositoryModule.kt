@@ -49,6 +49,9 @@ abstract class RepositoryModule {
     @Binds abstract fun bindHomeUsageRepository(
         impl: com.aistudymentor.data.repository.HomeUsageRepositoryImpl
     ): com.aistudymentor.data.repository.IHomeUsageRepository
+    @Binds abstract fun bindProgressRepository(
+        impl: com.aistudymentor.data.repository.ProgressRepositoryImpl
+    ): com.aistudymentor.data.repository.IProgressRepository
     @Binds abstract fun bindHistoryRepository(
         impl: com.aistudymentor.data.repository.HistoryRepositoryImpl
     ): com.aistudymentor.data.repository.IHistoryRepository
