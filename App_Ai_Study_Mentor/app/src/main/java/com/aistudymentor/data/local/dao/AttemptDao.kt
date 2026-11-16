@@ -66,6 +66,16 @@ interface AttemptDao {
     )
     suspend fun hasDoneAttempt(quizLocalId: Long, exceptLocalId: Long): Boolean
 
+    /**
+     * Màn đã có lượt ĐÃ NHẬN XP lượt đầu chưa (`is_xp_rewarded = 1`). Lượt nộp trắng không nhận XP
+     * ⇒ không tính là "lượt đầu", lần làm thật sau đó vẫn nhận đủ `xp_reward`.
+     */
+    @Query(
+        "SELECT EXISTS(SELECT 1 FROM quiz_attempts WHERE quiz_local_id = :quizLocalId " +
+            "AND status = '${AppConstants.AttemptStatus.DONE}' AND is_xp_rewarded = 1 AND local_id != :exceptLocalId)"
+    )
+    suspend fun hasRewardedAttempt(quizLocalId: Long, exceptLocalId: Long): Boolean
+
     /** Số lần làm lại ĐÃ được +XP của 1 màn kể từ [fromMillis] — luật "làm lại +2 XP, 1 lần / màn / ngày". */
     @Query(
         "SELECT COUNT(*) FROM quiz_attempts WHERE quiz_local_id = :quizLocalId " +

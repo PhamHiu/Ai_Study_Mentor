@@ -51,7 +51,7 @@ class CreatePracticeFromChatUseCase @Inject constructor(
         )
         val questions = when (generated) {
             is AppResult.Error -> return generated
-            is AppResult.Success -> GameRules.toQuestions(generated.data, fixedDifficulty = difficulty)
+            is AppResult.Success -> GameRules.toQuestions(generated.data, fixedDifficulty = difficulty, allowedTypes = listOf(questionType))
         }
         if (questions.isEmpty()) {
             return AppResult.Error(AppConstants.ErrorCode.AI_UNAVAILABLE, "AI chưa tạo được câu hỏi, vui lòng thử lại")
