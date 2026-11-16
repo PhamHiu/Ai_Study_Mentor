@@ -38,6 +38,8 @@ android {
 
         buildConfigField("String", "SUPABASE_URL", localProp("SUPABASE_URL", "https://example.supabase.co"))
         buildConfigField("String", "SUPABASE_ANON_KEY", localProp("SUPABASE_ANON_KEY"))
+        // Đăng nhập Google: Client ID loại "Web application" trên Google Cloud (cũng dán vào Supabase › Providers › Google)
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", localProp("GOOGLE_WEB_CLIENT_ID"))
     }
 
     buildTypes {
@@ -126,6 +128,10 @@ dependencies {
     implementation(libs.supabase.auth)
     implementation(libs.supabase.storage)
     implementation(libs.ktor.client.okhttp)
+    // Đăng nhập Google (Credential Manager ⇒ ID token ⇒ Supabase)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services.auth)
+    implementation(libs.googleid)
 
     // Lưu cục bộ — Room + SQLCipher
     implementation(libs.androidx.room.runtime)

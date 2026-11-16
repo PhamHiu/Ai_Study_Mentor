@@ -19,6 +19,7 @@ object AppConstants {
         const val ACCOUNT_LOCKED = "ACCOUNT_LOCKED"; const val PARENT_MISSING = "PARENT_MISSING"
         const val QUOTA_EXCEEDED = "QUOTA_EXCEEDED"; const val AI_UNAVAILABLE = "AI_UNAVAILABLE"
         const val NETWORK = "NETWORK"; const val NO_DATA = "NO_DATA"; const val UNKNOWN = "UNKNOWN"
+        const val CANCELLED = "CANCELLED"   // của app: người dùng tự hủy (đóng hộp chọn tài khoản Google) ⇒ không báo lỗi
     }
     /** Cấp học (F03) — `users.education_level`. */
     object EducationLevel {
@@ -62,6 +63,13 @@ object AppConstants {
     }
     /** D: trạng thái user_level_rewards (06, Mục 6.1). */
     object RewardStatus { const val UNCLAIMED = "unclaimed"; const val CLAIMED = "claimed" }
+    // ── C: game · làm bài ──
+    /** Trạng thái lượt làm bài — `quiz_attempts.status`. */
+    object AttemptStatus { const val IN_PROGRESS = "IN_PROGRESS"; const val DONE = "DONE" }
+    /** Nguồn XP — `xp_ledger.source_type` (06, Mục 6.1). Chốt chung với D. */
+    object XpSource {
+        const val CHAT = "chat"; const val PRACTICE = "practice"; const val QUIZ = "quiz"; const val REVIEW = "review"; const val RETAKE = "retake"
+    }
     /**
      * Tên khóa cấu hình trong bảng `app_settings` (06, Mục 6.1 — bảng "Khóa cấu hình").
      * Đọc qua `IConfigRepository`, KHÔNG gõ chuỗi trực tiếp.

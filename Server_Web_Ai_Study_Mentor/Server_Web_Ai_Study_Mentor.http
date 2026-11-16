@@ -1,4 +1,35 @@
 @host = http://localhost:5231
+# Điền tạm khi test — KHÔNG commit giá trị thật
+@supabaseUrl = https://<project>.supabase.co
+@anonKey = <anon key>
+@token = <access_token lấy từ request "Lấy token" bên dưới>
+
+### Lấy token: đăng nhập Supabase bằng email/mật khẩu của 1 tài khoản đã đăng ký ⇒ copy "access_token"
+POST {{supabaseUrl}}/auth/v1/token?grant_type=password
+apikey: {{anonKey}}
+Content-Type: application/json
+
+{ "email": "<email>", "password": "<mật khẩu>" }
 
 ### Trang chủ (kiểm tra server chạy)
 GET {{host}}/
+
+### Không token ⇒ 401
+PUT {{host}}/api/v1/me/fcm-token
+Content-Type: application/json
+
+{ "fcmToken": "test-token" }
+
+### Có token ⇒ 200 { success: true }; users.status = 'locked' ⇒ 403 ACCOUNT_LOCKED
+PUT {{host}}/api/v1/me/fcm-token
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "fcmToken": "test-token" }
+
+### Thiếu fcmToken ⇒ 400 VALIDATION_ERROR
+PUT {{host}}/api/v1/me/fcm-token
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ }

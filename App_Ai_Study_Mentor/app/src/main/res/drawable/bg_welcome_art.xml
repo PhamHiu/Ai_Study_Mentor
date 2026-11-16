@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Khối minh họa màn Chào mừng (prototype .welcome-art) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <corners android:bottomLeftRadius="36dp" android:bottomRightRadius="36dp" />
+    <solid android:color="@color/teal" />
+</shape>

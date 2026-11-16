@@ -7,6 +7,7 @@
 | **Công nghệ** | ASP.NET Core .NET 10 · EF Core 10 + Npgsql · Supabase (PostgreSQL, Auth) · FCM · Hangfire · CoreUI + Chart.js |
 | **Bản trước** | `_backup/05_Cau_Truc_Backend_WebAdmin_v1.md` (server xử lý nghiệp vụ và gọi AI). Code mẫu khung chung trong đó vẫn dùng được: `ApiResponse`, `AppException`, `ApiExceptionHandler`, `UserClaimsTransformation`, `LoginController`, `Program.cs` · `_backup/05_…_v2_api_cu.md` (11 API pull / push / status, chặn trùng bằng `sync_requests`) |
 | **API (v3)** | **5 endpoint**: `GET /config` · `POST /sync/push` · `GET /sync/pull` · `PUT /me/fcm-token` · `GET /leaderboard`. Bản ghi định danh bằng `uid`, gửi lại không sai, không mất dữ liệu (Mục 5) |
+| **⚠️ Đồng bộ (QUAN TRỌNG)** | Thiết kế + giải pháp đồng bộ (10 tiêu chí, D1–D9): **`11_Dong_Bo_Du_Lieu.md`** — đọc trước khi viết bất kỳ phần nào của đồng bộ; Mục 5.10 chỉ cần đọc mục nào theo từng việc |
 
 ---
 
@@ -215,19 +216,12 @@ AIStudyMentor/
 
 ### 5.1 Nguyên tắc App-first
 
-App ghi Room trước và xong thao tác ngay. Server chỉ **nhận backup**, **trả lại dữ liệu khi app khôi phục** và **cấp cấu hình**. Các nguyên tắc dưới đây giúp app gửi lại bao nhiêu lần cũng ra cùng một kết quả và không mất dữ liệu:
+App ghi Room trước; server chỉ **nhận backup**, **trả lại khi app khôi phục** và **cấp cấu hình**. Tóm tắt — ⚠️ chi tiết và cách làm ở **`11_Dong_Bo_Du_Lieu.md`** (Mục 2.1, 2.2, 3.5–3.7):
 
-| # | Nguyên tắc | Tránh được |
-|---|---|---|
-| S1 | Mỗi bản ghi có **`uid`** (UUID) do nơi tạo sinh ra: app sinh cho dữ liệu của user, server sinh cho thông báo. Room, API và PostgreSQL dùng chung `uid`; `id` tự tăng của server chỉ dùng bên trong server | Không phải đổi `local_id` ⇄ `server_id`; con gửi cùng lô với cha |
-| S2 | Push gửi **toàn bộ trạng thái hiện tại** của bản ghi (snapshot) kèm **`rowVersion`**. App tăng `rowVersion` thêm 1 mỗi lần sửa | Gửi lại sau khi rớt phản hồi không tạo bản ghi trùng; không mất lần sửa mới |
-| S3 | Server chỉ ghi khi `rowVersion` gửi lên **lớn hơn** bản đang lưu. Bằng hoặc nhỏ hơn thì bỏ qua nhưng vẫn báo thành công | Bản cũ đè bản mới; không cần bảng nhớ `requestId` |
-| S4 | Mỗi lần ghi, bản ghi nhận một **`sync_seq`** mới (sequence của PostgreSQL). Pull đọc theo con trỏ `after` | Pull đủ, không trùng, không phụ thuộc giờ của máy |
-| S5 | Mỗi field có **một bên sở hữu** (Mục 5.3); server không ghi vào field của app và ngược lại | Admin sửa phản hồi không đè dữ liệu của app |
-| S6 | Không xóa cứng: xóa nghĩa là `deleted: true` (cột `is_deleted`) | Máy khác cũng xóa theo khi pull |
-| S7 | **Server tin dữ liệu app gửi**: không gọi AI, không chấm lại, không tính lại XP. Server chỉ tự tính `cost_usd` (từ số token) và `users.total_xp = SUM(xp_ledger)` | — |
-
-**Cột thêm vào mỗi bảng đồng bộ ở PostgreSQL:** `uid uuid UNIQUE` · `row_version int` · `sync_seq bigint` (có chỉ mục `(user_id, sync_seq)`) · `is_deleted boolean`. Bảng con đi kèm bảng cha (`conversation_summary`, `quiz_answers`) không cần thêm cột; `quizzes`, `questions` chỉ cần `uid` (gửi / tải trong gói `game`, không sửa sau khi tạo).
+- **S1** bản ghi định danh bằng `uid` (app sinh; server sinh cho thông báo) · **S2** push gửi snapshot + `rowVersion` · **S3** server chỉ ghi khi `rowVersion` lớn hơn.
+- **S4** `sync_seq` (trigger) để pull theo con trỏ · **S5** mỗi field một bên sở hữu · **S6** xóa mềm `is_deleted`.
+- **S7** server tin dữ liệu app: không gọi AI, không chấm lại, không tính lại XP; chỉ tính `cost_usd` và `users.total_xp = SUM(xp_ledger)`.
+- Bảng đồng bộ có thêm 4 cột `uid`, `row_version`, `sync_seq`, `is_deleted`.
 
 **Khung chung:** tiền tố `/api/v1`, header `Authorization: Bearer <JWT Supabase>`, mọi response bọc trong `ApiResponse`, tên field camelCase, thời gian ISO 8601 UTC.
 
@@ -242,6 +236,7 @@ App ghi Room trước và xong thao tác ngay. Server chỉ **nhận backup**, *
 | 400 | Sai khung request: thiếu `changes`, quá 100 mục, `entity` không hợp lệ | `VALIDATION_ERROR` |
 | 401 | Thiếu, sai hoặc hết hạn JWT | — |
 | 403 | Tài khoản bị khóa | `ACCOUNT_LOCKED` |
+| 429 | Vượt rate limit của `/api/v1/sync/*` (`11` Mục 3.8, D7d). App coi như lỗi mạng | — |
 | 500 | Lỗi không lường trước | `SERVER_ERROR` |
 
 ### 5.2 Danh sách — 5 endpoint, khớp 4 Api của app (`06`, Mục 4)
@@ -275,71 +270,17 @@ Mọi dữ liệu của user đi qua đúng 2 cổng `push` / `pull`. Thêm ch�
 
 ### 5.4 `POST /sync/push` — nhận backup
 
-```json
-// Request: tối đa 100 mục, cha đứng trước con
-{ "changes": [
-    { "entity": "conversation", "uid": "4f1c…", "rowVersion": 3, "deleted": false,
-      "data": { "title": "Phương trình bậc 2", "subject": "MATH", "isFavorite": false,
-                "summary": "…", "createdAt": "2026-11-15T08:00:00Z", "updatedAt": "2026-11-15T08:05:00Z" } },
-    { "entity": "message", "uid": "9a77…", "rowVersion": 1, "deleted": false,
-      "data": { "conversationUid": "4f1c…", "sender": "user", "content": "Giải x² − 5x + 6 = 0",
-                "imageUrl": null, "bookmark": false, "requestId": "c0de…", "createdAt": "2026-11-15T08:00:00Z" } } ] }
+Nhận ≤ 100 mục (cha trước con); mỗi mục xử lý trong 1 transaction riêng qua `ExecuteForUserAsync`; trả 1 kết quả / mục: `APPLIED` · `IGNORED` · `RETRY` (`PARENT_MISSING`, `SERVER_ERROR`) · `REJECTED` (`VALIDATION_ERROR`, `FORBIDDEN`). Mỗi request ghi 1 dòng `sync_logs` (chỉ để Admin xem, giữ 30 ngày).
 
-// Response.data: 1 kết quả cho mỗi mục
-{ "results": [
-    { "entity": "conversation", "uid": "4f1c…", "status": "APPLIED",  "errorCode": null },
-    { "entity": "message",      "uid": "9a77…", "status": "APPLIED",  "errorCode": null } ] }
-```
-
-| `status` | Nghĩa | App làm (`06`, Mục 8.2) |
-|---|---|---|
-| `APPLIED` | Đã thêm hoặc cập nhật | Xóa dòng Outbox, trừ khi bản ghi vừa được sửa tiếp |
-| `IGNORED` | Server đã có bản bằng hoặc mới hơn (gửi lại sau khi rớt phản hồi, hoặc máy khác sửa sau) | Như `APPLIED`; nếu có bản mới hơn thì nó sẽ về qua pull |
-| `RETRY` | Lỗi tạm: chưa có bản ghi cha (`PARENT_MISSING`) hoặc lỗi riêng của mục (`SERVER_ERROR`) | Giữ dòng chờ, gửi lại lượt sau |
-| `REJECTED` | Dữ liệu sai (`VALIDATION_ERROR`) hoặc không thuộc user (`FORBIDDEN`) | Dòng Outbox `FAILED`, hiện "Báo lỗi"; không tự gửi lại |
-
-Quy tắc của server:
-
-1. Xử lý **theo thứ tự gửi**; mỗi mục là **1 transaction riêng** qua `ExecuteForUserAsync`, nên một mục lỗi không ảnh hưởng mục khác.
-2. Tìm bản ghi theo `uid`:
-   - chưa có ⇒ thêm mới, gắn `user_id = CurrentUserId` ⇒ `APPLIED`
-   - có nhưng thuộc user khác ⇒ `REJECTED` + `FORBIDDEN`
-   - có, `rowVersion` gửi lên **lớn hơn** bản đang lưu ⇒ cập nhật **field app sở hữu** ⇒ `APPLIED`
-   - các trường hợp còn lại ⇒ `IGNORED`
-3. Bản ghi con tìm cha theo `…Uid` (`conversationUid`, `quizUid`, `questionUid`). Cha chưa có ⇒ `RETRY` + `PARENT_MISSING`; cha thuộc user khác ⇒ `REJECTED` + `FORBIDDEN`.
-4. `notification`: chỉ nhận `isRead`, và chỉ với thông báo của chính user. `feedback`: bỏ qua `status`, `adminNote` mà app gửi lên.
-5. Nhận `xp` ⇒ cập nhật `users.total_xp = SUM(xp_ledger)` trong cùng transaction.
-6. Xử lý xong cả request (kể cả khi trả 400) ⇒ ghi **1 dòng `sync_logs`**: số mục theo từng `status` + danh sách mục `RETRY` / `REJECTED` kèm `errorCode`.
-
-**`sync_logs` — nhật ký push, chỉ để xem:**
-- Admin tra cứu ở trang chi tiết user: lần backup gần nhất, mục nào bị từ chối và vì sao.
-- **Không** dùng để chặn ghi trùng; việc đó do `uid` + `rowVersion` lo (S2, S3). App không có bảng này và không đọc nó.
-- Ghi trong transaction riêng sau khi xử lý xong; ghi log lỗi thì request vẫn trả kết quả bình thường.
-- Giữ 30 ngày; `SyncLogCleanupJob` (Hangfire, mỗi ngày) xóa dòng cũ hơn. Cột của bảng: `10_Co_So_Du_Lieu.md`, Mục 2.
+⚠️ Khung JSON, quy tắc từng mục, chạm khi `IGNORED` (D1), gộp field (D3), xóa (D5), kiểm tra giới hạn (D7c): **`11_Dong_Bo_Du_Lieu.md`** Mục 2.4, 2.6, 3.1, 3.2, 3.5–3.8.
 
 ### 5.5 `GET /sync/pull` — trả lại dữ liệu đã backup
 
-```json
-// GET /api/v1/sync/pull?entity=message&after=1520&limit=200
-{ "items": [
-    { "uid": "9a77…", "rowVersion": 2, "deleted": false, "seq": 1533,
-      "data": { "conversationUid": "4f1c…", "sender": "user", "content": "…", "bookmark": true, "…": "…" } } ],
-  "nextAfter": 1533, "hasMore": false }
-```
-
-1. `entity` bắt buộc. `after` = `nextAfter` của lần pull trước **cùng loại**; máy mới đăng nhập thì `after = 0`. `limit` ≤ 200 (mặc định 200).
-2. Trả bản ghi của `CurrentUserId` có `sync_seq > after`, xếp `sync_seq` tăng dần, **gồm cả bản ghi đã xóa** (`deleted: true`). `conversation`, `game`, `attempt` trả kèm bảng con.
-3. `notification`: chỉ thông báo đã `sent`. `ai_usage`: chỉ 2 ngày gần nhất (đủ để app tính quota sau khi cài lại).
-4. `hasMore = true` ⇒ app gọi tiếp với `after = nextAfter`.
-5. Dữ liệu app vừa push cũng có trong pull. App áp dụng theo `uid` + `rowVersion` nên nhận lại không sao.
+Trả bản ghi của user có `sync_seq > after` (≤ 200 / trang, gồm cả bản đã xóa) kèm `nextAfter`, `hasMore`. ⚠️ Chi tiết: **`11_Dong_Bo_Du_Lieu.md`** Mục 2.6, 3.1, 3.10.
 
 ### 5.6 Pull không sót — khóa theo user
 
-`sync_seq` được cấp lúc **ghi**, không phải lúc **commit**. Nếu 2 transaction của cùng 1 user chạy song song, transaction lấy seq nhỏ có thể commit sau. Khi đó app đã pull qua seq lớn hơn và bỏ sót bản ghi kia mãi mãi. Cách chặn:
-
-- Mọi lệnh ghi vào dữ liệu của 1 user (push của app, `FeedbackService` khi Admin sửa, `NotificationService` khi gửi thông báo) chạy qua `unitOfWork.ExecuteForUserAsync(userId, action)`: mở transaction ⇒ `SELECT pg_advisory_xact_lock(userId)` ⇒ ghi ⇒ commit. Các lệnh ghi của cùng 1 user vì vậy chạy lần lượt, `sync_seq` tăng đúng thứ tự commit.
-- `sync_seq` gán bằng trigger trong `Scripts/03_sync_seq.sql`: `BEFORE INSERT OR UPDATE ⇒ NEW.sync_seq := nextval('sync_seq')`. Code C# không phải tự gán.
-- Admin gửi thông báo cho nhiều user ⇒ mỗi user 1 transaction ngắn, không khóa nhiều user cùng lúc.
+Mọi lệnh ghi dữ liệu của 1 user (push, Admin sửa phản hồi, gửi thông báo) chạy qua `unitOfWork.ExecuteForUserAsync(userId, …)` = transaction + `pg_advisory_xact_lock(userId)`; `sync_seq` gán bằng trigger trong `Scripts/03_sync_seq.sql`. ⚠️ Lý do và chi tiết: **`11_Dong_Bo_Du_Lieu.md`** Mục 2.4.
 
 ### 5.7 `GET /config` — cấu hình + mốc dữ liệu
 
@@ -377,9 +318,7 @@ CREATE TRIGGER trg_rewards_version AFTER INSERT OR UPDATE OR DELETE ON level_rew
   FOR EACH STATEMENT WHEN (pg_trigger_depth() = 0) EXECUTE FUNCTION bump_config_version();
 ```
 
-**`latestSeq` — chỉ là gợi ý.**
-- `SettingService` lấy bằng 10 truy vấn `MAX(sync_seq) WHERE user_id = @userId` (có chỉ mục `(user_id, sync_seq)`, rất nhẹ); loại chưa có dữ liệu ⇒ `0`.
-- App chỉ pull loại nào có `latestSeq` **lớn hơn** con trỏ đã lưu (`06`, Mục 8.2). Con trỏ vẫn chỉ được lưu sau khi pull xong, nên `latestSeq` có lệch thì cùng lắm pull thừa 1 lần trả rỗng, không mất dữ liệu.
+**`latestSeq`** — `MAX(sync_seq)` từng loại của user (chưa có ⇒ `0`); app bỏ qua pull loại không có gì mới. Chỉ là gợi ý, lệch thì cùng lắm pull thừa 1 lần. ⚠️ Chi tiết: **`11_Dong_Bo_Du_Lieu.md`** Mục 3.10.
 
 **Phạm vi:**
 - Chỉ trả các khóa app được đọc: `quota.*`, `game.*`, `xp.*`, `ai.*`, `prompt.*`, `abuse.*` (danh sách khóa ở `06`, Mục 6.1).
@@ -398,6 +337,19 @@ CREATE TRIGGER trg_rewards_version AFTER INSERT OR UPDATE OR DELETE ON level_rew
 Bản v1: `PATCH /me` · `POST /conversations`, `/conversations/check-duplicate`, `/conversations/{id}/messages`, `…/improve` · `POST /uploads` · `/history/*` · `POST /games`, `GET /games/{id}` · `/progress/*` · `GET /gamification/me` · `POST /rewards/{id}/claim` · `PATCH /notifications/*` · `POST /feedback`.
 
 Bản v2: `GET /me` · `GET /conversations`, `/conversations/{id}/messages` · `GET /games` · `GET /sync/attempts`, `/sync/xp` · `GET /rewards` · `GET /notifications` · `GET /feedback` ⇒ gộp vào `GET /sync/pull` · `POST /sync` ⇒ `POST /sync/push` · `GET /sync/status` ⇒ `version` + `latestSeq` của `GET /config`.
+
+### 5.10 ⚠️ QUAN TRỌNG — Đồng bộ dữ liệu: đọc `11_Dong_Bo_Du_Lieu.md`
+
+> Toàn bộ thiết kế và giải pháp đồng bộ (10 tiêu chí, D1–D9) nằm ở **`11_Dong_Bo_Du_Lieu.md`** — tài liệu gốc, **bắt buộc đọc** trước khi viết bất kỳ phần nào dưới đây. Mục 5.1–5.7 là hợp đồng API (phần đồng bộ trong đó chỉ là tóm tắt); chỗ nào khác nhau thì theo `11`.
+
+| Khi làm (server) | Đọc ở `11` |
+|---|---|
+| `*SyncHandler.ApplyAsync` (nhận push) | Mục 2.6 · 3.1 (D1) · 3.2 (D3) · 3.5 · 3.6 · 3.7 (D5) · 3.8 (D7c) |
+| `*SyncHandler.PullAsync`, `GET /config` (`latestSeq`) | Mục 2.6 · 3.7 · 3.10 (D9) |
+| `SyncService`, `UnitOfWork.ExecuteForUserAsync`, trigger `sync_seq`, `sync_logs` | Mục 2.4 · 2.7 |
+| Admin sửa / xóa dữ liệu của user (thông báo, phản hồi) | Mục 2.4 (khóa theo user) · 3.7 (xóa mềm) |
+| `Program.cs`: rate limit, nén response | Mục 3.8 (D7d) · 3.10 (D9) |
+| `Scripts/04_security.sql` (RLS, quyền Storage) | Mục 3.8 (D7a, D7b) |
 
 ---
 
@@ -454,6 +406,9 @@ Admin: POST /Login ─► AuthService ─► SupabaseAuthClient kiểm tra mật
 ```
 
 - Dòng `users` được tạo tự động bằng trigger SQL (`Scripts/01_auth_user_trigger.sql`) khi có tài khoản Supabase Auth mới.
+- Kiểm JWT: chữ ký bằng **JWKS** `{Supabase:Url}/auth/v1/.well-known/jwks.json` (khóa bất đối xứng, không giữ JWT secret) · `iss = {Supabase:Url}/auth/v1` · `aud = authenticated`. Role của hệ thống gắn vào `ClaimTypes.Role` (claim `role` của JWT Supabase luôn là `authenticated`).
+- 403 ở `/api/*` có body `ApiResponse`: `status = locked` ⇒ `ACCOUNT_LOCKED`; chưa có dòng `users` ⇒ `FORBIDDEN`. 401 không có body.
+- Mọi cách đăng nhập của app (email, Google, Facebook) đều ra cùng 1 JWT Supabase ⇒ server không phân biệt.
 - Tạo Admin: tạo user trong Supabase Dashboard rồi đổi `role = 'admin'`.
 
 ---
@@ -476,41 +431,9 @@ Admin: POST /Login ─► AuthService ─► SupabaseAuthClient kiểm tra mật
 
 ### 9.2 `SyncService` — phần lõi của kho backup
 
-```
-SyncApiController.Push(SyncPushRequestDto) ─► SyncService.PushAsync(userId, dto)
-  kiểm khung: 1–100 mục, entity hợp lệ                        ─ sai ⇒ HTTP 400 VALIDATION_ERROR
-  với từng mục (theo thứ tự gửi):
-    handler = handlers[change.entity]
-    unitOfWork.ExecuteForUserAsync(userId):                    ─ transaction + pg_advisory_xact_lock(userId)
-       1. Đọc `data`, kiểm tra                                 ─ sai ⇒ REJECTED + VALIDATION_ERROR
-       2. handler.ApplyAsync(userId, change):
-            repo.GetByUidAsync(uid)    ─ của user khác ⇒ REJECTED + FORBIDDEN
-            tìm cha theo …Uid          ─ chưa có ⇒ RETRY + PARENT_MISSING · của user khác ⇒ REJECTED + FORBIDDEN
-            chưa có ⇒ thêm · rowVersion lớn hơn ⇒ cập nhật field app sở hữu · còn lại ⇒ IGNORED
-       3. SaveChangesAsync()                                   ─ trigger gán sync_seq
-    lỗi không lường trước ở 1 mục ⇒ rollback mục đó ⇒ RETRY + SERVER_ERROR (mục sau vẫn chạy)
-  syncLogRepo.AddAsync(...) + SaveChangesAsync()               ─ 1 dòng sync_logs, transaction riêng (Mục 5.4);
-                                                                 lỗi ghi log ⇒ chỉ ghi ILogger, vẫn trả kết quả
-  return SyncPushResultDto { results }
+`SyncApiController` → `SyncService` → `handlers[entity]`: mỗi loại dữ liệu 1 lớp `ISyncHandler` (`ApplyAsync` cho push, `PullAsync` cho pull) trong `Services/Sync/Handlers/`, đăng ký `AddScoped<ISyncHandler, …>` trong `Program.cs`. Thêm loại mới: 4 cột + trigger ⇒ DTO `Records/` ⇒ 1 handler ⇒ 1 dòng `AddScoped`; **không** sửa `SyncService`, không thêm endpoint.
 
-SyncApiController.Pull(entity, after, limit) ─► SyncService.PullAsync ─► handlers[entity].PullAsync(userId, after, limit)
-  repo.GetChangedAsync: WHERE user_id = @userId AND sync_seq > @after ORDER BY sync_seq LIMIT @limit + 1
-  ─► items (lấy limit dòng đầu) · nextAfter = seq của dòng cuối · hasMore = có dòng thứ limit + 1
-```
-
-```csharp
-// Interfaces/Sync/ISyncHandler.cs
-public interface ISyncHandler
-{
-    string Entity { get; }                                                     // "message", "feedback"…
-    Task<SyncChangeResultDto> ApplyAsync(long userId, SyncChangeDto change);
-    Task<SyncPullResponseDto> PullAsync(long userId, long after, int limit);
-}
-// Program.cs: builder.Services.AddScoped<ISyncHandler, MessageSyncHandler>();  (1 dòng / handler)
-// SyncService nhận IEnumerable<ISyncHandler> rồi gom thành Dictionary theo Entity
-```
-
-**Thêm một loại dữ liệu đồng bộ mới:** thêm 4 cột `uid`, `row_version`, `sync_seq`, `is_deleted` + gắn trigger ⇒ DTO trong `Records/` ⇒ 1 lớp `ISyncHandler` ⇒ 1 dòng `AddScoped`. **Không** sửa `SyncService`, không thêm endpoint.
+⚠️ Luồng push / pull từng bước, interface, DTO, quy tắc `ApplyAsync` / `PullAsync`: **`11_Dong_Bo_Du_Lieu.md`** Mục 2.4, 2.6, 2.7 và Phần 3.
 
 ### 9.3 Thứ tự làm
 
@@ -536,9 +459,9 @@ public interface ISyncHandler
 
 | # | Điểm còn mở | Đang đề xuất |
 |---|---|---|
-| 1 | Hai máy cùng sửa 1 bản ghi khi offline | `rowVersion` lớn hơn thắng; bằng nhau thì bản đến server trước được giữ, máy kia nhận lại bản đó khi pull ⇒ 2 máy luôn về cùng dữ liệu. Máy đến sau mất thay đổi ở field đó — chấp nhận ở MVP vì field sửa được ít (hồ sơ, bookmark, yêu thích, đã đọc). XP không bị ảnh hưởng vì là các dòng `xp_ledger` riêng |
+| 1 | Hai máy cùng sửa 1 bản ghi khi offline | **Đã chốt (`11` Mục 3.1, 3.2 — D1 + D2):** bản lên server trước thắng; app gộp version khi chưa gửi, server chạm bản ghi khi `IGNORED` nên máy kia nhận lại bản thắng khi pull ⇒ 2 máy luôn về cùng dữ liệu. Máy đến sau mất thay đổi ở field đó — chấp nhận ở MVP vì field sửa được ít (hồ sơ, bookmark, yêu thích, đã đọc). XP không bị ảnh hưởng vì là các dòng `xp_ledger` riêng |
 | 2 | Khóa AI trả về cho mọi user đã đăng nhập qua `GET /config` | Chấp nhận ở MVP; dùng khóa có hạn mức chi tiêu, Admin đổi khóa ở trang Setting |
 | 3 | Server tin điểm, XP, quota do app gửi | Chấp nhận ở MVP; Admin theo dõi qua trang AI Usage, User và khóa tài khoản bất thường |
 | 4 | Nhắc ôn, tổng kết (F38–F41) | Giữ ở server (Hangfire + FCM), tính từ dữ liệu đã backup |
-| 5 | Tệp ảnh / PDF | App upload thẳng lên Supabase Storage theo đường dẫn cố định `<authUid>/<messageUid>.<đuôi>` (upload lại không tạo tệp thừa); server chỉ lưu đường dẫn. Cần đặt quyền bucket để user chỉ đọc / ghi thư mục của mình |
-| 6 | Bản ghi đánh dấu xóa (`is_deleted`) giữ bao lâu? | Giữ luôn ở MVP (MVP chưa có thao tác xóa). Khi có, chỉ xóa hẳn sau 90 ngày và app nào chưa đồng bộ quá 90 ngày thì khôi phục lại từ đầu (`after = 0`) |
+| 5 | Tệp ảnh / PDF | App upload thẳng lên Supabase Storage theo đường dẫn cố định `<authUid>/<messageUid>.<đuôi>` (upload lại không tạo tệp thừa); server chỉ lưu đường dẫn. Quyền bucket: user chỉ đọc / ghi thư mục của mình (`11` Mục 3.8, D7b) |
+| 6 | Bản ghi đánh dấu xóa (`is_deleted`) giữ bao lâu? | **Đã chốt (`11` Mục 3.7, D5):** giữ dấu xóa vĩnh viễn ở MVP (mỗi dòng nhỏ, không phải xử lý máy lâu không đồng bộ) |

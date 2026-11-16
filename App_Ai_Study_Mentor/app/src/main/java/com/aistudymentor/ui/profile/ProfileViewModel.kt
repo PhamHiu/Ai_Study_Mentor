@@ -1,0 +1,41 @@
+package com.aistudymentor.ui.profile
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.aistudymentor.usecase.auth.LogoutResult
+import com.aistudymentor.usecase.auth.LogoutUseCase
+import com.aistudymentor.utils.AppResult
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+/**
+ * Tab Hồ sơ — đăng xuất (F02). Đăng xuất xong KHÔNG tự điều hướng: phiên đổi ⇒ MainViewModel về màn Chào mừng.
+ * Sau thêm: thông tin tài khoản, bật / tắt 2FA (06, Mục 7.1).
+ */
+@HiltViewModel
+class ProfileViewModel @Inject constructor(
+    private val logoutUseCase: LogoutUseCase
+) : ViewModel() {
+
+    /** Sự kiện 1 lần cho Fragment. */
+    sealed interface Event {
+        data class ConfirmLogout(val pendingCount: Int) : Event
+        data class Error(val message: String) : Event
+    }
+
+    private val _events = Channel<Event>(Channel.BUFFERED)
+    val events = _events.receiveAsFlow()
+
+    /** [force] = người dùng đã đồng ý đăng xuất dù còn mục chưa sao lưu. */
+    fun logout(force: Boolean = false) {
+        viewModelScope.launch {
+            when (val r = logoutUseCase(force)) {
+                is AppResult.Success -> (r.data as? LogoutResult.PendingData)?.let { _events.send(Event.ConfirmLogout(it.count)) }
+                is AppResult.Error -> _events.send(Event.Error(r.message))
+            }
+        }
+    }
+}

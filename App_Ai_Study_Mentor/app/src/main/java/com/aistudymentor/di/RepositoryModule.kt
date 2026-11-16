@@ -3,9 +3,15 @@ package com.aistudymentor.di
 import com.aistudymentor.data.repository.AccountRepositoryImpl
 import com.aistudymentor.data.repository.ConfigRepositoryImpl
 import com.aistudymentor.data.repository.FeedbackRepositoryImpl
+import com.aistudymentor.data.repository.GameRepositoryImpl
+import com.aistudymentor.data.repository.IAiRepository
+import com.aistudymentor.data.repository.IGameRepository
+import com.aistudymentor.data.repository.temp.TempAiRepository
 import com.aistudymentor.data.repository.IAccountRepository
 import com.aistudymentor.data.repository.IConfigRepository
 import com.aistudymentor.data.repository.IFeedbackRepository
+import com.aistudymentor.data.repository.ISyncRepository
+import com.aistudymentor.data.repository.SyncRepositoryImpl
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -26,10 +32,14 @@ abstract class RepositoryModule {
     @Binds abstract fun bindConfigRepository(impl: ConfigRepositoryImpl): IConfigRepository
     @Binds abstract fun bindAccountRepository(impl: AccountRepositoryImpl): IAccountRepository
     @Binds abstract fun bindFeedbackRepository(impl: FeedbackRepositoryImpl): IFeedbackRepository
+    @Binds abstract fun bindSyncRepository(impl: SyncRepositoryImpl): ISyncRepository
 
     // ── B ──
 
     // ── C ──
+    @Binds abstract fun bindGameRepository(impl: GameRepositoryImpl): IGameRepository
+    // TẠM (C): AI chờ phần B. XP đã dùng implementation thật ở khối D.
+    @Binds abstract fun bindTempAiRepository(impl: TempAiRepository): IAiRepository
 
     // ── D ──
     @Binds abstract fun bindHistoryRepository(

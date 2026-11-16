@@ -46,5 +46,25 @@ interface GameDao {
 
     // ── C: thêm truy vấn ở đây (@Transaction lưu trọn gói, @Relation quiz + câu hỏi…) ──
 
+    /** Game theo `local_id`. */
+    @Query("SELECT * FROM games WHERE local_id = :gameLocalId")
+    suspend fun getGame(gameLocalId: Long): GameEntity?
+
+    /** Game chứa màn [quizLocalId] (để biết STANDARD / EXAM / PRACTICE khi làm bài, cộng XP). */
+    @Query("SELECT g.* FROM games g JOIN quizzes q ON q.game_local_id = g.local_id WHERE q.local_id = :quizLocalId")
+    suspend fun getGameOfQuiz(quizLocalId: Long): GameEntity?
+
+    /** Các màn của 1 game theo thứ tự tạo (Màn 1, 2, 3). */
+    @Query("SELECT * FROM quizzes WHERE game_local_id = :gameLocalId ORDER BY local_id ASC")
+    suspend fun getQuizzes(gameLocalId: Long): List<QuizEntity>
+
+    /** Thư viện game: mọi màn của mọi game + số liệu làm bài; game mới tạo trước. Room tự phát lại khi bảng đổi. */
+    @Query("$QUIZ_STATS_SQL ORDER BY g.created_at DESC, g.local_id DESC, q.local_id ASC")
+    fun observeQuizStats(): Flow<List<QuizStatsRow>>
+
+    /** Các màn của 1 game + số liệu làm bài (bản đồ màn). */
+    @Query("$QUIZ_STATS_SQL WHERE g.local_id = :gameLocalId ORDER BY q.local_id ASC")
+    fun observeQuizStatsOfGame(gameLocalId: Long): Flow<List<QuizStatsRow>>
+
     // ── D: thêm truy vấn đọc ở đây ──
 }

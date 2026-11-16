@@ -1,5 +1,18 @@
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Protocols;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+using Server_Web_Ai_Study_Mentor.DTOs.Common;
+using Server_Web_Ai_Study_Mentor.Helpers;
+using Server_Web_Ai_Study_Mentor.Interfaces.Repositories;
+using Server_Web_Ai_Study_Mentor.Interfaces.Services;
 using Server_Web_Ai_Study_Mentor.MentorDB;
+using Server_Web_Ai_Study_Mentor.Repositories;
+using Server_Web_Ai_Study_Mentor.Services;
 
 namespace Server_Web_Ai_Study_Mentor
 {
@@ -15,9 +28,48 @@ namespace Server_Web_Ai_Study_Mentor
                        .UseSnakeCaseNamingConvention());
 
             // ===== MVC + API =====
-            builder.Services.AddControllersWithViews();
+            builder.Services.AddControllersWithViews()
+                .ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = ctx =>
+                    new BadRequestObjectResult(ApiResponse<object>.Fail(
+                        "Dữ liệu không hợp lệ", AppConstants.ErrorCodes.Validation)));
+            builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 
-            // ===== TODO: Auth (JwtBearer + Cookie), Policy, Repository, Service, Hangfire, FCM =====
+            // ===== Xác thực (05 Mục 8) =====
+            // App: JWT Supabase, kiểm chữ ký bằng JWKS. Admin: Cookie (trang Login làm ở đợt sau).
+            var supabaseAuthUrl = $"{builder.Configuration["Supabase:Url"]?.TrimEnd('/')}/auth/v1";
+            builder.Services
+                .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+                .AddCookie(o => o.LoginPath = "/Login")
+                .AddJwtBearer(o =>
+                {
+                    o.MapInboundClaims = false; // giữ nguyên "sub"
+                    o.ConfigurationManager = new ConfigurationManager<OpenIdConnectConfiguration>(
+                        $"{supabaseAuthUrl}/.well-known/jwks.json",
+                        new SupabaseJwksRetriever(),
+                        new HttpDocumentRetriever { RequireHttps = true });
+                    o.TokenValidationParameters.ValidIssuer = supabaseAuthUrl;
+                    o.TokenValidationParameters.ValidAudience = "authenticated";
+                });
+            builder.Services.AddScoped<IClaimsTransformation, UserClaimsTransformation>();
+
+            // ===== Phân quyền =====
+            builder.Services.AddAuthorizationBuilder()
+                .AddPolicy(AppConstants.Policies.Student, p => p
+                    .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme)
+                    .RequireAuthenticatedUser()
+                    .RequireClaim(AppConstants.Claims.UserId)
+                    .RequireClaim(AppConstants.Claims.Status, AppConstants.UserStatus.Active));
+            builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, ApiAuthorizationResultHandler>();
+
+            // ===== Repository =====
+            builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+            builder.Services.AddScoped<IUserRepository, UserRepository>();
+
+            // ===== Service =====
+            builder.Services.AddScoped<IAuthService, AuthService>();
+            builder.Services.AddScoped<IAccountService, AccountService>();
+
+            // ===== TODO: Policy Admin + Login, Hangfire, FCM =====
 
             var app = builder.Build();
 
@@ -25,6 +77,11 @@ namespace Server_Web_Ai_Study_Mentor
             {
                 app.UseExceptionHandler("/Home/Error");
                 app.UseHsts();
+            }
+            else
+            {
+                // Dev: trang Web vẫn dùng trang lỗi chi tiết; /api/* vẫn trả JSON ApiResponse.
+                app.UseWhen(c => c.Request.Path.StartsWithSegments("/api"), b => b.UseExceptionHandler("/Home/Error"));
             }
 
             app.UseHttpsRedirection();

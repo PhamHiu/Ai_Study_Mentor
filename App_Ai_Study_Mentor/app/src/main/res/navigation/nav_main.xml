@@ -38,11 +38,56 @@
             app:destination="@id/profileSetupFragment" />
     </fragment>
 
-    <!-- ── auth (A): login · (sau) register · forgotPassword · mfaVerify ── -->
+    <!-- ── auth (A): welcome · login · register · forgotPassword · updatePassword · (sau) mfaVerify ── -->
+    <!-- Chưa đăng nhập ⇒ MainActivity mở welcomeFragment (prototype m-welcome) -->
+    <fragment
+        android:id="@+id/welcomeFragment"
+        android:name="com.aistudymentor.ui.auth.WelcomeFragment"
+        android:label="@string/welcome_title">
+        <action
+            android:id="@+id/action_welcome_to_login"
+            app:destination="@id/loginFragment" />
+        <action
+            android:id="@+id/action_welcome_to_register"
+            app:destination="@id/registerFragment" />
+    </fragment>
+
     <fragment
         android:id="@+id/loginFragment"
         android:name="com.aistudymentor.ui.auth.LoginFragment"
-        android:label="@string/login_title" />
+        android:label="@string/login_button">
+        <action
+            android:id="@+id/action_login_to_forgotPassword"
+            app:destination="@id/forgotPasswordFragment" />
+        <!-- Đăng ký từ màn Đăng nhập: quay lại thì về Chào mừng (giống prototype) -->
+        <action
+            android:id="@+id/action_login_to_register"
+            app:destination="@id/registerFragment"
+            app:popUpTo="@id/loginFragment"
+            app:popUpToInclusive="true" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/registerFragment"
+        android:name="com.aistudymentor.ui.auth.RegisterFragment"
+        android:label="@string/register_title">
+        <action
+            android:id="@+id/action_register_to_login"
+            app:destination="@id/loginFragment"
+            app:popUpTo="@id/registerFragment"
+            app:popUpToInclusive="true" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/forgotPasswordFragment"
+        android:name="com.aistudymentor.ui.auth.ForgotPasswordFragment"
+        android:label="@string/forgot_title" />
+
+    <!-- Mở từ liên kết đặt lại mật khẩu (MainActivity điều hướng theo id) -->
+    <fragment
+        android:id="@+id/updatePasswordFragment"
+        android:name="com.aistudymentor.ui.auth.UpdatePasswordFragment"
+        android:label="@string/update_password_title" />
 
     <!-- ── profile (A): profileSetup ── -->
     <fragment
@@ -63,6 +108,35 @@
         <argument android:name="messageUid" app:argType="string" android:defaultValue="" />
     </fragment>
     <!-- ── game: stageList · quizPlay · quizResult ── -->
+    <!-- ── history: bookmark ── -->
+    <!-- ── game (C): stageList · quizPlay · quizResult ──
+         Mở bằng navigate(R.id.<màn>, bundleOf(AppConstants.NavArgs.<KEY> to id)) — khóa: gameId · quizId · attemptLocalId -->
+    <fragment
+        android:id="@+id/stageListFragment"
+        android:name="com.aistudymentor.ui.game.StageListFragment"
+        android:label="@string/nav_game">
+        <argument
+            android:name="gameId"
+            app:argType="long" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/quizPlayFragment"
+        android:name="com.aistudymentor.ui.game.QuizPlayFragment"
+        android:label="@string/nav_game">
+        <argument
+            android:name="quizId"
+            app:argType="long" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/quizResultFragment"
+        android:name="com.aistudymentor.ui.game.QuizResultFragment"
+        android:label="@string/nav_game">
+        <argument
+            android:name="attemptLocalId"
+            app:argType="long" />
+    </fragment>
     <!-- ── gamification: reward · leaderboard ── -->
     <!-- ── notification ── -->
 

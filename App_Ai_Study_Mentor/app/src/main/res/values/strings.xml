@@ -16,12 +16,78 @@
     <string name="state_retry">Thử lại</string>
     <string name="action_back">Quay lại</string>
 
-    <!-- ── A: đăng nhập ── -->
-    <string name="login_title">Đăng nhập</string>
-    <string name="login_subtitle">Học cùng AI Study Mentor</string>
+    <!-- ── A: chào mừng (prototype m-welcome) ── -->
+    <string name="welcome_title">Chào mừng</string>
+    <string name="welcome_card_question_label">Câu hỏi của bạn</string>
+    <string name="welcome_card_question">x² − 5x + 6 = 0</string>
+    <string name="welcome_card_answer_title">Giải từng bước</string>
+    <string name="welcome_card_answer">Δ = 25 − 24 = 1 → x₁ = 3, x₂ = 2</string>
+    <string name="welcome_tag_xp">+5 XP</string>
+    <string name="welcome_tag_streak">7 ngày</string>
+    <string name="welcome_levels">THCS · THPT · Đại học</string>
+    <string name="welcome_headline">Gia sư AI luôn sẵn sàng giải đáp bài tập của bạn</string>
+    <string name="welcome_body">Chụp đề, nhận lời giải từng bước, luyện tập bằng game và theo dõi tiến bộ mỗi ngày.</string>
+    <string name="welcome_register">Tạo tài khoản miễn phí</string>
+    <string name="welcome_login">Tôi đã có tài khoản</string>
+    <string name="welcome_terms">Tiếp tục nghĩa là bạn đồng ý Điều khoản và Chính sách quyền riêng tư. Người dùng dưới 16 tuổi cần phụ huynh đồng ý.</string>
+
+    <!-- ── A: đăng nhập (prototype m-login) ── -->
+    <string name="login_title">Chào mừng trở lại</string>
+    <string name="login_subtitle">Đăng nhập để xem lịch sử câu hỏi, câu trả lời đã lưu và thống kê học tập.</string>
     <string name="login_email">Email</string>
     <string name="login_password">Mật khẩu</string>
     <string name="login_button">Đăng nhập</string>
+    <string name="login_forgot">Quên mật khẩu?</string>
+    <string name="login_or">hoặc</string>
+    <string name="login_google">Tiếp tục với Google</string>
+    <string name="login_facebook">Tiếp tục với Facebook</string>
+    <string name="login_no_account">Chưa có tài khoản?</string>
+    <string name="login_register">Đăng ký</string>
+
+    <!-- ── A: đăng ký (prototype m-register) ── -->
+    <string name="register_title">Tạo tài khoản</string>
+    <string name="register_subtitle">Chỉ mất 1 phút. Lịch sử học tập được lưu an toàn trên mọi thiết bị.</string>
+    <string name="register_display_name">Tên hiển thị</string>
+    <string name="register_confirm_password">Nhập lại mật khẩu</string>
+    <string name="register_terms">Tôi đồng ý Điều khoản sử dụng. Nếu dưới 16 tuổi, tôi đã có sự đồng ý của phụ huynh.</string>
+    <string name="register_button">Tạo tài khoản</string>
+    <string name="register_check_email_title">Xác nhận email</string>
+    <string name="register_check_email_body">Chúng tôi đã gửi liên kết xác nhận tới %1$s. Mở liên kết trên điện thoại này để bắt đầu học.</string>
+    <string name="register_back_to_login">Quay lại đăng nhập</string>
+
+    <!-- ── A: độ mạnh mật khẩu (F42) ── -->
+    <string name="password_strength_label">Độ mạnh mật khẩu</string>
+    <string name="password_strength_0">Rất yếu</string>
+    <string name="password_strength_1">Yếu</string>
+    <string name="password_strength_2">Trung bình</string>
+    <string name="password_strength_3">Khá mạnh</string>
+    <string name="password_strength_4">Mạnh</string>
+    <string name="password_rule_length">Tối thiểu 8 ký tự</string>
+    <string name="password_rule_upper">Có chữ in hoa</string>
+    <string name="password_rule_digit">Có chữ số</string>
+    <string name="password_rule_special">Có ký tự đặc biệt</string>
+
+    <!-- ── A: quên mật khẩu (prototype m-forgot) ── -->
+    <string name="forgot_title">Quên mật khẩu?</string>
+    <string name="forgot_subtitle">Nhập email đã đăng ký, chúng tôi sẽ gửi liên kết để bạn đặt mật khẩu mới.</string>
+    <string name="forgot_send">Gửi liên kết đặt lại</string>
+    <string name="forgot_sent_title">Kiểm tra hộp thư</string>
+    <string name="forgot_sent_body">Nếu &lt;b&gt;%1$s&lt;/b&gt; đã đăng ký, bạn sẽ nhận được liên kết đặt lại mật khẩu trong vài phút. Liên kết hết hạn sau 60 phút.</string>
+    <string name="forgot_resend">Gửi lại email</string>
+
+    <!-- ── A: đặt mật khẩu mới (mở từ liên kết trong email) ── -->
+    <string name="update_password_title">Đặt mật khẩu mới</string>
+    <string name="update_password_subtitle">Chọn mật khẩu mới cho tài khoản của bạn.</string>
+    <string name="update_password_new">Mật khẩu mới</string>
+    <string name="update_password_save">Lưu mật khẩu mới</string>
+    <string name="update_password_done">Đã đổi mật khẩu</string>
+
+    <!-- ── A: đăng xuất ── -->
+    <string name="logout_button">Đăng xuất</string>
+    <string name="logout_pending_title">Còn dữ liệu chưa sao lưu</string>
+    <string name="logout_pending_message">Còn %1$d mục chưa sao lưu lên máy chủ. Nếu sau đó đăng nhập tài khoản khác, dữ liệu này sẽ bị xóa khỏi máy. Vẫn đăng xuất?</string>
+    <string name="logout_confirm">Vẫn đăng xuất</string>
+    <string name="action_cancel">Hủy</string>
 
     <!-- ── A: hồ sơ ── -->
     <string name="profile_open_feedback">Gửi phản hồi</string>
@@ -60,7 +126,126 @@
 
     <!-- ── B ── -->
 
-    <!-- ── C ── -->
+    <!-- ── C: game · làm bài (F21–F27) ── -->
+    <string name="game_hub_title">Game &amp; Luyện tập</string>
+    <string name="game_hub_subtitle">Tạo trò chơi theo chủ đề bạn muốn</string>
+    <string name="game_create_new">Tạo trò chơi mới</string>
+    <string name="game_create_card_desc">Nhập chủ đề, AI tạo 3 màn Dễ → Khó hoặc 1 bài Exam có giờ</string>
+    <string name="game_filter_all">Tất cả</string>
+    <string name="game_filter_standard">Standard</string>
+    <string name="game_filter_exam">Exam</string>
+    <string name="game_filter_practice">Luyện tập</string>
+    <string name="game_empty">Chưa có trò chơi nào. Bấm \"Tạo trò chơi mới\" để bắt đầu.</string>
+    <string name="game_empty_filter">Không có trò chơi nào ở mục này</string>
+    <string name="game_tag_standard">STANDARD · 3 màn</string>
+    <string name="game_tag_exam">EXAM · %1$d câu · %2$d phút</string>
+    <string name="game_tag_practice">LUYỆN TẬP · từ hội thoại</string>
+    <string name="game_tag_completed">Hoàn thành</string>
+    <string name="game_best_score">Điểm cao nhất %1$s</string>
+    <string name="game_not_played">Chưa làm</string>
+    <string name="game_difficulty_easy">Dễ</string>
+    <string name="game_difficulty_medium">Trung bình</string>
+    <string name="game_difficulty_hard">Khó</string>
+    <string name="game_difficulty_mixed">Trộn độ khó</string>
+    <string name="game_type_multiple_choice">Trắc nghiệm</string>
+    <string name="game_type_fill_blank">Điền chỗ trống</string>
+    <string name="game_type_short_answer">Trả lời ngắn</string>
+    <string name="game_type_mixed">Trộn</string>
+
+    <!-- Popup tạo trò chơi -->
+    <string name="game_mode_standard_title">Standard</string>
+    <string name="game_mode_standard_desc">3 màn Dễ → Khó · 10 câu/màn · không tính giờ</string>
+    <string name="game_mode_exam_title">Exam</string>
+    <string name="game_mode_exam_desc">1 bài kiểm tra có giờ · tối đa %1$d câu</string>
+    <string name="game_topic_label">Chủ đề mong muốn</string>
+    <string name="game_topic_help">Ví dụ: \"Thì hiện tại hoàn thành\", \"Định luật II Newton\"</string>
+    <string name="game_question_type_label">Loại câu hỏi</string>
+    <string name="game_question_count_label">Số câu</string>
+    <string name="game_time_label">Thời gian</string>
+    <string name="game_minutes_value">%1$d′</string>
+    <string name="game_exam_info_difficulty">Độ khó: AI tự trộn Dễ, Trung bình, Khó</string>
+    <string name="game_exam_info_points">Điểm theo độ khó từng câu: 10 / 20 / 30</string>
+    <string name="game_exam_info_xp">Hoàn thành lần đầu: +%1$d XP</string>
+    <string name="game_stage_row_label">Màn %1$d · %2$s</string>
+    <string name="game_stage_row_desc">10 câu · %1$d đ/câu</string>
+    <string name="game_stage_row_points">%1$d đ</string>
+    <string name="game_xp_plus">+%1$d XP</string>
+    <string name="game_create_button">Tạo trò chơi</string>
+    <string name="game_creating">AI đang tạo câu hỏi…</string>
+    <string name="game_create_note">Toàn bộ câu hỏi được lưu về máy để chơi cả khi offline</string>
+    <string name="game_create_offline">Cần kết nối mạng để tạo game</string>
+    <string name="game_created">Đã tạo trò chơi</string>
+    <string name="action_decrease">Giảm</string>
+    <string name="action_increase">Tăng</string>
+    <string name="action_close">Đóng</string>
+
+    <!-- Bản đồ màn -->
+    <string name="game_stages_subtitle">%1$s · %2$s · tạo %3$s</string>
+    <string name="game_stages_points">%1$s / %2$s điểm</string>
+    <string name="game_stages_done">%1$d/%2$d màn hoàn thành · +%3$d XP đã nhận</string>
+    <string name="game_stage_title">Màn %1$d · %2$s</string>
+    <string name="game_stage_done_desc">%1$s/%2$s điểm · %3$d/%4$d câu đúng</string>
+    <string name="game_stage_done_xp">+%1$d XP đã nhận · làm lại +2 XP</string>
+    <string name="game_stage_progress_desc">Đang làm %1$d/%2$d câu · %3$d đ/câu</string>
+    <string name="game_stage_todo_desc">Chưa làm · %1$s điểm tối đa</string>
+    <string name="game_stage_todo_xp">+%1$d XP khi hoàn thành</string>
+    <string name="game_stage_continue_tag">Tiếp tục</string>
+    <string name="game_stage_continue_button">Tiếp tục Màn %1$d</string>
+    <string name="game_stage_start_button">Bắt đầu Màn %1$d</string>
+    <string name="game_points_vs_xp_title">Điểm và XP khác nhau thế nào?</string>
+    <string name="game_points_vs_xp_desc">Điểm (10/20/30 mỗi câu) là kết quả bài làm trong màn. XP là điểm kinh nghiệm để lên cấp và mở khóa phần thưởng.</string>
+
+    <!-- Làm bài -->
+    <string name="quiz_question_counter">Câu %1$d/%2$d</string>
+    <string name="quiz_stage_label">Màn %1$d · %2$s</string>
+    <string name="quiz_exam_label">Exam · %1$d câu</string>
+    <string name="quiz_practice_label">Luyện tập · %1$d câu</string>
+    <string name="quiz_points_label">%1$s điểm</string>
+    <string name="quiz_exam_question_tag">Câu %1$d · %2$s · %3$s điểm</string>
+    <string name="quiz_answer_hint_fill">Nhập từ / biểu thức còn thiếu</string>
+    <string name="quiz_answer_hint_short">Nhập câu trả lời</string>
+    <string name="quiz_check_answer">Kiểm tra đáp án</string>
+    <string name="quiz_save_answer">Lưu câu trả lời</string>
+    <string name="quiz_correct">Chính xác! +%1$s điểm</string>
+    <string name="quiz_wrong">Chưa đúng</string>
+    <string name="quiz_correct_answer">Đáp án: %1$s</string>
+    <string name="quiz_remember">Đánh dấu cần ghi nhớ</string>
+    <string name="quiz_remembered">Đã đánh dấu cần ghi nhớ</string>
+    <string name="quiz_next">Câu tiếp theo</string>
+    <string name="quiz_see_result">Xem kết quả</string>
+    <string name="quiz_graded_on_device">Chấm ngay trên máy · đồng bộ khi có mạng</string>
+    <string name="quiz_exam_progress">Đã làm %1$d/%2$d</string>
+    <string name="quiz_exam_nav_hint">Bấm số để chuyển câu</string>
+    <string name="quiz_flag">Xem lại</string>
+    <string name="quiz_flagged">Đã đánh dấu xem lại</string>
+    <string name="quiz_exam_note">Chế độ kiểm tra: đáp án và giải thích hiện sau khi nộp bài.</string>
+    <string name="quiz_prev">Câu trước</string>
+    <string name="quiz_next_short">Câu sau</string>
+    <string name="quiz_submit">Nộp bài</string>
+    <string name="quiz_submit_confirm_title">Nộp bài khi còn %1$d câu chưa làm?</string>
+    <string name="quiz_submit_confirm_desc">Câu chưa làm được tính 0 điểm. Bạn còn %1$s để làm tiếp.</string>
+    <string name="quiz_keep_going">Làm tiếp</string>
+    <string name="quiz_time_up">Hết giờ — bài đã được nộp tự động</string>
+    <string name="quiz_resumed">Tiếp tục lượt làm dở</string>
+
+    <!-- Kết quả -->
+    <string name="result_title">Kết quả %1$s</string>
+    <string name="result_stage_name">Màn %1$d</string>
+    <string name="result_great">Làm tốt lắm!</string>
+    <string name="result_good">Khá lắm, cố thêm chút nữa!</string>
+    <string name="result_try_again">Đừng nản, thử lại nhé!</string>
+    <string name="result_correct_count">%1$d/%2$d câu đúng</string>
+    <string name="result_duration">%1$d phút %2$d giây</string>
+    <string name="result_review_title">Xem lại câu trả lời</string>
+    <string name="result_review_hint">Bật để thêm vào bộ ôn tập</string>
+    <string name="result_answer_line">Câu %1$d · %2$s điểm</string>
+    <string name="result_your_answer">Bạn trả lời: %1$s</string>
+    <string name="result_no_answer">Chưa trả lời</string>
+    <string name="result_retake">Làm lại</string>
+    <string name="result_retake_xp">Làm lại · +2 XP</string>
+    <string name="result_next_stage">Màn tiếp theo</string>
+    <string name="result_back_to_games">Về danh sách game</string>
+    <string name="result_remember_desc">Cần ghi nhớ</string>
 
     <!-- ── D: lịch sử · bookmark · ôn tập ── -->
     <string name="history_title">Lịch sử học tập</string>

@@ -16,9 +16,10 @@ App cho Student. Kiến trúc MVVM, **ghi Room trước, đồng bộ sau**. Tà
 |---|---|---|
 | `sdk.dir` | Android SDK (Android Studio tự điền) | Có (không có file `local.properties` vẫn chạy được bản debug với dữ liệu giả) |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | Đăng ký / đăng nhập | Khi làm / chạy Auth |
+| `GOOGLE_WEB_CLIENT_ID` | Đăng nhập Google (Client ID loại "Web application" trên Google Cloud) | Khi chạy đăng nhập Google |
 | `GEMINI_API_KEY`, `OPENAI_API_KEY` | Gọi AI ở bản debug | Khi làm / chạy AI |
 | `USE_FAKE_DATA` | Chỉ bản debug. `true` (mặc định): đăng nhập giả + dữ liệu mẫu đủ các bảng. `false`: đăng nhập Supabase thật. Đổi giá trị ⇒ xóa dữ liệu app | Không |
-| `API_BASE_URL` | Server (giai đoạn demo chưa dùng) | Không |
+| `API_BASE_URL` | Server (`PUT /me/fcm-token` sau khi đăng nhập; mặc định `http://10.0.2.2:5231/`) | Không |
 
 ## 2. Cấu trúc package (`com.aistudymentor`)
 
@@ -157,6 +158,17 @@ thứ tự, thống kê, bookmark/Outbox, rollback, cập nhật Flow và cộng
 Chạy cùng hai lệnh kiểm thử ở Mục 3.2; dữ liệu test tách khỏi dữ liệu demo.
 RecyclerView khai báo trực tiếp theo [AndroidX](https://developer.android.com/jetpack/androidx/releases/recyclerview).
 
+### 3.4 Ghép phần D với cập nhật Auth / Game của A và C
+
+- Giữ đăng nhập email/Google/Facebook của A và các màn Game/Quiz của C.
+- Hilt dùng `GamificationRepositoryImpl` thật của D cho cả ôn tập và nộp bài;
+  bỏ binding XP tạm. Lớp tên cũ `TempGamificationRepository` chỉ còn chuyển tiếp sang implementation thật.
+  `TempAiRepository` vẫn phục vụ Game trong lúc chờ phần AI của B.
+- Lượt đầu Game/Practice tham chiếu UID attempt; làm lại tham chiếu UID quiz để thống nhất giới hạn ngày.
+  Các kiểm thử của C đã dùng interface đầy đủ của D và kiểm tra đúng loại UID.
+- Giữ các hằng số `XpSource` của C và `XpSourceType` của D cùng giá trị để tương thích các chỗ gọi hiện có.
+  JUnit chỉ khai báo một lần trong version catalog; giữ các dependency test trên thiết bị của D.
+
 ## 4. Làm 1 chức năng mới — chép theo Feedback
 
 Mẫu đủ 12 bước (`06`, Mục 10 và 14.1):
@@ -200,7 +212,31 @@ Quy tắc dưới đây vẫn phải giữ khi **ghi dữ liệu** vào các b�
 
 ## 5. Quy ước Git và commit
 
-### 5.1 Nhánh và commit
+### 5.1 Quy trình Git khi phát triển 1 chức năng
+
+Các thành viên cần tuân thủ quy trình sau khi phát triển một chức năng:
+
+1. **Cập nhật Main:** Chuyển sang nhánh `main` và Pull toàn bộ code mới nhất về máy.
+2. **Tạo nhánh mới:** Tạo branch riêng cho chức năng cần phát triển, không làm việc trực tiếp trên `main`.
+3. **Phát triển chức năng:** Tiến hành code theo yêu cầu được giao.
+4. **Kiểm thử chức năng:** Build và Test để đảm bảo chức năng hoạt động đúng.
+5. **Đồng bộ Main:** Pull hoặc Merge code mới nhất từ `main` vào nhánh chức năng hiện tại.
+6. **Xử lý Conflict:** Kiểm tra và xử lý các xung đột (Conflict) nếu có.
+7. **Kiểm thử lại:** Build và Test lại các chức năng liên quan, đảm bảo hệ thống hoạt động ổn định sau khi đồng bộ và xử lý Conflict.
+8. **Commit Code:** Thực hiện commit theo đúng mẫu và quy ước commit của dự án.
+9. **Push Branch:** Push code lên nhánh chức năng của mình.
+10. **Tạo Pull Request:** Tạo PR từ nhánh chức năng vào `main`, mô tả rõ nội dung thay đổi và chờ Lead Review.
+
+**Quy định bắt buộc:**
+
+- Không phát triển chức năng trực tiếp trên nhánh `main`.
+- Không Push hoặc Merge trực tiếp vào `main`.
+- Mỗi chức năng cần có một branch riêng.
+- Commit message phải tuân thủ đúng mẫu quy định của dự án.
+- Tất cả thay đổi phải thông qua Pull Request.
+- Chỉ Lead mới có quyền Approve và Merge Pull Request vào `main`.
+
+### 5.2 Nhánh và commit
 
 - Nhánh: `feature/<người>-<chức năng>`, vd `feature/b-chat`, `feature/c-quiz-play`. **Không commit thẳng lên `main`** — merge qua Pull Request.
 - Commit message: `<loại>(<nhóm>): <mô tả ngắn>` — loại: `feat` (chức năng mới) · `fix` (sửa lỗi) · `refactor` · `docs`.
@@ -212,16 +248,16 @@ Quy tắc dưới đây vẫn phải giữ khi **ghi dữ liệu** vào các b�
   Android → `build.gradle.kts` (Gradle) · Server → `.csproj` (NuGet) · thư viện front-end Web Admin → `Server_Web_Ai_Study_Mentor/libman.json` (LibMan, tự tải khi `dotnet build` vào `wwwroot/lib/`).
   Không chép file `.jar` / `.aar` / `.dll` / `.nupkg`, thư mục `libs/`, `node_modules/`, `wwwroot/lib/` vào repo (đã chặn trong `.gitignore`). Ngoại lệ duy nhất: `gradle/wrapper/gradle-wrapper.jar`.
 
-### 5.2 Quy trình trước khi push (bắt buộc)
+### 5.3 Quy trình trước khi push (bắt buộc)
 
 1. Commit các thay đổi trên nhánh của mình.
 2. Lấy code mới nhất của nhánh gốc và merge vào nhánh hiện tại: `git fetch origin` ⇒ `git merge origin/main`.
 3. Xử lý xung đột (nếu có) — với file dùng chung giữ khối của người khác, chỉ thêm khối của mình.
 4. Kiểm tra sau merge: `./gradlew assembleDebug` phải thành công, chạy app (bản debug, dữ liệu giả) thử chức năng vừa làm.
 5. Push nhánh lên remote ⇒ tạo Pull Request vào `main`.
-6. **Điền COMMIT REPORT** (mẫu 5.3) vào mô tả Pull Request. Thiếu report ⇒ không merge.
+6. **Điền COMMIT REPORT** (mẫu 5.4) vào mô tả Pull Request. Thiếu report ⇒ không merge.
 
-### 5.3 Mẫu COMMIT REPORT
+### 5.4 Mẫu COMMIT REPORT
 
 Chép nguyên mẫu dưới đây vào mô tả Pull Request rồi điền. Mục 3 (Database) chỉ ghi khi có thay đổi bảng / cột —
 mọi thay đổi Database phải **báo Hieu** trước (để tăng `version` của `AppDatabase` một chỗ).
