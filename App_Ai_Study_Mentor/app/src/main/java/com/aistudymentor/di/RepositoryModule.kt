@@ -2,10 +2,12 @@ package com.aistudymentor.di
 
 import com.aistudymentor.data.repository.AccountRepositoryImpl
 import com.aistudymentor.data.repository.AiRepositoryImpl
+import com.aistudymentor.data.repository.ChatRepositoryImpl
 import com.aistudymentor.data.repository.ConfigRepositoryImpl
 import com.aistudymentor.data.repository.FeedbackRepositoryImpl
 import com.aistudymentor.data.repository.GameRepositoryImpl
 import com.aistudymentor.data.repository.IAiRepository
+import com.aistudymentor.data.repository.IChatRepository
 import com.aistudymentor.data.repository.IGameRepository
 import com.aistudymentor.data.repository.IGamificationRepository
 import com.aistudymentor.data.repository.temp.TempGamificationRepository
@@ -38,6 +40,7 @@ abstract class RepositoryModule {
 
     // ── B ──
     @Binds abstract fun bindAiRepository(impl: AiRepositoryImpl): IAiRepository
+    @Binds abstract fun bindChatRepository(impl: ChatRepositoryImpl): IChatRepository
 
     // ── C ──
     @Binds abstract fun bindGameRepository(impl: GameRepositoryImpl): IGameRepository
