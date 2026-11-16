@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vòng điểm: nền tối + vòng tiến độ chuyển màu teal → teal sáng (sweep gradient) -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background">
+        <shape
+            android:innerRadiusRatio="2.45"
+            android:shape="ring"
+            android:thickness="10dp"
+            android:useLevel="false">
+            <solid android:color="#152B27" />
+        </shape>
+    </item>
+    <item android:id="@android:id/progress">
+        <rotate
+            android:fromDegrees="-90"
+            android:toDegrees="-90">
+            <shape
+                android:innerRadiusRatio="2.45"
+                android:shape="ring"
+                android:thickness="10dp"
+                android:useLevel="true">
+                <gradient
+                    android:centerColor="#2DD4BF"
+                    android:endColor="#99F6E4"
+                    android:startColor="#14B8A6"
+                    android:type="sweep" />
+            </shape>
+        </rotate>
+    </item>
+</layer-list>

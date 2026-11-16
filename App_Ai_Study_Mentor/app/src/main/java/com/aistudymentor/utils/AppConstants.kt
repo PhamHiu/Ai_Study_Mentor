@@ -26,11 +26,22 @@ object AppConstants {
         const val THCS = "THCS"; const val THPT = "THPT"; const val DAIHOC = "DAIHOC"
         val ALL = listOf(THCS, THPT, DAIHOC)
     }
-    /** Môn học quan tâm (F04) — `users.subjects`. */
+    /**
+     * Môn học quan tâm (F04) — `users.subjects`. 11 môn phổ thông (THCS–THPT, chương trình 2018) + `OTHER`
+     * ("Môn khác" — học sinh đại học / chuyên ngành không có trong danh sách chọn ở hồ sơ).
+     *
+     * Đây CHỈ là danh sách để chọn ở màn hồ sơ. Môn học AI gán cho từng câu hỏi/hội thoại
+     * (`conversations.subject`) KHÔNG bị giới hạn ở danh sách này — xem `AiPrompts.canonicalSubjectLabel`:
+     * khớp 1 trong các môn dưới đây thì lưu mã chuẩn, còn lại (Kinh tế, Luật, Lập trình, Y khoa...)
+     * AI tự ghi đúng tên, ứng dụng không ép về `MATH`.
+     */
     object Subject {
         const val MATH = "MATH"; const val PHYSICS = "PHYSICS"; const val CHEMISTRY = "CHEMISTRY"; const val BIOLOGY = "BIOLOGY"
         const val LITERATURE = "LITERATURE"; const val ENGLISH = "ENGLISH"; const val HISTORY = "HISTORY"; const val GEOGRAPHY = "GEOGRAPHY"
-        val ALL = listOf(MATH, PHYSICS, CHEMISTRY, BIOLOGY, LITERATURE, ENGLISH, HISTORY, GEOGRAPHY)
+        const val CIVICS = "CIVICS"; const val INFORMATICS = "INFORMATICS"; const val TECHNOLOGY = "TECHNOLOGY"
+        /** Môn/lĩnh vực khác (đại học, chuyên ngành...) — chọn ở hồ sơ, hoặc AI dùng khi không xác định được gì cả. */
+        const val OTHER = "OTHER"
+        val ALL = listOf(MATH, PHYSICS, CHEMISTRY, BIOLOGY, LITERATURE, ENGLISH, HISTORY, GEOGRAPHY, CIVICS, INFORMATICS, TECHNOLOGY, OTHER)
     }
     /** Phong cách giải thích của AI (F05) — `users.explanation_style`. Chốt lại với nhóm / server nếu khác. */
     object ExplanationStyle {

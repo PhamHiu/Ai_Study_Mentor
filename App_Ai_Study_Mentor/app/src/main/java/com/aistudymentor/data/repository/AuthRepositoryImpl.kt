@@ -10,6 +10,7 @@ import com.aistudymentor.data.remote.integration.GoogleSignInClient
 import com.aistudymentor.utils.AppConstants
 import com.aistudymentor.utils.AppResult
 import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.auth.OtpType
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.exception.AuthErrorCode
 import io.github.jan.supabase.auth.exception.AuthRestException
@@ -88,6 +89,19 @@ class AuthRepositoryImpl @Inject constructor(
         supabase.auth.resetPasswordForEmail(email, redirectUrl = REDIRECT_URL)
     }
 
+    /** Đang chờ mở màn Đặt mật khẩu mới (repository là @Singleton ⇒ cờ dùng chung cả app). */
+    @Volatile private var pendingPasswordRecovery = false
+
+    override suspend fun verifyRecoveryOtp(email: String, code: String): AppResult<Unit> {
+        // Bật cờ TRƯỚC: verifyEmailOtp nhập phiên ⇒ MainActivity có thể điều hướng ngay khi phiên tới
+        pendingPasswordRecovery = true
+        return call { supabase.auth.verifyEmailOtp(type = OtpType.Email.RECOVERY, email = email, token = code); Unit }
+            .also { if (it is AppResult.Error) pendingPasswordRecovery = false }
+    }
+
+    override fun consumePasswordRecovery(): Boolean =
+        pendingPasswordRecovery.also { pendingPasswordRecovery = false }
+
     override suspend fun updatePassword(newPassword: String): AppResult<Unit> = call {
         supabase.auth.updateUser { password = newPassword }
         Unit
@@ -106,7 +120,9 @@ class AuthRepositoryImpl @Inject constructor(
         }
         supabase.handleDeeplinks(intent)          // tự nhập phiên ⇒ observeSession() phát LoggedIn
         // Luồng IMPLICIT: Supabase gắn "type=recovery" vào fragment khi mở từ email đặt lại mật khẩu
-        return if (params["type"] == "recovery") AuthDeeplink.PasswordRecovery else AuthDeeplink.SignIn
+        if (params["type"] != "recovery") return AuthDeeplink.SignIn
+        pendingPasswordRecovery = true
+        return AuthDeeplink.PasswordRecovery
     }
 
     /** Lỗi trong deep link ⇒ câu tiếng Việt. */
@@ -127,6 +143,7 @@ class AuthRepositoryImpl @Inject constructor(
         AuthErrorCode.UserAlreadyExists, AuthErrorCode.EmailExists -> "Email này đã được đăng ký"
         AuthErrorCode.WeakPassword -> "Mật khẩu chưa đủ mạnh"
         AuthErrorCode.SamePassword -> "Mật khẩu mới phải khác mật khẩu cũ"
+        AuthErrorCode.OtpExpired -> "Mã không đúng hoặc đã hết hạn"
         AuthErrorCode.UserBanned -> "Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên."
         AuthErrorCode.OverRequestRateLimit, AuthErrorCode.OverEmailSendRateLimit -> "Bạn thao tác quá nhiều lần, vui lòng thử lại sau ít phút"
         AuthErrorCode.EmailAddressNotAuthorized -> "Hệ thống chưa gửi được email tới địa chỉ này"

@@ -9,7 +9,11 @@
     <fragment
         android:id="@+id/homeFragment"
         android:name="com.aistudymentor.ui.home.HomeFragment"
-        android:label="@string/nav_home" />
+        android:label="@string/nav_home">
+        <action
+            android:id="@+id/action_home_to_chat"
+            app:destination="@id/chatFragment" />
+    </fragment>
 
     <fragment
         android:id="@+id/historyFragment"
@@ -95,6 +99,31 @@
         android:name="com.aistudymentor.ui.profile.ProfileSetupFragment"
         android:label="@string/profile_setup_title" />
     <!-- ── chat ── -->
+    <fragment
+        android:id="@+id/chatFragment"
+        android:name="com.aistudymentor.ui.chat.ChatFragment"
+        android:label="@string/chat_title_new">
+        <argument
+            android:name="conversationLocalId"
+            android:defaultValue="-1L"
+            app:argType="long" />
+        <action
+            android:id="@+id/action_chat_to_feedback"
+            app:destination="@id/feedbackFragment" />
+        <action
+            android:id="@+id/action_chat_to_practicePlay"
+            app:destination="@id/practicePlayFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/practicePlayFragment"
+        android:name="com.aistudymentor.ui.chat.PracticePlayFragment"
+        android:label="Luyện tập trắc nghiệm">
+        <argument
+            android:name="quizLocalId"
+            android:defaultValue="-1L"
+            app:argType="long" />
+    </fragment>
     <!-- ── history (D): bookmark · đọc lại hội thoại offline ── -->
     <fragment
         android:id="@+id/bookmarkFragment"
@@ -107,7 +136,6 @@
         <argument android:name="conversationLocalId" app:argType="long" />
         <argument android:name="messageUid" app:argType="string" android:defaultValue="" />
     </fragment>
-    <!-- ── game: stageList · quizPlay · quizResult ── -->
     <!-- ── history: bookmark ── -->
     <!-- ── game (C): stageList · quizPlay · quizResult ──
          Mở bằng navigate(R.id.<màn>, bundleOf(AppConstants.NavArgs.<KEY> to id)) — khóa: gameId · quizId · attemptLocalId -->

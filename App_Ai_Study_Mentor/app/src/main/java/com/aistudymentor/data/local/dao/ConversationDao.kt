@@ -65,6 +65,42 @@ interface ConversationDao {
 
     // ── B: thêm truy vấn ở đây (câu hỏi RECEIVED, tìm câu trùng…) ─────────
 
+    /** Theo dõi 1 hội thoại theo `local_id` để cập nhật tiêu đề, môn học, trạng thái yêu thích. */
+    @Query("SELECT * FROM conversations WHERE local_id = :localId")
+    fun observeConversation(localId: Long): Flow<ConversationEntity?>
+
+    /** Số tin nhắn đã có trong hội thoại (dùng kiểm tra câu hỏi đầu tiên). */
+    @Query("SELECT COUNT(*) FROM messages WHERE conversation_local_id = :conversationLocalId")
+    suspend fun countMessages(conversationLocalId: Long): Int
+
+    /** Danh sách tin nhắn của user đang ở trạng thái `RECEIVED` chờ gửi AI (06, Mục 8.2 — Bước 3). */
+    @Query("SELECT * FROM messages WHERE sender = 'user' AND request_state = 'RECEIVED' ORDER BY created_at ASC")
+    suspend fun getPendingUserMessages(): List<MessageEntity>
+
+    /** Đưa các tin nhắn bị kẹt ở `PROCESSING` (do app tắt giữa chừng) về lại `RECEIVED` (06, Mục 8.2 — Bước 0). */
+    @Query("UPDATE messages SET request_state = 'RECEIVED' WHERE sender = 'user' AND request_state = 'PROCESSING' AND created_at < :createdBefore")
+    suspend fun resetStuckProcessingMessages(createdBefore: Long)
+
+    /** Đổi trạng thái chờ AI trả lời (`RECEIVED` | `PROCESSING` | `COMPLETED` | `FAILED`). */
+    @Query("UPDATE messages SET request_state = :state WHERE local_id = :localId")
+    suspend fun updateMessageRequestState(localId: Long, state: String)
+
+    /** Lấy toàn bộ tóm tắt hội thoại để kiểm tra câu hỏi trùng offline (06, Mục 9.2). */
+    @Query("SELECT * FROM conversation_summary ORDER BY updated_at DESC")
+    suspend fun getAllSummaries(): List<ConversationSummaryEntity>
+
+    /** Xóa hội thoại nháp khi người dùng chọn "Mở hội thoại cũ" ở popup phát hiện trùng (06, Mục 9.2). */
+    @Query("DELETE FROM conversations WHERE local_id = :localId")
+    suspend fun deleteConversation(localId: Long)
+
+    /** Kiểm tra hội thoại có tin nhắn đã đánh dấu (Bookmark) hay không. */
+    @Query("SELECT EXISTS(SELECT 1 FROM messages WHERE conversation_local_id = :conversationLocalId AND bookmark = 1)")
+    suspend fun hasBookmarkedMessage(conversationLocalId: Long): Boolean
+
+    /** Lấy tin nhắn trả lời AI mới nhất của 1 hội thoại (phục vụ Semantic Cache >= 85%). */
+    @Query("SELECT * FROM messages WHERE conversation_local_id = :conversationLocalId AND sender = 'ai' ORDER BY created_at DESC LIMIT 1")
+    suspend fun getLatestAiMessage(conversationLocalId: Long): MessageEntity?
+
     // ── D: lịch sử · bookmark · thống kê (06, Mục 5.1/6.1) ──
     @Query("""
         SELECT c.local_id AS localId, c.uid, c.title, c.subject, s.summary,
@@ -111,5 +147,4 @@ interface ConversationDao {
 
     @Query("SELECT * FROM messages WHERE conversation_local_id = :localId ORDER BY created_at, local_id")
     fun observeReviewMessages(localId: Long): Flow<List<MessageEntity>>
-
 }

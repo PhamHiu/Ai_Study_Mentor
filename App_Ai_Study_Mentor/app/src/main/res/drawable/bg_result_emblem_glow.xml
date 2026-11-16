@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Quầng sáng tròn phía sau huy hiệu kết quả (phát sáng teal mờ dần ra ngoài) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <gradient
+        android:centerColor="#1A2DD4BF"
+        android:endColor="#002DD4BF"
+        android:gradientRadius="50%p"
+        android:startColor="#552DD4BF"
+        android:type="radial" />
+</shape>

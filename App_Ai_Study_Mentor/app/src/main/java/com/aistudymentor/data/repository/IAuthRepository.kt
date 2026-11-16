@@ -41,8 +41,17 @@ interface IAuthRepository {
      */
     suspend fun signUp(email: String, password: String, displayName: String): AppResult<Boolean>
 
-    /** Gửi email đặt lại mật khẩu; liên kết trong email mở lại app (deep link). */
+    /** Gửi email đặt lại mật khẩu chứa mã OTP 6 số (template Reset Password dùng `{{ .Token }}`). */
     suspend fun sendPasswordReset(email: String): AppResult<Unit>
+
+    /**
+     * Xác thực mã OTP đặt lại mật khẩu ⇒ có phiên đăng nhập ([observeSession] phát `LoggedIn`)
+     * và bật cờ để mở màn Đặt mật khẩu mới ([consumePasswordRecovery]).
+     */
+    suspend fun verifyRecoveryOtp(email: String, code: String): AppResult<Unit>
+
+    /** `true` (rồi tự tắt) nếu đang chờ mở màn Đặt mật khẩu mới — sau khi xác thực mã hoặc mở link recovery. */
+    fun consumePasswordRecovery(): Boolean
 
     /** Đổi mật khẩu của phiên hiện tại (sau khi mở liên kết đặt lại mật khẩu). */
     suspend fun updatePassword(newPassword: String): AppResult<Unit>

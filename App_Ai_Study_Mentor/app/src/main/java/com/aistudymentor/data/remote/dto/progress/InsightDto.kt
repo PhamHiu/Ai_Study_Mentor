@@ -3,13 +3,17 @@ package com.aistudymentor.data.remote.dto.progress
 import kotlinx.serialization.Serializable
 
 /**
- * Nhận xét tiến độ do IAiRepository tạo (06, Mục 3 và 5.2; F32).
- * GetInsightsUseCase phối hợp IProgressRepository và IAiRepository; không gọi AI trong ProgressRepository.
+ * Nhận xét tiến độ học tập do AI phân tích (F32; 06, Mục 4.1).
+ * Do `IAiRepository.insight` sinh ra và `GetInsightsUseCase` (nhóm D) sử dụng.
  */
 @Serializable
 data class InsightDto(
-    /** Nội dung nhận xét / gợi ý học tập, có thể ở dạng Markdown. */
-    val content: String,
-    /** Thời điểm tạo nhận xét, ISO 8601 UTC. Không lưu thêm bảng Room cho DTO này. */
-    val generatedAt: String
+    /** Tổng quan tình hình học tập. */
+    val summary: String,
+    /** Điểm mạnh nổi bật. */
+    val strengths: List<String> = emptyList(),
+    /** Chủ đề / kỹ năng còn yếu cần củng cố. */
+    val weakAreas: List<String> = emptyList(),
+    /** Gợi ý hành động cụ thể tiếp theo. */
+    val recommendations: List<String> = emptyList()
 )

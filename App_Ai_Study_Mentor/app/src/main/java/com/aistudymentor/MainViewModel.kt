@@ -4,6 +4,7 @@ import android.content.Intent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aistudymentor.data.repository.AuthDeeplink
+import com.aistudymentor.usecase.auth.ConsumePasswordRecoveryUseCase
 import com.aistudymentor.usecase.auth.GetStartDestinationUseCase
 import com.aistudymentor.usecase.auth.HandleAuthDeeplinkUseCase
 import com.aistudymentor.usecase.auth.StartDestination
@@ -25,7 +26,8 @@ import javax.inject.Inject
 @HiltViewModel
 class MainViewModel @Inject constructor(
     getStartDestinationUseCase: GetStartDestinationUseCase,
-    private val handleAuthDeeplinkUseCase: HandleAuthDeeplinkUseCase
+    private val handleAuthDeeplinkUseCase: HandleAuthDeeplinkUseCase,
+    private val consumePasswordRecoveryUseCase: ConsumePasswordRecoveryUseCase
 ) : ViewModel() {
 
     /** `null` khi chưa biết (đang khôi phục phiên) ⇒ MainActivity giữ splash. */
@@ -39,18 +41,15 @@ class MainViewModel @Inject constructor(
     var handledDestination: StartDestination? = null
 
     /**
-     * Đã nhận liên kết đặt lại mật khẩu nhưng chưa mở màn Đặt mật khẩu mới (chờ phiên đăng nhập xong).
-     * Sống qua xoay màn hình.
+     * `true` (một lần) nếu cần mở màn Đặt mật khẩu mới — đã xác thực mã OTP hoặc mở link recovery.
+     * Cờ nằm ở repository (@Singleton) nên sống qua xoay màn hình.
      */
-    var pendingPasswordRecovery = false
+    fun consumePasswordRecovery(): Boolean = consumePasswordRecoveryUseCase()
 
-    /** Chuyển deep link cho Supabase; liên kết đặt lại mật khẩu ⇒ bật [pendingPasswordRecovery]. */
+    /** Chuyển deep link cho Supabase; link mang lỗi ⇒ [deeplinkError]. */
     fun handleDeeplink(intent: Intent) {
-        when (val result = handleAuthDeeplinkUseCase(intent)) {
-            AuthDeeplink.PasswordRecovery -> pendingPasswordRecovery = true
-            is AuthDeeplink.Error -> _deeplinkError.tryEmit(result.message)
-            else -> Unit
-        }
+        val result = handleAuthDeeplinkUseCase(intent)
+        if (result is AuthDeeplink.Error) _deeplinkError.tryEmit(result.message)
     }
 
     private val _deeplinkError = MutableSharedFlow<String>(extraBufferCapacity = 1)
