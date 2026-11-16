@@ -1,0 +1,787 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#091815">
+
+    <!-- ========================================================= -->
+    <!-- MÀN 1: LÀM BÀI LUYỆN TẬP (QUIZ PLAY)                      -->
+    <!-- ========================================================= -->
+    <LinearLayout
+        android:id="@+id/layoutQuizPlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="16dp"
+        android:visibility="visible">
+
+        <!-- Top Header (Đóng + Mũi tên Câu trước / Tiến trình / Mũi tên Câu sau + Điểm) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/btnClose"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_chat_hbtn"
+                android:contentDescription="Đóng"
+                android:padding="8dp"
+                android:src="@drawable/ic_chat_close"
+                app:tint="#E2F1EE" />
+
+            <TextView
+                android:id="@+id/btnHeaderPrev"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/bg_chat_hbtn"
+                android:gravity="center"
+                android:text="←"
+                android:textColor="#2DD4BF"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvQuestionProgress"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Câu 1/5"
+                    android:textColor="#A0B0AD"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <ProgressBar
+                    android:id="@+id/progressBar"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="6dp"
+                    android:layout_marginTop="5dp"
+                    android:max="100"
+                    android:progress="20"
+                    android:progressBackgroundTint="#16302B"
+                    android:progressTint="#2DD4BF" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/btnHeaderNext"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/bg_chat_hbtn"
+                android:gravity="center"
+                android:text="→"
+                android:textColor="#2DD4BF"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvScoreBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_chat_tag_sun"
+                android:paddingStart="10dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="10dp"
+                android:paddingBottom="6dp"
+                android:text="⭐ 0"
+                android:textColor="#FBBF24"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Main Content -->
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="14dp"
+            android:layout_weight="1"
+            android:fillViewport="true">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <!-- Question Box -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_chat_card_ai"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/tvQuestionType"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_chat_tag_teal"
+                            android:paddingStart="8dp"
+                            android:paddingTop="3dp"
+                            android:paddingEnd="8dp"
+                            android:paddingBottom="3dp"
+                            android:text="Trắc nghiệm"
+                            android:textColor="#2DD4BF"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+
+                        <View
+                            android:layout_width="0dp"
+                            android:layout_height="0dp"
+                            android:layout_weight="1" />
+
+                        <TextView
+                            android:id="@+id/tvQuestionPoints"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="20 điểm"
+                            android:textColor="#7FA39C"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvQuestionText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:lineSpacingExtra="4dp"
+                        android:text="Đang tải câu hỏi AI..."
+                        android:textColor="#ECFDF5"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- Multiple Choice Options (A, B, C, D) -->
+                <LinearLayout
+                    android:id="@+id/layoutOptions"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:orientation="vertical">
+
+                    <!-- Option A -->
+                    <LinearLayout
+                        android:id="@+id/btnOptionA"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="10dp"
+                        android:background="@drawable/bg_chat_card_ai"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="14dp">
+
+                        <TextView
+                            android:id="@+id/tvBadgeA"
+                            android:layout_width="30dp"
+                            android:layout_height="30dp"
+                            android:background="@drawable/bg_chat_tag_teal"
+                            android:gravity="center"
+                            android:text="A"
+                            android:textColor="#2DD4BF"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvOptionA"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:textColor="#E2F1EE"
+                            android:textSize="14sp" />
+                    </LinearLayout>
+
+                    <!-- Option B -->
+                    <LinearLayout
+                        android:id="@+id/btnOptionB"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="10dp"
+                        android:background="@drawable/bg_chat_card_ai"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="14dp">
+
+                        <TextView
+                            android:id="@+id/tvBadgeB"
+                            android:layout_width="30dp"
+                            android:layout_height="30dp"
+                            android:background="@drawable/bg_chat_tag_teal"
+                            android:gravity="center"
+                            android:text="B"
+                            android:textColor="#2DD4BF"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvOptionB"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:textColor="#E2F1EE"
+                            android:textSize="14sp" />
+                    </LinearLayout>
+
+                    <!-- Option C -->
+                    <LinearLayout
+                        android:id="@+id/btnOptionC"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="10dp"
+                        android:background="@drawable/bg_chat_card_ai"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="14dp">
+
+                        <TextView
+                            android:id="@+id/tvBadgeC"
+                            android:layout_width="30dp"
+                            android:layout_height="30dp"
+                            android:background="@drawable/bg_chat_tag_teal"
+                            android:gravity="center"
+                            android:text="C"
+                            android:textColor="#2DD4BF"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvOptionC"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:textColor="#E2F1EE"
+                            android:textSize="14sp" />
+                    </LinearLayout>
+
+                    <!-- Option D -->
+                    <LinearLayout
+                        android:id="@+id/btnOptionD"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="10dp"
+                        android:background="@drawable/bg_chat_card_ai"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="14dp">
+
+                        <TextView
+                            android:id="@+id/tvBadgeD"
+                            android:layout_width="30dp"
+                            android:layout_height="30dp"
+                            android:background="@drawable/bg_chat_tag_teal"
+                            android:gravity="center"
+                            android:text="D"
+                            android:textColor="#2DD4BF"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvOptionD"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:textColor="#E2F1EE"
+                            android:textSize="14sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Fill-Blank / Short-Answer Input Box -->
+                <LinearLayout
+                    android:id="@+id/layoutTextInputAnswer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_chat_card_ai"
+                    android:orientation="vertical"
+                    android:padding="14dp"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Nhập câu trả lời của bạn:"
+                        android:textColor="#9BB8B2"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <EditText
+                        android:id="@+id/edtTextAnswer"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_chat_textarea"
+                        android:hint="Nhập đáp án tại đây..."
+                        android:imeOptions="actionDone"
+                        android:inputType="text"
+                        android:padding="12dp"
+                        android:textColor="#ECFDF5"
+                        android:textColorHint="#5E7E78"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/btnSubmitTextAnswer"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_chat_bubble_user"
+                        android:gravity="center"
+                        android:text="Kiểm tra đáp án"
+                        android:textColor="#04231F"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- Explanation & Bookmark Box (Shown after answering) -->
+                <LinearLayout
+                    android:id="@+id/layoutExplanation"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_chat_concept_box"
+                    android:orientation="vertical"
+                    android:padding="14dp"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/tvExplanationTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="💡 Lời giải &amp; Đáp án đúng:"
+                        android:textColor="#2DD4BF"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvExplanationText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:lineSpacingExtra="3dp"
+                        android:textColor="#E2F1EE"
+                        android:textSize="13sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/btnBookmarkCurrentQuestion"
+                            android:layout_width="0dp"
+                            android:layout_height="38dp"
+                            android:layout_marginEnd="8dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_chat_action_btn"
+                            android:gravity="center"
+                            android:paddingHorizontal="10dp"
+                            android:text="🔖 Lưu câu khó"
+                            android:textColor="#A7F3D0"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/btnNextQuestion"
+                            android:layout_width="0dp"
+                            android:layout_height="38dp"
+                            android:layout_weight="1.2"
+                            android:background="@drawable/bg_chat_bubble_user"
+                            android:gravity="center"
+                            android:paddingHorizontal="12dp"
+                            android:text="Câu tiếp theo →"
+                            android:textColor="#04231F"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+
+            </LinearLayout>
+        </ScrollView>
+
+        <!-- Thanh điều hướng Câu trước / Bỏ qua & Câu tiếp theo -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/btnPrevQuestion"
+                android:layout_width="0dp"
+                android:layout_height="42dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_chat_action_btn"
+                android:gravity="center"
+                android:text="← Câu trước"
+                android:textColor="#E2F1EE"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnSkipOrNextQuestion"
+                android:layout_width="0dp"
+                android:layout_height="42dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1.2"
+                android:background="@drawable/bg_chat_bubble_user"
+                android:gravity="center"
+                android:text="Bỏ qua / Câu tiếp →"
+                android:textColor="#04231F"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Bottom Footer -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:paddingTop="8dp"
+            android:text="🛡 Chấm ngay trên máy · đồng bộ khi có mạng"
+            android:textColor="#6B8A84"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <!-- ========================================================= -->
+    <!-- MÀN 2: KẾT QUẢ TỔNG HỢP & XEM LẠI CÂU TRẢ LỜI (#m-result)  -->
+    <!-- ========================================================= -->
+    <LinearLayout
+        android:id="@+id/layoutQuizResult"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="16dp"
+        android:visibility="gone">
+
+        <!-- Result Top Bar -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingBottom="12dp">
+
+            <ImageButton
+                android:id="@+id/btnCloseResult"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_chat_hbtn"
+                android:contentDescription="Quay lại"
+                android:padding="8dp"
+                android:src="@drawable/ic_chat_back"
+                app:tint="#E2F1EE" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:text="Kết quả tổng hợp"
+                android:textColor="#ECFDF5"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnRetryQuiz"
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:background="@drawable/bg_chat_action_btn"
+                android:gravity="center"
+                android:paddingHorizontal="12dp"
+                android:text="Làm lại"
+                android:textColor="#2DD4BF"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:fillViewport="true"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingBottom="20dp">
+
+                <!-- CARD 1: Vòng tròn điểm số & Tổng kết -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_chat_card_ai"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
+                    android:padding="22dp">
+
+                    <!-- Huy hiệu kết quả: quầng sáng + viền xoay + cúp (đạt) / mũi tên tiến bộ (chưa đạt) -->
+                    <FrameLayout
+                        android:id="@+id/layoutResultEmblem"
+                        android:layout_width="84dp"
+                        android:layout_height="84dp"
+                        android:layout_marginBottom="12dp">
+
+                        <View
+                            android:id="@+id/viewEmblemGlow"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:background="@drawable/bg_result_emblem_glow" />
+
+                        <View
+                            android:id="@+id/viewEmblemRing"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:background="@drawable/bg_result_emblem_ring" />
+
+                        <ImageView
+                            android:id="@+id/ivResultEmblem"
+                            android:layout_width="42dp"
+                            android:layout_height="42dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_result_trophy" />
+                    </FrameLayout>
+
+                    <!-- Vòng tròn phần trăm điểm -->
+                    <FrameLayout
+                        android:layout_width="132dp"
+                        android:layout_height="132dp">
+
+                        <ProgressBar
+                            android:id="@+id/progressResultRing"
+                            style="?android:attr/progressBarStyleHorizontal"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:indeterminate="false"
+                            android:max="100"
+                            android:progress="80"
+                            android:progressDrawable="@drawable/bg_result_score_ring" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:gravity="center"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tvResultPercent"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="80%"
+                                android:textColor="#FFFFFF"
+                                android:textSize="26sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvResultPoints"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="160/200 đ"
+                                android:textColor="#8FB3AC"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+                    </FrameLayout>
+
+                    <!-- Lời khen / Động viên tên học sinh -->
+                    <TextView
+                        android:id="@+id/tvResultGreeting"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:gravity="center"
+                        android:text="Bạn làm tốt lắm, Minh Anh! 🎉"
+                        android:textColor="#FFFFFF"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <!-- Thông điệp phụ kèm hiệu ứng cảm xúc -->
+                    <TextView
+                        android:id="@+id/tvResultEmotionSub"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:gravity="center"
+                        android:paddingHorizontal="8dp"
+                        android:text="✨ Pháo hoa chúc mừng! Bạn đã nắm rất vững kiến thức bài học!"
+                        android:textColor="#5EEAD4"
+                        android:textSize="12.5sp" />
+
+                    <!-- Hàng huy hiệu: Số câu đúng + Thời gian làm bài -->
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:gravity="center"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/tvResultCorrectBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_chat_tag_teal"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="5dp"
+                            android:text="8/10 câu đúng"
+                            android:textColor="#34D399"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvResultTimeBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:background="@drawable/bg_chat_tag_muted"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="5dp"
+                            android:text="⏱ 1 phút 20 giây"
+                            android:textColor="#9BB8B2"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <!-- Huy hiệu XP -->
+                    <TextView
+                        android:id="@+id/tvResultXpBadge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_chat_tag_sun"
+                        android:paddingHorizontal="14dp"
+                        android:paddingVertical="5dp"
+                        android:text="⚡ +40 XP"
+                        android:textColor="#FBBF24"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- CARD 2: Trạng thái bài làm & Đồng bộ ngay -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_chat_card_ai"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Trạng thái bài làm"
+                            android:textColor="#FFFFFF"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvSyncStatusBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_chat_tag_sun"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="4dp"
+                            android:text="🕒 Chờ đồng bộ"
+                            android:textColor="#FBBF24"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvSyncStatusDesc"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:lineSpacingExtra="3dp"
+                        android:text="Bài làm đã chấm trên máy và lưu an toàn. XP được cộng chính thức sau khi server chấm xác minh."
+                        android:textColor="#8FB3AC"
+                        android:textSize="12.5sp" />
+
+                    <TextView
+                        android:id="@+id/btnSyncResultNow"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/bg_chat_bubble_user"
+                        android:gravity="center"
+                        android:text="↻  Đồng bộ ngay"
+                        android:textColor="#04231F"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- SECTION 3: Xem lại câu trả lời -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:layout_marginBottom="8dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Xem lại câu trả lời"
+                        android:textColor="#FFFFFF"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Bật để thêm vào bộ ôn tập"
+                        android:textColor="#7FA39C"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
+
+                <!-- Danh sách câu hỏi xem lại (Chạm vào từng câu để xem cách giải & xin AI giải thích lại) -->
+                <LinearLayout
+                    android:id="@+id/containerReviewItems"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_chat_card_ai"
+                    android:orientation="vertical"
+                    android:paddingVertical="4dp" />
+
+            </LinearLayout>
+        </ScrollView>
+    </LinearLayout>
+
+    <!-- Lớp phủ pháo hoa (FireworksView) — trên cùng, không nhận chạm, chỉ hiện khi đang chạy hiệu ứng -->
+    <com.aistudymentor.ui.chat.FireworksView
+        android:id="@+id/fireworksView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clickable="false"
+        android:focusable="false"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
+
+</FrameLayout>

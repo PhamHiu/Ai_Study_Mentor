@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Viền tròn mảnh quanh huy hiệu kết quả — xoay chậm tạo cảm giác "đang phát năng lượng" -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:innerRadiusRatio="2.2"
+    android:shape="ring"
+    android:thickness="1.5dp"
+    android:useLevel="false">
+    <gradient
+        android:centerColor="#5EEAD4"
+        android:endColor="#002DD4BF"
+        android:startColor="#002DD4BF"
+        android:type="sweep" />
+</shape>
