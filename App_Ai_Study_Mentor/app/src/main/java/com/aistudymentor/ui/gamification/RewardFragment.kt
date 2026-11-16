@@ -1,0 +1,67 @@
+package com.aistudymentor.ui.gamification
+
+import android.os.Bundle
+import android.view.View
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
+import androidx.navigation.fragment.findNavController
+import androidx.recyclerview.widget.ConcatAdapter
+import androidx.recyclerview.widget.GridLayoutManager
+import com.aistudymentor.R
+import com.aistudymentor.databinding.FragmentRewardBinding
+import com.aistudymentor.utils.UiState
+import com.aistudymentor.utils.collectWhenStarted
+import com.aistudymentor.utils.renderState
+import com.aistudymentor.utils.showToast
+import dagger.hilt.android.AndroidEntryPoint
+
+/** F33–F36: xem cấp độ và nhận vào bộ sưu tập. Áp dụng avatar/theme là luồng riêng với A. */
+@AndroidEntryPoint
+class RewardFragment : Fragment(R.layout.fragment_reward) {
+    private val viewModel: RewardViewModel by viewModels()
+    private var _binding: FragmentRewardBinding? = null
+    private val binding get() = _binding!!
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        _binding = FragmentRewardBinding.bind(view)
+        binding.toolbar.setNavigationOnClickListener { findNavController().navigateUp() }
+        val header = RewardHeaderAdapter()
+        val rewards = RewardAdapter(viewModel::claim)
+        val columns = if (resources.configuration.fontScale > 1.3f ||
+            resources.configuration.screenWidthDp < 340) 2 else 3
+        binding.rvRewards.layoutManager = GridLayoutManager(requireContext(), columns).apply {
+            spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+                override fun getSpanSize(position: Int) =
+                    if (position == 0 || rewards.isSection(position - 1)) columns else 1
+            }
+        }
+        val inset = (13 * resources.displayMetrics.density).toInt()
+        binding.rvRewards.setPadding(inset, 0, inset, binding.rvRewards.paddingBottom)
+        binding.rvRewards.adapter = ConcatAdapter(header, rewards)
+        // MainActivity giữ inset trên/trái/phải; màn con ẩn BottomNav tự chừa đáy.
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { root, insets ->
+            root.updatePadding(bottom = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom)
+            insets
+        }
+        ViewCompat.requestApplyInsets(binding.root)
+        collectWhenStarted(viewModel.uiState) { state ->
+            renderState(state, binding.rvRewards, binding.stateLoading, binding.stateEmpty, binding.stateError,
+                emptyMessage = getString(R.string.home_missing_profile), onRetry = viewModel::retry)
+            if (state is UiState.Success) {
+                header.submitContent(state.data)
+                rewards.submitRewards(state.data.rewards.map { RewardRow(it, it.reward.rewardId in state.data.claiming) })
+            }
+        }
+        collectWhenStarted(viewModel.message) { showToast(it) }
+    }
+
+    override fun onDestroyView() {
+        binding.rvRewards.adapter = null
+        _binding = null
+        super.onDestroyView()
+    }
+}
