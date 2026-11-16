@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_chat_dialog"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <!-- Icon Sun (repeat) -->
+    <FrameLayout
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="@drawable/bg_chat_ico_sun">
+
+        <ImageView
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_gravity="center"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_chat_repeat" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/tvDupTagHidden"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:visibility="gone" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:text="Bạn đã từng hỏi câu này"
+        android:textColor="#E2F1EE"
+        android:textSize="17sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:lineSpacingExtra="2dp"
+        android:text="Đề bài giống với hội thoại bạn đã hỏi trước đó. Mở lại để xem lời giải, không tốn lượt hỏi AI."
+        android:textColor="#A2BCB7"
+        android:textSize="13sp" />
+
+    <!-- Thẻ hội thoại trùng lặp (giống y hệt #m-dup trong prototype/index.html) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_chat_card_flat"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp">
+
+        <TextView
+            android:id="@+id/tvDupSubjectTag"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="@drawable/bg_chat_ico_teal"
+            android:gravity="center"
+            android:text="T"
+            android:textColor="#5EEAD4"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvDupTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:text="Giải phương trình x² − 5x + 6 = 0"
+                android:textColor="#E2F1EE"
+                android:textSize="13.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvDupMeta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Toán · 07/11 · 4 tin nhắn · đã đánh dấu"
+                android:textColor="#A2BCB7"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/tvDupBookmarkBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnOpenOldConversation"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="14dp"
+        android:backgroundTint="#2DD4BF"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:text="Mở hội thoại cũ"
+        android:textAllCaps="false"
+        android:textColor="#04201D"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        app:cornerRadius="14dp" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnContinueNewQuestion"
+        style="@style/Widget.Material3.Button.OutlinedButton"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="8dp"
+        android:backgroundTint="#11201E"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:text="Vẫn hỏi hội thoại mới"
+        android:textAllCaps="false"
+        android:textColor="#E2F1EE"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        app:cornerRadius="14dp"
+        app:strokeColor="#25413D"
+        app:strokeWidth="1dp" />
+
+</LinearLayout>
