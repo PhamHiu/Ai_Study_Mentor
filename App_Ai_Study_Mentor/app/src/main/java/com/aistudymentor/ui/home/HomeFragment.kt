@@ -7,6 +7,7 @@ import androidx.navigation.fragment.findNavController
 import com.aistudymentor.R
 import com.aistudymentor.databinding.FragmentHomeBinding
 import com.aistudymentor.ui.chat.DuplicateQuestionDialog
+import com.aistudymentor.ui.chat.PracticeSetupDialog
 import dagger.hilt.android.AndroidEntryPoint
 
 /** Tab Trang chủ kèm menu kiểm thử các chức năng Phần B. */
@@ -30,6 +31,12 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             ).show(childFragmentManager, DuplicateQuestionDialog.TAG)
         }
 
+        binding.btnOpenPractice.setOnClickListener {
+            PracticeSetupDialog.newInstance(
+                topic = "Bài tập từ hội thoại hiện tại",
+                subject = "MATH"
+            ).show(childFragmentManager, PracticeSetupDialog.TAG)
+        }
 
         binding.btnOpenHistory.setOnClickListener {
             findNavController().navigate(R.id.historyFragment)

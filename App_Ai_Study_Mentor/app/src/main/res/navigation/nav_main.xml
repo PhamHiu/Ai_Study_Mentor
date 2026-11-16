@@ -110,8 +110,20 @@
         <action
             android:id="@+id/action_chat_to_feedback"
             app:destination="@id/feedbackFragment" />
+        <action
+            android:id="@+id/action_chat_to_practicePlay"
+            app:destination="@id/practicePlayFragment" />
     </fragment>
 
+    <fragment
+        android:id="@+id/practicePlayFragment"
+        android:name="com.aistudymentor.ui.chat.PracticePlayFragment"
+        android:label="Luyện tập trắc nghiệm">
+        <argument
+            android:name="quizLocalId"
+            android:defaultValue="-1L"
+            app:argType="long" />
+    </fragment>
     <!-- ── history: bookmark ── -->
     <!-- ── game (C): stageList · quizPlay · quizResult ──
          Mở bằng navigate(R.id.<màn>, bundleOf(AppConstants.NavArgs.<KEY> to id)) — khóa: gameId · quizId · attemptLocalId -->

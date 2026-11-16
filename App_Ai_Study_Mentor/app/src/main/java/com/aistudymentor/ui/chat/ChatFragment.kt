@@ -252,8 +252,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
 
         // Mở BottomSheet tạo bài luyện tập từ hội thoại (#m-practice-sheet)
         binding.cardPracticeCta.setOnClickListener {
-            // Luyện tập từ hội thoại sẽ được nối ở phần "Nâng cấp luyện tập" (nhánh kế tiếp).
-            showToast("Tính năng luyện tập sẽ sớm có mặt")
+            showPracticeSetupSheet()
         }
 
         // Điều hướng khi đang ngoại tuyến hoặc hết lượt
@@ -352,6 +351,16 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
             showToast(msg)
         }
 
+        collectWhenStarted(viewModel.navigateToQuiz) { quizLocalId ->
+            try {
+                findNavController().navigate(
+                    R.id.action_chat_to_practicePlay,
+                    bundleOf("quizLocalId" to quizLocalId)
+                )
+            } catch (e: Exception) {
+                showToast("Không thể mở màn hình bài tập: ${e.message}")
+            }
+        }
     }
 
     private fun updateComposerQuotaLock(isQuotaLocked: Boolean, messages: List<MessageEntity>) {
@@ -706,6 +715,33 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
             viewModel.onDuplicateContinueNew()
         }
         dialog.show(childFragmentManager, DuplicateQuestionDialog.TAG)
+    }
+
+    private fun showPracticeSetupSheet() {
+        val existing = childFragmentManager.findFragmentByTag(PracticeSetupDialog.TAG)
+        if (existing != null) return
+
+        val conv = viewModel.conversation.value
+        // Ưu tiên tiêu đề AI đặt cho hội thoại (vd "Chủ tịch Hồ Chí Minh") — câu hỏi đầu có thể chỉ là
+        // "Giải giúp mình đề bài trong tệp đính kèm này." khi học sinh gửi ảnh không kèm chữ.
+        val firstUserQuestion = viewModel.messages.value
+            .firstOrNull {
+                it.sender == ChatRepositoryImpl.SENDER_USER && !ChatRepositoryImpl.isGuardMessage(it.content) &&
+                    it.content != ChatRepositoryImpl.ATTACHMENT_ONLY_QUESTION &&
+                    it.requestState != AppConstants.RequestState.FAILED
+            }
+            ?.content
+        val actualTopic = conv?.title?.takeIf { !ConversationTopic.isPlaceholderTitle(it) }
+            ?: firstUserQuestion?.takeIf { it.isNotBlank() }
+
+        val sheet = PracticeSetupDialog.newInstance(
+            topic = actualTopic,
+            subject = conv?.subject
+        )
+        sheet.onStartPractice = { count, difficulty, types, topic ->
+            viewModel.createPracticeFromConversation(count, difficulty, types, topic)
+        }
+        sheet.show(childFragmentManager, PracticeSetupDialog.TAG)
     }
 
     private fun navigateToFeedback() {
