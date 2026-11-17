@@ -114,6 +114,10 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
 
+    // Khung agent AI — Koog (gọi DeepSeek/GPT qua Vilao + nén bối cảnh hội thoại)
+    implementation(libs.koog.agents)
+    implementation(libs.koog.http.client.ktor)
+
     // DI — Hilt (+ Hilt cho WorkManager)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)

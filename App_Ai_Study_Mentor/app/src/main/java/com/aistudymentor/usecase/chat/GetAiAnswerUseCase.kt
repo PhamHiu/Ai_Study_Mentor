@@ -89,6 +89,20 @@ class GetAiAnswerUseCase @Inject constructor(
         // Ngữ cảnh = tóm tắt + vài lượt gần nhất của CHÍNH hội thoại này (không đọc các hội thoại khác).
         val baseSummary = chatRepository.getSummary(userMsg.conversationLocalId)
         val currentSummary = memoryManager.buildContext(userMsg, baseSummary)
+        // Lịch sử thô CHÍNH hội thoại này để agent Koog nén khi đã dài (hội thoại ngắn: danh sách ngắn ⇒ không nén).
+        val priorTurns = chatRepository.observeMessages(userMsg.conversationLocalId).first()
+            .filter { it.localId != userMsg.localId && it.createdAt < userMsg.createdAt }
+            .filterNot { ChatRepositoryImpl.isGuardMessage(it.content) }
+            .takeLast(60)
+            .mapNotNull { m ->
+                if (m.sender == ChatRepositoryImpl.SENDER_USER) {
+                    val t = if (m.content == ChatRepositoryImpl.ATTACHMENT_ONLY_QUESTION) "(gửi kèm ảnh/tệp)" else m.content.trim()
+                    t.takeIf { it.isNotBlank() }?.let { com.aistudymentor.data.remote.integration.ai.KoogChatClient.ChatTurn(true, it) }
+                } else {
+                    val t = ChatRepositoryImpl.parseStructuredAiMessage(m.content).stepsMarkdown.trim()
+                    t.takeIf { it.isNotBlank() }?.let { com.aistudymentor.data.remote.integration.ai.KoogChatClient.ChatTurn(false, it) }
+                }
+            }
         // Nhận chữ theo luồng: hiện ngay trên màn hình, lưu Room 1 lần khi AI nói xong.
         streamBus.begin(userMsg.conversationLocalId, userMsg.localId)
         val aiResult = try {
@@ -98,7 +112,8 @@ class GetAiAnswerUseCase @Inject constructor(
                 conversationSummary = currentSummary,
                 styleOverride = styleOverride,
                 onDelta = { chunk -> streamBus.append(chunk) },
-                onRestart = { streamBus.restart() }
+                onRestart = { streamBus.restart() },
+                historyTurns = priorTurns
             )
         } catch (e: Throwable) {
             streamBus.end()

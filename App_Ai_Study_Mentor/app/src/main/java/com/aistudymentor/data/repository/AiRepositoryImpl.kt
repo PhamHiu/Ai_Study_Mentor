@@ -205,7 +205,8 @@ class AiRepositoryImpl @Inject constructor(
         conversationSummary: String?,
         styleOverride: String?,
         onDelta: (suspend (String) -> Unit)?,
-        onRestart: (suspend () -> Unit)?
+        onRestart: (suspend () -> Unit)?,
+        historyTurns: List<com.aistudymentor.data.remote.integration.ai.KoogChatClient.ChatTurn>
     ): AppResult<AiAnswerDto> {
         // 1. Chặn từ khóa vi phạm (F45)
         checkBlockedKeywords(question)?.let { return it }
@@ -253,7 +254,9 @@ class AiRepositoryImpl @Inject constructor(
                 AppConstants.ExplanationStyle.CONCISE -> 1500
                 AppConstants.ExplanationStyle.EXAMPLE -> 3000
                 else -> 2500
-            }
+            },
+            rawQuestion = question,
+            historyTurns = historyTurns
         )
 
         // 4 & 5. Gọi AI và ghi nhật ký (kèm kiểm duyệt đầu ra Tầng 2 & 3)

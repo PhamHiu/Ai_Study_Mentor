@@ -16,6 +16,10 @@ data class AiRequestDto(
     val expectJson: Boolean = true,
     /** Trần số token đầu ra (rút ngắn thời gian chờ); `null` = mặc định của nhà cung cấp. */
     val maxOutputTokens: Int? = null,
+    /** Câu hỏi thô (không kèm tóm tắt) — để agent Koog nạp riêng và nén lịch sử. */
+    val rawQuestion: String? = null,
+    /** Các lượt hội thoại trước (thô) cho agent Koog nén; rỗng ⇒ dùng đường streaming thường. */
+    val historyTurns: List<KoogChatClient.ChatTurn> = emptyList(),
     /** `true` ⇒ yêu cầu model DeepSeek KHÔNG "suy nghĩ" trước khi trả lời (nhanh hơn ~28%, đã kiểm 8/8 bài đúng). ChatGPT dự phòng bỏ qua cờ này. */
     val disableThinking: Boolean = false
 )

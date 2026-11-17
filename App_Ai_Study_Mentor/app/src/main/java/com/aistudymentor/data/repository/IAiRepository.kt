@@ -39,7 +39,9 @@ interface IAiRepository {
         /** Khác `null` ⇒ nhận câu trả lời theo luồng: gọi với từng đoạn chữ mới (streaming). */
         onDelta: (suspend (String) -> Unit)? = null,
         /** Gọi khi một bậc AI lỗi giữa chừng và chuyển sang bậc kế ⇒ giao diện bỏ phần chữ đã nhận để nhận lại từ đầu. */
-        onRestart: (suspend () -> Unit)? = null
+        onRestart: (suspend () -> Unit)? = null,
+        /** Các lượt hội thoại trước (thô) để agent Koog nén khi hội thoại dài; rỗng ⇒ không nén. */
+        historyTurns: List<com.aistudymentor.data.remote.integration.ai.KoogChatClient.ChatTurn> = emptyList()
     ): AppResult<AiAnswerDto>
 
     /**
