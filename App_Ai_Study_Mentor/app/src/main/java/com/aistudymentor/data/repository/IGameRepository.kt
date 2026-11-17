@@ -67,6 +67,9 @@ interface IGameRepository {
     /** Màn đã có lượt nộp nào khác [exceptAttemptLocalId] chưa. */
     suspend fun hasDoneAttempt(quizLocalId: Long, exceptAttemptLocalId: Long): Boolean
 
+    /** Màn đã có lượt nhận XP lượt đầu (`is_xp_rewarded`) — khác [hasDoneAttempt]: lượt nộp trắng không tính. */
+    suspend fun hasRewardedAttempt(quizLocalId: Long, exceptAttemptLocalId: Long): Boolean
+
     /** Số lần làm lại đã được +XP của màn kể từ [fromMillis]. */
     suspend fun countRetakeXpSince(quizLocalId: Long, fromMillis: Long): Int
 
