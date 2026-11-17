@@ -16,9 +16,10 @@ import javax.inject.Inject
  * - Điểm = tổng `points_earned` các câu đã chấm (câu bỏ trống = 0).
  * - XP lượt ĐẦU của màn: `xp_reward` của màn (STANDARD 20 / 40 / 60, EXAM 50); PRACTICE: 5 × số câu đúng.
  * - XP LÀM LẠI: +2, tối đa 1 lần / màn / ngày (giờ Việt Nam); lần sau trong ngày: 0 XP.
- * - Lưu DONE với xpEarned = null trước; dùng settleAttemptXp để ghi XP thực và ledger nguyên tử.
+ * - Bài có đáp án: lưu DONE với xpEarned = null trước; settleAttemptXp ghi XP thực và ledger nguyên tử.
  * - Lỗi XP vẫn trả kết quả bài làm với xpPending = true; gọi lại cùng attempt để thử lại.
  * - Lượt đã chốt XP (kể cả 0) trả kết quả cũ, không cộng lại.
+ * - Nộp trắng: 0 XP, không chiếm lượt thưởng đầu tiên; lần làm thật sau vẫn có thể nhận XP lượt đầu.
  */
 class SubmitQuizUseCase @Inject constructor(
     private val gameRepository: IGameRepository,
@@ -35,11 +36,12 @@ class SubmitQuizUseCase @Inject constructor(
             val questionIds = gameRepository.getQuestions(quiz.localId).map { it.localId }.toSet()
             val answers = gameRepository.getAnswers(attemptLocalId).filter { it.questionLocalId in questionIds }
 
+            val hasAnswers = answers.any { !it.selectedAnswer.isNullOrBlank() }
             val saved = if (attempt.status == AppConstants.AttemptStatus.DONE) attempt else {
-                val isFirst = !gameRepository.hasDoneAttempt(quiz.localId, exceptAttemptLocalId = attemptLocalId)
+                val isFirst = hasAnswers && !gameRepository.hasRewardedAttempt(quiz.localId, exceptAttemptLocalId = attemptLocalId)
                 when (val result = gameRepository.submitAttempt(
                     attemptLocalId, answers.sumOf { it.pointsEarned }, isXpRewarded = isFirst,
-                    xpEarned = null, completedAt = now
+                    xpEarned = if (hasAnswers) null else 0, completedAt = now
                 )) {
                     is AppResult.Error -> return result
                     is AppResult.Success -> result.data
@@ -50,6 +52,9 @@ class SubmitQuizUseCase @Inject constructor(
                 return AppResult.Success(SubmitResult(saved.localId, saved.score ?: 0.0, it))
             }
             val (requestedXp, source) = when {
+                !hasAnswers -> 0 to if (saved.isXpRewarded) {
+                    if (game.gameMode == GameMode.PRACTICE) XpSource.PRACTICE else XpSource.QUIZ
+                } else XpSource.RETAKE
                 saved.isXpRewarded && game.gameMode == GameMode.PRACTICE ->
                     AppConstants.Xp.PRACTICE_PER_CORRECT * answers.count { it.isCorrect } to XpSource.PRACTICE
                 saved.isXpRewarded -> quiz.xpReward to XpSource.QUIZ

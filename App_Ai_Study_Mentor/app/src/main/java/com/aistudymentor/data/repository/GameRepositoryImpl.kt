@@ -156,6 +156,9 @@ class GameRepositoryImpl internal constructor(
     override suspend fun hasDoneAttempt(quizLocalId: Long, exceptAttemptLocalId: Long): Boolean =
         attemptDao.hasDoneAttempt(quizLocalId, exceptAttemptLocalId)
 
+    override suspend fun hasRewardedAttempt(quizLocalId: Long, exceptAttemptLocalId: Long): Boolean =
+        attemptDao.hasRewardedAttempt(quizLocalId, exceptAttemptLocalId)
+
     override suspend fun countRetakeXpSince(quizLocalId: Long, fromMillis: Long): Int =
         attemptDao.countRetakeXpSince(quizLocalId, fromMillis)
 

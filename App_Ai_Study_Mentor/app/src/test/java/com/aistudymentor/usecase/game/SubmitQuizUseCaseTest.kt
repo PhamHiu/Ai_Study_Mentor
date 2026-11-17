@@ -85,6 +85,36 @@ class SubmitQuizUseCaseTest {
         assertEquals(1, xp.added.size)
     }
 
+    @Test fun `nop trang - 0 XP va khong tinh la luot dau`() = runBlocking {
+        val repo = FakeGameRepository(GameMode.EXAM, xpReward = 50)
+        val xp = FakeGamificationRepository(repo)
+        val useCase = SubmitQuizUseCase(repo, xp)
+
+        val blank = useCase(repo.newAttempt(correctAnswers = 0, wrongAnswers = 0), now) as AppResult.Success
+        val real = useCase(repo.newAttempt(correctAnswers = 1, wrongAnswers = 1), now + 1_000) as AppResult.Success
+
+        assertEquals(0, blank.data.xpEarned)
+        assertFalse(blank.data.xpPending)
+        assertFalse(repo.attempts.getValue(1L).isXpRewarded)
+        assertEquals(1, xp.settleCalls) // chỉ lượt trả lời thật cần chốt XP
+        assertEquals(50, real.data.xpEarned)                  // lần làm thật vẫn là "lượt đầu"
+        assertEquals(listOf(XpSource.QUIZ to 50), xp.added)
+    }
+
+    @Test fun `hai lan nop chay cung luc chi cong XP 1 lan`() = runBlocking {
+        val repo = FakeGameRepository(GameMode.EXAM, xpReward = 50)
+        val xp = FakeGamificationRepository(repo)
+        val attempt = repo.newAttempt(2, 0)
+        repo.staleReads = true                                // lần nộp thứ 2 đọc được trạng thái cũ (chưa nộp)
+        val useCase = SubmitQuizUseCase(repo, xp)
+
+        useCase(attempt, now)
+        val second = useCase(attempt, now + 5_000) as AppResult.Success
+
+        assertEquals(50, second.data.xpEarned)
+        assertEquals(1, xp.added.size)
+    }
+
     @Test fun zeroGrantIsSavedAndNeverReplacedByExpectedXp() = runBlocking {
         val game = FakeGameRepository(GameMode.STANDARD, 40)
         val xp = FakeGamificationRepository(game).apply { nextResult = AppResult.Success(0) }
@@ -173,6 +203,20 @@ class SubmitQuizUseCaseTest {
         assertEquals(0, game.attempts.getValue(id).xpEarned)
     }
 
+    @Test fun blankRetakeDoesNotAwardOrConsumeDailyRetakeXp() = runBlocking {
+        val repo = FakeGameRepository(GameMode.STANDARD, xpReward = 40)
+        val xp = FakeGamificationRepository(repo)
+        val useCase = SubmitQuizUseCase(repo, xp)
+        useCase(repo.newAttempt(1, 0), now)
+        val blank = (useCase(repo.newAttempt(0, 0), now + 1) as AppResult.Success).data
+        assertEquals(0, blank.xpEarned)
+        assertFalse(blank.xpPending)
+        assertEquals(1, xp.settleCalls)
+        val real = (useCase(repo.newAttempt(1, 0), now + 2) as AppResult.Success).data
+        assertEquals(2, real.xpEarned)
+        assertEquals(listOf(XpSource.QUIZ to 40, XpSource.RETAKE to 2), xp.added)
+    }
+
     // ── Repository giả ───────────────────────────────────────────────────
 
     private class FakeGamificationRepository(private val game: FakeGameRepository) : IGamificationRepository {
@@ -248,7 +292,15 @@ class SubmitQuizUseCaseTest {
             return id
         }
 
-        override suspend fun getAttempt(attemptLocalId: Long) = attempts[attemptLocalId]
+        /** Giả lập 2 lần nộp chạy song song: `getAttempt` trả bản lúc chưa nộp. */
+        var staleReads = false
+        private val firstSeen = mutableMapOf<Long, QuizAttemptEntity>()
+
+        override suspend fun getAttempt(attemptLocalId: Long): QuizAttemptEntity? {
+            val current = attempts[attemptLocalId] ?: return null
+            val first = firstSeen.getOrPut(attemptLocalId) { current }
+            return if (staleReads) first else current
+        }
         override suspend fun getQuiz(quizLocalId: Long) = quiz.takeIf { it.localId == quizLocalId }
         override suspend fun getGame(gameLocalId: Long) = game.takeIf { it.localId == gameLocalId }
         override suspend fun getQuestions(quizLocalId: Long) = questions.toList()
@@ -256,6 +308,9 @@ class SubmitQuizUseCaseTest {
 
         override suspend fun hasDoneAttempt(quizLocalId: Long, exceptAttemptLocalId: Long) =
             attempts.values.any { it.status == AttemptStatus.DONE && it.localId != exceptAttemptLocalId }
+
+        override suspend fun hasRewardedAttempt(quizLocalId: Long, exceptAttemptLocalId: Long) =
+            attempts.values.any { it.status == AttemptStatus.DONE && it.isXpRewarded && it.localId != exceptAttemptLocalId }
 
         override suspend fun countRetakeXpSince(quizLocalId: Long, fromMillis: Long) =
             attempts.values.count {
