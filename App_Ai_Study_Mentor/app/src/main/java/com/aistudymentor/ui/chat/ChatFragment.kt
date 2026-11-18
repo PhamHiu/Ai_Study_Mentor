@@ -577,9 +577,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
             val genUi = com.aistudymentor.usecase.chat.genui.GenUiParser.parseFromMessage(lastAiMsg.content)
             val genUiFollowUps = genUi?.suggestedQuestions?.mapNotNull { q -> q.prompt.takeIf { it.isNotBlank() } }.orEmpty()
             quickChipFollowUps = parsed.followUps.ifEmpty { genUiFollowUps }
-            // Tin nhắn chào hỏi / ngoài học tập có chủ đề "Trò chuyện" (và không có khối GenUI / Khái niệm chính).
-            val isChitChat = parsed.summary.equals("Trò chuyện", ignoreCase = true) ||
-                (genUi == null && parsed.followUps.isEmpty() && parsed.keyConcept.isBlank() && parsed.stepsMarkdown.length < 160)
+            val isChitChat = parsed.summary.equals("Trò chuyện", ignoreCase = true)
             quickChipsForChitChat = isChitChat
             hasLearningAnswer = !isChitChat
         } else {

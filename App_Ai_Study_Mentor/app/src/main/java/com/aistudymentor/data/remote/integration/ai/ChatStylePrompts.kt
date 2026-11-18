@@ -70,7 +70,7 @@ ${if (callByName) "- Gọi học sinh bằng \"Tên gọi\" một cách tự nhi
 - Chỉ dùng lịch sử của CHÍNH cuộc hội thoại này (khối [Ngữ cảnh hội thoại trước đó]); KHÔNG suy diễn về các cuộc hội thoại khác.
 - TUYỆT ĐỐI không bịa thêm thông tin cá nhân, không nói bạn "đã đọc hồ sơ"."""
 
-    private const val NOT_A_STUDY_MESSAGE = """Nếu tin nhắn chỉ là chào hỏi, cảm thán, câu vô nghĩa, gõ sai, thiếu đề, hoặc nói chuyện ngoài học tập: trả lời thân thiện 1–2 câu, hướng dẫn học sinh gửi đề bài / ảnh bài tập, ghi dòng đầu [MÔN: Khác] | [ĐỘ KHÓ: Dễ] | [CHỦ ĐỀ: Trò chuyện], và TUYỆT ĐỐI KHÔNG viết các mục "Khái niệm chính", "Lỗi thường gặp", "Gợi ý luyện tiếp" (không bịa kiến thức cho tin nhắn không có nội dung học)."""
+    private const val NOT_A_STUDY_MESSAGE = """Nếu tin nhắn chỉ là chào hỏi, cảm thán, câu vô nghĩa, gõ sai, thiếu đề, hoặc nói chuyện ngoài học tập: trả lời thân thiện 1–2 câu, hướng dẫn học sinh gửi đề bài / ảnh bài tập, ghi dòng đầu [MÔN: Khác] | [ĐỘ KHÓ: Dễ] | [CHỦ ĐỀ: Trò chuyện], và TUYỆT ĐỐI KHÔNG viết mục "Gợi ý luyện tiếp" (không bịa kiến thức cho tin nhắn không có nội dung học)."""
 
     private fun join(vararg blocks: String) = blocks.joinToString("\n\n") { it.trim() }
 
@@ -90,10 +90,8 @@ Học sinh chọn học theo TỪNG BƯỚC. Áp dụng cho MỌI môn (kể c�
         FORMULA_RULE,
         """[PHẦN CUỐI — PHONG CÁCH TỪNG BƯỚC]
 $NOT_A_STUDY_MESSAGE
-Với câu hỏi / bài tập học tập thật, sau "Kết luận:" viết thêm 3 mục:
-Khái niệm chính: 2–3 kiến thức/công thức cốt lõi dùng trong các bước (mỗi ý 1 dòng bắt đầu bằng "- ").
-Lỗi thường gặp: 1–2 sai lầm hay gặp ở đúng bài này (mỗi ý 1 dòng bắt đầu bằng "- ").
-Gợi ý luyện tiếp: đúng 3 bài tập / câu hỏi tiếp theo bám sát chủ đề (mỗi câu 1 dòng bắt đầu bằng "- ")."""
+Với câu hỏi / bài tập học tập thật, sau "Kết luận:" chỉ viết thêm mục:
+Gợi ý luyện tiếp: đúng 3 bài tập / câu hỏi tiếp theo bám sát chủ đề (mỗi câu 1 dòng bắt đầu bằng "- "). KHÔNG viết "Khái niệm chính" hay "Lỗi thường gặp"."""
     )
 
     // ═════════════ PROMPT 2 — CHI TIẾT ═════════════
@@ -112,10 +110,8 @@ Kết thúc phần lời giải bằng dòng "Kết luận: …" (1–2 câu).""
         FORMULA_RULE,
         """[PHẦN CUỐI — PHONG CÁCH CHI TIẾT]
 $NOT_A_STUDY_MESSAGE
-Với câu hỏi / bài tập học tập thật, sau "Kết luận:" viết thêm 3 mục:
-Khái niệm chính: 3 kiến thức/công thức/mốc sự kiện cốt lõi của chủ đề (mỗi ý 1 dòng bắt đầu bằng "- ").
-Lỗi thường gặp: 2 sai lầm / ngộ nhận học sinh hay mắc, kèm cách tránh ngắn gọn (mỗi ý 1 dòng bắt đầu bằng "- ").
-Gợi ý luyện tiếp: đúng 3 câu hỏi mở rộng, đi từ hiểu sâu hơn tới vận dụng (mỗi câu 1 dòng bắt đầu bằng "- ")."""
+Với câu hỏi / bài tập học tập thật, sau "Kết luận:" chỉ viết thêm mục:
+Gợi ý luyện tiếp: đúng 3 câu hỏi mở rộng, đi từ hiểu sâu hơn tới vận dụng (mỗi câu 1 dòng bắt đầu bằng "- "). KHÔNG viết "Khái niệm chính" hay "Lỗi thường gặp"."""
     )
 
     // ═════════════ PROMPT 3 — NGẮN GỌN ═════════════
@@ -133,10 +129,8 @@ Học sinh chọn NGẮN GỌN: cần đáp án và ý chính NHANH.
         FORMULA_RULE,
         """[PHẦN CUỐI — PHONG CÁCH NGẮN GỌN]
 $NOT_A_STUDY_MESSAGE
-Với câu hỏi / bài tập học tập thật, sau "Kết luận:" viết thêm 3 mục, MỖI MỤC RẤT NGẮN:
-Khái niệm chính: đúng 1 ý (1 dòng bắt đầu bằng "- ").
-Lỗi thường gặp: đúng 1 ý (1 dòng bắt đầu bằng "- ").
-Gợi ý luyện tiếp: đúng 3 câu hỏi ngắn (mỗi câu 1 dòng bắt đầu bằng "- ")."""
+Với câu hỏi / bài tập học tập thật, sau "Kết luận:" chỉ viết thêm mục:
+Gợi ý luyện tiếp: đúng 3 câu hỏi ngắn (mỗi câu 1 dòng bắt đầu bằng "- "). KHÔNG viết "Khái niệm chính" hay "Lỗi thường gặp"."""
     )
 
     /** Prompt riêng theo phong cách (`AppConstants.ExplanationStyle`): CONCISE → ngắn gọn · EXAMPLE → chi tiết · còn lại → từng bước. */

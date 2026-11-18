@@ -532,25 +532,7 @@ class MessageAdapter(
          * (chào hỏi, gõ sai…); mặc định thu gọn, bấm tiêu đề để mở/đóng (nhớ theo từng tin nhắn).
          */
         private fun bindQuickNotes(messageId: Long, concept: String, mistake: String) {
-            val hasAny = concept.isNotBlank() || mistake.isNotBlank()
-            binding.layoutQuickNotes.isVisible = hasAny
-            if (!hasAny) return
-
-            binding.tvConceptContent.text = concept
-            binding.layoutConceptBox.isVisible = concept.isNotBlank()
-            binding.tvMistakeContent.text = mistake
-            binding.layoutMistakeBox.isVisible = mistake.isNotBlank()
-
-            fun applyState() {
-                val open = messageId in expandedNoteIds
-                binding.layoutQuickNotesBody.isVisible = open
-                binding.ivQuickNotesChevron.rotation = if (open) 270f else 90f
-            }
-            applyState()
-            binding.layoutQuickNotesHeader.setOnClickListener {
-                if (!expandedNoteIds.remove(messageId)) expandedNoteIds.add(messageId)
-                applyState()
-            }
+            binding.layoutQuickNotes.isVisible = false
         }
 
         private fun bindExtraExplain(messageId: Long, extraText: String) {
