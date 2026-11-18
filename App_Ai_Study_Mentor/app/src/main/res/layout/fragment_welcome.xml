@@ -25,7 +25,7 @@
                 android:layout_marginStart="26dp"
                 android:layout_marginTop="34dp"
                 android:rotation="-4"
-                app:cardBackgroundColor="@color/surface"
+                app:cardBackgroundColor="?attr/mentor_surface"
                 app:cardCornerRadius="18dp"
                 app:cardElevation="10dp"
                 app:strokeWidth="0dp">
@@ -47,7 +47,7 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="monospace"
                         android:text="@string/welcome_card_question"
-                        android:textColor="@color/ink"
+                        android:textColor="?attr/mentor_ink"
                         android:textSize="14sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -60,7 +60,7 @@
                 android:layout_marginTop="118dp"
                 android:layout_marginEnd="22dp"
                 android:rotation="3"
-                app:cardBackgroundColor="@color/surface"
+                app:cardBackgroundColor="?attr/mentor_surface"
                 app:cardCornerRadius="18dp"
                 app:cardElevation="10dp"
                 app:strokeWidth="0dp">
@@ -84,14 +84,14 @@
                             android:importantForAccessibility="no"
                             android:padding="6dp"
                             android:src="@drawable/ic_spark"
-                            app:tint="@color/teal_strong" />
+                            app:tint="?attr/mentor_teal_strong" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
                             android:text="@string/welcome_card_answer_title"
-                            android:textColor="@color/ink"
+                            android:textColor="?attr/mentor_ink"
                             android:textSize="13sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -101,7 +101,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
                         android:text="@string/welcome_card_answer"
-                        android:textColor="@color/ink_2"
+                        android:textColor="?attr/mentor_ink_2"
                         android:textSize="12sp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -143,9 +143,9 @@
 
             <TextView
                 style="@style/Widget.App.Tag"
-                android:backgroundTint="@color/teal_soft"
+                android:backgroundTint="?attr/mentor_teal_soft"
                 android:text="@string/welcome_levels"
-                android:textColor="@color/teal_strong" />
+                android:textColor="?attr/mentor_teal_strong" />
 
             <TextView
                 android:layout_width="match_parent"

@@ -148,7 +148,7 @@ class PracticeSetupDialog : BottomSheetDialogFragment() {
     ) {
         val selected = diff in selectedDifficulties
         box.setBackgroundResource(if (selected) R.drawable.bg_chat_opt_selected else R.drawable.bg_chat_opt_unselected)
-        title.setTextColor(Color.parseColor(if (selected) "#5EEAD4" else "#E2F1EE"))
+        title.setTextColor(com.aistudymentor.utils.ThemeColors.parseColor(requireContext(), if (selected) "#5EEAD4" else "#E2F1EE"))
 
         val perQuestion = pointsOf(diff)
         val newText = if (selected) {
@@ -161,7 +161,7 @@ class PracticeSetupDialog : BottomSheetDialogFragment() {
             sub.text = newText
             if (animate && selected) bump(sub)
         }
-        sub.setTextColor(Color.parseColor(if (selected) "#5EEAD4" else "#A2BCB7"))
+        sub.setTextColor(com.aistudymentor.utils.ThemeColors.parseColor(requireContext(), if (selected) "#5EEAD4" else "#A2BCB7"))
     }
 
     /** Hiệu ứng "nảy" nhẹ khi con số thay đổi. */
@@ -187,19 +187,19 @@ class PracticeSetupDialog : BottomSheetDialogFragment() {
         binding.chipTypeMcq.setBackgroundResource(
             if (mcqOn) R.drawable.bg_chat_chip_selected else R.drawable.bg_chat_chip_unselected
         )
-        binding.chipTypeMcq.setTextColor(Color.parseColor(if (mcqOn) "#5EEAD4" else "#A2BCB7"))
+        binding.chipTypeMcq.setTextColor(com.aistudymentor.utils.ThemeColors.parseColor(requireContext(), if (mcqOn) "#5EEAD4" else "#A2BCB7"))
 
         val fillOn = selectedTypes.contains(AppConstants.QuestionType.FILL_BLANK)
         binding.chipTypeFill.setBackgroundResource(
             if (fillOn) R.drawable.bg_chat_chip_selected else R.drawable.bg_chat_chip_unselected
         )
-        binding.chipTypeFill.setTextColor(Color.parseColor(if (fillOn) "#5EEAD4" else "#A2BCB7"))
+        binding.chipTypeFill.setTextColor(com.aistudymentor.utils.ThemeColors.parseColor(requireContext(), if (fillOn) "#5EEAD4" else "#A2BCB7"))
 
         val shortOn = selectedTypes.contains(AppConstants.QuestionType.SHORT_ANSWER)
         binding.chipTypeShort.setBackgroundResource(
             if (shortOn) R.drawable.bg_chat_chip_selected else R.drawable.bg_chat_chip_unselected
         )
-        binding.chipTypeShort.setTextColor(Color.parseColor(if (shortOn) "#5EEAD4" else "#A2BCB7"))
+        binding.chipTypeShort.setTextColor(com.aistudymentor.utils.ThemeColors.parseColor(requireContext(), if (shortOn) "#5EEAD4" else "#A2BCB7"))
     }
 
     override fun onDestroyView() {

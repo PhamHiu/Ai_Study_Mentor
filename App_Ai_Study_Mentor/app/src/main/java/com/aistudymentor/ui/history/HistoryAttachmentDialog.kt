@@ -16,7 +16,7 @@ import com.aistudymentor.utils.UiState
 import com.aistudymentor.utils.collectWhenStarted
 import dagger.hilt.android.AndroidEntryPoint
 
-/** Trình xem cục bộ dùng chung cho Chat và màn đọc ôn; không gọi AI hoặc sửa XP. */
+/** Cửa sổ riêng lấy focus: F31 ở Chat/Review dừng khi câu trả lời bị trình xem che. */
 @AndroidEntryPoint
 class HistoryAttachmentDialog : DialogFragment(R.layout.dialog_history_attachment) {
     private val viewModel: HistoryAttachmentViewModel by viewModels()

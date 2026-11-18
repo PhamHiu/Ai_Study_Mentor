@@ -34,7 +34,7 @@
                     android:layout_gravity="center"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_chat_sparkle"
-                    app:tint="#5EEAD4" />
+                    app:tint="?attr/mentor_chat_accent_strong" />
             </FrameLayout>
 
             <TextView
@@ -44,7 +44,7 @@
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
                 android:text="@string/chat_ai_sender"
-                android:textColor="#A2BCB7"
+                android:textColor="?attr/mentor_chat_ink_secondary"
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
@@ -109,7 +109,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="4dp"
                     android:text="Toán"
-                    android:textColor="#5EEAD4"
+                    android:textColor="?attr/mentor_chat_accent_strong"
                     android:textSize="11.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -142,7 +142,7 @@
                 android:paddingEnd="9dp"
                 android:paddingBottom="3dp"
                 android:text="Phương trình bậc hai"
-                android:textColor="#A2BCB7"
+                android:textColor="?attr/mentor_chat_ink_secondary"
                 android:textSize="11.5sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -154,7 +154,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:lineSpacingExtra="6dp"
-            android:textColor="#E2F1EE"
+            android:textColor="?attr/mentor_chat_ink"
             android:textSize="16sp"
             android:visibility="gone" />
 
@@ -174,7 +174,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:lineSpacingExtra="6dp"
-            android:textColor="#E2F1EE"
+            android:textColor="?attr/mentor_chat_ink"
             android:textSize="16sp" />
 
         <!-- Hộp Giải thích thêm (.box teal-soft khi nhấn Giải thích thêm) -->
@@ -203,7 +203,7 @@
                     android:layout_height="14dp"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_chat_wand"
-                    app:tint="#5EEAD4" />
+                    app:tint="?attr/mentor_chat_accent_strong" />
 
                 <!-- Tiêu đề đổi theo trạng thái: "Đang soạn giải thích thêm…" / "Giải thích thêm" (MessageAdapter) -->
                 <TextView
@@ -212,7 +212,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
                     android:text="@string/chat_action_more_detail"
-                    android:textColor="#5EEAD4"
+                    android:textColor="?attr/mentor_chat_accent_strong"
                     android:textSize="12sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -224,7 +224,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:lineSpacingExtra="5dp"
-                android:textColor="#E2F1EE"
+                android:textColor="?attr/mentor_chat_ink"
                 android:textSize="15sp" />
         </LinearLayout>
 
@@ -269,7 +269,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:lineSpacingExtra="5dp"
-                android:textColor="#E2F1EE"
+                android:textColor="?attr/mentor_chat_ink"
                 android:textSize="15sp" />
         </LinearLayout>
 
@@ -314,7 +314,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:lineSpacingExtra="5dp"
-                android:textColor="#E2F1EE"
+                android:textColor="?attr/mentor_chat_ink"
                 android:textSize="15sp" />
         </LinearLayout>
 
@@ -323,7 +323,7 @@
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:layout_marginTop="10dp"
-            android:background="#25413D" />
+            android:background="?attr/mentor_chat_outline" />
 
         <!-- Hàng nút thao tác dưới tin nhắn AI (.ai-actions): Lưu · Giải thích thêm · Ngắn gọn hơn · Báo sai -->
         <HorizontalScrollView
@@ -362,7 +362,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="5dp"
                         android:text="@string/chat_action_bookmark"
-                        android:textColor="#A2BCB7"
+                        android:textColor="?attr/mentor_chat_ink_secondary"
                         android:textSize="11.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -392,7 +392,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="5dp"
                         android:text="@string/chat_action_more_detail"
-                        android:textColor="#A2BCB7"
+                        android:textColor="?attr/mentor_chat_ink_secondary"
                         android:textSize="11.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -422,7 +422,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="5dp"
                         android:text="@string/chat_action_shorter"
-                        android:textColor="#A2BCB7"
+                        android:textColor="?attr/mentor_chat_ink_secondary"
                         android:textSize="11.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -452,7 +452,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="5dp"
                         android:text="@string/chat_action_report"
-                        android:textColor="#A2BCB7"
+                        android:textColor="?attr/mentor_chat_ink_secondary"
                         android:textSize="11.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>

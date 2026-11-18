@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#091815">
+    android:background="?attr/mentor_legacy_091815">
 
     <!-- ========================================================= -->
     <!-- MÀN 1: LÀM BÀI LUYỆN TẬP (QUIZ PLAY)                      -->
@@ -31,7 +31,7 @@
                 android:contentDescription="Đóng"
                 android:padding="8dp"
                 android:src="@drawable/ic_chat_close"
-                app:tint="#E2F1EE" />
+                app:tint="?attr/mentor_chat_ink" />
 
             <TextView
                 android:id="@+id/btnHeaderPrev"
@@ -41,7 +41,7 @@
                 android:background="@drawable/bg_chat_hbtn"
                 android:gravity="center"
                 android:text="←"
-                android:textColor="#2DD4BF"
+                android:textColor="?attr/mentor_chat_accent"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
@@ -58,7 +58,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Câu 1/5"
-                    android:textColor="#A0B0AD"
+                    android:textColor="?attr/mentor_legacy_a0b0ad"
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
@@ -70,8 +70,8 @@
                     android:layout_marginTop="5dp"
                     android:max="100"
                     android:progress="20"
-                    android:progressBackgroundTint="#16302B"
-                    android:progressTint="#2DD4BF" />
+                    android:progressBackgroundTint="?attr/mentor_legacy_16302b"
+                    android:progressTint="?attr/mentor_chat_accent" />
             </LinearLayout>
 
             <TextView
@@ -82,7 +82,7 @@
                 android:background="@drawable/bg_chat_hbtn"
                 android:gravity="center"
                 android:text="→"
-                android:textColor="#2DD4BF"
+                android:textColor="?attr/mentor_chat_accent"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
@@ -138,7 +138,7 @@
                             android:paddingEnd="8dp"
                             android:paddingBottom="3dp"
                             android:text="Trắc nghiệm"
-                            android:textColor="#2DD4BF"
+                            android:textColor="?attr/mentor_chat_accent"
                             android:textSize="11sp"
                             android:textStyle="bold" />
 
@@ -152,7 +152,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="20 điểm"
-                            android:textColor="#7FA39C"
+                            android:textColor="?attr/mentor_legacy_7fa39c"
                             android:textSize="12sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -195,7 +195,7 @@
                             android:background="@drawable/bg_chat_tag_teal"
                             android:gravity="center"
                             android:text="A"
-                            android:textColor="#2DD4BF"
+                            android:textColor="?attr/mentor_chat_accent"
                             android:textStyle="bold" />
 
                         <TextView
@@ -203,7 +203,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="12dp"
-                            android:textColor="#E2F1EE"
+                            android:textColor="?attr/mentor_chat_ink"
                             android:textSize="14sp" />
                     </LinearLayout>
 
@@ -225,7 +225,7 @@
                             android:background="@drawable/bg_chat_tag_teal"
                             android:gravity="center"
                             android:text="B"
-                            android:textColor="#2DD4BF"
+                            android:textColor="?attr/mentor_chat_accent"
                             android:textStyle="bold" />
 
                         <TextView
@@ -233,7 +233,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="12dp"
-                            android:textColor="#E2F1EE"
+                            android:textColor="?attr/mentor_chat_ink"
                             android:textSize="14sp" />
                     </LinearLayout>
 
@@ -255,7 +255,7 @@
                             android:background="@drawable/bg_chat_tag_teal"
                             android:gravity="center"
                             android:text="C"
-                            android:textColor="#2DD4BF"
+                            android:textColor="?attr/mentor_chat_accent"
                             android:textStyle="bold" />
 
                         <TextView
@@ -263,7 +263,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="12dp"
-                            android:textColor="#E2F1EE"
+                            android:textColor="?attr/mentor_chat_ink"
                             android:textSize="14sp" />
                     </LinearLayout>
 
@@ -285,7 +285,7 @@
                             android:background="@drawable/bg_chat_tag_teal"
                             android:gravity="center"
                             android:text="D"
-                            android:textColor="#2DD4BF"
+                            android:textColor="?attr/mentor_chat_accent"
                             android:textStyle="bold" />
 
                         <TextView
@@ -293,7 +293,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="12dp"
-                            android:textColor="#E2F1EE"
+                            android:textColor="?attr/mentor_chat_ink"
                             android:textSize="14sp" />
                     </LinearLayout>
                 </LinearLayout>
@@ -313,7 +313,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Nhập câu trả lời của bạn:"
-                        android:textColor="#9BB8B2"
+                        android:textColor="?attr/mentor_legacy_9bb8b2"
                         android:textSize="12sp"
                         android:textStyle="bold" />
 
@@ -328,7 +328,7 @@
                         android:inputType="text"
                         android:padding="12dp"
                         android:textColor="#ECFDF5"
-                        android:textColorHint="#5E7E78"
+                        android:textColorHint="?attr/mentor_legacy_5e7e78"
                         android:textSize="14sp" />
 
                     <TextView
@@ -339,7 +339,7 @@
                         android:background="@drawable/bg_chat_bubble_user"
                         android:gravity="center"
                         android:text="Kiểm tra đáp án"
-                        android:textColor="#04231F"
+                        android:textColor="?attr/mentor_legacy_04231f"
                         android:textSize="14sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -360,7 +360,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="💡 Lời giải &amp; Đáp án đúng:"
-                        android:textColor="#2DD4BF"
+                        android:textColor="?attr/mentor_chat_accent"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
@@ -370,7 +370,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
                         android:lineSpacingExtra="3dp"
-                        android:textColor="#E2F1EE"
+                        android:textColor="?attr/mentor_chat_ink"
                         android:textSize="13sp" />
 
                     <LinearLayout
@@ -403,7 +403,7 @@
                             android:gravity="center"
                             android:paddingHorizontal="12dp"
                             android:text="Câu tiếp theo →"
-                            android:textColor="#04231F"
+                            android:textColor="?attr/mentor_legacy_04231f"
                             android:textSize="13sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -429,7 +429,7 @@
                 android:background="@drawable/bg_chat_action_btn"
                 android:gravity="center"
                 android:text="← Câu trước"
-                android:textColor="#E2F1EE"
+                android:textColor="?attr/mentor_chat_ink"
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
@@ -442,7 +442,7 @@
                 android:background="@drawable/bg_chat_bubble_user"
                 android:gravity="center"
                 android:text="Bỏ qua / Câu tiếp →"
-                android:textColor="#04231F"
+                android:textColor="?attr/mentor_legacy_04231f"
                 android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -454,7 +454,7 @@
             android:gravity="center"
             android:paddingTop="8dp"
             android:text="🛡 Chấm ngay trên máy · đồng bộ khi có mạng"
-            android:textColor="#6B8A84"
+            android:textColor="?attr/mentor_legacy_6b8a84"
             android:textSize="12sp" />
     </LinearLayout>
 
@@ -485,7 +485,7 @@
                 android:contentDescription="Quay lại"
                 android:padding="8dp"
                 android:src="@drawable/ic_chat_back"
-                app:tint="#E2F1EE" />
+                app:tint="?attr/mentor_chat_ink" />
 
             <TextView
                 android:layout_width="0dp"
@@ -505,7 +505,7 @@
                 android:gravity="center"
                 android:paddingHorizontal="12dp"
                 android:text="Làm lại"
-                android:textColor="#2DD4BF"
+                android:textColor="?attr/mentor_chat_accent"
                 android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -596,7 +596,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:text="160/200 đ"
-                                android:textColor="#8FB3AC"
+                                android:textColor="?attr/mentor_legacy_8fb3ac"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
@@ -623,7 +623,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="8dp"
                         android:text="✨ Pháo hoa chúc mừng! Bạn đã nắm rất vững kiến thức bài học!"
-                        android:textColor="#5EEAD4"
+                        android:textColor="?attr/mentor_chat_accent_strong"
                         android:textSize="12.5sp" />
 
                     <!-- Hàng huy hiệu: Số câu đúng + Thời gian làm bài -->
@@ -655,7 +655,7 @@
                             android:paddingHorizontal="12dp"
                             android:paddingVertical="5dp"
                             android:text="⏱ 1 phút 20 giây"
-                            android:textColor="#9BB8B2"
+                            android:textColor="?attr/mentor_legacy_9bb8b2"
                             android:textSize="12sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -719,7 +719,7 @@
                         android:layout_marginTop="8dp"
                         android:lineSpacingExtra="3dp"
                         android:text="@string/practice_saved_note"
-                        android:textColor="#8FB3AC"
+                        android:textColor="?attr/mentor_legacy_8fb3ac"
                         android:textSize="12.5sp" />
 
                     <TextView
@@ -731,7 +731,7 @@
                         android:gravity="center"
                         android:text="@string/practice_retry_xp"
                         android:visibility="gone"
-                        android:textColor="#04231F"
+                        android:textColor="?attr/mentor_legacy_04231f"
                         android:textSize="14sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -758,7 +758,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Bật để thêm vào bộ ôn tập"
-                        android:textColor="#7FA39C"
+                        android:textColor="?attr/mentor_legacy_7fa39c"
                         android:textSize="11.5sp" />
                 </LinearLayout>
 

@@ -11,6 +11,7 @@ import androidx.navigation.navOptions
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.aistudymentor.R
 import com.aistudymentor.databinding.FragmentHomeBinding
+import com.aistudymentor.ui.gamification.drawableRes
 import com.aistudymentor.ui.history.HistoryAdapter
 import com.aistudymentor.ui.history.openHistoryConversation
 import com.aistudymentor.usecase.home.HomeSummary
@@ -44,8 +45,14 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         views.btnAllHistory.setOnClickListener { openTab(R.id.historyFragment) }
         collectWhenStarted(viewModel.displayName) { name ->
             views.tvDisplayName.text = name ?: getString(R.string.nav_home)
-            views.btnProfile.text = name?.split(Regex("\\s+"))?.takeLast(2)
+            views.tvAvatarInitials.text = name?.split(Regex("\\s+"))?.takeLast(2)
                 ?.mapNotNull { it.firstOrNull()?.uppercaseChar() }?.joinToString("").orEmpty().ifBlank { "AI" }
+        }
+        collectWhenStarted(viewModel.avatar) { equipped ->
+            val avatar = equipped.avatar
+            views.imgAvatar.isVisible = avatar != null
+            views.tvAvatarInitials.isVisible = avatar == null
+            if (avatar != null) views.imgAvatar.setImageResource(avatar.drawableRes)
         }
         collectWhenStarted(viewModel.recent) { rows ->
             adapter.submitList(rows)

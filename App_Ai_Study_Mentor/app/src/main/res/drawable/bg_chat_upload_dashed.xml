@@ -4,7 +4,7 @@
     <solid android:color="#F5FAF9" />
     <stroke
         android:width="1.5dp"
-        android:color="#99E3DA"
+        android:color="?attr/mentor_legacy_99e3da"
         android:dashGap="4dp"
         android:dashWidth="6dp" />
     <corners android:radius="10dp" />

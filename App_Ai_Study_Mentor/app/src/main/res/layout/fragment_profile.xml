@@ -8,6 +8,18 @@
     android:orientation="vertical"
     android:padding="@dimen/spacing_lg">
 
+    <!-- D/F35: avatar đang dùng; thao tác tài khoản của A giữ nguyên. -->
+    <androidx.appcompat.widget.AppCompatImageView
+        android:id="@+id/imgAvatar"
+        android:layout_width="72dp"
+        android:layout_height="72dp"
+        android:padding="16dp"
+        android:layout_marginBottom="@dimen/spacing_lg"
+        android:background="@drawable/bg_d_avatar"
+        app:srcCompat="@drawable/ic_user"
+        app:tint="?attr/mentor_d_avatar_ink"
+        android:contentDescription="@string/reward_type_avatar" />
+
     <TextView
         android:id="@+id/tvTitle"
         android:layout_width="wrap_content"

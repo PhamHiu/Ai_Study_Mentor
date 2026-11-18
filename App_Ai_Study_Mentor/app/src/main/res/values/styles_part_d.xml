@@ -2,7 +2,7 @@
 <resources>
     <style name="TextAppearance.PartD.Heading" parent="TextAppearance.App.Body">
         <item name="android:textSize">17sp</item>
-        <item name="android:textColor">@color/ink</item>
+        <item name="android:textColor">?attr/mentor_ink</item>
         <item name="android:textStyle">bold</item>
         <item name="android:fontFamily">sans-serif-medium</item>
     </style>
@@ -19,11 +19,11 @@
         <item name="android:textSize">22sp</item>
     </style>
     <style name="Widget.PartD.Card" parent="">
-        <item name="cardBackgroundColor">@color/surface</item>
+        <item name="cardBackgroundColor">?attr/mentor_surface</item>
         <item name="cardCornerRadius">16dp</item>
         <item name="cardElevation">0dp</item>
         <item name="strokeWidth">1dp</item>
-        <item name="strokeColor">@color/line</item>
+        <item name="strokeColor">?attr/mentor_line</item>
     </style>
     <style name="Widget.PartD.Button" parent="Widget.App.Button">
         <item name="android:textSize">13sp</item>
@@ -32,8 +32,8 @@
     <style name="Widget.PartD.Toolbar" parent="Widget.Material3.Toolbar">
         <item name="titleTextAppearance">@style/TextAppearance.PartD.Heading</item>
         <item name="subtitleTextAppearance">@style/TextAppearance.PartD.Small</item>
-        <item name="navigationIconTint">@color/ink</item>
-        <item name="android:background">@color/bg</item>
+        <item name="navigationIconTint">?attr/mentor_ink</item>
+        <item name="android:background">?attr/mentor_bg</item>
     </style>
     <style name="Widget.PartD.Period" parent="Widget.Material3.Button.OutlinedButton">
         <item name="android:minHeight">48dp</item>

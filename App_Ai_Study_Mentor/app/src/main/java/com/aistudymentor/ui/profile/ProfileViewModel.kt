@@ -8,6 +8,8 @@ import com.aistudymentor.utils.AppResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -17,8 +19,15 @@ import javax.inject.Inject
  */
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
-    private val logoutUseCase: LogoutUseCase
+    private val logoutUseCase: LogoutUseCase,
+    getEquippedAvatar: com.aistudymentor.usecase.gamification.GetEquippedAvatarUseCase
 ) : ViewModel() {
+
+    // D/F35: chỉ đọc avatar qua UseCase; giữ nguyên luồng đăng xuất của A.
+    val avatar = getEquippedAvatar()
+        .catch { emit(com.aistudymentor.usecase.gamification.EquippedAvatar()) }
+        .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5000),
+            com.aistudymentor.usecase.gamification.EquippedAvatar())
 
     /** Sự kiện 1 lần cho Fragment. */
     sealed interface Event {

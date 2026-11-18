@@ -7,7 +7,7 @@
             android:shape="ring"
             android:thickness="10dp"
             android:useLevel="false">
-            <solid android:color="#152B27" />
+            <solid android:color="?attr/mentor_legacy_152b27" />
         </shape>
     </item>
     <item android:id="@android:id/progress">
@@ -20,9 +20,9 @@
                 android:thickness="10dp"
                 android:useLevel="true">
                 <gradient
-                    android:centerColor="#2DD4BF"
-                    android:endColor="#99F6E4"
-                    android:startColor="#14B8A6"
+                    android:centerColor="?attr/mentor_chat_accent"
+                    android:endColor="?attr/mentor_legacy_99f6e4"
+                    android:startColor="?attr/mentor_legacy_14b8a6"
                     android:type="sweep" />
             </shape>
         </rotate>

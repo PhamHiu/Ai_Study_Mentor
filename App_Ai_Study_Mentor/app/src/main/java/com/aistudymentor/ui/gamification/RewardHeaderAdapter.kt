@@ -18,8 +18,10 @@ import java.text.NumberFormat
 import java.util.Locale
 
 /** Header là một item để XP và danh sách cùng cuộn được khi xoay máy hoặc dùng chữ lớn. */
-class RewardHeaderAdapter : RecyclerView.Adapter<RewardHeaderAdapter.Holder>() {
-    private data class Header(val xp: XpStatusDto, val available: Int, val claimed: Int, val empty: Boolean)
+class RewardHeaderAdapter(private val resetAvatar: () -> Unit, private val resetTheme: () -> Unit) : RecyclerView.Adapter<RewardHeaderAdapter.Holder>() {
+    private data class Header(val xp: XpStatusDto, val available: Int, val claimed: Int, val empty: Boolean,
+        val equipped: com.aistudymentor.usecase.gamification.EquippedAvatar, val equipping: Boolean,
+        val theme: com.aistudymentor.utils.RewardTheme, val changingTheme: Boolean)
     private var header: Header? = null
     private val numbers = NumberFormat.getIntegerInstance(Locale.forLanguageTag("vi-VN"))
     class Holder(val binding: ItemRewardHeaderBinding) : RecyclerView.ViewHolder(binding.root)
@@ -27,7 +29,8 @@ class RewardHeaderAdapter : RecyclerView.Adapter<RewardHeaderAdapter.Holder>() {
     fun submitContent(content: RewardContent) {
         val next = Header(content.xp,
             content.rewards.count { it.availability == RewardAvailability.AVAILABLE },
-            content.rewards.count { it.availability == RewardAvailability.CLAIMED }, content.rewards.isEmpty())
+            content.rewards.count { it.availability == RewardAvailability.CLAIMED }, content.rewards.isEmpty(),
+            content.equipped, content.equipping, content.theme, content.changingTheme)
         if (next != header) { header = next; notifyItemChanged(0) }
     }
 
@@ -39,6 +42,13 @@ class RewardHeaderAdapter : RecyclerView.Adapter<RewardHeaderAdapter.Holder>() {
         val data = header ?: return@with
         val context = root.context
         val xp = data.xp
+        imgAvatar.setImageResource(data.equipped.avatar?.drawableRes ?: R.drawable.ic_user)
+        btnResetAvatar.isVisible = data.equipped.canReset
+        btnResetAvatar.isEnabled = !data.equipping && !data.changingTheme
+        btnResetTheme.isVisible = data.theme != com.aistudymentor.utils.RewardTheme.DEFAULT
+        btnResetTheme.isEnabled = !data.equipping && !data.changingTheme
+        btnResetTheme.setOnClickListener { resetTheme() }
+        btnResetAvatar.setOnClickListener { resetAvatar() }
         val progress = LevelCalculator.Progress(xp.level, xp.currentLevelMinXp, xp.nextLevelMinXp)
         tvLevel.text = context.getString(R.string.home_level, numbers.format(xp.level))
         tvNextLevel.text = progress.remainingToNext(xp.totalXp)?.let {
@@ -77,10 +87,10 @@ class RewardHeaderAdapter : RecyclerView.Adapter<RewardHeaderAdapter.Holder>() {
                 }
                 line.addView(ImageView(context).apply {
                     setImageResource(icons[index])
-                    imageTintList = android.content.res.ColorStateList.valueOf(ContextCompat.getColor(context, R.color.teal_strong))
+                    imageTintList = android.content.res.ColorStateList.valueOf(com.aistudymentor.utils.ThemeColors.getColor(context, R.color.teal_strong))
                     background = android.graphics.drawable.GradientDrawable().apply {
                         cornerRadius = 10 * density
-                        setColor(ContextCompat.getColor(context, R.color.teal_soft))
+                        setColor(com.aistudymentor.utils.ThemeColors.getColor(context, R.color.teal_soft))
                     }
                     val padding = (7 * density).toInt()
                     setPadding(padding, padding, padding, padding)
@@ -91,12 +101,12 @@ class RewardHeaderAdapter : RecyclerView.Adapter<RewardHeaderAdapter.Holder>() {
                 line.addView(TextView(context).apply {
                     setText(label)
                     setTextAppearance(R.style.TextAppearance_PartD_Small)
-                    setTextColor(ContextCompat.getColor(context, R.color.ink_2))
+                    setTextColor(com.aistudymentor.utils.ThemeColors.getColor(context, R.color.ink_2))
                 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                 line.addView(TextView(context).apply {
                     text = value
                     setTextAppearance(R.style.TextAppearance_PartD_Small)
-                    setTextColor(ContextCompat.getColor(context, R.color.sun_strong))
+                    setTextColor(com.aistudymentor.utils.ThemeColors.getColor(context, R.color.sun_strong))
                     gravity = android.view.Gravity.END
                     setPadding((8 * density).toInt(), 0, 0, 0)
                 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))

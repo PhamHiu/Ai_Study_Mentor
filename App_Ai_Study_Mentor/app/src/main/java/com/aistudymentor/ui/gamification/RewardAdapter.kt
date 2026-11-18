@@ -13,12 +13,14 @@ import com.aistudymentor.R
 import com.aistudymentor.databinding.ItemRewardBinding
 import com.aistudymentor.usecase.gamification.RewardAvailability
 import com.aistudymentor.usecase.gamification.RewardItem
+import com.aistudymentor.utils.RewardAvatar
 import com.aistudymentor.utils.Achievement
 import com.aistudymentor.utils.DateUtils
 import com.aistudymentor.data.remote.dto.gamification.AchievementDto
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
-data class RewardRow(val item: RewardItem, val claiming: Boolean)
+data class RewardRow(val item: RewardItem, val claiming: Boolean,
+    val equipped: Boolean = false, val equipping: Boolean = false)
 sealed interface RewardCell {
     data class Section(val type: String, val title: Int, val earnedCount: Int? = null, val total: Int = 0) : RewardCell
     data class Entry(val row: RewardRow) : RewardCell
@@ -26,7 +28,8 @@ sealed interface RewardCell {
 }
 
 /** Các section chiếm cả hàng; các reward giữ ID/trạng thái thật từ Room. */
-class RewardAdapter(private val claim: (Long) -> Unit) :
+class RewardAdapter(private val claim: (Long) -> Unit, private val equip: (Long) -> Unit,
+    private val useTheme: (Long) -> Unit) :
     ListAdapter<RewardCell, RecyclerView.ViewHolder>(DIFF) {
     init { stateRestorationPolicy = StateRestorationPolicy.PREVENT_WHEN_EMPTY }
     class CardHolder(val binding: ItemRewardBinding) : RecyclerView.ViewHolder(binding.root)
@@ -98,12 +101,12 @@ class RewardAdapter(private val claim: (Long) -> Unit) :
                 else -> R.color.teal_strong to R.color.teal_soft
             }
             imgReward.setImageResource(icon)
-            imgReward.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(context, foreground))
+            imgReward.imageTintList = ColorStateList.valueOf(com.aistudymentor.utils.ThemeColors.getColor(context, foreground))
             imgReward.background = android.graphics.drawable.GradientDrawable().apply {
                 shape = if (reward.rewardType == "theme") android.graphics.drawable.GradientDrawable.RECTANGLE
                     else android.graphics.drawable.GradientDrawable.OVAL
                 cornerRadius = 12 * root.resources.displayMetrics.density
-                setColor(ContextCompat.getColor(context, background))
+                setColor(com.aistudymentor.utils.ThemeColors.getColor(context, background))
                 if (reward.rewardType == "theme") {
                     colors = if (reward.rewardValue == "theme_galaxy")
                         intArrayOf(0xFF312E81.toInt(), 0xFF7C3AED.toInt())
@@ -124,15 +127,32 @@ class RewardAdapter(private val claim: (Long) -> Unit) :
                 RewardAvailability.CLAIMED -> Triple(R.string.reward_claimed, R.color.ok, R.color.ok_soft)
             }
             tvStatus.setText(label)
-            tvStatus.setTextColor(ContextCompat.getColor(context, color))
-            tvStatus.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(context, surface))
+            tvStatus.setTextColor(com.aistudymentor.utils.ThemeColors.getColor(context, color))
+            tvStatus.backgroundTintList = ColorStateList.valueOf(com.aistudymentor.utils.ThemeColors.getColor(context, surface))
             btnClaim.isVisible = row.item.availability == RewardAvailability.AVAILABLE
             btnClaim.isEnabled = !row.claiming
             btnClaim.setText(if (row.claiming) R.string.reward_claiming else R.string.d_claim)
             btnClaim.setOnClickListener { claim(reward.rewardId) }
+            val usable = row.item.availability == RewardAvailability.CLAIMED &&
+                when (reward.rewardType) {
+                    "avatar" -> RewardAvatar.fromValue(reward.rewardValue) != null
+                    "theme" -> com.aistudymentor.utils.RewardTheme.fromRewardValue(reward.rewardValue) != null
+                    else -> false
+                }
+            btnUse.isVisible = usable
+            btnUse.isEnabled = usable && !row.equipped && !row.equipping
+            btnUse.setText(when {
+                row.equipped -> R.string.d_avatar_equipped
+                row.equipping -> R.string.d_avatar_equipping
+                else -> R.string.d_avatar_use
+            })
+            btnUse.setOnClickListener {
+                if (reward.rewardType == "theme") useTheme(reward.rewardId) else equip(reward.rewardId)
+            }
             // Mô tả đầy đủ vẫn đọc được dù thẻ lưới chỉ hiện tên/cấp/trạng thái.
             root.contentDescription = listOfNotNull(reward.rewardName, tvRequirement.text,
-                reward.description, context.getString(label)).joinToString(". ")
+                reward.description, context.getString(label),
+                if (row.equipped) context.getString(R.string.d_avatar_equipped) else null).joinToString(". ")
         }
     }
     private fun bindAchievement(binding: ItemRewardBinding, item: AchievementDto) = with(binding) {
@@ -154,10 +174,10 @@ class RewardAdapter(private val claim: (Long) -> Unit) :
             else -> R.color.teal_strong to R.color.teal_soft
         }
         imgReward.setImageResource(icon)
-        imgReward.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(context, foreground))
+        imgReward.imageTintList = ColorStateList.valueOf(com.aistudymentor.utils.ThemeColors.getColor(context, foreground))
         imgReward.background = android.graphics.drawable.GradientDrawable().apply {
             shape = android.graphics.drawable.GradientDrawable.OVAL
-            setColor(ContextCompat.getColor(context, background))
+            setColor(com.aistudymentor.utils.ThemeColors.getColor(context, background))
         }
         tvName.text = item.name
         tvRequirement.setText(when (rule) {
@@ -183,12 +203,14 @@ class RewardAdapter(private val claim: (Long) -> Unit) :
         tvAchievementProgress.text = progress
         val label = if (item.earned) R.string.d_badge_earned else R.string.d_badge_locked
         tvStatus.setText(label)
-        tvStatus.setTextColor(ContextCompat.getColor(context,
+        tvStatus.setTextColor(com.aistudymentor.utils.ThemeColors.getColor(context,
             if (item.earned) R.color.ok else R.color.ink_2))
-        tvStatus.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(context,
+        tvStatus.backgroundTintList = ColorStateList.valueOf(com.aistudymentor.utils.ThemeColors.getColor(context,
             if (item.earned) R.color.ok_soft else R.color.surface_2))
         btnClaim.isVisible = false
         btnClaim.setOnClickListener(null)
+        btnUse.isVisible = false
+        btnUse.setOnClickListener(null)
         root.contentDescription = listOf(item.name, item.condition, progress, context.getString(label)).joinToString(". ")
         root.isClickable = true
         root.isFocusable = true

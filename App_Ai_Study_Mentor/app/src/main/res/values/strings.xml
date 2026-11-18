@@ -323,7 +323,12 @@
     <string name="reward_short_title">Phần thưởng</string>
     <string name="reward_collection">Bộ sưu tập của bạn</string>
     <string name="reward_counts">%1$d được nhận · %2$d đã nhận</string>
-    <string name="reward_collection_note">Nhận thưởng để lưu vào bộ sưu tập. Tùy chỉnh avatar và giao diện sẽ có trong bản cập nhật sau.</string>
+    <string name="reward_collection_note">Nhận avatar hoặc giao diện rồi chọn Dùng để áp dụng.</string>
+    <string name="d_theme_default">Dùng giao diện mặc định</string>
+    <string name="d_avatar_use">Dùng</string>
+    <string name="d_avatar_equipped">Đang dùng</string>
+    <string name="d_avatar_equipping">Đang đổi…</string>
+    <string name="d_avatar_default">Dùng avatar mặc định</string>
     <string name="reward_catalog_empty">Chưa có phần thưởng. Hãy quay lại sau.</string>
     <string name="reward_type_avatar">Ảnh đại diện</string>
     <string name="reward_type_theme">Giao diện</string>

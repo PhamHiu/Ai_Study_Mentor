@@ -6,8 +6,8 @@
     android:thickness="1.5dp"
     android:useLevel="false">
     <gradient
-        android:centerColor="#5EEAD4"
-        android:endColor="#002DD4BF"
-        android:startColor="#002DD4BF"
+        android:centerColor="?attr/mentor_chat_accent_strong"
+        android:endColor="?attr/mentor_legacy_002dd4bf"
+        android:startColor="?attr/mentor_legacy_002dd4bf"
         android:type="sweep" />
 </shape>

@@ -36,6 +36,15 @@ Mỗi người tự viết unit test cho UseCase của mình (dùng `Fake…Repo
 
 Cộng lại 16 bảng; bảng thứ 17 là `notifications`, làm cùng phần thông báo ở giai đoạn sau.
 
+Bổ sung F31 của D: `answer_review_intervals` là bảng thứ 18 **chỉ ở app**, lưu thời gian đọc lại.
+Có migration 5→6 giữ dữ liệu cũ; cần A/Hieu review schema/version trước khi ghép/push.
+Chi tiết: [Part_D_Thoi_Gian_On_Tap_F31.md](Part_D_Thoi_Gian_On_Tap_F31.md).
+Không bổ sung bảng/API server hay loại Outbox trong giai đoạn này.
+
+F32 bổ sung cache cục bộ thứ 19 `progress_insight_cache`, migration 6→7; nhận xét đọc được sau
+phiên app mới và offline. Cần A/Hieu review schema/version trước khi ghép/push.
+Chi tiết: [Part_D_Nhan_Xet_AI_F32.md](Part_D_Nhan_Xet_AI_F32.md).
+
 - D cần thêm câu truy vấn đọc ở `ConversationDao` (của B) và `AttemptDao` (của C): chỉ **thêm hàm**, không sửa hàm có sẵn.
 - File dùng chung (`AppModule`, `RepositoryModule`, `AppDatabase`, `nav_main.xml`, `strings.xml`, `AppConstants`): mỗi người chỉ thêm dòng vào khối của mình.
 

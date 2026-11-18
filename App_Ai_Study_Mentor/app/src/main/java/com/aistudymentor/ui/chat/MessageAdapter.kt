@@ -1,5 +1,7 @@
 package com.aistudymentor.ui.chat
 
+import coil3.load
+import coil3.request.error
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Handler
@@ -22,8 +24,6 @@ import com.aistudymentor.databinding.ItemMessageUserBinding
 import com.aistudymentor.usecase.chat.ImproveAnswerUseCase
 import com.aistudymentor.utils.AppConstants
 import io.noties.markwon.Markwon
-import coil3.load
-import coil3.request.error
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -156,7 +156,7 @@ class MessageAdapter(
                 binding.layoutUserBubble.isVisible = true
                 binding.layoutUserBubble.setBackgroundResource(R.drawable.bg_chat_bubble_user)
                 binding.tvUserContent.text = masked
-                binding.tvUserContent.setTextColor(Color.parseColor("#04201D"))
+                binding.tvUserContent.setTextColor(com.aistudymentor.utils.ThemeColors.parseColor(binding.root.context, "#04201D"))
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
                     binding.layoutUserBubble.setRenderEffect(
                         android.graphics.RenderEffect.createBlurEffect(
@@ -167,7 +167,7 @@ class MessageAdapter(
                     )
                 }
                 binding.layoutUserBubble.alpha = 0.85f
-                binding.tvUserContent.setShadowLayer(8f, 0f, 0f, Color.parseColor("#04201D"))
+                binding.tvUserContent.setShadowLayer(8f, 0f, 0f, com.aistudymentor.utils.ThemeColors.parseColor(binding.root.context, "#04201D"))
                 binding.cardUserImage.isVisible = false
                 binding.layoutPdfBadge.isVisible = false
                 binding.layoutUserMetaRow.isVisible = false
@@ -226,10 +226,10 @@ class MessageAdapter(
 
             if (isPendingOffline || isFailed) {
                 binding.layoutUserBubble.setBackgroundResource(R.drawable.bg_chat_bubble_user_pending)
-                binding.tvUserContent.setTextColor(Color.parseColor("#E2F1EE"))
+                binding.tvUserContent.setTextColor(com.aistudymentor.utils.ThemeColors.parseColor(binding.root.context, "#E2F1EE"))
             } else {
                 binding.layoutUserBubble.setBackgroundResource(R.drawable.bg_chat_bubble_user)
-                binding.tvUserContent.setTextColor(Color.parseColor("#04201D"))
+                binding.tvUserContent.setTextColor(com.aistudymentor.utils.ThemeColors.parseColor(binding.root.context, "#04201D"))
             }
 
             // D: dùng chung trình xem với Lịch sử/Ôn tập, truyền UID; không truyền đường dẫn tùy ý.
@@ -273,9 +273,9 @@ class MessageAdapter(
             binding.tvUserMeta.text = if (isPendingOffline) statusLabel else "$timeText · $statusLabel"
             binding.tvUserMeta.setTextColor(
                 when (item.requestState) {
-                    AppConstants.RequestState.RECEIVED -> Color.parseColor("#FBBF24")
-                    AppConstants.RequestState.FAILED -> Color.parseColor("#F87171")
-                    else -> Color.parseColor("#6F8C87")
+                    AppConstants.RequestState.RECEIVED -> com.aistudymentor.utils.ThemeColors.parseColor(binding.root.context, "#FBBF24")
+                    AppConstants.RequestState.FAILED -> com.aistudymentor.utils.ThemeColors.parseColor(binding.root.context, "#F87171")
+                    else -> com.aistudymentor.utils.ThemeColors.parseColor(binding.root.context, "#6F8C87")
                 }
             )
 
@@ -346,12 +346,12 @@ class MessageAdapter(
 
             if (item.bookmark) {
                 binding.btnMsgBookmark.text = "Đã lưu"
-                binding.btnMsgBookmark.setTextColor(Color.parseColor("#FCD34D"))
+                binding.btnMsgBookmark.setTextColor(com.aistudymentor.utils.ThemeColors.parseColor(binding.root.context, "#FCD34D"))
                 binding.ivMsgBookmark.setImageResource(R.drawable.ic_chat_bookmark_filled)
                 binding.layoutBtnBookmark.setBackgroundResource(R.drawable.bg_chat_action_btn_on)
             } else {
                 binding.btnMsgBookmark.text = "Lưu"
-                binding.btnMsgBookmark.setTextColor(Color.parseColor("#A2BCB7"))
+                binding.btnMsgBookmark.setTextColor(com.aistudymentor.utils.ThemeColors.parseColor(binding.root.context, "#A2BCB7"))
                 binding.ivMsgBookmark.setImageResource(R.drawable.ic_chat_bookmark)
                 binding.layoutBtnBookmark.setBackgroundResource(R.drawable.bg_chat_action_btn)
             }
@@ -457,7 +457,7 @@ class MessageAdapter(
                 val introText = introLines.joinToString("\n")
                 binding.tvAiIntro.isVisible = introText.isNotBlank()
                 if (introText.isNotBlank()) {
-                    binding.tvAiIntro.text = styleSectionHeadings(introText)
+                    binding.tvAiIntro.text = styleSectionHeadings(introText, com.aistudymentor.utils.ThemeColors.parseColor(binding.root.context, "#5EEAD4"))
                 }
 
                 binding.layoutStepsList.isVisible = true
@@ -487,7 +487,7 @@ class MessageAdapter(
                         setBackgroundResource(R.drawable.bg_chat_step_num)
                         gravity = Gravity.CENTER
                         text = numStr
-                        setTextColor(Color.parseColor("#5EEAD4"))
+                        setTextColor(com.aistudymentor.utils.ThemeColors.parseColor(binding.root.context, "#5EEAD4"))
                         setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                         setTypeface(typeface, Typeface.BOLD)
                     }
@@ -498,7 +498,7 @@ class MessageAdapter(
                             ViewGroup.LayoutParams.WRAP_CONTENT,
                             1f
                         )
-                        setTextColor(Color.parseColor("#E2F1EE"))
+                        setTextColor(com.aistudymentor.utils.ThemeColors.parseColor(binding.root.context, "#E2F1EE"))
                         setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
                         setLineSpacing((5 * density), 1f)
                         text = bodyStr
@@ -512,13 +512,13 @@ class MessageAdapter(
                 val outroText = outroLines.joinToString("\n\n")
                 binding.tvAiStepsMarkdown.isVisible = outroText.isNotBlank()
                 if (outroText.isNotBlank()) {
-                    binding.tvAiStepsMarkdown.text = styleSectionHeadings(outroText)
+                    binding.tvAiStepsMarkdown.text = styleSectionHeadings(outroText, com.aistudymentor.utils.ThemeColors.parseColor(binding.root.context, "#5EEAD4"))
                 }
             } else {
                 binding.tvAiIntro.isVisible = false
                 binding.layoutStepsList.isVisible = false
                 binding.tvAiStepsMarkdown.isVisible = true
-                binding.tvAiStepsMarkdown.text = styleSectionHeadings(cleanedText)
+                binding.tvAiStepsMarkdown.text = styleSectionHeadings(cleanedText, com.aistudymentor.utils.ThemeColors.parseColor(binding.root.context, "#5EEAD4"))
             }
         }
 
@@ -592,7 +592,7 @@ class MessageAdapter(
                         setBackgroundResource(R.drawable.bg_chat_step_num)
                         gravity = Gravity.CENTER
                         text = numStr
-                        setTextColor(Color.parseColor("#5EEAD4"))
+                        setTextColor(com.aistudymentor.utils.ThemeColors.parseColor(binding.root.context, "#5EEAD4"))
                         setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                         setTypeface(typeface, Typeface.BOLD)
                     }
@@ -603,7 +603,7 @@ class MessageAdapter(
                             ViewGroup.LayoutParams.WRAP_CONTENT,
                             1f
                         )
-                        setTextColor(Color.parseColor("#E2F1EE"))
+                        setTextColor(com.aistudymentor.utils.ThemeColors.parseColor(binding.root.context, "#E2F1EE"))
                         setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
                         setLineSpacing((5 * density), 1f)
                         text = ""
@@ -677,7 +677,7 @@ class MessageAdapter(
                         builder.append(words[currentWordIndex])
                         currentWordIndex++
                     }
-                    targetView.text = styleSectionHeadings(builder.toString())
+                    targetView.text = styleSectionHeadings(builder.toString(), com.aistudymentor.utils.ThemeColors.parseColor(binding.root.context, "#5EEAD4"))
 
                     if (currentWordIndex < totalWords) {
                         streamHandler.postDelayed(this, tickDelayMs)
@@ -707,7 +707,7 @@ class MessageAdapter(
          * Tô đậm màu teal các dòng tiêu đề đoạn (dòng ngắn kết thúc bằng ":" — phong cách "Chi tiết")
          * và nhãn đầu dòng "Kết luận:", "Đáp án:"… để lời giải dễ đọc. Giữ nguyên bảng màu của app.
          */
-        fun styleSectionHeadings(text: String): CharSequence {
+        fun styleSectionHeadings(text: String, headingColor: Int = HEADING_COLOR): CharSequence {
             val out = android.text.SpannableStringBuilder(text)
             var start = 0
             for (line in text.split('\n')) {
@@ -720,7 +720,7 @@ class MessageAdapter(
                     val s = start
                     val e = start + headingEnd
                     out.setSpan(android.text.style.StyleSpan(Typeface.BOLD), s, e, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                    out.setSpan(android.text.style.ForegroundColorSpan(HEADING_COLOR), s, e, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    out.setSpan(android.text.style.ForegroundColorSpan(headingColor), s, e, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 }
                 start += line.length + 1
             }

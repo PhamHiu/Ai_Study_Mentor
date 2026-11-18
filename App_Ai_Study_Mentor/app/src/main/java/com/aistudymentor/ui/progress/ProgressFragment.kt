@@ -158,7 +158,7 @@ class ProgressFragment : Fragment(R.layout.fragment_progress) {
             row.root.contentDescription = getString(R.string.progress_subject_count, row.tvSubject.text,
                 numbers.format(subject.questionCount))
             val barColor = when (index % 3) { 1 -> R.color.sun; 2 -> R.color.coral; else -> R.color.teal }
-            row.progressSubject.setIndicatorColor(ContextCompat.getColor(requireContext(), barColor))
+            row.progressSubject.setIndicatorColor(com.aistudymentor.utils.ThemeColors.getColor(requireContext(), barColor))
             row.progressSubject.setProgressCompat(
                 if (maximum == 0L) 0 else (subject.questionCount.toDouble() * 100 / maximum).toInt(), false)
             subjectRows.addView(row.root)
@@ -184,7 +184,7 @@ class ProgressFragment : Fragment(R.layout.fragment_progress) {
                 direction != null && direction < 0 -> R.color.coral_strong
                 else -> R.color.ink_3
             }
-            view.setTextColor(ContextCompat.getColor(requireContext(), resource))
+            view.setTextColor(com.aistudymentor.utils.ThemeColors.getColor(requireContext(), resource))
         }
         fun count(view: android.widget.TextView, delta: Long?, xp: Boolean) {
             color(view, delta?.compareTo(0L))
@@ -269,10 +269,10 @@ class ProgressFragment : Fragment(R.layout.fragment_progress) {
         }
         tvDailyHint.isVisible = dates.size > 10
         val counts = dates.map { byDate[it] ?: 0 }
-        val color = ContextCompat.getColor(requireContext(), R.color.ink_2)
+        val color = com.aistudymentor.utils.ThemeColors.getColor(requireContext(), R.color.ink_2)
         val dataSet = BarDataSet(counts.mapIndexed { i, count -> BarEntry(i.toFloat(), count.toFloat()) },
             getString(R.string.progress_questions)).apply {
-            colors = dates.map { date -> ContextCompat.getColor(requireContext(),
+            colors = dates.map { date -> com.aistudymentor.utils.ThemeColors.getColor(requireContext(),
                 if (date == DateUtils.toVnDate(System.currentTimeMillis())) R.color.coral else R.color.teal) }
             valueTextColor = color
             valueTextSize = 11f

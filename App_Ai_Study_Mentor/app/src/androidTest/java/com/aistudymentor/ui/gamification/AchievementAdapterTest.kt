@@ -17,15 +17,17 @@ import org.junit.Test
 class AchievementAdapterTest {
     @Test fun recyclingBetweenLockedEarnedAndLevelRewardsClearsControls() = onMain {
         val context = ContextThemeWrapper(InstrumentationRegistry.getInstrumentation().targetContext,
-            R.style.Theme_App_Ai_Study_Mentor)
+            R.style.Theme_App_Ai_Study_Mentor_Galaxy)
         val parent = FrameLayout(context)
-        fun adapter() = RewardAdapter { error("Không nhận thưởng khi bind") }
+        fun adapter() = RewardAdapter({ error("Không nhận thưởng khi bind") },
+            { error("Không dùng avatar khi bind") }, { error("Không dùng theme khi bind") })
         val locked = AchievementDto(3601, "badge_streak_7", "Chuỗi 7 ngày", "Có XP 7 ngày", 6, 7, null)
         val first = adapter().apply { submitRewards(emptyList(), listOf(locked)) }
         val holder = first.onCreateViewHolder(parent, 0) as RewardAdapter.CardHolder
         first.onBindViewHolder(holder, 1)
         assertEquals(View.VISIBLE, holder.binding.progressAchievement.visibility)
         assertEquals(View.GONE, holder.binding.btnClaim.visibility)
+        assertEquals(View.GONE, holder.binding.btnUse.visibility)
         assertTrue(holder.binding.root.isClickable)
         assertEquals(context.getString(R.string.d_badge_locked), holder.binding.tvStatus.text.toString())
 
@@ -50,7 +52,7 @@ class AchievementAdapterTest {
     @Test fun badgeSectionCountsPersistedAchievementsAndKeepsLegacyBadge() = onMain {
         val context = ContextThemeWrapper(InstrumentationRegistry.getInstrumentation().targetContext,
             R.style.Theme_App_Ai_Study_Mentor)
-        val adapter = RewardAdapter({})
+        val adapter = RewardAdapter({}, {}, {})
         val badges = Achievement.entries.map {
             AchievementDto(it.defaultRewardId, it.rewardValue, it.title, it.condition,
                 if (it == Achievement.PERFECT) it.target else 0, it.target,

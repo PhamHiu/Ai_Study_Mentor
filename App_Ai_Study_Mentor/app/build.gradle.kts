@@ -51,10 +51,15 @@ android {
             buildConfigField("String", "OPENAI_API_KEY", localProp("OPENAI_API_KEY"))
             // DỮ LIỆU GIẢ (chỉ bản debug): true = đăng nhập giả luôn thành công + bơm dữ liệu mẫu vào Room
             // (src/debug/java/com/aistudymentor/fakedata/). false = đăng nhập Supabase thật. Mọi code xử lý vẫn là code thật.
+            // D/F35: opt-in cho bản kiểm tra riêng, không thay package/dữ liệu app thường.
+            val verifyF35 = providers.gradleProperty("f35Verification").orNull == "true"
             val verifyF32 = providers.gradleProperty("f32Verification").orNull == "true"
+            check(!verifyF35 || !verifyF32) { "Chỉ bật một bản kiểm tra: F35 hoặc F32." }
+            buildConfigField("boolean", "F35_VERIFICATION", verifyF35.toString())
             buildConfigField("Boolean", "USE_FAKE_DATA",
-                if (verifyF32) "true" else localProps.getProperty("USE_FAKE_DATA") ?: "true")
+                if (verifyF35 || verifyF32) "true" else localProps.getProperty("USE_FAKE_DATA") ?: "true")
             if (verifyF32) {
+                // Chỉ in đường dẫn/trạng thái; không in giá trị khóa từ file riêng.
                 val configFile = rootProject.file("local.properties")
                 val geminiConfigured = !localProps.getProperty("GEMINI_API_KEY").isNullOrBlank()
                 val openAiConfigured = !localProps.getProperty("OPENAI_API_KEY").isNullOrBlank()
@@ -64,6 +69,12 @@ android {
                     "F32_CONFIG_MISSING: lưu GEMINI_API_KEY hoặc OPENAI_API_KEY vào file đã chỉ rõ; không commit khóa."
                 }
                 applicationIdSuffix = ".f32check"
+            }
+            if (verifyF35) {
+                applicationIdSuffix = ".f35check"
+                // Kiểm tra phần thưởng offline; bản này không chứa khóa AI.
+                buildConfigField("String", "GEMINI_API_KEY", "\"\"")
+                buildConfigField("String", "OPENAI_API_KEY", "\"\"")
             }
         }
         release {
@@ -90,7 +101,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    // D/F31: đóng gói schema trong test APK để kiểm tra migration giữ dữ liệu.
+    // D/F31: schema 5 chỉ đóng gói trong test APK để kiểm tra migration giữ dữ liệu.
     sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
 
     packaging {

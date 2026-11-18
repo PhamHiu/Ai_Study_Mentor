@@ -14,6 +14,8 @@ import com.aistudymentor.databinding.FragmentConversationReviewBinding
 import com.aistudymentor.usecase.history.*
 import com.aistudymentor.utils.AppConstants
 import com.aistudymentor.utils.AppResult
+import com.aistudymentor.utils.RewardTheme
+import com.aistudymentor.ui.theme.styleRes
 import java.time.Clock
 import java.util.UUID
 import kotlinx.coroutines.*
@@ -144,7 +146,7 @@ class ConversationReviewViewModelTest {
     private suspend fun assertLabel(action: ConversationReviewAction, label: Int, enabled: Boolean = true) =
         withContext(Dispatchers.Main) {
             val context = ContextThemeWrapper(InstrumentationRegistry.getInstrumentation().targetContext,
-                R.style.Theme_App_Ai_Study_Mentor)
+                RewardTheme.DEFAULT.styleRes)
             val binding = FragmentConversationReviewBinding.inflate(LayoutInflater.from(context))
             binding.renderReviewAction(action)
             assertEquals(context.getString(label), binding.btnReview.text.toString())

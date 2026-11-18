@@ -22,7 +22,7 @@ class AiThinkingDotsView @JvmOverloads constructor(
     private val density = resources.displayMetrics.density
     private val dotRadius = 3.2f * density
     private val gap = 5f * density
-    private val dotColor = Color.parseColor("#2DD4BF")
+    private val dotColor = com.aistudymentor.utils.ThemeColors.parseColor(context, "#2DD4BF")
     private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = dotColor }
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val startNanos = System.nanoTime()
@@ -44,7 +44,7 @@ class AiThinkingDotsView @JvmOverloads constructor(
             val wave = ((sin((t - i * 0.18f) * 2f * PI.toFloat() / 1.1f) + 1f) / 2f)
             val y = cy - wave * dotRadius * 1.3f
             val r = dotRadius * (0.75f + 0.25f * wave)
-            glowPaint.color = Color.argb((60 * wave).toInt(), 45, 212, 191)
+            glowPaint.color = Color.argb((60 * wave).toInt(), Color.red(dotColor), Color.green(dotColor), Color.blue(dotColor))
             canvas.drawCircle(cx, y, r * 2.4f, glowPaint)
             dotPaint.alpha = (140 + 115 * wave).toInt()
             canvas.drawCircle(cx, y, r, dotPaint)

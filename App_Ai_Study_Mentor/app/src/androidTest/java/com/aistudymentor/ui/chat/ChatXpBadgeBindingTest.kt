@@ -8,6 +8,8 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.test.platform.app.InstrumentationRegistry
 import com.aistudymentor.R
 import com.aistudymentor.data.local.entity.MessageEntity
+import com.aistudymentor.ui.theme.styleRes
+import com.aistudymentor.utils.RewardTheme
 import io.noties.markwon.Markwon
 import java.util.UUID
 import java.util.concurrent.FutureTask
@@ -83,7 +85,7 @@ class ChatXpBadgeBindingTest {
 
     private fun adapter(): Pair<MessageAdapter, FrameLayout> {
         val context = ContextThemeWrapper(
-            InstrumentationRegistry.getInstrumentation().targetContext, R.style.Theme_App_Ai_Study_Mentor)
+            InstrumentationRegistry.getInstrumentation().targetContext, RewardTheme.DEFAULT.styleRes)
         return MessageAdapter(Markwon.create(context), {}, { _, _ -> }, {}, {}) to FrameLayout(context)
     }
 }

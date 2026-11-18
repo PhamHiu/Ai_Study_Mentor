@@ -295,12 +295,12 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
         )
         for ((chip, isSelected) in chips) {
             chip.chipBackgroundColor = ColorStateList.valueOf(
-                Color.parseColor(if (isSelected) "#123E39" else "#11201E")
+                com.aistudymentor.utils.ThemeColors.parseColor(requireContext(), if (isSelected) "#123E39" else "#11201E")
             )
             chip.chipStrokeColor = ColorStateList.valueOf(
-                Color.parseColor(if (isSelected) "#2DD4BF" else "#25413D")
+                com.aistudymentor.utils.ThemeColors.parseColor(requireContext(), if (isSelected) "#2DD4BF" else "#25413D")
             )
-            chip.setTextColor(Color.parseColor(if (isSelected) "#5EEAD4" else "#E2F1EE"))
+            chip.setTextColor(com.aistudymentor.utils.ThemeColors.parseColor(requireContext(), if (isSelected) "#5EEAD4" else "#E2F1EE"))
         }
     }
 

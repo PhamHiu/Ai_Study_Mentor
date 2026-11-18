@@ -148,9 +148,9 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
                     android:text="@string/register_terms"
-                    android:textColor="@color/ink_2"
+                    android:textColor="?attr/mentor_ink_2"
                     android:textSize="13sp"
-                    app:buttonTint="@color/teal" />
+                    app:buttonTint="?attr/mentor_teal" />
 
                 <TextView
                     android:id="@+id/tvError"
@@ -206,7 +206,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
                     android:text="@string/register_check_email_title"
-                    android:textColor="@color/ink"
+                    android:textColor="?attr/mentor_ink"
                     android:textSize="18sp"
                     android:textStyle="bold" />
 

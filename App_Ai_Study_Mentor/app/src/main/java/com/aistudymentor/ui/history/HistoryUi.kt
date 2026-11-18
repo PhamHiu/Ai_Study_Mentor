@@ -58,10 +58,10 @@ internal fun TextView.bindHistorySubject(code: String?) {
         "" -> "?"
         else -> label.take(1).uppercase(java.util.Locale.forLanguageTag("vi"))
     }
-    setTextColor(ContextCompat.getColor(context, foregroundColor))
+    setTextColor(com.aistudymentor.utils.ThemeColors.getColor(context, foregroundColor))
     background = GradientDrawable().apply {
         cornerRadius = 10 * resources.displayMetrics.density
-        setColor(ContextCompat.getColor(context, backgroundColor))
+        setColor(com.aistudymentor.utils.ThemeColors.getColor(context, backgroundColor))
     }
 }
 

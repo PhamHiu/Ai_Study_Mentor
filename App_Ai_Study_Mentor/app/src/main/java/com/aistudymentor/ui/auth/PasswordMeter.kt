@@ -20,8 +20,8 @@ internal fun ViewPasswordMeterBinding.render(strength: PasswordValidator.Strengt
         strength.score == 3 -> R.color.sun
         else -> R.color.ok
     }
-    val active = ContextCompat.getColor(ctx, colorRes)
-    val idle = ContextCompat.getColor(ctx, R.color.surface_3)
+    val active = com.aistudymentor.utils.ThemeColors.getColor(ctx, colorRes)
+    val idle = com.aistudymentor.utils.ThemeColors.getColor(ctx, R.color.surface_3)
     listOf(bar1, bar2, bar3, bar4).forEachIndexed { i, bar ->
         bar.backgroundTintList = ColorStateList.valueOf(if (i < strength.score) active else idle)
     }
@@ -29,8 +29,8 @@ internal fun ViewPasswordMeterBinding.render(strength: PasswordValidator.Strengt
     tvStrength.text = ctx.getString(STRENGTH_LABELS[strength.score])
     tvStrength.setTextColor(active)
 
-    val ok = ContextCompat.getColor(ctx, R.color.ok)
-    val off = ContextCompat.getColor(ctx, R.color.ink_3)
+    val ok = com.aistudymentor.utils.ThemeColors.getColor(ctx, R.color.ok)
+    val off = com.aistudymentor.utils.ThemeColors.getColor(ctx, R.color.ink_3)
     listOf(tvRuleLength, tvRuleUpper, tvRuleDigit, tvRuleSpecial).zip(strength.criteria).forEach { (tv, passed) ->
         tv.setRule(passed, if (passed) ok else off)
     }

@@ -60,10 +60,10 @@ class HistoryMessageAdapter(
             val reviewed = reviewStatus[item.conversationLocalId]
             tvReviewTag.isVisible = open != null && reviewed != null
             tvReviewTag.setText(if (reviewed == true) R.string.d_reviewed_today else R.string.d_review_xp)
-            tvReviewTag.setTextColor(androidx.core.content.ContextCompat.getColor(root.context,
+            tvReviewTag.setTextColor(com.aistudymentor.utils.ThemeColors.getColor(root.context,
                 if (reviewed == true) R.color.ok else R.color.sun_strong))
             tvReviewTag.backgroundTintList = android.content.res.ColorStateList.valueOf(
-                androidx.core.content.ContextCompat.getColor(root.context,
+                com.aistudymentor.utils.ThemeColors.getColor(root.context,
                     if (reviewed == true) R.color.ok_soft else R.color.sun_soft))
             tvSender.setText(if (ai) R.string.history_sender_ai else R.string.history_sender_user)
             val conversation = conversations[item.conversationLocalId]
