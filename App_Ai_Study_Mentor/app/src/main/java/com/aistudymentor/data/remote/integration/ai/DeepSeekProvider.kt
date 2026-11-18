@@ -29,22 +29,8 @@ class DeepSeekProvider @Inject constructor(
             return transport.generate(request.copy(disableThinking = true), apiKey, targetModel, onDelta)
                 .let { if (it is AppResult.Success) AppResult.Success(it.data.copy(provider = providerName)) else it }
         }
-        // Hội thoại DÀI ⇒ agent Koog nén lịch sử (bản này chưa stream). Hội thoại ngắn ⇒ streaming thường.
-        if (request.historyTurns.size >= KoogChatClient.COMPRESS_THRESHOLD) {
-            return when (val res = koog.answerWithAgent(
-                apiKey = apiKey.ifBlank { MAIN_KEY },
-                systemPrompt = request.systemPrompt,
-                priorTurns = request.historyTurns,
-                question = request.rawQuestion ?: request.userPrompt,
-                modelId = targetModel,
-                maxTokens = request.maxOutputTokens
-            )) {
-                is AppResult.Success -> AppResult.Success(
-                    AiResultDto(rawText = res.data, provider = providerName, model = targetModel)
-                )
-                is AppResult.Error -> res
-            }
-        }
+        // Luôn dùng streaming trực tiếp (1 lượt gọi) để chữ chảy ra ngay tức thì; bối cảnh hội thoại dài đã được
+        // ConversationMemoryManager tóm tắt nền và ghép sẵn vào userPrompt.
         return when (val res = koog.stream(
             apiKey = apiKey.ifBlank { MAIN_KEY },
             systemPrompt = request.systemPrompt,

@@ -278,7 +278,7 @@ object AiPrompts {
      * Bật lên để AI được phép trả thêm khối `<genui>` có cấu trúc (app dựng bằng view gốc an toàn).
      * Chỉ bật sau khi đã thử end-to-end và thấy ổn định.
      */
-    const val ENABLE_GENUI = true
+    const val ENABLE_GENUI = false
 
     /**
      * Hướng dẫn ƯU TIÊN DÙNG: với câu hỏi so sánh / liệt kê / có công thức / quy trình / đồ thị, AI chèn ĐÚNG MỘT

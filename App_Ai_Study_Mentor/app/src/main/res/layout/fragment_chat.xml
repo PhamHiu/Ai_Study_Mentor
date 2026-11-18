@@ -812,7 +812,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="4dp"
-                        android:text="Từng bước"
+                        android:text="Ngắn gọn"
                         android:textColor="@color/teal_strong"
                         android:textSize="12sp"
                         android:textStyle="bold" />

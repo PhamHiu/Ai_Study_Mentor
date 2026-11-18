@@ -205,6 +205,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
             layoutManager = LinearLayoutManager(requireContext()).apply {
                 stackFromEnd = false
             }
+            itemAnimator = null
             this.adapter = adapter
         }
     }
@@ -312,13 +313,17 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
             renderAttachmentPreview(attached)
         }
 
-        // Chữ AI chảy về (streaming): hiện ngay trong thẻ tạm, ẩn chấm "đang phân tích" khi đã có chữ.
+        // Chữ AI chảy về (streaming): chỉ hiện thẻ tạm khi đã có chữ hiển thị thật, ẩn chấm "đang phân tích".
         collectWhenStarted(viewModel.streamingText) { text ->
-            val hasText = !text.isNullOrBlank()
-            val wasHidden = !binding.layoutStreamingCard.isVisible
-            binding.layoutStreamingCard.isVisible = hasText
-            if (hasText) {
-                binding.tvStreamingText.text = MessageAdapter.cleanStreamingText(text.orEmpty())
+            val cleaned = if (!text.isNullOrBlank()) MessageAdapter.cleanStreamingText(text) else ""
+            val hasVisibleText = cleaned.isNotBlank()
+            if (text == null) {
+                binding.layoutStreamingCard.isVisible = false
+                binding.layoutAiThinking.isVisible = viewModel.isBusy.value
+            } else if (hasVisibleText) {
+                val wasHidden = !binding.layoutStreamingCard.isVisible
+                binding.layoutStreamingCard.isVisible = true
+                binding.tvStreamingText.text = cleaned
                 binding.layoutAiThinking.isVisible = false
                 if (wasHidden) {
                     // Lần đầu có chữ: cuộn tới đầu thẻ để người dùng đọc từ trên xuống.
@@ -328,6 +333,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
                     }
                 }
             } else {
+                binding.layoutStreamingCard.isVisible = false
                 binding.layoutAiThinking.isVisible = viewModel.isBusy.value
             }
         }
@@ -349,9 +355,9 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
 
         collectWhenStarted(viewModel.selectedStyle) { style ->
             binding.tvComposerStyleName.text = when (style) {
-                AppConstants.ExplanationStyle.CONCISE -> "Ngắn gọn"
+                AppConstants.ExplanationStyle.STEP_BY_STEP -> "Từng bước"
                 AppConstants.ExplanationStyle.EXAMPLE -> "Chi tiết"
-                else -> "Từng bước"
+                else -> "Ngắn gọn"
             }
         }
 
@@ -537,21 +543,29 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
         lastRenderedMessageCount = messages.size
 
         messageAdapter?.submitList(messages) {
-            if (_binding == null || messages.isEmpty()) return@submitList
-            if (previousCount == 0) {
+            val b = _binding ?: return@submitList
+            if (messages.isEmpty()) return@submitList
+            val lastMsg = messages.last()
+            val justFinishedStreaming = lastMsg.sender == ChatRepositoryImpl.SENDER_AI &&
+                viewModel.wasAnswerStreamed(lastMsg.conversationLocalId, lastMsg.createdAt)
+            if (lastMsg.sender == ChatRepositoryImpl.SENDER_AI) {
+                // Ẩn thẻ streaming tạm ngay đúng frame RecyclerView vừa gắn xong thẻ AI chính thức ⇒ không bao giờ nháy ẩn rồi hiện lại
+                b.layoutStreamingCard.isVisible = false
+                viewModel.clearStreamingAnswer()
+            }
+            if (previousCount == 0 && !justFinishedStreaming) {
                 // Khi mới bắt đầu hội thoại, giữ nguyên vị trí ở đầu trang để người dùng đọc từ trên xuống
-                binding.scrollActiveChat.post {
+                b.scrollActiveChat.post {
                     _binding?.scrollActiveChat?.scrollTo(0, 0)
                 }
-            } else if (messages.size > previousCount) {
-                // Khi có tin nhắn mới trong cuộc trò chuyện dài, chỉ cuộn nhẹ tới phần ĐẦU của tin nhắn mới
-                // (tuyệt đối không nhảy thẳng xuống cuối trang để người dùng tự đọc và vuốt xuống)
-                binding.rvMessages.post {
-                    val b = _binding ?: return@post
-                    val lastChild = b.rvMessages.getChildAt(b.rvMessages.childCount - 1)
+            } else if (messages.size > previousCount && !justFinishedStreaming) {
+                // Khi có tin nhắn mới (chưa cuộn lúc stream), chỉ cuộn nhẹ tới phần ĐẦU của tin nhắn mới
+                b.rvMessages.post {
+                    val cur = _binding ?: return@post
+                    val lastChild = cur.rvMessages.getChildAt(cur.rvMessages.childCount - 1)
                     if (lastChild != null) {
-                        val targetTop = (b.rvMessages.top + lastChild.top - 24).coerceAtLeast(0)
-                        b.scrollActiveChat.smoothScrollTo(0, targetTop)
+                        val targetTop = (cur.rvMessages.top + lastChild.top - 24).coerceAtLeast(0)
+                        cur.scrollActiveChat.smoothScrollTo(0, targetTop)
                     }
                 }
             }

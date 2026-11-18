@@ -101,6 +101,11 @@ class ChatViewModel @Inject constructor(
     fun wasAnswerStreamed(conversationLocalId: Long, createdAt: Long): Boolean =
         streamBus.wasStreamed(conversationLocalId, createdAt)
 
+    /** Xóa thẻ streaming tạm ngay tại thời điểm RecyclerView đã render xong tin nhắn chính thức (tránh nháy ẩn/hiện). */
+    fun clearStreamingAnswer() {
+        streamBus.end()
+    }
+
     val conversation: StateFlow<ConversationEntity?> = _conversationLocalId
         .flatMapLatest { id ->
             if (id > 0L) observeMessagesUseCase.observeConversation(id) else flowOf(null)
@@ -116,10 +121,8 @@ class ChatViewModel @Inject constructor(
     private val _attachedFile = MutableStateFlow<AttachedFileInfo?>(null)
     val attachedFile: StateFlow<AttachedFileInfo?> = _attachedFile.asStateFlow()
 
-    private val _selectedStyle = MutableStateFlow(AppConstants.ExplanationStyle.STEP_BY_STEP)
+    private val _selectedStyle = MutableStateFlow(AppConstants.ExplanationStyle.CONCISE)
     val selectedStyle: StateFlow<String> = _selectedStyle.asStateFlow()
-    // Phân biệt phong cách mặc định với phong cách học sinh CHỦ ĐỘNG chọn: chưa chọn ⇒ để Policy tự suy theo loại câu.
-    private val _styleExplicitlySelected = MutableStateFlow(false)
 
     private val _isBusy = MutableStateFlow(false)
     val isBusy: StateFlow<Boolean> = _isBusy.asStateFlow()
@@ -216,7 +219,6 @@ class ChatViewModel @Inject constructor(
     fun setExplanationStyle(style: String) {
         if (style in AppConstants.ExplanationStyle.ALL) {
             _selectedStyle.value = style
-            _styleExplicitlySelected.value = true
         }
     }
 
@@ -385,7 +387,7 @@ class ChatViewModel @Inject constructor(
                         // Bước 2: Gọi AI trả lời (hoặc giữ RECEIVED nếu đang offline) (GetAiAnswerUseCase)
                         val answerResult = getAiAnswerUseCase(
                             userMessageLocalId = saved.messageLocalId,
-                            styleOverride = _selectedStyle.value.takeIf { _styleExplicitlySelected.value },
+                            styleOverride = _selectedStyle.value,
                             forceOffline = isOffline.value
                         )
                         handleAiAnswerResult(answerResult)
@@ -440,7 +442,7 @@ class ChatViewModel @Inject constructor(
             try {
                 val result = getAiAnswerUseCase(
                     userMessageLocalId = messageLocalId,
-                    styleOverride = _selectedStyle.value.takeIf { _styleExplicitlySelected.value },
+                    styleOverride = _selectedStyle.value,
                     forceOffline = isOffline.value
                 )
                 handleAiAnswerResult(result)
@@ -466,7 +468,7 @@ class ChatViewModel @Inject constructor(
                 for (pendingMsg in pendingList) {
                     val res = getAiAnswerUseCase(
                         userMessageLocalId = pendingMsg.localId,
-                        styleOverride = _selectedStyle.value.takeIf { _styleExplicitlySelected.value },
+                        styleOverride = _selectedStyle.value,
                         forceOffline = isOffline.value
                     )
                     handleAiAnswerResult(res)

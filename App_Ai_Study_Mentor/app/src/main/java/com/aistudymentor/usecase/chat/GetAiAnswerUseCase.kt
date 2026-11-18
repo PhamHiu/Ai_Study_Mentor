@@ -162,9 +162,13 @@ class GetAiAnswerUseCase @Inject constructor(
                 saveAnswer(
                     userMessageLocalId = userMsg.localId,
                     aiAnswer = aiResult.data
-                ).also { memoryManager.onTurnCompleted(userMsg.conversationLocalId) }
+                ).also { res ->
+                    memoryManager.onTurnCompleted(userMsg.conversationLocalId)
+                    if (res is AppResult.Error) streamBus.end()
+                }
             }
             is AppResult.Error -> {
+                streamBus.end()
                 if (aiResult.code == AppConstants.ErrorCode.NETWORK) {
                     // Đứt mạng giữa chừng ⇒ đưa về lại RECEIVED + hẹn SyncWorker (06, Mục 9.2)
                     chatRepository.updateRequestState(
@@ -182,8 +186,6 @@ class GetAiAnswerUseCase @Inject constructor(
                 aiResult
             }
         }
-        // Bản chính thức đã nằm trong Room (hoặc đã báo lỗi) ⇒ gỡ thẻ trả lời tạm.
-        streamBus.end()
         return outcome
     }
 

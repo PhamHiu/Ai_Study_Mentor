@@ -650,12 +650,14 @@ class MessageAdapter(
                     binding.layoutStepsList.addView(buildStepLoading(ctx, density))
                 }
             }
-            // Bước mới lộ ra (lần đầu hoặc sau khi bấm "Đã hiểu") trượt vào; cuộn lại không nháy.
+            // Bước mới lộ ra (sau khi bấm "Đã hiểu" sang bước 2, 3…) trượt vào; Bước 1 đã hiện lúc streaming nên không nháy lại.
             if (progressive) {
-                val prevAnimated = animatedReveal[messageId] ?: 0
+                val prevAnimated = animatedReveal[messageId] ?: 1
                 if (revealed > prevAnimated) {
                     animatedReveal[messageId] = revealed
                     newestStepView?.let { playStepReveal(it) }
+                } else if (messageId !in animatedReveal) {
+                    animatedReveal[messageId] = revealed
                 }
             }
 
