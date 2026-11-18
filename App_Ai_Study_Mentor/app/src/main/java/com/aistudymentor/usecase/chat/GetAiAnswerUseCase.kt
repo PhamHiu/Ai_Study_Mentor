@@ -32,7 +32,9 @@ class GetAiAnswerUseCase @Inject constructor(
     private val profileDao: com.aistudymentor.data.local.dao.ProfileDao,
     private val streamBus: AiStreamBus,
     private val memoryManager: ConversationMemoryManager,
-    private val conversationDao: com.aistudymentor.data.local.dao.ConversationDao
+    private val conversationDao: com.aistudymentor.data.local.dao.ConversationDao,
+    private val questionTypeRouter: com.aistudymentor.usecase.chat.understanding.QuestionTypeRouter,
+    private val answerStylePolicy: com.aistudymentor.usecase.chat.understanding.AnswerStylePolicy
 ) {
     suspend operator fun invoke(
         userMessageLocalId: Long,
@@ -103,6 +105,15 @@ class GetAiAnswerUseCase @Inject constructor(
                     t.takeIf { it.isNotBlank() }?.let { com.aistudymentor.data.remote.integration.ai.KoogChatClient.ChatTurn(false, it) }
                 }
             }
+        // Nhận diện loại câu hỏi (0 token) rồi chọn phong cách + ghi chú trình bày. styleOverride ở đây là style học sinh
+        // CHỦ ĐỘNG chọn trên UI (null nếu chưa chọn) ⇒ Policy tự suy theo loại câu khi null.
+        val route = questionTypeRouter.classify(userMsg.content, hasPreviousContext = priorTurns.isNotEmpty())
+        val policy = answerStylePolicy.choose(
+            question = userMsg.content,
+            route = route,
+            explicitUiStyle = styleOverride,
+            profileStyle = profileDao.get()?.explanationStyle
+        )
         // Nhận chữ theo luồng: hiện ngay trên màn hình, lưu Room 1 lần khi AI nói xong.
         streamBus.begin(userMsg.conversationLocalId, userMsg.localId)
         val aiResult = try {
@@ -110,10 +121,11 @@ class GetAiAnswerUseCase @Inject constructor(
                 question = userMsg.content,
                 attachmentPath = userMsg.localAttachmentUri,
                 conversationSummary = currentSummary,
-                styleOverride = styleOverride,
+                styleOverride = policy.explanationStyle,
                 onDelta = { chunk -> streamBus.append(chunk) },
                 onRestart = { streamBus.restart() },
-                historyTurns = priorTurns
+                historyTurns = priorTurns,
+                answerPolicyNote = policy.promptNote
             )
         } catch (e: Throwable) {
             streamBus.end()

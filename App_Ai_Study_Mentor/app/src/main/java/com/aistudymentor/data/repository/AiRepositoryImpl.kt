@@ -206,7 +206,8 @@ class AiRepositoryImpl @Inject constructor(
         styleOverride: String?,
         onDelta: (suspend (String) -> Unit)?,
         onRestart: (suspend () -> Unit)?,
-        historyTurns: List<com.aistudymentor.data.remote.integration.ai.KoogChatClient.ChatTurn>
+        historyTurns: List<com.aistudymentor.data.remote.integration.ai.KoogChatClient.ChatTurn>,
+        answerPolicyNote: String?
     ): AppResult<AiAnswerDto> {
         // 1. Chặn từ khóa vi phạm (F45)
         checkBlockedKeywords(question)?.let { return it }
@@ -239,6 +240,7 @@ class AiRepositoryImpl @Inject constructor(
             conversationSummary = conversationSummary,
             question = if (extractedText != null) question + "\n\n[Nội dung đọc từ tệp đính kèm của học sinh]\n" + extractedText else question,
             hasAttachment = attachment != null || extractedText != null,
+            answerPolicyNote = answerPolicyNote,
             learnerContext = buildLearnerContext(profile)
         )
         val effectiveStyle = styleOverride ?: profile?.explanationStyle

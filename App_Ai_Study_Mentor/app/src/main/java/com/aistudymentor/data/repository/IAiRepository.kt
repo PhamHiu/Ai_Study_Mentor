@@ -41,7 +41,9 @@ interface IAiRepository {
         /** Gọi khi một bậc AI lỗi giữa chừng và chuyển sang bậc kế ⇒ giao diện bỏ phần chữ đã nhận để nhận lại từ đầu. */
         onRestart: (suspend () -> Unit)? = null,
         /** Các lượt hội thoại trước (thô) để agent Koog nén khi hội thoại dài; rỗng ⇒ không nén. */
-        historyTurns: List<com.aistudymentor.data.remote.integration.ai.KoogChatClient.ChatTurn> = emptyList()
+        historyTurns: List<com.aistudymentor.data.remote.integration.ai.KoogChatClient.ChatTurn> = emptyList(),
+        /** Ghi chú trình bày theo loại câu hỏi (AnswerStylePolicy); `null` ⇒ không thêm hướng dẫn. */
+        answerPolicyNote: String? = null
     ): AppResult<AiAnswerDto>
 
     /**

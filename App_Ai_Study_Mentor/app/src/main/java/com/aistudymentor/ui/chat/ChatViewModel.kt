@@ -118,6 +118,8 @@ class ChatViewModel @Inject constructor(
 
     private val _selectedStyle = MutableStateFlow(AppConstants.ExplanationStyle.STEP_BY_STEP)
     val selectedStyle: StateFlow<String> = _selectedStyle.asStateFlow()
+    // Phân biệt phong cách mặc định với phong cách học sinh CHỦ ĐỘNG chọn: chưa chọn ⇒ để Policy tự suy theo loại câu.
+    private val _styleExplicitlySelected = MutableStateFlow(false)
 
     private val _isBusy = MutableStateFlow(false)
     val isBusy: StateFlow<Boolean> = _isBusy.asStateFlow()
@@ -214,6 +216,7 @@ class ChatViewModel @Inject constructor(
     fun setExplanationStyle(style: String) {
         if (style in AppConstants.ExplanationStyle.ALL) {
             _selectedStyle.value = style
+            _styleExplicitlySelected.value = true
         }
     }
 
@@ -382,7 +385,7 @@ class ChatViewModel @Inject constructor(
                         // Bước 2: Gọi AI trả lời (hoặc giữ RECEIVED nếu đang offline) (GetAiAnswerUseCase)
                         val answerResult = getAiAnswerUseCase(
                             userMessageLocalId = saved.messageLocalId,
-                            styleOverride = _selectedStyle.value,
+                            styleOverride = _selectedStyle.value.takeIf { _styleExplicitlySelected.value },
                             forceOffline = isOffline.value
                         )
                         handleAiAnswerResult(answerResult)
@@ -437,7 +440,7 @@ class ChatViewModel @Inject constructor(
             try {
                 val result = getAiAnswerUseCase(
                     userMessageLocalId = messageLocalId,
-                    styleOverride = _selectedStyle.value,
+                    styleOverride = _selectedStyle.value.takeIf { _styleExplicitlySelected.value },
                     forceOffline = isOffline.value
                 )
                 handleAiAnswerResult(result)
@@ -463,7 +466,7 @@ class ChatViewModel @Inject constructor(
                 for (pendingMsg in pendingList) {
                     val res = getAiAnswerUseCase(
                         userMessageLocalId = pendingMsg.localId,
-                        styleOverride = _selectedStyle.value,
+                        styleOverride = _selectedStyle.value.takeIf { _styleExplicitlySelected.value },
                         forceOffline = isOffline.value
                     )
                     handleAiAnswerResult(res)

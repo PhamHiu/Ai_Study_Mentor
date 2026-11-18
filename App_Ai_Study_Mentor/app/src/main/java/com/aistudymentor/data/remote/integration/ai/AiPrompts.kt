@@ -269,7 +269,8 @@ object AiPrompts {
         conversationSummary: String?,
         question: String,
         hasAttachment: Boolean = false,
-        learnerContext: String? = null
+        learnerContext: String? = null,
+        answerPolicyNote: String? = null
     ): Pair<String, String> {
         // Mỗi phong cách có SYSTEM PROMPT riêng (ChatStylePrompts); server ghi đè được theo từng khóa prompt.chat.<phong cách>
         val system = customSystemTemplate?.takeIf { it.isNotBlank() } ?: ChatStylePrompts.forStyle(explanationStyle)
@@ -297,6 +298,12 @@ object AiPrompts {
                 appendLine()
                 appendLine("[Ngữ cảnh hội thoại trước đó]")
                 appendLine(conversationSummary.trim())
+            }
+            // Hướng dẫn trình bày theo LOẠI câu hỏi (do app tạo từ luật, không ghi đè quy tắc system/an toàn).
+            if (!answerPolicyNote.isNullOrBlank()) {
+                appendLine()
+                appendLine("[Hướng dẫn trình bày theo loại câu hỏi]")
+                appendLine(answerPolicyNote.trim().take(500))
             }
             appendLine()
             appendLine("[Nội dung câu hỏi & Đề bài]")
