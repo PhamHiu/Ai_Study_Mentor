@@ -1,9 +1,7 @@
 package com.aistudymentor.ui.chat
 
-import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Typeface
-import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.util.TypedValue
@@ -24,6 +22,8 @@ import com.aistudymentor.databinding.ItemMessageUserBinding
 import com.aistudymentor.usecase.chat.ImproveAnswerUseCase
 import com.aistudymentor.utils.AppConstants
 import io.noties.markwon.Markwon
+import coil3.load
+import coil3.request.error
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -39,7 +39,8 @@ class MessageAdapter(
     private val onReportClick: (messageLocalId: Long) -> Unit,
     private val onRetryClick: (messageLocalId: Long) -> Unit,
     private val onOpenSavedClick: () -> Unit = {},
-    private val onOpenGameClick: () -> Unit = {}
+    private val onOpenGameClick: () -> Unit = {},
+    private val onAttachmentClick: ((MessageEntity) -> Unit)? = null
 ) : ListAdapter<MessageEntity, RecyclerView.ViewHolder>(DiffCallback) {
 
     /** Tin nhắn đang chờ AI soạn "Giải thích thêm" (hiện hộp ở trạng thái đang soạn). */
@@ -107,6 +108,8 @@ class MessageAdapter(
         holder.itemView.translationY = 0f
         if (holder is AiMessageViewHolder) {
             holder.cancelTypewriter()
+        } else if (holder is UserMessageViewHolder) {
+            holder.clearAttachment()
         }
     }
 
@@ -114,7 +117,10 @@ class MessageAdapter(
         private val binding: ItemMessageUserBinding
     ) : RecyclerView.ViewHolder(binding.root) {
 
+        fun clearAttachment() { binding.ivUserAttachment.load(null) }
+
         fun bind(item: MessageEntity) {
+            clearAttachment()
             val content = item.content
 
             // 1. Trường hợp tin nhắn bị chặn từ ngữ tục tĩu / chửi bậy (#m-guard)
@@ -200,6 +206,11 @@ class MessageAdapter(
                 binding.tvUserContent.setTextColor(Color.parseColor("#04201D"))
             }
 
+            // D: dùng chung trình xem với Lịch sử/Ôn tập, truyền UID; không truyền đường dẫn tùy ý.
+            binding.cardUserImage.setOnClickListener { onAttachmentClick?.invoke(item) }
+            binding.layoutPdfBadge.setOnClickListener { onAttachmentClick?.invoke(item) }
+            binding.cardUserImage.contentDescription = binding.root.context.getString(R.string.d_attachment_open)
+            binding.layoutPdfBadge.contentDescription = binding.root.context.getString(R.string.d_attachment_open)
             // Hiển thị tệp đính kèm (ảnh JPG/PNG hoặc PDF)
             val attachmentPath = item.localAttachmentUri ?: item.imageUrl
             if (!attachmentPath.isNullOrBlank()) {
@@ -212,16 +223,13 @@ class MessageAdapter(
                 } else {
                     binding.layoutPdfBadge.isVisible = false
                     binding.cardUserImage.isVisible = true
-                    val file = File(attachmentPath)
-                    if (file.exists()) {
-                        val bmp = BitmapFactory.decodeFile(file.absolutePath)
-                        if (bmp != null) {
-                            binding.ivUserAttachment.setImageBitmap(bmp)
-                        } else {
-                            binding.ivUserAttachment.setImageURI(Uri.fromFile(file))
-                        }
-                    } else {
-                        binding.ivUserAttachment.setImageURI(Uri.parse(attachmentPath))
+                    // Giải mã thumbnail bằng Coil trên IO, có giới hạn; không tải Storage/HTTP.
+                    val local = item.localAttachmentUri?.takeIf {
+                        it.startsWith(File(binding.root.context.filesDir, "attachments").path + File.separator)
+                    }?.let(::File)
+                    binding.ivUserAttachment.load(local) {
+                        size(720)
+                        error(R.drawable.ic_chat_file)
                     }
                 }
             } else {

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="d_attachment_title">Tệp đính kèm</string>
+    <string name="d_attachment_close">Đóng tệp đính kèm</string>
+    <string name="d_attachment_open">Chạm để mở ảnh hoặc PDF</string>
+    <string name="d_attachment_loading">Đang mở tệp trên máy…</string>
+    <string name="d_attachment_retry">Thử mở lại</string>
+    <string name="d_attachment_page">Trang %1$d / %2$d</string>
+    <string name="d_attachment_previous">Trang trước</string>
+    <string name="d_attachment_next">Trang sau</string>
+    <string name="d_attachment_zoom_in">Phóng to</string>
+    <string name="d_attachment_zoom_out">Thu nhỏ</string>
+    <string name="d_attachment_fit">Vừa màn hình</string>
+    <string name="d_attachment_gestures">Chụm hai ngón hoặc chạm hai lần để phóng to; kéo để xem.</string>
+    <string name="d_attachment_preview_error">Không tạo được ảnh xem trước. Chạm để thử mở tệp.</string>
+</resources>

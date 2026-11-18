@@ -147,7 +147,10 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
             onReportClick = { _ -> navigateToFeedback() },
             onRetryClick = { msgId -> viewModel.retryMessage(msgId) },
             onOpenSavedClick = { runCatching { findNavController().navigate(R.id.historyFragment) } },
-            onOpenGameClick = { runCatching { findNavController().navigate(R.id.gameListFragment) } }
+            onOpenGameClick = { runCatching { findNavController().navigate(R.id.gameListFragment) } },
+            onAttachmentClick = { item ->
+                com.aistudymentor.ui.history.HistoryAttachmentDialog.open(childFragmentManager, item.uid)
+            }
         )
         messageAdapter = adapter
         binding.rvMessages.apply {

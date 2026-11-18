@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@color/bg">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingHorizontal="14dp" android:paddingVertical="8dp"
+        android:orientation="horizontal" android:gravity="center_vertical">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:orientation="vertical">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                style="@style/TextAppearance.PartD.Heading" android:text="@string/d_attachment_title"/>
+            <TextView android:id="@+id/tvFileName" android:layout_width="match_parent"
+                android:layout_height="wrap_content" style="@style/TextAppearance.PartD.Small"
+                android:layout_marginTop="4dp" android:maxLines="2" android:ellipsize="middle"/>
+        </LinearLayout>
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnClose"
+            style="@style/Widget.App.TextLink" android:layout_width="56dp" android:layout_height="56dp"
+            android:minWidth="48dp" android:text="×" android:textSize="28sp"
+            android:contentDescription="@string/d_attachment_close"/>
+    </LinearLayout>
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:background="@color/surface">
+        <com.aistudymentor.ui.history.ZoomableAttachmentView android:id="@+id/ivPage"
+            android:layout_width="match_parent" android:layout_height="match_parent"
+            android:contentDescription="@string/d_attachment_title" android:visibility="gone"/>
+        <LinearLayout android:id="@+id/loadingPanel" android:layout_width="match_parent"
+            android:layout_height="match_parent" android:orientation="vertical" android:gravity="center">
+            <ProgressBar android:layout_width="40dp" android:layout_height="40dp"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp" style="@style/TextAppearance.PartD.Body"
+                android:text="@string/d_attachment_loading"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/errorPanel" android:layout_width="match_parent"
+            android:layout_height="match_parent" android:orientation="vertical" android:gravity="center"
+            android:padding="24dp" android:visibility="gone">
+            <TextView android:id="@+id/tvError" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:gravity="center"
+                style="@style/TextAppearance.PartD.Body" android:accessibilityLiveRegion="polite"/>
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnRetry"
+                style="@style/Widget.PartD.Button" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginTop="16dp"
+                android:text="@string/d_attachment_retry"/>
+        </LinearLayout>
+    </FrameLayout>
+    <LinearLayout android:id="@+id/controls" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:orientation="vertical"
+        android:paddingHorizontal="10dp" android:paddingBottom="8dp" android:visibility="gone">
+        <LinearLayout android:id="@+id/pdfControls" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnPrevious"
+                style="@style/Widget.App.TextLink" android:layout_width="0dp"
+                android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="48dp"
+                android:text="@string/d_attachment_previous"/>
+            <TextView android:id="@+id/tvPage" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:paddingHorizontal="8dp" style="@style/TextAppearance.PartD.Small"
+                android:accessibilityLiveRegion="polite"/>
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnNext"
+                style="@style/Widget.App.TextLink" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/d_attachment_next"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center" android:orientation="horizontal">
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnZoomOut"
+                style="@style/Widget.App.TextLink" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/d_attachment_zoom_out"/>
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnFit"
+                style="@style/Widget.App.TextLink" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/d_attachment_fit"/>
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnZoomIn"
+                style="@style/Widget.App.TextLink" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/d_attachment_zoom_in"/>
+        </LinearLayout>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center" style="@style/TextAppearance.PartD.Small" android:text="@string/d_attachment_gestures"/>
+    </LinearLayout>
+</LinearLayout>

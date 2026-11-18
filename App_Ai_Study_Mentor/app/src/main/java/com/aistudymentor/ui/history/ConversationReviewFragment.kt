@@ -6,6 +6,7 @@ import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.aistudymentor.R
 import com.aistudymentor.databinding.FragmentConversationReviewBinding
@@ -25,7 +26,10 @@ class ConversationReviewFragment : Fragment(R.layout.fragment_conversation_revie
         _binding = FragmentConversationReviewBinding.bind(view)
         view.applyHistoryBottomInset()
         binding.toolbar.setNavigationOnClickListener { findNavController().navigateUp() }
-        val adapter = HistoryMessageAdapter(createHistoryMarkwon(), viewModel::toggle)
+        val adapter = HistoryMessageAdapter(createHistoryMarkwon(), viewModel::toggle,
+            attachmentScope = viewLifecycleOwner.lifecycleScope,
+            readAttachment = viewModel::readAttachment,
+            openAttachment = { uid -> HistoryAttachmentDialog.open(childFragmentManager, uid) })
         binding.rvMessages.layoutManager = LinearLayoutManager(requireContext())
         binding.rvMessages.adapter = adapter
         binding.btnReview.setOnClickListener { viewModel.review() }

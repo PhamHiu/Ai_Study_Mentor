@@ -42,7 +42,8 @@ import javax.inject.Singleton
  */
 @Singleton
 class FakeDataSeeder @Inject constructor(
-    private val db: AppDatabase
+    private val db: AppDatabase,
+    private val attachmentSamples: HistoryAttachmentSampleSeeder? = null
 ) {
     private val mutex = Mutex()
 
@@ -59,7 +60,8 @@ class FakeDataSeeder @Inject constructor(
         }
         // Fixture tự quản lý transaction; không thu Flow snapshot bên trong transaction ngoài.
         val progressAdded = ProgressSampleSeeder(db).seedIfMissing(now)
-        val changed = baseAdded || progressAdded
+        val attachmentsAdded = attachmentSamples?.seedIfMissing(now) == true
+        val changed = baseAdded || progressAdded || attachmentsAdded
         if (changed) logRowCounts()
         changed
     }

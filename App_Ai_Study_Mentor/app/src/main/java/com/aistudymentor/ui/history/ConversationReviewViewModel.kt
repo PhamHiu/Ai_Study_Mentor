@@ -28,7 +28,8 @@ class ConversationReviewViewModel @Inject constructor(
     private val observeConversation: ObserveHistoryConversationUseCase,
     private val observeMessages: ObserveHistoryMessagesUseCase,
     private val toggleBookmark: ToggleBookmarkUseCase,
-    private val reviewConversation: ReviewConversationUseCase
+    private val reviewConversation: ReviewConversationUseCase,
+    private val readHistoryAttachment: com.aistudymentor.usecase.history.ReadHistoryAttachmentUseCase
 ) : ViewModel() {
     private val localId = savedState.get<Long>(AppConstants.NavArgs.CONVERSATION_LOCAL_ID) ?: 0L
     private val reload = MutableStateFlow(0)
@@ -77,6 +78,7 @@ class ConversationReviewViewModel @Inject constructor(
             } finally { _reviewing.value = false }
         }
     }
+    suspend fun readAttachment(uid: String) = readHistoryAttachment(uid, thumbnail = true)
     fun retry() { reload.value++ }
 
     fun consumeFocusMessage(): String? {
