@@ -118,10 +118,14 @@ class ProgressFragment : Fragment(R.layout.fragment_progress) {
             ProgressPeriod.ALL -> R.string.d_xp_all_title
         })
         renderComparison(summary)
-        val seconds = stats.reviewTimeMillis / 1000
-        tvRetakeTime.text = if (seconds in 1..59) getString(R.string.d_short_seconds, numbers.format(seconds))
-            else getString(R.string.d_short_duration, numbers.format(seconds / 3600),
-                numbers.format(seconds % 3600 / 60))
+        fun duration(millis: Long): String {
+            val seconds = millis / 1000
+            return if (seconds in 1..59) getString(R.string.d_short_seconds, numbers.format(seconds))
+                else getString(R.string.d_short_duration, numbers.format(seconds / 3600),
+                    numbers.format(seconds % 3600 / 60))
+        }
+        tvReviewTime.text = duration(stats.answerReviewTimeMillis)
+        tvRetakeTime.text = getString(R.string.d_retake_time_value, duration(stats.reviewTimeMillis))
         typeRows.removeAllViews()
         val byType = stats.questionTypeAccuracy.associateBy { it.questionType }
         val types = listOf(

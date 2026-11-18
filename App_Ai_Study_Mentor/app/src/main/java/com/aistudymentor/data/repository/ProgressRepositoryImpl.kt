@@ -33,7 +33,7 @@ class ProgressRepositoryImpl @Inject constructor(private val db: AppDatabase) : 
 
     private fun observeSnapshot(read: suspend () -> ProgressSummaryDto): Flow<ProgressSummaryDto> =
         db.invalidationTracker.createFlow("messages", "conversations", "quiz_attempts", "quiz_answers",
-            "questions", "users", "xp_ledger")
+            "questions", "users", "answer_review_intervals", "xp_ledger")
             .map { db.withTransaction { read() } }
             .distinctUntilChanged().flowOn(Dispatchers.IO)
 
@@ -41,14 +41,17 @@ class ProgressRepositoryImpl @Inject constructor(private val db: AppDatabase) : 
     private suspend fun readSummary(fromMillis: Long?, untilMillis: Long?): ProgressSummaryDto {
         val questions = db.conversationDao().getProgressQuestions(fromMillis, untilMillis)
         val attempts = db.attemptDao().getProgressAttempts(fromMillis, untilMillis)
+        val owner = db.profileDao().get()?.userUid
+        val intervals = owner?.let { db.answerReviewDao().intervals(it, fromMillis, untilMillis) }.orEmpty()
+        val reviewDays = com.aistudymentor.utils.answerReviewByDay(intervals.map { it.startedAt to it.endedAt })
         val questionDays = questions.groupBy { it.date }
         val attemptDays = attempts.associateBy { it.date }
-        val days = (questionDays.keys + attemptDays.keys).sorted().map { date ->
+        val days = (questionDays.keys + attemptDays.keys + reviewDays.keys).sorted().map { date ->
             val attempt = attemptDays[date]
             ProgressSummaryDto.DailyActivityDto(
                 date, questionDays[date].orEmpty().sumOf { it.questionCount },
                 attempt?.totalAnswers ?: 0, attempt?.correctAnswers ?: 0,
-                attempt?.reviewTimeMillis ?: 0
+                attempt?.reviewTimeMillis ?: 0, reviewDays[date] ?: 0
             )
         }
         val subjects = questions.groupBy { it.subject }.map { (subject, rows) ->
@@ -59,7 +62,7 @@ class ProgressRepositoryImpl @Inject constructor(private val db: AppDatabase) : 
             attempts.sumOf { it.completedAttempts }, attempts.sumOf { it.totalAnswers },
             attempts.sumOf { it.correctAnswers }, attempts.sumOf { it.reviewTimeMillis }, days,
             db.attemptDao().getProgressAccuracyByType(fromMillis, untilMillis),
-            db.gamificationDao().sumXpBetween(fromMillis, untilMillis)
+            reviewDays.values.sum(), db.gamificationDao().sumXpBetween(fromMillis, untilMillis)
         )
     }
 }

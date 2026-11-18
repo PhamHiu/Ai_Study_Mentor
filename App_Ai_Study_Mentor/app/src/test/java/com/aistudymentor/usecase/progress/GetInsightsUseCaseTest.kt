@@ -45,6 +45,8 @@ class GetInsightsUseCaseTest {
         assertEquals("MONTH", input["period"]!!.jsonPrimitive.content)
         assertEquals(25.0, input["first_attempt_accuracy_percent"]!!.jsonPrimitive.double, 0.001)
         assertEquals(780000L, input["retake_quiz_duration_millis"]!!.jsonPrimitive.long)
+        assertEquals(0L, input["saved_answer_visible_review_duration_millis"]!!.jsonPrimitive.long)
+        assertTrue(input["measurement_notes"]!!.jsonPrimitive.content.contains("chỉ có từ bản F31"))
         assertEquals(3, input["completed_attempts_including_retakes"]!!.jsonPrimitive.int)
         val notes = input["measurement_notes"]!!.jsonPrimitive.content
         assertTrue(notes.contains("KHÔNG phải thời gian đọc"))
@@ -52,6 +54,17 @@ class GetInsightsUseCaseTest {
         assertFalse(input.containsKey("messages"))
         assertFalse(input.containsKey("user_uid"))
         assertFalse(input.containsKey("xp"))
+    }
+
+    @Test fun readingTimeAndRetakeTimeHaveSeparateValuesAndInvalidateCachedInsight(): Unit = runBlocking {
+        val before = (useCase()(ProgressPeriod.ALL) as AppResult.Success).data
+        progress.statistics.value = initial.copy(answerReviewTimeMillis = 45000)
+        val after = (useCase()(ProgressPeriod.ALL) as AppResult.Success).data
+        val input = Json.parseToJsonElement(ai.input).jsonObject
+        assertEquals(45000L, input["saved_answer_visible_review_duration_millis"]!!.jsonPrimitive.long)
+        assertEquals(780000L, input["retake_quiz_duration_millis"]!!.jsonPrimitive.long)
+        assertNotEquals(before.statisticsFingerprint, after.statisticsFingerprint)
+        assertFalse(input.containsKey("message_uid"))
     }
 
     @Test fun missingAnswersAreUnknownAccuracyAndAllTimeIsUnbounded(): Unit = runBlocking {

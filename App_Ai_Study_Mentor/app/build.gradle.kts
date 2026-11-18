@@ -77,6 +77,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // D/F31: đóng gói schema trong test APK để kiểm tra migration giữ dữ liệu.
+    sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
+
     packaging {
         resources {
             excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/INDEX.LIST", "/META-INF/io.netty.versions.properties")

@@ -48,6 +48,11 @@
     <string name="d_badge_goal_night">XP lúc 22:00–05:00</string>
     <string name="d_badge_goal_subjects">5 môn đã hỏi AI</string>
     <string name="d_badge_goal_unknown">Xem điều kiện</string>
+    <!-- D/F31: thời gian đọc lại, tách khỏi D11 làm lại quiz. -->
+    <string name="d_review_time_title">Thời gian ôn tập</string>
+    <string name="d_review_time_hint">Đọc lại câu trả lời</string>
+    <string name="d_retake_time_value">Làm lại bài: %1$s</string>
+    <string name="d_review_time_save_error">Chưa lưu được thời gian ôn tập. App sẽ thử lại.</string>
     <!-- D: XP theo kỳ và so sánh kỳ lịch trước. -->
     <string name="d_weekly_xp">%1$s XP tuần</string>
     <string name="d_xp_week_title">XP tuần này</string>
@@ -63,7 +68,7 @@
     <string name="d_no_baseline">Chưa có dữ liệu kỳ trước</string>
     <string name="d_accuracy_no_baseline">Chưa đủ đáp án để so sánh</string>
     <string name="d_delta_tiny">&lt;0,1</string>
-    <string name="d_compare_week_scope">Tuần đang diễn ra · so với toàn bộ tuần trước. Thời gian làm lại chưa so sánh.</string>
-    <string name="d_compare_month_scope">Tháng đang diễn ra · so với toàn bộ tháng trước. Thời gian làm lại chưa so sánh.</string>
+    <string name="d_compare_week_scope">Tuần đang diễn ra · so với toàn bộ tuần trước. Thời gian đọc chưa so sánh.</string>
+    <string name="d_compare_month_scope">Tháng đang diễn ra · so với toàn bộ tháng trước. Thời gian đọc chưa so sánh.</string>
     <string name="d_compare_all_scope">Toàn bộ lịch sử · không so sánh kỳ trước.</string>
 </resources>

@@ -57,6 +57,7 @@ import java.io.File
 class ChatFragment : Fragment(R.layout.fragment_chat) {
 
     private val viewModel: ChatViewModel by viewModels()
+    private val reviewTime: com.aistudymentor.ui.progress.AnswerReviewViewModel by viewModels()
     private var _binding: FragmentChatBinding? = null
     private val binding get() = _binding!!
 
@@ -124,6 +125,15 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
         setupRecyclerView()
         setupClickListeners()
         observeViewModel()
+        collectWhenStarted(viewModel.conversationLocalId) { reviewTime.open(it) }
+        collectWhenStarted(reviewTime.saveFailed) { failed ->
+            if (failed) showToast(getString(R.string.d_review_time_save_error))
+        }
+        com.aistudymentor.ui.progress.AnswerReviewObserver(this, reviewTime, view,
+            binding.scrollActiveChat, binding.rvMessages, messageAdapter!!, intArrayOf(
+                R.id.tvAiIntro, R.id.layoutStepsList, R.id.tvAiStepsMarkdown,
+                R.id.tvConceptContent, R.id.tvMistakeContent, R.id.tvExtraExplainContent
+            ))
     }
 
     override fun onResume() {

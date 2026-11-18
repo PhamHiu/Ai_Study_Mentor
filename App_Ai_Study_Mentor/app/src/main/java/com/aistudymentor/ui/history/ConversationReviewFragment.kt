@@ -19,6 +19,7 @@ import dagger.hilt.android.AndroidEntryPoint
 @AndroidEntryPoint
 class ConversationReviewFragment : Fragment(R.layout.fragment_conversation_review) {
     private val viewModel: ConversationReviewViewModel by viewModels()
+    private val reviewTime: com.aistudymentor.ui.progress.AnswerReviewViewModel by viewModels()
     private var _binding: FragmentConversationReviewBinding? = null
     private val binding get() = _binding!!
 
@@ -32,6 +33,12 @@ class ConversationReviewFragment : Fragment(R.layout.fragment_conversation_revie
             openAttachment = { uid -> HistoryAttachmentDialog.open(childFragmentManager, uid) })
         binding.rvMessages.layoutManager = LinearLayoutManager(requireContext())
         binding.rvMessages.adapter = adapter
+        reviewTime.open(arguments?.getLong(com.aistudymentor.utils.AppConstants.NavArgs.CONVERSATION_LOCAL_ID) ?: 0L)
+        com.aistudymentor.ui.progress.AnswerReviewObserver(this, reviewTime, view,
+            binding.rvMessages, binding.rvMessages, adapter, intArrayOf(R.id.tvContent))
+        collectWhenStarted(reviewTime.saveFailed) { failed ->
+            if (failed) showToast(getString(R.string.d_review_time_save_error))
+        }
         binding.btnReview.setOnClickListener { viewModel.review() }
         collectWhenStarted(viewModel.uiState) { state ->
             renderState(state, binding.rvMessages, binding.stateLoading, binding.stateEmpty, binding.stateError,

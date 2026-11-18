@@ -17,7 +17,10 @@ interface IProgressRepository {
      * needRemember hoặc câu bỏ trống. correctAnswers là số đáp án đúng trong cùng tập.
      * completedAttempts đếm tất cả lượt DONE trong khoảng, kể cả làm lại hoặc XP chưa chốt.
      * reviewTimeMillis cộng max(completedAt-startedAt, 0) của các lượt DONE sau lượt đầu.
-     * Đây là thời gian LÀM LẠI QUIZ (D11), chưa đo thời gian đọc câu trả lời AI của F31.
+     * reviewTimeMillis giữ nghĩa LÀM LẠI QUIZ (D11).
+     * answerReviewTimeMillis (F31) hợp các khoảng đọc lại đã ghi của user hiện tại, cắt phần giao
+     * với [fromMillis, untilMillis); chia theo ngày Việt Nam, không cộng khoảng chồng nhau.
+     * Chỉ đo từ khi cài bản có F31, không suy ngược thời gian đọc từ XP hay lịch sử quiz.
      * Biểu đồ theo ngày Asia/Ho_Chi_Minh, dùng cùng quy tắc lượt đầu cho total/correctAnswers.
      * Không có dữ liệu trả số đếm 0 và danh sách rỗng; UI không hiển thị 0% khi mẫu số bằng 0.
      *
@@ -30,7 +33,7 @@ interface IProgressRepository {
 
     /**
      * Current và kỳ trước liền kề, cùng một snapshot Room ở implementation thật.
-     * previousUntilMillis = fromMillis, mỗi khoảng [from, until). Không so sánh thời gian.
+     * previousUntilMillis = fromMillis, mỗi khoảng [from, until). Không so sánh F31.
      * Mặc định giữ tương thích caller/implementation cũ: chỉ current, previousPeriod = null.
      * ProgressRepositoryImpl luôn override để cung cấp baseline nguyên tử, kể cả kỳ trước rỗng.
      */

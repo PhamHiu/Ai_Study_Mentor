@@ -9,7 +9,8 @@ import kotlinx.serialization.Serializable
  * (completedAt nhỏ nhất, hòa thì localId nhỏ nhất), xác định trên toàn lịch sử trước khi lọc kỳ.
  * Chỉ đếm đáp án selectedAnswer không null/rỗng sau trim; không tính dòng chỉ needRemember.
  * Không có đáp án thì UI hiển thị chưa có dữ liệu, không chia cho 0.
- * Thời gian ôn là thời gian làm lại quiz (D11), chưa đo thời gian đọc câu trả lời AI của F31.
+ * F31 dùng answerReviewTimeMillis: thời gian nhìn thấy câu trả lời cũ, không trùng thời gian quiz.
+ * reviewTimeMillis giữ nghĩa D11 làm lại quiz để tương thích dữ liệu/caller cũ.
  * Quy tắc đầy đủ nằm ở IProgressRepository; ProgressRepositoryImpl tổng hợp bằng truy vấn Room.
  */
 @Serializable
@@ -29,9 +30,11 @@ data class ProgressSummaryDto(
     val dailyActivity: List<DailyActivityDto>,
     /** Đáp án lượt DONE đầu tiên, cùng quy tắc với tổng độ chính xác. */
     val questionTypeAccuracy: List<QuestionTypeAccuracyDto> = emptyList(),
-    /** XP thực trong ledger thuộc [from, until), không lấy tổng XP cache hoặc XP dự kiến. */
+    /** F31: hợp các khoảng đọc lại nhìn thấy trong kỳ, lưu cục bộ từ DB version 6. */
+    val answerReviewTimeMillis: Long = 0,
+    /** SUM XP thực trong ledger thuộc [from, until), không lấy users.total_xp hoặc XP dự kiến. */
     val totalXp: Long = 0,
-    /** Kỳ lịch ngay trước; null với Tất cả hoặc implementation chưa hỗ trợ baseline. */
+    /** Kỳ lịch ngay trước; null với Tất cả hoặc implementation chưa cung cấp baseline. */
     val previousPeriod: ProgressBaselineDto? = null
 ) {
     @Serializable
@@ -43,6 +46,8 @@ data class ProgressSummaryDto(
         val questionCount: Long,
         val totalAnswers: Long,
         val correctAnswers: Long,
-        val reviewTimeMillis: Long
+        val reviewTimeMillis: Long,
+        /** F31 theo ngày Việt Nam, độc lập với reviewTimeMillis làm lại quiz. */
+        val answerReviewTimeMillis: Long = 0
     )
 }

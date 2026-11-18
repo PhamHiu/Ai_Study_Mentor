@@ -43,7 +43,7 @@ data class ProgressSummary(
     val statistics: ProgressSummaryDto
 ) {
     val hasCurrentActivity: Boolean get() = statistics.totalQuestions > 0L || statistics.completedAttempts > 0L ||
-        statistics.totalXp != 0L
+        statistics.answerReviewTimeMillis > 0L || statistics.totalXp != 0L
     // Kỳ hiện tại chưa học vẫn cần hiển thị 0 và chênh lệch thật khi kỳ trước có hoạt động.
     val isEmpty: Boolean get() = !hasCurrentActivity && baseline == null
     /** Chỉ so sánh khi kỳ trước có hoạt động đã lưu; không biến thiếu dữ liệu thành số 0. */
