@@ -262,6 +262,44 @@ object AiPrompts {
         }.trim()
     }
 
+    /** Hướng dẫn chung: khi cần ĐỒ THỊ, AI chèn khối `<graph>…</graph>` để app tự vẽ (không phải ảnh). */
+    private const val GRAPH_CAPABILITY =
+        "\n\nKhi cần minh họa ĐỒ THỊ HÀM SỐ, hãy chèn thêm một khối để ứng dụng tự vẽ (ngoài phần giải thích bằng chữ). " +
+            "Cú pháp CHÍNH XÁC, đặt trên dòng riêng (KHÔNG dùng dấu backtick):\n" +
+            "<graph>\n" +
+            "x: -5..5\n" +
+            "y = <biểu thức theo x>\n" +
+            "</graph>\n" +
+            "Mỗi hàm một dòng y = ...; chỉ dùng biến x với + - * / ^ và các hàm sin, cos, tan, sqrt, abs, ln, log, exp. " +
+            "Dòng x: là tùy chọn. CHỈ thêm khối này khi câu hỏi thực sự cần đồ thị; các trường hợp khác trả lời như bình thường."
+
+    /**
+     * CỜ Generative UI (Phase 1 — lát mỏng). Mặc định TẮT: luồng chat giữ nguyên như cũ.
+     * Bật lên để AI được phép trả thêm khối `<genui>` có cấu trúc (app dựng bằng view gốc an toàn).
+     * Chỉ bật sau khi đã thử end-to-end và thấy ổn định.
+     */
+    const val ENABLE_GENUI = true
+
+    /**
+     * Hướng dẫn ƯU TIÊN DÙNG: với câu hỏi so sánh / liệt kê / có công thức / quy trình / đồ thị, AI chèn ĐÚNG MỘT
+     * khối `<genui>{…}</genui>` chứa JSON hợp lệ. App chỉ dựng các loại block whitelist (markdown · equation · table ·
+     * notice · diagram · graph) + suggestedQuestions — không chạy code. Câu lý thuyết ngắn / trò chuyện vẫn trả lời thường.
+     */
+    private const val GENUI_CAPABILITY =
+        "\n\n[GIAO DIỆN CÓ CẤU TRÚC — ƯU TIÊN DÙNG] HÃY trả lời bằng ĐÚNG MỘT khối đặt trên dòng riêng KHI câu hỏi " +
+            "thuộc một trong các dạng: SO SÁNH/đối chiếu (→ table), LIỆT KÊ nhiều mục/thuộc tính, có CÔNG THỨC toán (→ equation), " +
+            "QUY TRÌNH/các bước/phân loại/quan hệ (→ diagram), ĐỒ THỊ hàm số (→ graph), hoặc cần hộp LƯU Ý (→ notice). " +
+            "Câu lý thuyết ngắn / trò chuyện thì trả lời markdown thường. Khối đặt trên dòng riêng:\n" +
+            "<genui>{\"schemaVersion\":1,\"blocks\":[ … ],\"suggestedQuestions\":[{\"label\":\"…\",\"prompt\":\"…\"}]}</genui>\n" +
+            "Mỗi block có \"type\" là một trong: \"markdown\" (khóa \"text\"), \"equation\" (khóa \"latex\", KHÔNG kèm dấu \$), " +
+            "\"table\" (khóa \"headers\":[…] và \"rows\":[[…]]), \"notice\" (khóa \"style\": info|warning|success|tip và \"text\"), " +
+            "\"diagram\" (khóa \"code\" — SƠ ĐỒ cú pháp Mermaid: flowchart TD / graph LR / sequenceDiagram…; dùng cho quy trình, cấu trúc, quan hệ, phân loại, sơ đồ tư duy; nhãn tiếng Việt đặt trong [] hoặc \"\"), " +
+            "\"graph\" (khóa \"spec\": dòng tùy chọn `x: a..b` rồi các dòng `y = <biểu thức theo x>` — cho ĐỒ THỊ hàm số). " +
+            "(Ảnh minh họa dùng cơ chế riêng, không tự bịa URL trong block.) " +
+            "CHỌN HÌNH THÔNG MINH: tự cân nhắc loại trình bày hợp nhất với câu hỏi; dùng NHIỀU NHẤT MỘT hình minh họa (diagram HOẶC graph) và CHỈ khi nó thật sự giúp hiểu — câu lý thuyết/trò chuyện chỉ cần markdown, đừng ép thêm hình. " +
+            "Tối đa 12 block. Toàn bộ lời giải nằm TRONG các block (ngoài khối <genui> không cần viết lại). " +
+            "Vẫn giữ dòng đầu [MÔN: …]|[ĐỘ KHÓ: …]|[CHỦ ĐỀ: …] TRƯỚC khối <genui>. JSON phải hợp lệ; nếu không chắc, cứ trả lời thường."
+
     fun buildChatPrompt(
         customSystemTemplate: String?,
         educationLevel: String?,
@@ -273,7 +311,8 @@ object AiPrompts {
         answerPolicyNote: String? = null
     ): Pair<String, String> {
         // Mỗi phong cách có SYSTEM PROMPT riêng (ChatStylePrompts); server ghi đè được theo từng khóa prompt.chat.<phong cách>
-        val system = customSystemTemplate?.takeIf { it.isNotBlank() } ?: ChatStylePrompts.forStyle(explanationStyle)
+        val system = (customSystemTemplate?.takeIf { it.isNotBlank() } ?: ChatStylePrompts.forStyle(explanationStyle)) +
+            GRAPH_CAPABILITY + (if (ENABLE_GENUI) GENUI_CAPABILITY else "")
         val levelLabel = when (educationLevel) {
             AppConstants.EducationLevel.THCS -> "Trung học cơ sở (THCS - lớp 6 đến lớp 9)"
             AppConstants.EducationLevel.DAIHOC -> "Đại học"

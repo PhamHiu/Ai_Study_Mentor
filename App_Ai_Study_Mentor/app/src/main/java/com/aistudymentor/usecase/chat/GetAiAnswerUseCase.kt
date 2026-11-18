@@ -34,7 +34,8 @@ class GetAiAnswerUseCase @Inject constructor(
     private val memoryManager: ConversationMemoryManager,
     private val conversationDao: com.aistudymentor.data.local.dao.ConversationDao,
     private val questionTypeRouter: com.aistudymentor.usecase.chat.understanding.QuestionTypeRouter,
-    private val answerStylePolicy: com.aistudymentor.usecase.chat.understanding.AnswerStylePolicy
+    private val answerStylePolicy: com.aistudymentor.usecase.chat.understanding.AnswerStylePolicy,
+    private val imageGenClient: com.aistudymentor.data.remote.integration.ai.ImageGenClient
 ) {
     suspend operator fun invoke(
         userMessageLocalId: Long,
@@ -84,6 +85,29 @@ class GetAiAnswerUseCase @Inject constructor(
         // Giành quyền xử lý (CAS): nếu nơi khác (SyncWorker / bấm lặp) đã nhận câu này thì dừng, không gọi AI trùng / cộng XP đôi.
         if (conversationDao.claimForProcessing(userMsg.localId) != 1) {
             return AppResult.Error(AppConstants.ErrorCode.NO_DATA, "Câu hỏi này đang được xử lý.")
+        }
+
+        // Yêu cầu TẠO ẢNH ("tạo ảnh", "minh họa"…) ⇒ gọi model sinh ảnh thật, lưu tin kèm URL ảnh (không qua AI chữ).
+        if (userMsg.localAttachmentUri.isNullOrBlank()) {
+            val imagePrompt = imageRequestPrompt(userMsg.content)
+            if (imagePrompt != null) {
+                return when (val img = imageGenClient.generate(imagePrompt)) {
+                    is AppResult.Success -> chatRepository.saveAiAnswerAndRewardXp(
+                        userMessageLocalId = userMsg.localId,
+                        aiAnswer = AiAnswerDto(
+                            answer = "Ảnh minh họa cho: $imagePrompt\n<image>${img.data}</image>",
+                            subject = AppConstants.Subject.OTHER,
+                            difficulty = AppConstants.Difficulty.EASY,
+                            suggestedTitle = imagePrompt.take(40),
+                            summary = "Ảnh minh họa"
+                        )
+                    )
+                    is AppResult.Error -> {
+                        chatRepository.updateRequestState(userMsg.localId, AppConstants.RequestState.FAILED, false)
+                        img
+                    }
+                }
+            }
         }
 
         // Chống trùng: chỉ GỢI Ý mở hội thoại cũ ở câu hỏi đầu (DuplicateDetector, 0 token). Không tự thay câu trả lời mới bằng đáp án cũ.
@@ -161,6 +185,24 @@ class GetAiAnswerUseCase @Inject constructor(
         streamBus.end()
         return outcome
     }
+
+    /** Nếu câu hỏi là yêu cầu TẠO ẢNH ⇒ trả về nội dung để sinh ảnh; ngược lại `null`. Nhận diện KHÔNG phụ thuộc dấu. */
+    private fun imageRequestPrompt(content: String): String? {
+        val text = content.trim()
+        if (text.isBlank()) return null
+        val norm = noDiacritics(text.lowercase())
+        // "vẽ đồ thị" (norm "ve do thi") KHÔNG khớp các cụm này ⇒ không nhầm với tính năng đồ thị.
+        val triggers = listOf(
+            "tao anh", "tao hinh anh", "tao buc anh", "tao cho toi anh", "tao hinh",
+            "ve anh", "ve hinh anh", "ve buc anh", "ve cho toi anh", "minh hoa"
+        )
+        return if (triggers.any { norm.contains(it) }) text else null
+    }
+
+    private fun noDiacritics(s: String): String =
+        java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "")
+            .replace('đ', 'd').replace('Đ', 'D')
 
     private companion object {
     }

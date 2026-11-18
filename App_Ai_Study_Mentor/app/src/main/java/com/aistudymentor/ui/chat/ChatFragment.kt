@@ -22,6 +22,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.os.bundleOf
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsAnimationCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.doOnTextChanged
 import androidx.lifecycle.lifecycleScope
@@ -127,9 +130,48 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentChatBinding.bind(view)
 
+        setupWindowInsets()
         setupRecyclerView()
         setupClickListeners()
         observeViewModel()
+    }
+
+    /**
+     * Đồng bộ nâng thanh composer lên trên bàn phím (IME) mượt mà khi người dùng gõ câu hỏi,
+     * đồng thời giữ khoảng cách an toàn với thanh điều hướng cử chỉ của hệ thống.
+     */
+    private fun setupWindowInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            val sys = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val bottom = if (ime.bottom > 0) ime.bottom else sys.bottom
+            v.setPadding(0, 0, 0, bottom)
+            if (ime.bottom > 0) {
+                binding.scrollActiveChat.post {
+                    _binding?.scrollActiveChat?.let { scroll ->
+                        scroll.smoothScrollTo(0, scroll.bottom)
+                    }
+                }
+            }
+            insets
+        }
+
+        ViewCompat.setWindowInsetsAnimationCallback(
+            binding.root,
+            object : WindowInsetsAnimationCompat.Callback(DISPATCH_MODE_STOP) {
+                override fun onProgress(
+                    insets: WindowInsetsCompat,
+                    runningAnimations: MutableList<WindowInsetsAnimationCompat>
+                ): WindowInsetsCompat {
+                    val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+                    val sys = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+                    val bottom = if (ime.bottom > 0) ime.bottom else sys.bottom
+                    _binding?.root?.setPadding(0, 0, 0, bottom)
+                    return insets
+                }
+            }
+        )
+        ViewCompat.requestApplyInsets(binding.root)
     }
 
     override fun onResume() {
@@ -149,7 +191,8 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
             onReportClick = { _ -> navigateToFeedback() },
             onRetryClick = { msgId -> viewModel.retryMessage(msgId) },
             onOpenSavedClick = { runCatching { findNavController().navigate(R.id.historyFragment) } },
-            onOpenGameClick = { runCatching { findNavController().navigate(R.id.gameListFragment) } }
+            onOpenGameClick = { runCatching { findNavController().navigate(R.id.gameListFragment) } },
+            onSuggestedClick = { prompt -> viewModel.submitQuestion(prompt) }
         )
         adapter.wasStreamed = { convId, createdAt -> viewModel.wasAnswerStreamed(convId, createdAt) }
         messageAdapter = adapter
@@ -183,68 +226,25 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
             viewModel.dismissGuardAlert()
         }
 
-        // Đếm số ký tự nhập vào thực tế (0/2000)
-        binding.edtStarterQuestion.doOnTextChanged { text, _, _, _ ->
-            val count = text?.length ?: 0
-            binding.tvCharCount.text = "$count/2000"
-        }
-
-        // 2 nút Gợi ý câu hỏi ở màn khởi đầu (#m-ask)
-        viewModel.refreshStarterSuggestions()
-        collectWhenStarted(viewModel.starterSuggestions) { list ->
-            binding.btnSampleMath.isVisible = list.isNotEmpty()
-            binding.btnSamplePhysics.isVisible = list.size >= 2
-            list.getOrNull(0)?.let { binding.tvSampleOne.text = it }
-            list.getOrNull(1)?.let { binding.tvSampleTwo.text = it }
-        }
-        binding.btnSampleMath.setOnClickListener {
-            binding.edtStarterQuestion.setText(binding.tvSampleOne.text)
-            binding.edtStarterQuestion.setSelection(binding.edtStarterQuestion.text.length)
-        }
-        binding.btnSamplePhysics.setOnClickListener {
-            binding.edtStarterQuestion.setText(binding.tvSampleTwo.text)
-            binding.edtStarterQuestion.setSelection(binding.edtStarterQuestion.text.length)
-        }
-
         // Mở BottomSheet Thêm đề bài (#m-ask sheet)
-        binding.layoutStarterUploadBox.setOnClickListener {
-            showAttachmentSourceSheet()
-        }
         binding.btnComposerAttach.setOnClickListener {
+            bounceView(it)
             showAttachmentSourceSheet()
-        }
-        binding.btnRemoveAttachment.setOnClickListener {
-            viewModel.clearAttachment()
         }
         binding.btnRemoveComposerAttachment.setOnClickListener {
             viewModel.clearAttachment()
         }
 
-        // Chọn phong cách giải thích (Ngắn gọn / Chi tiết / Từng bước)
-        binding.chipGroupStyle.setOnCheckedStateChangeListener { _, checkedIds ->
-            val checkedId = checkedIds.firstOrNull()
-            val style = when (checkedId) {
-                R.id.chipStyleConcise -> AppConstants.ExplanationStyle.CONCISE
-                R.id.chipStyleDetailed -> AppConstants.ExplanationStyle.EXAMPLE
-                else -> AppConstants.ExplanationStyle.STEP_BY_STEP
-            }
-            updateStyleChipColors(checkedId)
-            viewModel.setExplanationStyle(style)
+        // Chọn phong cách trả lời ở thanh nhập câu hỏi
+        binding.btnComposerStyle.setOnClickListener {
+            showStylePickerMenu()
         }
 
-        // Bấm nút "Bắt đầu hội thoại" từ màn 08 (#m-ask)
-        binding.btnStarterSend.setOnClickListener {
-            val text = binding.edtStarterQuestion.text?.toString().orEmpty()
-            viewModel.submitQuestion(text)
-            if (text.isNotBlank()) {
-                binding.edtStarterQuestion.setText("")
-            }
-        }
-
-        // Gửi câu hỏi tiếp theo từ thanh composer màn 10 (#m-chat)
+        // Gửi câu hỏi từ thanh composer màn 10 (#m-chat)
         binding.edtComposerInput.doOnTextChanged { _, _, _, _ -> refreshQuickChips() }
 
         binding.btnComposerSend.setOnClickListener {
+            bounceView(it)
             val text = binding.edtComposerInput.text?.toString().orEmpty()
             viewModel.submitQuestion(text)
             if (text.isNotBlank()) {
@@ -267,21 +267,27 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
         }
     }
 
-    private fun updateStyleChipColors(checkedId: Int?) {
-        val chips = listOf(
-            binding.chipStyleConcise to (checkedId == R.id.chipStyleConcise),
-            binding.chipStyleDetailed to (checkedId == R.id.chipStyleDetailed),
-            binding.chipStyleStep to (checkedId == R.id.chipStyleStep || checkedId == null)
+    private fun showStylePickerMenu() {
+        val popup = androidx.appcompat.widget.PopupMenu(requireContext(), binding.btnComposerStyle)
+        val currentStyle = viewModel.selectedStyle.value
+        val items = listOf(
+            Triple(1, "Ngắn gọn", AppConstants.ExplanationStyle.CONCISE),
+            Triple(2, "Chi tiết", AppConstants.ExplanationStyle.EXAMPLE),
+            Triple(3, "Từng bước", AppConstants.ExplanationStyle.STEP_BY_STEP)
         )
-        for ((chip, isSelected) in chips) {
-            chip.chipBackgroundColor = ColorStateList.valueOf(
-                Color.parseColor(if (isSelected) "#D3F1EC" else "#FFFFFF")
-            )
-            chip.chipStrokeColor = ColorStateList.valueOf(
-                Color.parseColor(if (isSelected) "#0D9488" else "#D7E7E3")
-            )
-            chip.setTextColor(Color.parseColor(if (isSelected) "#0B7A70" else "#0F2E2B"))
+        items.forEach { (id, title, style) ->
+            val isSelected = currentStyle == style
+            val prefix = if (isSelected) "✓  " else "    "
+            popup.menu.add(0, id, id - 1, "$prefix$title")
         }
+        popup.setOnMenuItemClickListener { menuItem ->
+            val selected = items.firstOrNull { it.first == menuItem.itemId }?.third
+            if (selected != null) {
+                viewModel.setExplanationStyle(selected)
+            }
+            true
+        }
+        popup.show()
     }
 
     private fun observeViewModel() {
@@ -333,13 +339,15 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
             renderConversationHeader(viewModel.conversation.value, viewModel.messages.value, offline)
         }
 
-        collectWhenStarted(viewModel.quotaState) { (remaining, maxPerDay) ->
-            binding.tvStarterQuotaInfo.text = getString(
-                R.string.chat_quota_info,
-                remaining,
-                maxPerDay,
-                AppConstants.Xp.CHAT
-            )
+        collectWhenStarted(viewModel.selectedStyle) { style ->
+            binding.tvComposerStyleName.text = when (style) {
+                AppConstants.ExplanationStyle.CONCISE -> "Ngắn gọn"
+                AppConstants.ExplanationStyle.EXAMPLE -> "Chi tiết"
+                else -> "Từng bước"
+            }
+        }
+
+        collectWhenStarted(viewModel.quotaState) { (remaining, _) ->
             updateComposerQuotaLock(remaining <= 0 || viewModel.conversationQuotaExhausted.value, viewModel.messages.value)
         }
 
@@ -393,6 +401,8 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
             binding.edtComposerInput.setText("")
             binding.edtComposerInput.hint = "Hết lượt hỏi hôm nay"
             binding.edtComposerInput.alpha = 0.6f
+            binding.btnComposerStyle.isEnabled = false
+            binding.btnComposerStyle.alpha = 0.4f
             binding.btnComposerSend.isEnabled = false
             binding.btnComposerSend.alpha = 0.4f
         } else {
@@ -400,6 +410,8 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
             binding.edtComposerInput.isEnabled = true
             binding.edtComposerInput.hint = getString(R.string.chat_composer_hint)
             binding.edtComposerInput.alpha = 1.0f
+            binding.btnComposerStyle.isEnabled = true
+            binding.btnComposerStyle.alpha = 1.0f
             binding.btnComposerSend.isEnabled = true
             binding.btnComposerSend.alpha = 1.0f
         }
@@ -508,10 +520,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
     }
 
     private fun renderMessages(messages: List<MessageEntity>, isOffline: Boolean) {
-        val hasMessages = messages.isNotEmpty()
-        binding.layoutScreenAsk.isVisible = !hasMessages
-        binding.layoutActiveChat.isVisible = hasMessages
-
         updateComposerQuotaLock(
             viewModel.quotaState.value.first <= 0 || viewModel.conversationQuotaExhausted.value,
             messages
@@ -563,31 +571,11 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
 
     private fun renderAttachmentPreview(attached: AttachedFileInfo?) {
         if (attached == null) {
-            binding.layoutAttachmentPreview.isVisible = false
-            binding.layoutStarterUploadBox.isVisible = true
             binding.layoutComposerAttachment.isVisible = false
             return
         }
 
         val sizeKb = (attached.sizeBytes / 1024L).coerceAtLeast(1L)
-        binding.layoutStarterUploadBox.isVisible = false
-        binding.layoutAttachmentPreview.isVisible = true
-        binding.tvAttachmentName.text = attached.displayName
-        val extLabel = attached.displayName.substringAfterLast('.', "JPG").uppercase()
-        binding.tvAttachmentSize.text = "${sizeKb} KB · $extLabel · AI sẽ trích xuất đề bài"
-
-        if (attached.mimeType == "application/pdf") {
-            binding.ivAttachmentThumb.setImageResource(R.drawable.ic_chat_file)
-        } else {
-            val file = File(attached.localPath)
-            val bmp = if (file.exists()) BitmapFactory.decodeFile(file.absolutePath) else null
-            if (bmp != null) {
-                binding.ivAttachmentThumb.setImageBitmap(bmp)
-            } else {
-                binding.ivAttachmentThumb.setImageURI(Uri.fromFile(file))
-            }
-        }
-
         binding.layoutComposerAttachment.isVisible = true
         binding.tvComposerAttachmentName.text = "📎 ${attached.displayName} (${sizeKb} KB)"
     }
@@ -603,13 +591,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
         binding.layoutOfflineCloudCard.isVisible = isOffline || hasPendingOfflineMsg
         binding.layoutOfflineFeatures.isVisible = isOffline || hasPendingOfflineMsg
 
-        if (isOffline) {
-            binding.btnStarterSend.text = getString(R.string.chat_save_offline_cta)
-            binding.btnComposerAttach.alpha = 0.4f
-        } else {
-            binding.btnStarterSend.text = "Bắt đầu hội thoại"
-            binding.btnComposerAttach.alpha = 1.0f
-        }
+        binding.btnComposerAttach.alpha = if (isOffline) 0.4f else 1.0f
     }
 
     /**
@@ -772,6 +754,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
                         viewModel.submitQuestion(q)
                     })
                 }
+                staggerChipsIn(b.layoutQuickChips)
             } else {
                 b.layoutQuickChips.addView(
                     buildQuickChip(getString(R.string.chat_quick_chip_send_photo), R.drawable.ic_chat_camera, false) {
@@ -783,6 +766,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
                         b.edtComposerInput.requestFocus()
                     }
                 )
+                staggerChipsIn(b.layoutQuickChips)
             }
             b.scrollQuickChips.scrollTo(0, 0)
         }
@@ -811,8 +795,32 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { marginEnd = (8 * d).toInt() }
-            setOnClickListener { onClick() }
+            setOnClickListener { bounceView(it); onClick() }
         }
+    }
+
+    /** Các chip vừa dựng hiện lần lượt (trượt lên + mờ dần, lệch 45ms mỗi chip). */
+    private fun staggerChipsIn(row: android.widget.LinearLayout) {
+        val d = resources.displayMetrics.density
+        for (i in 0 until row.childCount) {
+            val chip = row.getChildAt(i)
+            chip.alpha = 0f
+            chip.translationY = 10f * d
+            chip.animate().alpha(1f).translationY(0f)
+                .setStartDelay(i * 45L)
+                .setDuration(260L)
+                .setInterpolator(android.view.animation.DecelerateInterpolator(1.6f))
+                .start()
+        }
+    }
+
+    /** Phản hồi khi chạm: thu nhỏ nhẹ rồi nảy lại. */
+    private fun bounceView(v: View) {
+        v.animate().scaleX(0.9f).scaleY(0.9f).setDuration(80L)
+            .withEndAction {
+                v.animate().scaleX(1f).scaleY(1f).setDuration(150L)
+                    .setInterpolator(android.view.animation.OvershootInterpolator(2.2f)).start()
+            }.start()
     }
 
     private fun showPracticeSetupSheet() {

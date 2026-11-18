@@ -27,6 +27,18 @@ class ImproveAnswerUseCase @Inject constructor(
 
         val parsed = ChatRepositoryImpl.parseStructuredAiMessage(existingMsg.content)
         val sourceText = parsed.stepsMarkdown.ifBlank { existingMsg.content }
+
+        // "Chưa hiểu" ở phong cách Từng bước ⇒ giảng kỹ hơn ĐÚNG bước đó (thêm vào hộp "Giải thích thêm").
+        if (mode.startsWith(MODE_EXPLAIN_STEP_PREFIX)) {
+            val stepText = mode.removePrefix(MODE_EXPLAIN_STEP_PREFIX)
+            val instruction = "Học sinh CHƯA HIỂU bước này: «$stepText». Hãy giải thích LẠI riêng bước đó thật chậm, dễ hiểu: " +
+                "nói rõ vì sao làm vậy, kèm một ví dụ cụ thể hoặc cách ghi nhớ. Chỉ viết phần giải thích bổ sung, KHÔNG chép lại lời giải, tối đa ~150 từ."
+            return when (val r = aiRepository.improve(originalAnswer = sourceText, instruction = instruction)) {
+                is AppResult.Success -> chatRepository.saveImprovedAnswer(aiMessageLocalId, r.data, appendAsExtra = true)
+                is AppResult.Error -> r
+            }
+        }
+
         val isMoreDetail = mode == MODE_MORE_DETAIL
 
         // Gửi cho AI yêu cầu bằng tiếng Việt rõ ràng (trước đây gửi nguyên mã "MORE_DETAIL" / "SHORTER")
@@ -51,5 +63,7 @@ class ImproveAnswerUseCase @Inject constructor(
 
         const val MODE_MORE_DETAIL = "MORE_DETAIL"
         const val MODE_SHORTER = "SHORTER"
+        /** Prefix cho yêu cầu "Chưa hiểu" một bước: `EXPLAIN_STEP|<nội dung bước>`. */
+        const val MODE_EXPLAIN_STEP_PREFIX = "EXPLAIN_STEP|"
     }
 }

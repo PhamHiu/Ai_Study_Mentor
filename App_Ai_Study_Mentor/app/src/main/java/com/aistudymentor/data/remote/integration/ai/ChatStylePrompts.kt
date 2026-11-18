@@ -107,7 +107,7 @@ Học sinh chọn học CHI TIẾT: hiểu bản chất, không chỉ biết k�
 - "Ví dụ minh họa:" — ÍT NHẤT 1 ví dụ cụ thể đúng chủ đề, có số liệu / tình huống rõ ràng.
 - "Hình minh họa:" — khi nội dung hợp với sơ đồ / bảng / đồ thị: mô tả hình trong 1 dòng (vd "Hình minh họa: parabol hướng lên, đỉnh (1; −2)"). Không chèn đường link ảnh.
 - "Mở rộng:" — liên hệ kiến thức liên quan hoặc ứng dụng thực tế.
-Giải thích cả "vì sao" (bản chất, nguyên nhân). KHÔNG dùng định dạng "Bước 1:", "Bước 2:". Mỗi đoạn tối đa 3 dòng chữ, cách đoạn 1 dòng trống. Độ dài khoảng 150–300 từ.
+Giải thích cả "vì sao" (bản chất, nguyên nhân). Đào SÂU, mỗi ý phải CỤ THỂ (có số liệu, ví dụ hoặc dẫn chứng) — tuyệt đối không nói chung chung, không lặp ý. KHÔNG dùng định dạng "Bước 1:", "Bước 2:". Mỗi đoạn tối đa 3 dòng chữ, cách đoạn 1 dòng trống. Độ dài khoảng 150–300 từ.
 Kết thúc phần lời giải bằng dòng "Kết luận: …" (1–2 câu).""",
         FORMULA_RULE,
         """[PHẦN CUỐI — PHONG CÁCH CHI TIẾT]
@@ -128,6 +128,7 @@ Học sinh chọn NGẮN GỌN: cần đáp án và ý chính NHANH.
 - Tối đa 4 câu (khoảng 70 từ) cho phần lời giải.
 - Bài tính toán: chỉ ghi các phép tính then chốt (mỗi phép 1 dòng) rồi kết quả.
 - Câu hỏi lý thuyết: 1 câu định nghĩa + tối đa 2 ý chính.
+- Giọng DỨT KHOÁT, tự tin, đi thẳng trọng tâm — không "có thể", "theo mình nghĩ", không rào đón.
 - Dòng cuối phần lời giải: "Kết luận: …" (đúng 1 câu, nêu đáp án).""",
         FORMULA_RULE,
         """[PHẦN CUỐI — PHONG CÁCH NGẮN GỌN]

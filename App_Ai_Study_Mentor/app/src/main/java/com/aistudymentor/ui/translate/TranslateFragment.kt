@@ -69,7 +69,16 @@ class TranslateFragment : Fragment(R.layout.fragment_translate) {
         }
         binding.btnLangFrom.setOnClickListener { onLangChipClicked(isFromChip = true) }
         binding.btnLangTo.setOnClickListener { onLangChipClicked(isFromChip = false) }
-        binding.btnLangSwap.setOnClickListener { viewModel.swap() }
+        binding.btnLangSwap.setOnClickListener {
+            // Đảo chiều ngôn ngữ ⇒ lấy BẢN DỊCH hiện có làm nguồn mới rồi TỰ DỊCH LẠI ngay (nếu chưa có thì dùng chữ trong ô nhập).
+            val prevResult = binding.tvTranslateEnglish.text?.toString()?.trim().orEmpty()
+            viewModel.swap()
+            val newSource = prevResult.ifBlank { binding.edtTranslateInput.text?.toString()?.trim().orEmpty() }
+            if (newSource.isNotBlank()) {
+                binding.edtTranslateInput.setText(newSource)
+                viewModel.translateText(newSource)
+            }
+        }
         binding.btnTranslateText.setOnClickListener {
             val text = binding.edtTranslateInput.text?.toString().orEmpty().trim()
             if (text.isBlank()) toast(getString(R.string.translate_empty_input)) else viewModel.translateText(text)

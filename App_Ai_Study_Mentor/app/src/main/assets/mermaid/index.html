@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<!--
+  Trang vẽ sơ đồ Mermaid NHÚNG OFFLINE cho AI Study Mentor.
+  App nạp trang này qua file:///android_asset/mermaid/index.html với WebView đã khóa:
+  không mạng, không truy cập tệp, KHÔNG cầu nối JS (addJavascriptInterface).
+  Mã Mermaid do AI sinh được truyền vào bằng evaluateJavascript("renderDiagram(<chuỗi JSON>)")
+  — truyền như THAM SỐ chuỗi, không nối vào HTML. securityLevel:'strict' lọc HTML/script trong nhãn.
+-->
+<style>
+  html, body { margin: 0; padding: 0; background: transparent; }
+  body { padding: 4px; }
+  #d { width: 100%; overflow-x: auto; }
+  #d svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+  .mm-hidden { display: none; }
+</style>
+<script src="mermaid.min.js"></script>
+</head>
+<body>
+  <div id="d"></div>
+  <script>
+    // Trạng thái để phía app đọc lại (qua evaluateJavascript) — KHÔNG phải cầu nối, chỉ là biến toàn cục.
+    window.__mmStatus = "pending";
+    try {
+      mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: "neutral", flowchart: { useMaxWidth: true } });
+    } catch (e) { window.__mmStatus = "err"; }
+
+    // App gọi hàm này với mã Mermaid (đã mã hóa chuỗi JSON). Vẽ xong đặt __mmStatus = "ok" | "err".
+    async function renderDiagram(code) {
+      var host = document.getElementById("d");
+      window.__mmStatus = "pending";
+      host.innerHTML = "";
+      try {
+        var out = await mermaid.render("g" + Date.now(), String(code));
+        host.innerHTML = out.svg;
+        window.__mmStatus = "ok";
+      } catch (e) {
+        host.innerHTML = "";
+        window.__mmStatus = "err";
+      }
+      return window.__mmStatus;
+    }
+  </script>
+</body>
+</html>

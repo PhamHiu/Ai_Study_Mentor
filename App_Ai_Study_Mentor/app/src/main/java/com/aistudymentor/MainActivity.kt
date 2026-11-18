@@ -56,6 +56,7 @@ class MainActivity : AppCompatActivity() {
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             v.setPadding(bars.left, bars.top, bars.right, 0)
             binding.bottomNav.setPadding(0, 0, 0, bars.bottom)
+            ViewCompat.dispatchApplyWindowInsets(binding.navHostFragment, insets)
             insets
         }
 

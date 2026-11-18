@@ -164,7 +164,7 @@
                         android:layout_marginTop="12dp"
                         android:lineSpacingExtra="4dp"
                         android:text="Đang tải câu hỏi AI..."
-                        android:textColor="@color/on_teal"
+                        android:textColor="@color/ink"
                         android:textSize="16sp"
                         android:textStyle="bold" />
                 </LinearLayout>

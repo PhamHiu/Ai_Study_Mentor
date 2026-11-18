@@ -208,7 +208,7 @@ class CalculatorFragment : Fragment(R.layout.fragment_calculator) {
         else -> Pal.INK
     }
 
-    private fun keyBackground(key: Key): GradientDrawable {
+    private fun keyBackground(key: Key): android.graphics.drawable.Drawable {
         val fill = when {
             key.kind == Kind.EQUALS -> Pal.TEAL
             key.label == "AC" -> Pal.CORAL_STRONG
@@ -219,13 +219,43 @@ class CalculatorFragment : Fragment(R.layout.fragment_calculator) {
             key.kind == Kind.OP -> Pal.TEAL_SOFT
             else -> Pal.SURFACE_3
         }
-        return GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = dp(12).toFloat()
-            setColor(fill)
-            setStroke(dp(1), Pal.LINE)
+        // Phím nổi khối như máy thật: mặt trên sáng (gradient), gờ tối ở dưới, viền mảnh; bấm vào thì lún xuống.
+        val radius = dp(12).toFloat()
+        val lip = dp(4)
+        val edgeColor = shade(fill, 0.80f)        // gờ/bệ tối hơn phía dưới
+        val faceTop = shade(fill, 1.10f)          // đỉnh mặt phím sáng hơn
+        val stroke = if (isLightFill(fill)) Pal.LINE else shade(fill, 0.72f)
+
+        fun edge() = GradientDrawable().apply { shape = GradientDrawable.RECTANGLE; cornerRadius = radius; setColor(edgeColor) }
+        fun face() = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(faceTop, fill)
+        ).apply { shape = GradientDrawable.RECTANGLE; cornerRadius = radius; setStroke(dp(1), stroke) }
+
+        // Trạng thái thường: mặt phím nhô lên, chừa gờ tối ở ĐÁY.
+        val normal = android.graphics.drawable.LayerDrawable(arrayOf(edge(), face())).apply {
+            setLayerInset(1, 0, 0, 0, lip)
+        }
+        // Trạng thái bấm: mặt phím lún xuống, gờ tối chuyển lên ĐỈNH ⇒ cảm giác nhấn thật.
+        val pressed = android.graphics.drawable.LayerDrawable(arrayOf(edge(), face())).apply {
+            setLayerInset(1, 0, lip, 0, 0)
+        }
+        return android.graphics.drawable.StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_pressed), pressed)
+            addState(intArrayOf(), normal)
         }
     }
+
+    /** Trộn màu sáng/tối: factor < 1 làm tối, > 1 làm sáng (giữ nguyên alpha). */
+    private fun shade(color: Int, factor: Float): Int {
+        val a = Color.alpha(color)
+        val r = (Color.red(color) * factor).toInt().coerceIn(0, 255)
+        val g = (Color.green(color) * factor).toInt().coerceIn(0, 255)
+        val b = (Color.blue(color) * factor).toInt().coerceIn(0, 255)
+        return Color.argb(a, r, g, b)
+    }
+
+    private fun isLightFill(color: Int): Boolean =
+        (0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color)) > 200
 
     // ── Xử lý phím ───────────────────────────────────────────────────────────
 

@@ -350,404 +350,7 @@
     </LinearLayout>
 
     <!-- ════════════════════════════════════════════════════════════════════════
-         CHẾ ĐỘ 1: MÀN ĐẶT CÂU HỎI MỚI (#m-ask trong prototype/index.html)
-         ════════════════════════════════════════════════════════════════════════ -->
-    <LinearLayout
-        android:id="@+id/layoutScreenAsk"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:orientation="vertical">
-
-        <ScrollView
-            android:id="@+id/scrollStarterAsk"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:fillViewport="true">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingStart="16dp"
-                android:paddingTop="6dp"
-                android:paddingEnd="16dp"
-                android:paddingBottom="20dp">
-
-                <!-- Nội dung câu hỏi (Để trống để người dùng tự nhập / chọn gợi ý) -->
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Nội dung câu hỏi"
-                    android:textColor="@color/ink"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-
-                <EditText
-                    android:id="@+id/edtStarterQuestion"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:background="@drawable/bg_chat_textarea"
-                    android:gravity="top|start"
-                    android:hint="Gõ đề bài, công thức hoặc mô tả phần chưa hiểu…"
-                    android:importantForAutofill="no"
-                    android:inputType="textMultiLine|textCapSentences"
-                    android:lineSpacingExtra="3dp"
-                    android:minHeight="130dp"
-                    android:padding="13dp"
-                    android:textColor="@color/ink"
-                    android:textColorHint="@color/ink_3"
-                    android:textSize="14sp" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="Gõ đề bài, công thức hoặc mô tả phần chưa hiểu"
-                        android:textColor="@color/ink_3"
-                        android:textSize="11.5sp" />
-
-                    <TextView
-                        android:id="@+id/tvCharCount"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="0/2000"
-                        android:textColor="@color/ink_3"
-                        android:textSize="11.5sp" />
-                </LinearLayout>
-
-                <!-- Hộp đính kèm tệp đề bài (chưa đính kèm) -->
-                <LinearLayout
-                    android:id="@+id/layoutStarterUploadBox"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:background="@drawable/bg_chat_card_dashed"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="14dp">
-
-                    <FrameLayout
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:background="@drawable/bg_chat_ico_teal">
-
-                        <ImageView
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
-                            android:layout_gravity="center"
-                            android:contentDescription="@null"
-                            android:src="@drawable/ic_chat_image" />
-                    </FrameLayout>
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Thêm ảnh hoặc tệp đề bài"
-                            android:textColor="@color/ink"
-                            android:textSize="13.5sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:text="JPG, PNG, PDF · tối đa 5 MiB"
-                            android:textColor="@color/ink_2"
-                            android:textSize="12sp" />
-                    </LinearLayout>
-
-                    <ImageView
-                        android:layout_width="18dp"
-                        android:layout_height="18dp"
-                        android:contentDescription="@null"
-                        android:src="@drawable/ic_chat_plus"
-                        app:tint="@color/ink_2" />
-                </LinearLayout>
-
-                <!-- Preview tệp đính kèm thật (.upload trong prototype) -->
-                <LinearLayout
-                    android:id="@+id/layoutAttachmentPreview"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:background="@drawable/bg_chat_upload_attached"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="12dp"
-                    android:visibility="gone">
-
-                    <FrameLayout
-                        android:layout_width="54dp"
-                        android:layout_height="54dp"
-                        android:background="@drawable/bg_chat_hbtn">
-
-                        <ImageView
-                            android:id="@+id/ivAttachmentThumb"
-                            android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:contentDescription="@null"
-                            android:scaleType="centerCrop" />
-                    </FrameLayout>
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:id="@+id/tvAttachmentName"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:ellipsize="middle"
-                            android:singleLine="true"
-                            android:textColor="@color/ink"
-                            android:textSize="13.5sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/tvAttachmentSize"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:textColor="@color/ink_2"
-                            android:textSize="12sp" />
-                    </LinearLayout>
-
-                    <ImageButton
-                        android:id="@+id/btnRemoveAttachment"
-                        android:layout_width="38dp"
-                        android:layout_height="38dp"
-                        android:background="@drawable/bg_chat_hbtn"
-                        android:contentDescription="Xóa tệp"
-                        android:padding="10dp"
-                        android:src="@drawable/ic_chat_close"
-                        app:tint="@color/ink" />
-                </LinearLayout>
-
-                <!-- Cách giải thích cho câu này -->
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:text="Cách giải thích cho câu này"
-                    android:textColor="@color/ink"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-
-                <com.google.android.material.chip.ChipGroup
-                    android:id="@+id/chipGroupStyle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    app:checkedChip="@id/chipStyleStep"
-                    app:selectionRequired="true"
-                    app:singleSelection="true">
-
-                    <com.google.android.material.chip.Chip
-                        android:id="@+id/chipStyleConcise"
-                        style="@style/Widget.Material3.Chip.Filter"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/chat_style_concise"
-                        android:textColor="@color/ink"
-                        app:chipBackgroundColor="@color/surface"
-                        app:chipCornerRadius="999dp"
-                        app:chipStrokeColor="@color/line"
-                        app:chipStrokeWidth="1.5dp" />
-
-                    <com.google.android.material.chip.Chip
-                        android:id="@+id/chipStyleDetailed"
-                        style="@style/Widget.Material3.Chip.Filter"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/chat_style_detailed"
-                        android:textColor="@color/ink"
-                        app:chipBackgroundColor="@color/surface"
-                        app:chipCornerRadius="999dp"
-                        app:chipStrokeColor="@color/line"
-                        app:chipStrokeWidth="1.5dp" />
-
-                    <com.google.android.material.chip.Chip
-                        android:id="@+id/chipStyleStep"
-                        style="@style/Widget.Material3.Chip.Filter"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:checked="true"
-                        android:text="@string/chat_style_step"
-                        android:textColor="@color/teal_strong"
-                        app:chipBackgroundColor="@color/teal_soft"
-                        app:chipCornerRadius="999dp"
-                        app:chipStrokeColor="@color/teal"
-                        app:chipStrokeWidth="1.5dp" />
-                </com.google.android.material.chip.ChipGroup>
-
-                <!-- Gợi ý câu hỏi (giữ nguyên theo yêu cầu) -->
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:text="Gợi ý câu hỏi"
-                    android:textColor="@color/ink"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:orientation="vertical">
-
-                    <LinearLayout
-                        android:id="@+id/btnSampleMath"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="6dp"
-                        android:background="@drawable/bg_chat_suggest_item"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingStart="12dp"
-                        android:paddingTop="10dp"
-                        android:paddingEnd="12dp"
-                        android:paddingBottom="10dp">
-
-                        <ImageView
-                            android:layout_width="14dp"
-                            android:layout_height="14dp"
-                            android:contentDescription="@null"
-                            android:src="@drawable/ic_chat_sparkle" />
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:layout_weight="1"
-                            android:id="@+id/tvSampleOne"
-                            tools:text="Gợi ý 1"
-                            android:textColor="@color/ink"
-                            android:textSize="13sp" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/btnSamplePhysics"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:background="@drawable/bg_chat_suggest_item"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingStart="12dp"
-                        android:paddingTop="10dp"
-                        android:paddingEnd="12dp"
-                        android:paddingBottom="10dp">
-
-                        <ImageView
-                            android:layout_width="14dp"
-                            android:layout_height="14dp"
-                            android:contentDescription="@null"
-                            android:src="@drawable/ic_chat_sparkle" />
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:layout_weight="1"
-                            android:id="@+id/tvSampleTwo"
-                            tools:text="Gợi ý 2"
-                            android:textColor="@color/ink"
-                            android:textSize="13sp" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/btnSampleChem"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:visibility="gone" />
-                </LinearLayout>
-
-                <!-- Thống kê Quota thực tế từ Room -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <ImageView
-                        android:layout_width="14dp"
-                        android:layout_height="14dp"
-                        android:contentDescription="@null"
-                        android:src="@drawable/ic_chat_info" />
-
-                    <TextView
-                        android:id="@+id/tvStarterQuotaInfo"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
-                        android:textColor="@color/ink_3"
-                        android:textSize="12sp" />
-                </LinearLayout>
-
-            </LinearLayout>
-        </ScrollView>
-
-        <!-- Nút Bắt đầu hội thoại dưới đáy màn 08 (thay cho thanh composer) -->
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="@color/line" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@color/surface"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="16dp"
-            android:paddingTop="10dp"
-            android:paddingEnd="16dp"
-            android:paddingBottom="14dp">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnStarterSend"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:backgroundTint="@color/teal"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:text="Bắt đầu hội thoại"
-                android:textAllCaps="false"
-                android:textColor="@color/on_teal"
-                android:textSize="15sp"
-                android:textStyle="bold"
-                app:cornerRadius="14dp"
-                app:icon="@drawable/ic_chat_sparkle"
-                app:iconGravity="textStart"
-                app:iconPadding="8dp"
-                app:iconSize="16dp"
-                app:iconTint="@color/on_teal" />
-        </LinearLayout>
-    </LinearLayout>
-
-    <!-- ════════════════════════════════════════════════════════════════════════
-         CHẾ ĐỘ 2: HỘI THOẠI & CÂU TRẢ LỜI AI (#m-chat, #m-offline-ask)
+         MÀN HỘI THOẠI & CÂU TRẢ LỜI AI (#m-chat, #m-offline-ask)
          ════════════════════════════════════════════════════════════════════════ -->
     <LinearLayout
         android:id="@+id/layoutActiveChat"
@@ -755,8 +358,7 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:background="@color/bg"
-        android:orientation="vertical"
-        android:visibility="gone">
+        android:orientation="vertical">
 
         <androidx.core.widget.NestedScrollView
             android:id="@+id/scrollActiveChat"
@@ -1090,26 +692,69 @@
                 android:src="@drawable/ic_chat_image"
                 app:tint="@color/ink_2" />
 
-            <EditText
-                android:id="@+id/edtComposerInput"
+            <!-- Khung nhập tin nhắn liền mạch chứa ô gõ + nút chọn phong cách trong suốt -->
+            <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:layout_marginEnd="8dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_chat_composer_input"
-                android:hint="@string/chat_composer_hint"
-                android:importantForAutofill="no"
-                android:inputType="textMultiLine|textCapSentences"
-                android:maxLines="4"
+                android:gravity="center_vertical"
                 android:minHeight="42dp"
-                android:paddingStart="12dp"
-                android:paddingTop="9dp"
-                android:paddingEnd="12dp"
-                android:paddingBottom="9dp"
-                android:textColor="@color/ink"
-                android:textColorHint="@color/ink_3"
-                android:textSize="14sp" />
+                android:orientation="horizontal">
+
+                <EditText
+                    android:id="@+id/edtComposerInput"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@null"
+                    android:hint="@string/chat_composer_hint"
+                    android:importantForAutofill="no"
+                    android:inputType="textMultiLine|textCapSentences"
+                    android:maxLines="4"
+                    android:minHeight="42dp"
+                    android:paddingStart="12dp"
+                    android:paddingTop="9dp"
+                    android:paddingEnd="6dp"
+                    android:paddingBottom="9dp"
+                    android:textColor="@color/ink"
+                    android:textColorHint="@color/ink_3"
+                    android:textSize="14sp" />
+
+                <LinearLayout
+                    android:id="@+id/btnComposerStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:paddingStart="6dp"
+                    android:paddingTop="6dp"
+                    android:paddingEnd="6dp"
+                    android:paddingBottom="6dp">
+
+                    <ImageView
+                        android:layout_width="15dp"
+                        android:layout_height="15dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_chat_sparkle"
+                        app:tint="@color/teal" />
+
+                    <TextView
+                        android:id="@+id/tvComposerStyleName"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:text="Từng bước"
+                        android:textColor="@color/teal_strong"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
 
             <ImageButton
                 android:id="@+id/btnComposerSend"

@@ -23,6 +23,8 @@ import com.aistudymentor.data.repository.ChatRepositoryImpl
 import com.aistudymentor.databinding.ItemMessageAiBinding
 import com.aistudymentor.databinding.ItemMessageUserBinding
 import com.aistudymentor.usecase.chat.ImproveAnswerUseCase
+import coil3.load
+import coil3.request.crossfade
 import com.aistudymentor.utils.AppConstants
 import com.aistudymentor.utils.DifficultyStyle
 import io.noties.markwon.Markwon
@@ -30,6 +32,12 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+
+/** Thẻ ảnh AI sinh ra `<image>URL</image>` nhúng trong câu trả lời (sống sót pipeline làm sạch vì không phải markdown). */
+private val IMAGE_TAG = Regex("<image>\\s*(.*?)\\s*</image>", RegexOption.DOT_MATCHES_ALL)
+
+/** Đếm số "Bước N:" để nhận biết câu trả lời theo phong cách Từng bước. */
+private val STEP_COUNT_RE = Regex("(?im)^\\s*(?:\\*\\*)?Bước\\s*\\d+[:.]")
 
 /**
  * Adapter hiển thị danh sách tin nhắn trong `ChatFragment` (`10 · Hội thoại & câu trả lời AI` — `#m-chat` trong `prototype/index.html`; Chủ: B).
@@ -41,8 +49,12 @@ class MessageAdapter(
     private val onReportClick: (messageLocalId: Long) -> Unit,
     private val onRetryClick: (messageLocalId: Long) -> Unit,
     private val onOpenSavedClick: () -> Unit = {},
-    private val onOpenGameClick: () -> Unit = {}
+    private val onOpenGameClick: () -> Unit = {},
+    private val onSuggestedClick: (prompt: String) -> Unit = {}
 ) : ListAdapter<MessageEntity, RecyclerView.ViewHolder>(DiffCallback) {
+
+    /** Bộ dựng Generative UI (Markwon riêng có LaTeX + bảng); tạo 1 lần từ context lúc bind đầu tiên. */
+    private var genUiRenderer: GenUiRenderer? = null
 
     /** (hộiThoạiId, thờiĐiểmTạo) ⇒ tin AI này vừa được nhận theo luồng (streaming) nên KHÔNG gõ chữ giả lần hai. */
     var wasStreamed: (conversationLocalId: Long, createdAt: Long) -> Boolean = { _, _ -> false }
@@ -58,9 +70,27 @@ class MessageAdapter(
     private val animatedAiSignatures = mutableSetOf<String>()
     /** Tin nhắn đã chạy hiệu ứng xuất hiện (mỗi tin chỉ 1 lần). */
     private val enteredIds = mutableSetOf<Long>()
+    /** Phong cách Từng bước: số bước đã lộ cho mỗi tin AI (mặc định 1); "Đã hiểu" tăng dần. */
+    private val revealedSteps = mutableMapOf<Long, Int>()
+    /** Số bước đã CHẠY hiệu ứng lộ ra cho mỗi tin — để bước mới trượt vào, bước cũ không nháy lại khi cuộn. */
+    private val animatedReveal = mutableMapOf<Long, Int>()
+    /** Giải thích sâu INLINE cho từng bước (id ⇒ bước 0-based ⇒ nội dung). */
+    private val stepExplanations = mutableMapOf<Long, MutableMap<Int, String>>()
+    /** Bước vừa bấm "Chưa hiểu" gần nhất — để gắn giải thích AI trả về đúng bước đó. */
+    private val lastAskedStep = mutableMapOf<Long, Int>()
+    /** Bước đang chờ AI giảng kỹ hơn (hiện dòng "đang giảng…"). */
+    private val pendingStepExplain = mutableMapOf<Long, Int>()
+    /** Nội dung giải thích đã gắn vào bước (tránh gắn lại khi tin rebind). */
+    private val lastStepExtraConsumed = mutableMapOf<Long, String>()
+    /** Tin từng bước đã bấm "Đã hiểu" ở bước CUỐI ⇒ hiện kết luận, ẩn câu hỏi. */
+    private val finishedSteps = mutableSetOf<Long>()
+    /** Tin hiển thị dạng từng bước ⇒ ẩn hộp "Giải thích thêm" chung (giải thích inline theo bước). */
+    private val stepMessageIds = mutableSetOf<Long>()
 
-    /** Bong bóng mới trượt nhẹ lên + hiện dần (người dùng từ phải, AI từ trái). */
-    private fun playEnterAnimation(view: android.view.View, fromRight: Boolean) {
+    /** Bong bóng mới trượt nhẹ lên + hiện dần (người dùng từ phải, AI từ trái). Mỗi tin chỉ 1 lần, chỉ tin vừa tạo. */
+    private fun maybePlayEnter(view: android.view.View, item: MessageEntity, fromRight: Boolean) {
+        if (!enteredIds.add(item.localId)) return
+        if (System.currentTimeMillis() - item.createdAt > ENTER_ANIM_WINDOW_MS) return
         val d = view.resources.displayMetrics.density
         view.alpha = 0f
         view.translationY = 18f * d
@@ -71,14 +101,35 @@ class MessageAdapter(
             .start()
     }
 
+    /** Bước Từng bước vừa lộ ra: trượt lên + hiện dần. */
+    private fun playStepReveal(view: android.view.View) {
+        val d = view.resources.displayMetrics.density
+        view.alpha = 0f
+        view.translationY = 16f * d
+        view.animate().alpha(1f).translationY(0f)
+            .setDuration(300L)
+            .setInterpolator(android.view.animation.DecelerateInterpolator(1.6f))
+            .start()
+    }
+
+    /** Phản hồi khi chạm: thu nhỏ nhẹ rồi nảy lại (OvershootInterpolator). */
+    private fun bounce(view: android.view.View) {
+        view.animate().scaleX(0.9f).scaleY(0.9f).setDuration(80L)
+            .withEndAction {
+                view.animate().scaleX(1f).scaleY(1f).setDuration(150L)
+                    .setInterpolator(android.view.animation.OvershootInterpolator(2.2f)).start()
+            }.start()
+    }
+
     /**
      * Gọi khi ViewModel xử lý xong 1 yêu cầu (thành công hoặc lỗi): bỏ trạng thái "đang soạn" của các hộp
      * Giải thích thêm còn treo (vd AI lỗi ⇒ hộp không kẹt mãi ở "Đang soạn…").
      */
     fun onImproveFinished() {
-        if (pendingExtraIds.isEmpty()) return
-        val ids = pendingExtraIds.toSet()
+        val ids = (pendingExtraIds + pendingStepExplain.keys).toSet()
+        if (ids.isEmpty()) return
         pendingExtraIds.clear()
+        pendingStepExplain.clear()   // tắt dòng "đang giảng…" dù AI xong hay lỗi (giải thích đã gắn inline qua lastAskedStep)
         currentList.forEachIndexed { index, msg -> if (msg.localId in ids) notifyItemChanged(index) }
     }
 
@@ -111,8 +162,11 @@ class MessageAdapter(
         holder.itemView.alpha = 1f
         holder.itemView.translationX = 0f
         holder.itemView.translationY = 0f
+        holder.itemView.scaleX = 1f
+        holder.itemView.scaleY = 1f
         if (holder is AiMessageViewHolder) {
             holder.cancelTypewriter()
+            holder.releaseGenUi()
         }
     }
 
@@ -122,6 +176,7 @@ class MessageAdapter(
 
         fun bind(item: MessageEntity) {
             val content = item.content
+            maybePlayEnter(binding.root, item, fromRight = true)
 
             // 1. Trường hợp tin nhắn bị chặn từ ngữ tục tĩu / chửi bậy (#m-guard)
             if (content.startsWith(ChatRepositoryImpl.BLOCKED_MESSAGE_PREFIX)) {
@@ -270,9 +325,99 @@ class MessageAdapter(
             extraPulse?.cancel()
         }
 
+        /** Hủy mọi WebView sơ đồ Mermaid trong khối GenUI khi view bị tái sử dụng (tránh rò rỉ). */
+        fun releaseGenUi() {
+            genUiRenderer?.destroyWebViews(binding.layoutGenUi)
+        }
+
+        /** Vẽ đồ thị hàm số từ khối ```graph``` (MPAndroidChart); `null` ⇒ ẩn. */
+        private fun bindGraphChart(spec: com.aistudymentor.utils.mathplot.GraphSpec?) {
+            val chart = binding.chartAiGraph
+            if (spec == null || spec.series.isEmpty()) {
+                chart.isVisible = false
+                return
+            }
+            val colors = intArrayOf(
+                android.graphics.Color.parseColor("#0F766E"),
+                android.graphics.Color.parseColor("#EA580C"),
+                android.graphics.Color.parseColor("#7C3AED"),
+                android.graphics.Color.parseColor("#16A34A")
+            )
+            val sets = spec.series.mapIndexed { i, s ->
+                val entries = s.points.map { com.github.mikephil.charting.data.Entry(it.first, it.second) }
+                com.github.mikephil.charting.data.LineDataSet(entries, s.label).apply {
+                    color = colors[i % colors.size]
+                    lineWidth = 2f
+                    setDrawCircles(false)
+                    setDrawValues(false)
+                    mode = com.github.mikephil.charting.data.LineDataSet.Mode.LINEAR
+                }
+            }
+            chart.data = com.github.mikephil.charting.data.LineData(sets)
+            chart.description.isEnabled = false
+            chart.legend.isEnabled = spec.series.size > 1
+            chart.axisRight.isEnabled = false
+            chart.xAxis.position = com.github.mikephil.charting.components.XAxis.XAxisPosition.BOTTOM
+            chart.axisLeft.setDrawZeroLine(true)
+            chart.setNoDataText("")
+            chart.setTouchEnabled(true)
+            chart.setScaleEnabled(true)
+            chart.invalidate()
+            chart.isVisible = true
+        }
+
+        /** Tải ảnh AI sinh ra từ URL (Coil); `null` ⇒ ẩn. */
+        private fun bindGeneratedImage(url: String?) {
+            val iv = binding.ivAiImage
+            if (url.isNullOrBlank()) {
+                iv.isVisible = false
+                return
+            }
+            iv.isVisible = true
+            iv.load(url) { crossfade(320) }
+        }
+
+        /** Dựng câu trả lời Generative UI vào container riêng, ẩn các khối của luồng cũ để không chồng nội dung. */
+        private fun bindGenUi(response: com.aistudymentor.usecase.chat.genui.GenUiResponse) {
+            binding.tvAiIntro.isVisible = false
+            binding.layoutStepsList.isVisible = false
+            binding.layoutStepsList.removeAllViews()
+            binding.tvAiStepsMarkdown.isVisible = false
+            binding.chartAiGraph.isVisible = false
+            binding.ivAiImage.isVisible = false
+            binding.layoutExtraExplainBox.isVisible = false
+            binding.layoutQuickNotes.isVisible = false
+            binding.layoutBtnMoreDetail.isVisible = false
+            binding.layoutBtnShorter.isVisible = false
+
+            val renderer = genUiRenderer ?: GenUiRenderer(binding.root.context).also { genUiRenderer = it }
+            binding.layoutGenUi.isVisible = true
+            renderer.render(binding.layoutGenUi, response) { onSuggestedClick(it) }
+        }
+
         fun bind(item: MessageEntity) {
             cancelTypewriter()
-            val parsed = ChatRepositoryImpl.parseStructuredAiMessage(item.content)
+            // Tin AI đã hiện sống trong thẻ streaming ⇒ item chính thức xuất hiện LIỀN MẠCH, KHÔNG trượt lại
+            // (nếu không sẽ trông như "load lại màn hình rồi hiển thị lại"). Tin chào hỏi/ảnh (không stream) vẫn trượt 1 lần.
+            if (!wasStreamed(item.conversationLocalId, item.createdAt)) {
+                maybePlayEnter(binding.root, item, fromRight = false)
+            } else {
+                enteredIds.add(item.localId)
+            }
+            val rawParsed = ChatRepositoryImpl.parseStructuredAiMessage(item.content)
+            // Khối <graph> ⇒ vẽ đồ thị trên máy; thẻ <image> ⇒ tải ảnh AI sinh ra. Bỏ cả hai khỏi phần chữ.
+            val graphBlock = com.aistudymentor.utils.mathplot.FunctionPlotter.extractGraphBlock(rawParsed.stepsMarkdown)
+            bindGraphChart(graphBlock?.let { com.aistudymentor.utils.mathplot.FunctionPlotter.parse(it) })
+            val imageUrl = IMAGE_TAG.find(rawParsed.stepsMarkdown)?.groupValues?.get(1)?.trim()
+            bindGeneratedImage(imageUrl)
+            var cleaned = rawParsed.stepsMarkdown
+            if (graphBlock != null) cleaned = com.aistudymentor.utils.mathplot.FunctionPlotter.stripGraphBlocks(cleaned)
+            if (!imageUrl.isNullOrBlank()) cleaned = IMAGE_TAG.replace(cleaned, "").trim()
+            val parsed = if (cleaned != rawParsed.stepsMarkdown) rawParsed.copy(stepsMarkdown = cleaned) else rawParsed
+
+            // Generative UI: nếu tin chứa khối <genui>{…}</genui> hợp lệ ⇒ dựng bằng view gốc; ngược lại giữ nguyên luồng cũ.
+            val genUi = com.aistudymentor.usecase.chat.genui.GenUiParser.parseFromMessage(item.content)
+                ?.let { com.aistudymentor.usecase.chat.genui.GenUiSchemaValidator.validate(it) }
 
             binding.tvAiSubjectTag.text = displaySubjectName(parsed.subject)
             // Trả lời chào hỏi tại chỗ (chủ đề "Trò chuyện") không cộng XP ⇒ ẩn huy hiệu +XP.
@@ -286,6 +431,10 @@ class MessageAdapter(
             }
             binding.tvAiTopicTag.text = deriveTopicBadge(parsed.summary, parsed.stepsMarkdown)
 
+            if (genUi != null) {
+                bindGenUi(genUi)
+            } else {
+            binding.layoutGenUi.isVisible = false
             // Chỉ chạy hiệu ứng gõ chữ khi câu trả lời MỚI hoặc LỜI GIẢI vừa đổi ("Ngắn gọn hơn").
             // Đổi bookmark / thêm "Giải thích thêm" không làm cả câu trả lời gõ lại từ đầu.
             val stepsHash = parsed.stepsMarkdown.hashCode()
@@ -299,18 +448,40 @@ class MessageAdapter(
             val conceptFormatted = formatBulletLines(parsed.keyConcept)
             val mistakeFormatted = formatBulletLines(parsed.commonMistake)
 
-            if (shouldAnimateTypewriter) {
+            val stepCount = STEP_COUNT_RE.findAll(parsed.stepsMarkdown).count()
+            val isProgressiveSteps = stepCount >= 2
+            if (isProgressiveSteps) {
+                // Phong cách Từng bước: hiện DẦN từng bước (không gõ cả loạt).
+                stepMessageIds.add(item.localId)
+                // Giải thích sâu AI vừa trả về ⇒ gắn INLINE vào đúng bước đã hỏi, không đổ vào hộp dưới.
+                val askedStep = lastAskedStep[item.localId]
+                if (askedStep != null && parsed.extraExplain.isNotBlank() &&
+                    parsed.extraExplain != lastStepExtraConsumed[item.localId]) {
+                    stepExplanations.getOrPut(item.localId) { mutableMapOf() }[askedStep] = parsed.extraExplain.trim()
+                    lastStepExtraConsumed[item.localId] = parsed.extraExplain
+                    pendingStepExplain.remove(item.localId)
+                }
+                bindStructuredSteps(item.localId, parsed.stepsMarkdown)
+            } else if (shouldAnimateTypewriter) {
                 bindStructuredStepsStreaming(
                     markdownText = parsed.stepsMarkdown,
                     conceptText = conceptFormatted,
                     mistakeText = mistakeFormatted
                 )
             } else {
-                bindStructuredSteps(parsed.stepsMarkdown)
+                bindStructuredSteps(item.localId, parsed.stepsMarkdown)
             }
             bindQuickNotes(item.localId, conceptFormatted, mistakeFormatted)
 
-            bindExtraExplain(item.localId, parsed.extraExplain)
+            // Từng bước: giải thích theo từng bước (inline) ⇒ ẩn hộp "Giải thích thêm" chung ở dưới.
+            if (isProgressiveSteps) {
+                binding.layoutExtraExplainBox.isVisible = false
+                binding.layoutBtnMoreDetail.isVisible = false
+            } else {
+                binding.layoutBtnMoreDetail.isVisible = true
+                bindExtraExplain(item.localId, parsed.extraExplain)
+            }
+            }
 
             if (item.bookmark) {
                 binding.btnMsgBookmark.text = "Đã lưu"
@@ -427,7 +598,7 @@ class MessageAdapter(
             }
         }
 
-        private fun bindStructuredSteps(markdownText: String) {
+        private fun bindStructuredSteps(messageId: Long, markdownText: String) {
             val cleanedText = stripMarkdownNoise(markdownText)
             val lines = cleanedText.lines().map { it.trim() }.filter { it.isNotBlank() }
             val stepRegex = Regex("^(?:\\*\\*)?Bước\\s*(\\d+)[:.]?(?:\\*\\*)?\\s*(.+)$", RegexOption.IGNORE_CASE)
@@ -435,85 +606,198 @@ class MessageAdapter(
             val introLines = mutableListOf<String>()
             val steps = mutableListOf<Pair<String, String>>()
             val outroLines = mutableListOf<String>()
-
             for (line in lines) {
                 val match = stepRegex.find(line)
-                if (match != null) {
-                    steps.add(match.groupValues[1] to stripMarkdownNoise(match.groupValues[2].trim()))
-                } else if (steps.isEmpty()) {
-                    introLines.add(stripMarkdownNoise(line))
-                } else {
-                    outroLines.add(stripMarkdownNoise(line))
-                }
+                if (match != null) steps.add(match.groupValues[1] to stripMarkdownNoise(match.groupValues[2].trim()))
+                else if (steps.isEmpty()) introLines.add(stripMarkdownNoise(line))
+                else outroLines.add(stripMarkdownNoise(line))
             }
 
-            if (steps.isNotEmpty()) {
-                val introText = introLines.joinToString("\n")
-                binding.tvAiIntro.isVisible = introText.isNotBlank()
-                if (introText.isNotBlank()) {
-                    binding.tvAiIntro.text = styleSectionHeadings(introText)
-                }
-
-                binding.layoutStepsList.isVisible = true
-                binding.layoutStepsList.removeAllViews()
-                val ctx = binding.root.context
-                val density = ctx.resources.displayMetrics.density
-
-                steps.forEachIndexed { idx, (numStr, bodyStr) ->
-                    val row = LinearLayout(ctx).apply {
-                        orientation = LinearLayout.HORIZONTAL
-                        gravity = Gravity.TOP
-                        layoutParams = LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.WRAP_CONTENT
-                        ).apply {
-                            if (idx > 0) topMargin = (12 * density).toInt()
-                        }
-                    }
-
-                    val badge = TextView(ctx).apply {
-                        layoutParams = LinearLayout.LayoutParams(
-                            (24 * density).toInt(),
-                            (24 * density).toInt()
-                        ).apply {
-                            marginEnd = (10 * density).toInt()
-                        }
-                        gravity = Gravity.CENTER
-                        text = "$numStr."
-                        setTextColor(Pal.TEAL_STRONG)
-                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-                        setTypeface(typeface, Typeface.BOLD)
-                    }
-
-                    val stepBody = TextView(ctx).apply {
-                        layoutParams = LinearLayout.LayoutParams(
-                            0,
-                            ViewGroup.LayoutParams.WRAP_CONTENT,
-                            1f
-                        )
-                        setTextColor(Pal.INK)
-                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-                        setLineSpacing((5 * density), 1f)
-                        text = bodyStr
-                    }
-
-                    row.addView(badge)
-                    row.addView(stepBody)
-                    binding.layoutStepsList.addView(row)
-                }
-
-                val outroText = outroLines.joinToString("\n\n")
-                binding.tvAiStepsMarkdown.isVisible = outroText.isNotBlank()
-                if (outroText.isNotBlank()) {
-                    binding.tvAiStepsMarkdown.text = styleSectionHeadings(outroText)
-                }
-            } else {
+            if (steps.isEmpty()) {
                 binding.tvAiIntro.isVisible = false
                 binding.layoutStepsList.isVisible = false
                 binding.tvAiStepsMarkdown.isVisible = true
                 binding.tvAiStepsMarkdown.text = styleSectionHeadings(cleanedText)
+                return
+            }
+
+            val introText = introLines.joinToString("\n")
+            binding.tvAiIntro.isVisible = introText.isNotBlank()
+            if (introText.isNotBlank()) binding.tvAiIntro.text = styleSectionHeadings(introText)
+
+            val ctx = binding.root.context
+            val density = ctx.resources.displayMetrics.density
+            // Hiện DẦN: nhiều bước ⇒ mặc định lộ 1 bước, "Đã hiểu" tăng dần. Một bước ⇒ hiện luôn.
+            val progressive = steps.size >= 2
+            val revealed = if (progressive) (revealedSteps[messageId] ?: 1).coerceIn(1, steps.size) else steps.size
+
+            binding.layoutStepsList.isVisible = true
+            binding.layoutStepsList.removeAllViews()
+            val explMap = stepExplanations[messageId]
+            val pendingStep = pendingStepExplain[messageId]
+            var newestStepView: android.view.View? = null
+            for (idx in 0 until revealed) {
+                val (numStr, bodyStr) = steps[idx]
+                val rowView = buildStepRow(ctx, density, idx, numStr, bodyStr)
+                binding.layoutStepsList.addView(rowView)
+                if (idx == revealed - 1) newestStepView = rowView
+                // Giải thích sâu inline cho bước này (nếu đã có).
+                explMap?.get(idx)?.takeIf { it.isNotBlank() }?.let {
+                    binding.layoutStepsList.addView(buildStepExplain(ctx, density, it))
+                }
+                // Đang chờ AI giảng kỹ hơn bước này.
+                if (pendingStep == idx) {
+                    binding.layoutStepsList.addView(buildStepLoading(ctx, density))
+                }
+            }
+            // Bước mới lộ ra (lần đầu hoặc sau khi bấm "Đã hiểu") trượt vào; cuộn lại không nháy.
+            if (progressive) {
+                val prevAnimated = animatedReveal[messageId] ?: 0
+                if (revealed > prevAnimated) {
+                    animatedReveal[messageId] = revealed
+                    newestStepView?.let { playStepReveal(it) }
+                }
+            }
+
+            val allShown = revealed >= steps.size
+            val finished = messageId in finishedSteps
+            // Câu hỏi "đã hiểu chưa?": hiện khi là từng bước, KHÔNG đang chờ giải thích, và chưa kết thúc.
+            if (progressive && pendingStep == null && !finished) {
+                binding.layoutStepsList.addView(buildStepPrompt(ctx, density, messageId, revealed, steps, allShown))
+            }
+            // Kết luận chỉ hiện khi đã lộ hết bước và học sinh xác nhận hiểu bước cuối (hoặc không phải từng bước).
+            if (!progressive || (allShown && finished)) {
+                val outroText = outroLines.joinToString("\n\n")
+                binding.tvAiStepsMarkdown.isVisible = outroText.isNotBlank()
+                if (outroText.isNotBlank()) binding.tvAiStepsMarkdown.text = styleSectionHeadings(outroText)
+            } else {
+                binding.tvAiStepsMarkdown.isVisible = false
             }
         }
+
+        private fun buildStepRow(ctx: android.content.Context, density: Float, idx: Int, numStr: String, bodyStr: String): android.view.View {
+            val row = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.TOP
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    if (idx > 0) topMargin = (12 * density).toInt()
+                }
+            }
+            val badge = TextView(ctx).apply {
+                layoutParams = LinearLayout.LayoutParams((24 * density).toInt(), (24 * density).toInt()).apply { marginEnd = (10 * density).toInt() }
+                gravity = Gravity.CENTER
+                text = "$numStr."
+                setTextColor(Pal.TEAL_STRONG)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                setTypeface(typeface, Typeface.BOLD)
+            }
+            val stepBody = TextView(ctx).apply {
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                setTextColor(Pal.INK)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                setLineSpacing((5 * density), 1f)
+                text = bodyStr
+            }
+            row.addView(badge); row.addView(stepBody)
+            return row
+        }
+
+        /** Sau bước đang hiện: câu hỏi "đã hiểu chưa?" + 2 nút. [allShown] = đang ở bước cuối. */
+        private fun buildStepPrompt(ctx: android.content.Context, density: Float, messageId: Long, revealed: Int, steps: List<Pair<String, String>>, allShown: Boolean): android.view.View {
+            val container = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (16 * density).toInt() }
+            }
+            container.addView(TextView(ctx).apply {
+                text = if (allShown) "Bạn đã hiểu bước $revealed chưa? Đây là bước cuối rồi."
+                    else "Bạn đã hiểu bước $revealed chưa? Mình cùng sang bước tiếp nhé."
+                setTextColor(Pal.TEAL_STRONG)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                setTypeface(typeface, Typeface.BOLD)
+            })
+            val row = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (10 * density).toInt() }
+            }
+            val okLabel = if (allShown) "Đã hiểu, xong 🎉" else "Đã hiểu 👍"
+            val btnOk = makeStepChip(ctx, density, okLabel, true) {
+                if (allShown) finishedSteps.add(messageId)              // bước cuối ⇒ kết thúc, hiện kết luận
+                else revealedSteps[messageId] = (revealedSteps[messageId] ?: 1) + 1  // sang bước kế
+                val pos = currentList.indexOfFirst { it.localId == messageId }
+                if (pos >= 0) notifyItemChanged(pos)
+            }
+            (btnOk.layoutParams as LinearLayout.LayoutParams).marginEnd = (10 * density).toInt()
+            val btnNo = makeStepChip(ctx, density, "Chưa hiểu, giảng kỹ hơn", false) {
+                val (num, body) = steps[revealed - 1]
+                lastAskedStep[messageId] = revealed - 1
+                pendingStepExplain[messageId] = revealed - 1         // hiện "đang giảng…" ngay dưới bước
+                onImproveClick(messageId, com.aistudymentor.usecase.chat.ImproveAnswerUseCase.MODE_EXPLAIN_STEP_PREFIX + "Bước $num: $body")
+                val pos = currentList.indexOfFirst { it.localId == messageId }
+                if (pos >= 0) notifyItemChanged(pos)
+            }
+            row.addView(btnOk); row.addView(btnNo)
+            container.addView(row)
+            return container
+        }
+
+        /** Hộp giải thích sâu hiện NGAY DƯỚI bước (khi bấm "Chưa hiểu"): nền teal nhạt, thụt vào cho dễ nhìn. */
+        private fun buildStepExplain(ctx: android.content.Context, density: Float, text: String): android.view.View {
+            val box = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    topMargin = (8 * density).toInt(); marginStart = (34 * density).toInt()
+                }
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = 12 * density
+                    setColor(android.graphics.Color.parseColor("#EAF6F3"))
+                }
+                val p = (12 * density).toInt(); setPadding(p, (10 * density).toInt(), p, (10 * density).toInt())
+            }
+            box.addView(TextView(ctx).apply {
+                this.text = "💡 Giảng kỹ hơn"
+                setTextColor(Pal.TEAL_STRONG)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+                setTypeface(typeface, Typeface.BOLD)
+            })
+            box.addView(TextView(ctx).apply {
+                this.text = styleSectionHeadings(stripMarkdownNoise(text))
+                setTextColor(Pal.INK_2)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                setLineSpacing((5 * density), 1f)
+                (layoutParams as? LinearLayout.LayoutParams)?.topMargin = (4 * density).toInt()
+            })
+            return box
+        }
+
+        /** Dòng "đang giảng kỹ hơn…" chờ AI trả về, hiện dưới bước đang hỏi. */
+        private fun buildStepLoading(ctx: android.content.Context, density: Float): android.view.View =
+            TextView(ctx).apply {
+                text = "Đang giảng kỹ hơn bước này…"
+                setTextColor(Pal.TEAL_STRONG)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+                setTypeface(typeface, Typeface.ITALIC)
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    topMargin = (8 * density).toInt(); marginStart = (34 * density).toInt()
+                }
+            }
+
+        private fun makeStepChip(ctx: android.content.Context, density: Float, label: String, filled: Boolean, onClick: () -> Unit): TextView =
+            TextView(ctx).apply {
+                text = label
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                setTypeface(typeface, Typeface.BOLD)
+                val padH = (16 * density).toInt(); val padV = (9 * density).toInt()
+                setPadding(padH, padV, padH, padV)
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = 20 * density
+                    if (filled) setColor(Pal.TEAL_STRONG)
+                    else { setColor(android.graphics.Color.TRANSPARENT); setStroke((1.5 * density).toInt(), Pal.TEAL_STRONG) }
+                }
+                setTextColor(if (filled) android.graphics.Color.WHITE else Pal.TEAL_STRONG)
+                isClickable = true
+                setOnClickListener { bounce(it); onClick() }
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            }
 
         /**
          * Hiệu ứng gõ chữ từ từ (Typewriter / Streaming) cho câu trả lời mới của AI:
@@ -737,8 +1021,17 @@ class MessageAdapter(
                 val lineEnd = body.indexOf('\n')
                 body = if (lineEnd >= 0) body.substring(lineEnd + 1) else ""
             }
+            // Khi chữ đang chảy, cắt bỏ từ marker cấu trúc trở đi để KHÔNG nhá JSON <genui> / mã sơ đồ / đồ thị / URL ảnh thô.
+            listOf("<genui>", "<diagram>", "<graph>", "<image>")
+                .mapNotNull { tag -> body.indexOf(tag, 0, ignoreCase = true).takeIf { it >= 0 } }
+                .minOrNull()
+                ?.let { body = body.substring(0, it) }
             val cut = Regex("(?im)^[\\s#*💡⚠️✨\\-•]*(Khái niệm chính|Lỗi thường gặp|Gợi ý luyện tiếp)").find(body)
             if (cut != null) body = body.substring(0, cut.range.first)
+            // Phong cách Từng bước: lúc chữ đang chảy CHỈ hiện tới hết Bước 1 (khớp với "hiện dần" ở bản chính thức),
+            // tránh cảnh hiện hết các bước rồi lại co về 1 bước.
+            val stepHeads = Regex("(?im)^\\s*(?:\\*\\*)?Bước\\s*\\d+[:.]").findAll(body).toList()
+            if (stepHeads.size >= 2) body = body.substring(0, stepHeads[1].range.first)
             return styleSectionHeadings(stripMarkdownNoise(body))
         }
 

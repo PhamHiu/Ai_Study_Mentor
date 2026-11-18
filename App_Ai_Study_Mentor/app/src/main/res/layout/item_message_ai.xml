@@ -178,6 +178,36 @@
             android:textColor="@color/ink"
             android:textSize="16sp" />
 
+        <!-- Generative UI: các khối có cấu trúc (markdown/công thức/bảng/lưu ý/gợi ý) do AI trả về,
+             dựng bằng view gốc trong MessageAdapter. Ẩn khi tin không phải GenUI. -->
+        <LinearLayout
+            android:id="@+id/layoutGenUi"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="vertical"
+            android:visibility="gone" />
+
+        <!-- Đồ thị hàm số do AI mô tả bằng khối ```graph``` (vẽ trên máy, không phải ảnh) -->
+        <com.github.mikephil.charting.charts.LineChart
+            android:id="@+id/chartAiGraph"
+            android:layout_width="match_parent"
+            android:layout_height="230dp"
+            android:layout_marginTop="10dp"
+            android:visibility="gone" />
+
+        <!-- Ảnh THẬT do AI sinh ra (tải URL bằng Coil) -->
+        <ImageView
+            android:id="@+id/ivAiImage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:adjustViewBounds="true"
+            android:maxHeight="360dp"
+            android:scaleType="fitCenter"
+            android:contentDescription="Ảnh minh họa do AI tạo"
+            android:visibility="gone" />
+
         <!-- Hộp Giải thích thêm (.box teal-soft khi nhấn Giải thích thêm) -->
         <LinearLayout
             android:id="@+id/layoutExtraExplainBox"

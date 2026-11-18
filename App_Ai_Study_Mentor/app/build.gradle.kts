@@ -50,6 +50,8 @@ android {
             buildConfigField("String", "DEEPSEEK_KEY_MEMORY", localProp("DEEPSEEK_KEY_MEMORY"))
             buildConfigField("String", "DEEPSEEK_KEY_CONTENT", localProp("DEEPSEEK_KEY_CONTENT"))
             buildConfigField("String", "OPENAI_API_KEY", localProp("OPENAI_API_KEY"))
+            buildConfigField("String", "IMAGE_API_KEY", localProp("IMAGE_API_KEY"))
+            buildConfigField("String", "IMAGE_MODEL", localProp("IMAGE_MODEL", "bh5/gemini-3.1-flash-lite-image"))
             // DỮ LIỆU GIẢ (chỉ bản debug): true = đăng nhập giả luôn thành công + bơm dữ liệu mẫu vào Room
             // (src/debug/java/com/aistudymentor/fakedata/). false = đăng nhập Supabase thật. Mọi code xử lý vẫn là code thật.
             buildConfigField("Boolean", "USE_FAKE_DATA", localProps.getProperty("USE_FAKE_DATA") ?: "true")
@@ -61,6 +63,8 @@ android {
             buildConfigField("String", "DEEPSEEK_KEY_MEMORY", "\"\"")
             buildConfigField("String", "DEEPSEEK_KEY_CONTENT", "\"\"")
             buildConfigField("String", "OPENAI_API_KEY", "\"\"")
+            buildConfigField("String", "IMAGE_API_KEY", "\"\"")
+            buildConfigField("String", "IMAGE_MODEL", localProp("IMAGE_MODEL", "bh5/gemini-3.1-flash-lite-image"))
             buildConfigField("Boolean", "USE_FAKE_DATA", "false")   // bản release không có dữ liệu giả
             // R8 — rule ở src/main/keepRules/rules.keep
             optimization {

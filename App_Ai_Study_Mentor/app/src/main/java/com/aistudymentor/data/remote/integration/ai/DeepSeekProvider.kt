@@ -67,7 +67,7 @@ class DeepSeekProvider @Inject constructor(
         /** AI2 — tóm tắt / bộ nhớ hội thoại. */
         const val DEFAULT_MEMORY_MODEL = "deepseek-v4.1-flash-req"
         /** AI1 — xử lý nội dung tệp (văn bản sau OCR). */
-        const val DEFAULT_CONTENT_MODEL = "deepseek-v4.1-flash-1017"
+        const val DEFAULT_CONTENT_MODEL = "deepseek-v4.1-flash"
 
         val MAIN_KEY: String get() = com.aistudymentor.BuildConfig.DEEPSEEK_KEY_MAIN
     }
