@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="d_home_greeting">Chào bạn, cùng học nhé!</string>
+    <string name="d_home_ask">Hỏi bất kỳ bài tập nào…</string>
+    <string name="d_continue_learning">Tiếp tục học</string>
+    <string name="d_view_all">Xem tất cả</string>
+    <string name="d_create_review">Tạo bài ôn</string>
+    <string name="d_view_topic">Xem chủ đề</string>
+    <string name="d_streak_current">%1$s ngày liên tiếp</string>
+    <string name="d_streak_best">Kỷ lục %1$s ngày</string>
+    <string name="d_completed_attempts">Lượt hoàn tất</string>
+    <string name="d_short_duration">%1$s giờ %2$s phút</string>
+    <string name="d_short_seconds">%1$s giây</string>
+    <string name="d_reward_avatars">Avatar &amp; khung</string>
+    <string name="d_reward_level">Cấp %1$d</string>
+    <string name="d_claim">Nhận</string>
+    <string name="d_xp_sources">Cách nhận XP</string>
+    <string name="d_xp_chat">Hỏi bài với AI</string>
+    <string name="d_xp_practice">Luyện tập đúng 1 câu</string>
+    <string name="d_xp_standard">Màn Dễ / TB / Khó</string>
+    <string name="d_xp_exam">Hoàn thành Exam</string>
+    <string name="d_xp_review">Ôn câu trả lời đã lưu</string>
+    <string name="d_xp_retake">Làm lại quiz đã xong</string>
+    <string name="d_xp_amount">+%1$d XP</string>
+    <string name="d_xp_daily">+%1$d · 1 lần/ngày</string>
+    <string name="d_xp_stage_default">+20 / 40 / 60</string>
+    <string name="d_xp_exam_default">+50</string>
+    <string name="d_bookmark_count">%1$d câu trả lời</string>
+    <string name="d_bookmark_hint">Mở câu trả lời để ôn lại · tối đa +2 XP/hội thoại/ngày.</string>
+    <string name="d_xp_default_note">Mức mặc định cho màn chơi; XP thực được ghi ở kết quả bài.</string>
+    <string name="d_chart_hint">Vuốt ngang để xem thêm ngày.</string>
+    <string name="d_first_answer_counts">Lượt đầu · %1$s / %2$s đúng</string>
+    <string-array name="d_weekdays"><item>T2</item><item>T3</item><item>T4</item><item>T5</item><item>T6</item><item>T7</item><item>CN</item></string-array>
+    <string name="d_reviewed_today">Đã ôn hôm nay</string>
+    <string name="d_review_xp">+2 XP</string>
+    <string name="d_level_bound">Cấp %1$s · %2$s XP</string>
+    <string name="d_reward_xp_summary">%1$s XP · %2$s</string>
+</resources>

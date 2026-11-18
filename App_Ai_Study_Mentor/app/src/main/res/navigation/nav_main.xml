@@ -124,6 +124,18 @@
             android:defaultValue="-1L"
             app:argType="long" />
     </fragment>
+    <!-- ── history (D): bookmark · đọc lại hội thoại offline ── -->
+    <fragment
+        android:id="@+id/bookmarkFragment"
+        android:name="com.aistudymentor.ui.history.BookmarkFragment"
+        android:label="@string/history_bookmark_title" />
+    <fragment
+        android:id="@+id/conversationReviewFragment"
+        android:name="com.aistudymentor.ui.history.ConversationReviewFragment"
+        android:label="@string/history_review_title">
+        <argument android:name="conversationLocalId" app:argType="long" />
+        <argument android:name="messageUid" app:argType="string" android:defaultValue="" />
+    </fragment>
     <!-- ── history: bookmark ── -->
     <!-- ── game (C): stageList · quizPlay · quizResult ──
          Mở bằng navigate(R.id.<màn>, bundleOf(AppConstants.NavArgs.<KEY> to id)) — khóa: gameId · quizId · attemptLocalId -->

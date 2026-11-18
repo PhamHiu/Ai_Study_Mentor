@@ -1,0 +1,21 @@
+package com.aistudymentor.data.remote.dto.history
+
+import kotlinx.serialization.Serializable
+
+/**
+ * Một hội thoại trong lịch sử / gợi ý ôn tập (06, Mục 3 và 5.1; F16–F20).
+ * Do Room tổng hợp, không gọi API lịch sử. localId chỉ dùng điều hướng trên máy.
+ * Thời gian DTO là ISO 8601 UTC; uid dùng làm sourceRefUid khi cộng XP ôn tập.
+ */
+@Serializable
+data class HistoryItemDto(
+    val localId: Long,
+    val uid: String,
+    val title: String?,
+    val subject: String?,
+    val summary: String?,
+    /** Số tin nhắn của user trong hội thoại, không đếm câu trả lời AI. */
+    val questionCount: Long,
+    val createdAt: String,
+    val updatedAt: String
+)

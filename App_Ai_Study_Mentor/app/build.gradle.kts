@@ -33,6 +33,7 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
+        testInstrumentationRunner = "com.aistudymentor.GamificationTestRunner"
 
 
         buildConfigField("String", "SUPABASE_URL", localProp("SUPABASE_URL", "https://example.supabase.co"))
@@ -158,6 +159,12 @@ dependencies {
     // Biểu đồ
     implementation(libs.mpandroidchart)
 
-    // Unit test (src/test) — JUnit 4
+    // D: danh sách lịch sử / bookmark.
+    implementation(libs.androidx.recyclerview)
+
+    // D: unit test và integration test dùng Room thật trong bộ nhớ.
     testImplementation(libs.junit)
+    androidTestImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+
 }

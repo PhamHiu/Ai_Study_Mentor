@@ -7,6 +7,7 @@ import com.aistudymentor.utils.AppConstants
 import com.aistudymentor.utils.AppResult
 import com.aistudymentor.utils.QuizGrader
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 
 /**
  * Trả lời 1 câu (F27): chấm NGAY TRÊN MÁY bằng [QuizGrader] rồi lưu câu trả lời vào Room.
@@ -57,6 +58,8 @@ class AnswerQuestionUseCase @Inject constructor(
                 )
             )
             AppResult.Success(grade)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             AppResult.Error(AppConstants.ErrorCode.UNKNOWN, "Không lưu được câu trả lời, vui lòng thử lại")
         }

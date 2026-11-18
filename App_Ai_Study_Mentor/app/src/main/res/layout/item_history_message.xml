@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:layout_marginHorizontal="16dp" android:layout_marginVertical="6dp"
+    app:cardCornerRadius="16dp" app:cardElevation="0dp" app:strokeWidth="1dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="16dp" android:orientation="vertical">
+        <TextView android:id="@+id/tvSender" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textAppearance="?attr/textAppearanceTitleSmall" />
+        <TextView android:id="@+id/tvDate" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:textAppearance="?attr/textAppearanceLabelSmall" />
+        <TextView android:id="@+id/tvContent" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:textAppearance="?attr/textAppearanceBodyLarge" android:textIsSelectable="true" />
+        <TextView android:id="@+id/tvAttachment" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:text="@string/history_attachment"
+            android:visibility="gone" android:textAppearance="?attr/textAppearanceBodySmall" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnBookmark"
+            style="?attr/materialButtonOutlinedStyle" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="12dp" android:minHeight="48dp"
+            android:text="@string/history_save_answer" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnOpen"
+            style="?attr/borderlessButtonStyle" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:minHeight="48dp" android:text="@string/history_open_conversation" android:visibility="gone" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

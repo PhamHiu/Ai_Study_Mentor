@@ -1,5 +1,6 @@
 package com.aistudymentor.data.repository
 
+import android.util.Log
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -17,7 +18,6 @@ import com.aistudymentor.data.local.entity.GameEntity
 import com.aistudymentor.data.local.entity.MessageEntity
 import com.aistudymentor.data.local.entity.QuestionEntity
 import com.aistudymentor.data.local.entity.QuizEntity
-import com.aistudymentor.data.local.entity.XpLedgerEntity
 import com.aistudymentor.data.remote.integration.ai.AiAnswerDto
 import com.aistudymentor.data.remote.integration.ai.AiPrompts
 import com.aistudymentor.data.remote.integration.ai.AiQuestionDto
@@ -26,11 +26,13 @@ import com.aistudymentor.utils.AppConstants
 import com.aistudymentor.utils.AppResult
 import com.aistudymentor.utils.ConversationTopic
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
+import java.time.Clock
 import java.text.Normalizer
 import java.util.Locale
 import java.util.UUID
@@ -45,20 +47,37 @@ import kotlin.math.sqrt
  *
  * Tuân thủ nghiêm ngặt luật A3, A4:
  * - Ghi Room + `outboxDao.enqueue(...)` trong cùng 1 transaction `db.withTransaction`.
- * - Gọi `syncScheduler.enqueue()` sau khi ghi xong.
+ * - Gọi `enqueueAfterCommit()` sau khi ghi xong.
  * - Tuyệt đối không dùng `OnConflictStrategy.REPLACE` trên `conversations` (tránh CASCADE xóa `messages`).
  */
 @Singleton
-class ChatRepositoryImpl @Inject constructor(
-    @ApplicationContext private val context: Context,
+class ChatRepositoryImpl internal constructor(
+    private val context: Context,
     private val db: AppDatabase,
     private val conversationDao: ConversationDao,
     private val gamificationDao: GamificationDao,
     private val profileDao: ProfileDao,
     private val gameDao: GameDao,
     private val outboxDao: OutboxDao,
-    private val syncScheduler: SyncScheduler
+    private val clock: Clock,
+    private val scheduleSync: () -> Unit
 ) : IChatRepository {
+    @Inject constructor(
+        @ApplicationContext context: Context, db: AppDatabase, conversationDao: ConversationDao,
+        gamificationDao: GamificationDao, profileDao: ProfileDao, gameDao: GameDao,
+        outboxDao: OutboxDao, syncScheduler: SyncScheduler
+    ) : this(context, db, conversationDao, gamificationDao, profileDao, gameDao, outboxDao,
+        Clock.systemUTC(), syncScheduler::enqueue)
+
+    private val xpTransactions = GamificationTransactions(db, gamificationDao, profileDao, db.configDao(), outboxDao)
+    private class ChatWriteFailure(val failure: AppResult.Error) : RuntimeException(failure.message)
+
+    private fun enqueueAfterCommit() {
+        try { scheduleSync() }
+        catch (e: CancellationException) { throw e }
+        catch (e: Exception) { Log.w("Chat", "Dữ liệu đã lưu, chưa hẹn được backup", e) }
+    }
+
 
     override fun observeConversations(): Flow<List<ConversationEntity>> =
         conversationDao.observeConversations()
@@ -483,25 +502,41 @@ class ChatRepositoryImpl @Inject constructor(
         requestState: String,
         scheduleSync: Boolean
     ) {
-        conversationDao.updateMessageRequestState(messageLocalId, requestState)
+        db.withTransaction {
+            val current = conversationDao.getMessage(messageLocalId) ?: return@withTransaction
+            // Kết quả đã commit không bị caller cũ đổi ngược về PROCESSING/FAILED.
+            if (current.requestState != AppConstants.RequestState.COMPLETED ||
+                requestState == AppConstants.RequestState.COMPLETED) {
+                conversationDao.updateMessageRequestState(messageLocalId, requestState)
+            }
+        }
         if (scheduleSync) {
-            syncScheduler.enqueue()
+            enqueueAfterCommit()
         }
     }
 
     override suspend fun saveAiAnswerAndRewardXp(
         userMessageLocalId: Long,
         aiAnswer: AiAnswerDto
-    ): AppResult<MessageEntity> {
-        val userMsg = conversationDao.getMessage(userMessageLocalId)
-            ?: return AppResult.Error(AppConstants.ErrorCode.NO_DATA, "Không tìm thấy câu hỏi gốc.")
-        val conv = conversationDao.getConversation(userMsg.conversationLocalId)
-            ?: return AppResult.Error(AppConstants.ErrorCode.NO_DATA, "Không tìm thấy hội thoại.")
-
-        val now = System.currentTimeMillis()
-        val formattedContent = formatAiAnswerContent(aiAnswer)
-
+    ): AppResult<MessageEntity> = try {
         val savedAiMessage = db.withTransaction {
+            val userMsg = conversationDao.getMessage(userMessageLocalId)
+                ?: throw ChatWriteFailure(AppResult.Error(AppConstants.ErrorCode.NO_DATA, "Không tìm thấy câu hỏi gốc."))
+            if (userMsg.sender != SENDER_USER) {
+                throw ChatWriteFailure(AppResult.Error(AppConstants.ErrorCode.VALIDATION, "Nguồn phải là câu hỏi của người dùng."))
+            }
+            // Cùng câu hỏi luôn có cùng UUID trả lời, kể cả hai caller xử lý đồng thời.
+            val replyUid = UUID.nameUUIDFromBytes(
+                ("aistudymentor:chat-answer:" + userMsg.uid).toByteArray(Charsets.UTF_8)
+            ).toString()
+            conversationDao.findMessageByUid(replyUid)?.let { return@withTransaction it }
+            if (userMsg.requestState == AppConstants.RequestState.COMPLETED) {
+                throw ChatWriteFailure(AppResult.Error(AppConstants.ErrorCode.VALIDATION, "Câu hỏi đã có câu trả lời."))
+            }
+            val conv = conversationDao.getConversation(userMsg.conversationLocalId)
+                ?: throw ChatWriteFailure(AppResult.Error(AppConstants.ErrorCode.NO_DATA, "Không tìm thấy hội thoại."))
+            val now = clock.millis()
+            val formattedContent = formatAiAnswerContent(aiAnswer)
             // 1. Đổi trạng thái câu hỏi user sang COMPLETED
             conversationDao.updateMessageRequestState(
                 localId = userMsg.localId,
@@ -510,6 +545,7 @@ class ChatRepositoryImpl @Inject constructor(
 
             // 2. Lưu tin nhắn trả lời của AI + xếp hàng outbox MESSAGE
             val aiMsg = MessageEntity(
+                uid = replyUid,
                 conversationLocalId = conv.localId,
                 sender = SENDER_AI,
                 content = formattedContent,
@@ -582,46 +618,23 @@ class ChatRepositoryImpl @Inject constructor(
                 now = now
             )
 
-            // 5. Cộng +5 XP vào xp_ledger + cập nhật users.total_xp & level trong cùng transaction (06, Mục 9.2)
-            val xpEntry = XpLedgerEntity(
-                sourceType = XP_SOURCE_CHAT,
-                sourceRefUid = aiMsg.uid,
-                xpAmount = AppConstants.Xp.CHAT,
-                createdAt = now
-            )
-            gamificationDao.insertXp(xpEntry)
-            outboxDao.enqueue(
-                entity = AppConstants.SyncEntity.XP,
-                uid = xpEntry.uid,
-                version = 1,
-                now = now
-            )
 
-            val profile = profileDao.get()
-            if (profile != null) {
-                val totalXp = gamificationDao.sumXp()
-                val newLevel = calculateLevel(totalXp)
-                val nextProfileVersion = profile.rowVersion + 1
-                val updatedProfile = profile.copy(
-                    totalXp = totalXp,
-                    level = newLevel,
-                    updatedAt = now,
-                    rowVersion = nextProfileVersion
-                )
-                profileDao.update(updatedProfile)
-                outboxDao.enqueue(
-                    entity = AppConstants.SyncEntity.PROFILE,
-                    uid = updatedProfile.userUid,
-                    version = nextProfileVersion,
-                    now = now
-                )
+            // Cùng lõi với addXp/settleAttemptXp của D; lỗi XP rollback cả câu trả lời.
+            when (val xp = xpTransactions.grant(AppConstants.XpSourceType.CHAT, aiMsg.uid, AppConstants.Xp.CHAT, now)) {
+                is AppResult.Error -> throw ChatWriteFailure(xp)
+                is AppResult.Success -> Unit
             }
-
             aiMsg.copy(localId = aiLocalId)
         }
-
-        syncScheduler.enqueue()
-        return AppResult.Success(savedAiMessage)
+        enqueueAfterCommit()
+        AppResult.Success(savedAiMessage)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: ChatWriteFailure) {
+        e.failure
+    } catch (e: Exception) {
+        Log.e("Chat", "Không thể lưu câu trả lời và XP", e)
+        AppResult.Error(AppConstants.ErrorCode.UNKNOWN, "Không thể lưu câu trả lời. Vui lòng thử lại.")
     }
 
     override suspend fun saveImprovedAnswer(
@@ -665,7 +678,7 @@ class ChatRepositoryImpl @Inject constructor(
             msg
         }
 
-        syncScheduler.enqueue()
+        enqueueAfterCommit()
         return AppResult.Success(updatedMsg)
     }
 
@@ -690,7 +703,7 @@ class ChatRepositoryImpl @Inject constructor(
             )
         }
 
-        syncScheduler.enqueue()
+        enqueueAfterCommit()
         return AppResult.Success(newBookmarkState)
     }
 
@@ -716,7 +729,7 @@ class ChatRepositoryImpl @Inject constructor(
             )
         }
 
-        syncScheduler.enqueue()
+        enqueueAfterCommit()
         return AppResult.Success(newFavorite)
     }
 
@@ -748,7 +761,7 @@ class ChatRepositoryImpl @Inject constructor(
             )
         }
 
-        syncScheduler.enqueue()
+        enqueueAfterCommit()
         return AppResult.Success(title)
     }
 
@@ -849,7 +862,7 @@ class ChatRepositoryImpl @Inject constructor(
             createdQuizId
         }
 
-        syncScheduler.enqueue()
+        enqueueAfterCommit()
         return AppResult.Success(quizLocalId)
     }
 
@@ -861,56 +874,8 @@ class ChatRepositoryImpl @Inject constructor(
         return if (!name.isNullOrBlank()) name else "Minh Anh"
     }
 
-    override suspend fun savePracticeResultXp(quizLocalId: Long, xpEarned: Int): AppResult<Boolean> {
-        if (xpEarned <= 0) {
-            syncScheduler.enqueue()
-            return AppResult.Success(true)
-        }
-        val now = System.currentTimeMillis()
-        val quiz = if (quizLocalId > 0L) gameDao.getQuiz(quizLocalId) else null
-        val sourceUid = quiz?.uid ?: UUID.randomUUID().toString()
-
-        db.withTransaction {
-            val xpEntry = XpLedgerEntity(
-                sourceType = "practice",
-                sourceRefUid = sourceUid,
-                xpAmount = xpEarned,
-                createdAt = now
-            )
-            gamificationDao.insertXp(xpEntry)
-            outboxDao.enqueue(
-                entity = AppConstants.SyncEntity.XP,
-                uid = xpEntry.uid,
-                version = 1,
-                now = now
-            )
-
-            val profile = profileDao.get()
-            if (profile != null) {
-                val totalXp = gamificationDao.sumXp()
-                val newLevel = calculateLevel(totalXp)
-                val nextProfileVersion = profile.rowVersion + 1
-                val updatedProfile = profile.copy(
-                    totalXp = totalXp,
-                    level = newLevel,
-                    updatedAt = now,
-                    rowVersion = nextProfileVersion
-                )
-                profileDao.update(updatedProfile)
-                outboxDao.enqueue(
-                    entity = AppConstants.SyncEntity.PROFILE,
-                    uid = updatedProfile.userUid,
-                    version = nextProfileVersion,
-                    now = now
-                )
-            }
-        }
-        syncScheduler.enqueue()
-        return AppResult.Success(true)
-    }
-
     override fun triggerManualSync() {
-        syncScheduler.enqueue()
+        enqueueAfterCommit()
     }
 
     override suspend fun saveDifficultQuestionToBookmark(
@@ -980,7 +945,7 @@ class ChatRepositoryImpl @Inject constructor(
             )
             createdId
         }
-        syncScheduler.enqueue()
+        enqueueAfterCommit()
         return AppResult.Success(msgId)
     }
 
@@ -1074,31 +1039,9 @@ class ChatRepositoryImpl @Inject constructor(
         return AiPrompts.canonicalSubjectLabel(trimmed) ?: trimmed.take(60)
     }
 
-    private fun calculateLevel(totalXp: Long): Int {
-        val thresholds = AppConstants.Defaults.LEVEL_THRESHOLDS
-        var level = 1
-        for (threshold in thresholds) {
-            if (totalXp >= threshold) {
-                level++
-            } else {
-                return level
-            }
-        }
-        var dynamicThreshold = thresholds.lastOrNull()?.toLong() ?: 1000L
-        while (true) {
-            dynamicThreshold *= 2L
-            if (totalXp >= dynamicThreshold) {
-                level++
-            } else {
-                return level
-            }
-        }
-    }
-
     companion object {
         const val SENDER_USER = "user"
         const val SENDER_AI = "ai"
-        private const val XP_SOURCE_CHAT = "chat"
         /** Quá khoảng này mà vẫn `PROCESSING` mới coi là bị treo (lớn hơn thời gian tối đa 1 lệnh gọi AI ≈ 55s). */
         private const val STUCK_PROCESSING_AFTER_MS = 2 * 60 * 1000L
         const val DEFAULT_NEW_TITLE = ConversationTopic.TITLE_NEW
@@ -1338,16 +1281,8 @@ class ChatRepositoryImpl @Inject constructor(
         }
 
         /** Tách phần tóm tắt văn bản thuần (bỏ tiền tố vector ẩn `<!--AISM_EMBED:...-->`). */
-        fun unpackSummaryText(rawSummary: String): String {
-            val trimmed = ConversationTopic.stripTitleLock(rawSummary).trim()
-            if (!trimmed.startsWith(EMBED_PREFIX)) return trimmed
-            val endIdx = trimmed.indexOf(EMBED_SUFFIX)
-            return if (endIdx > EMBED_PREFIX.length) {
-                trimmed.substring(endIdx + EMBED_SUFFIX.length).trim()
-            } else {
-                trimmed
-            }
-        }
+        fun unpackSummaryText(rawSummary: String): String =
+            com.aistudymentor.utils.ConversationSummaryText.unpack(rawSummary)
 
         /** Giải mã vector embedding 256 chiều đã lưu trong `ConversationSummaryEntity.summary`. */
         fun unpackEmbeddedVector(rawSummary: String): FloatArray? {

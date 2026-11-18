@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="?attr/colorSurface">
+    <com.google.android.material.appbar.MaterialToolbar android:id="@+id/toolbar"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        app:title="@string/history_bookmark_title" app:navigationIcon="@drawable/ic_arrow_back"
+        app:navigationContentDescription="@string/action_back" />
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvMessages"
+            android:layout_width="match_parent" android:layout_height="match_parent"
+            android:clipToPadding="false" android:paddingBottom="16dp" />
+        <include android:id="@+id/stateLoading" layout="@layout/view_state_loading" />
+        <include android:id="@+id/stateEmpty" layout="@layout/view_state_empty" />
+        <include android:id="@+id/stateError" layout="@layout/view_state_error" />
+    </FrameLayout>
+</LinearLayout>

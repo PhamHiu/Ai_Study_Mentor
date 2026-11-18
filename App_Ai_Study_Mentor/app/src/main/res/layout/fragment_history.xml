@@ -1,13 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent">
-
-    <TextView
-        android:id="@+id/tvTitle"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:text="@string/nav_history"
-        android:textAppearance="?attr/textAppearanceHeadlineSmall" />
-</FrameLayout>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="?attr/colorSurface">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical" android:paddingEnd="16dp">
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/toolbar" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" app:title="@string/history_title" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnBookmarks" style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:minHeight="48dp" android:text="@string/history_bookmarks" />
+    </LinearLayout>
+    <com.google.android.material.textfield.TextInputLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp" android:hint="@string/history_search_hint"
+        app:endIconMode="clear_text">
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/edtSearch" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:inputType="text" android:maxLines="1" android:singleLine="true" android:imeOptions="actionSearch" />
+    </com.google.android.material.textfield.TextInputLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp" android:layout_marginTop="8dp"
+        android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:labelFor="@id/spinnerSubject" android:text="@string/history_subject_label"
+            android:textAppearance="?attr/textAppearanceTitleSmall" />
+        <androidx.appcompat.widget.AppCompatSpinner
+            android:id="@+id/spinnerSubject" android:layout_width="0dp" android:layout_height="48dp"
+            android:layout_weight="1" android:layout_marginStart="12dp" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/topicsSection" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:orientation="vertical">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:paddingHorizontal="16dp" android:text="@string/history_frequent_topics"
+            android:textAppearance="?attr/textAppearanceTitleSmall" />
+        <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:scrollbars="none" android:fillViewport="false">
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chipTopics" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:paddingHorizontal="16dp" app:singleLine="true" />
+        </HorizontalScrollView>
+    </LinearLayout>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingHorizontal="16dp" android:paddingVertical="8dp"
+        android:text="@string/history_recent" android:textAppearance="?attr/textAppearanceTitleMedium" />
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvHistory"
+            android:layout_width="match_parent" android:layout_height="match_parent"
+            android:clipToPadding="false" android:paddingBottom="16dp" />
+        <include android:id="@+id/stateLoading" layout="@layout/view_state_loading" />
+        <include android:id="@+id/stateEmpty" layout="@layout/view_state_empty" />
+        <include android:id="@+id/stateError" layout="@layout/view_state_error" />
+    </FrameLayout>
+</LinearLayout>

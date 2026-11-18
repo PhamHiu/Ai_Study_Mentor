@@ -6,7 +6,7 @@ import com.aistudymentor.utils.AppConstants
 import com.aistudymentor.utils.AppConstants.GameMode
 import com.aistudymentor.utils.AppConstants.XpSource
 import com.aistudymentor.utils.AppResult
-import com.aistudymentor.utils.DateUtils
+import kotlinx.coroutines.CancellationException
 import javax.inject.Inject
 
 /**
@@ -16,51 +16,60 @@ import javax.inject.Inject
  * - Điểm = tổng `points_earned` các câu đã chấm (câu bỏ trống = 0).
  * - XP lượt ĐẦU của màn: `xp_reward` của màn (STANDARD 20 / 40 / 60, EXAM 50); PRACTICE: 5 × số câu đúng.
  * - XP LÀM LẠI: +2, tối đa 1 lần / màn / ngày (giờ Việt Nam); lần sau trong ngày: 0 XP.
- * - Lượt đã nộp ⇒ trả kết quả cũ (bấm nộp 2 lần không cộng XP 2 lần), kể cả khi 2 lần nộp chạy cùng lúc.
  * - "Hoàn thành bài" (F33) cần trả lời ít nhất 1 câu: nộp trắng ⇒ 0 XP và KHÔNG tính là lượt đầu
  *   (`is_xp_rewarded = false`) ⇒ lần làm thật sau đó vẫn nhận đủ XP lượt đầu; không cày XP bằng cách nộp trắng.
- * - Lưu bài trước, cộng XP sau: lỗi cộng XP không làm mất bài làm.
+ * - Lưu DONE với xpEarned = null trước; dùng settleAttemptXp để ghi XP thực và ledger nguyên tử.
+ * - Lỗi XP vẫn trả kết quả bài làm với xpPending = true; gọi lại cùng attempt để thử lại.
+ * - Lượt đã chốt XP (kể cả 0) trả kết quả cũ, không cộng lại.
  */
 class SubmitQuizUseCase @Inject constructor(
     private val gameRepository: IGameRepository,
     private val gamificationRepository: IGamificationRepository
 ) {
     suspend operator fun invoke(attemptLocalId: Long, now: Long = System.currentTimeMillis()): AppResult<SubmitResult> {
-        val attempt = gameRepository.getAttempt(attemptLocalId) ?: return notFound()
-        if (attempt.status == AppConstants.AttemptStatus.DONE) {
-            return AppResult.Success(SubmitResult(attemptLocalId, attempt.score ?: 0.0, attempt.xpEarned ?: 0))
-        }
-        val quiz = gameRepository.getQuiz(attempt.quizLocalId) ?: return notFound()
-        val game = gameRepository.getGame(quiz.gameLocalId) ?: return notFound()
+        try {
+            val attempt = gameRepository.getAttempt(attemptLocalId) ?: return notFound()
+            if (attempt.status == AppConstants.AttemptStatus.DONE && attempt.xpEarned != null) {
+                return AppResult.Success(SubmitResult(attemptLocalId, attempt.score ?: 0.0, attempt.xpEarned))
+            }
+            val quiz = gameRepository.getQuiz(attempt.quizLocalId) ?: return notFound()
+            val game = gameRepository.getGame(quiz.gameLocalId) ?: return notFound()
+            val questionIds = gameRepository.getQuestions(quiz.localId).map { it.localId }.toSet()
+            val answers = gameRepository.getAnswers(attemptLocalId).filter { it.questionLocalId in questionIds }
+            val answered = answers.count { !it.selectedAnswer.isNullOrBlank() }
 
-        // Chỉ tính câu trả lời thuộc màn này
-        val questionIds = gameRepository.getQuestions(quiz.localId).map { it.localId }.toSet()
-        val answers = gameRepository.getAnswers(attemptLocalId).filter { it.questionLocalId in questionIds }
-        val score = answers.sumOf { it.pointsEarned }
-        val correct = answers.count { it.isCorrect }
-        val answered = answers.count { !it.selectedAnswer.isNullOrBlank() }
-
-        val isFirst = answered > 0 && !gameRepository.hasRewardedAttempt(quiz.localId, exceptAttemptLocalId = attemptLocalId)
-        val (xp, source) = when {
-            answered == 0 -> 0 to XpSource.QUIZ
-            isFirst && game.gameMode == GameMode.PRACTICE -> AppConstants.Xp.PRACTICE_PER_CORRECT * correct to XpSource.PRACTICE
-            isFirst -> quiz.xpReward to XpSource.QUIZ
-            gameRepository.countRetakeXpSince(quiz.localId, DateUtils.startOfTodayMillis(now)) == 0 ->
-                AppConstants.Xp.RETAKE to XpSource.RETAKE
-            else -> 0 to XpSource.RETAKE
+            val saved = if (attempt.status == AppConstants.AttemptStatus.DONE) attempt else {
+                val isFirst = answered > 0 &&
+                    !gameRepository.hasRewardedAttempt(quiz.localId, exceptAttemptLocalId = attemptLocalId)
+                when (val result = gameRepository.submitAttempt(
+                    attemptLocalId, answers.sumOf { it.pointsEarned }, isXpRewarded = isFirst,
+                    xpEarned = null, completedAt = now
+                )) {
+                    is AppResult.Error -> return result
+                    is AppResult.Success -> result.data
+                }
+            }
+            // Một caller khác có thể đã nộp/chốt trong lúc chờ; dùng snapshot repository trả về.
+            saved.xpEarned?.let {
+                return AppResult.Success(SubmitResult(saved.localId, saved.score ?: 0.0, it))
+            }
+            val (requestedXp, source) = when {
+                saved.isXpRewarded && game.gameMode == GameMode.PRACTICE ->
+                    AppConstants.Xp.PRACTICE_PER_CORRECT * answers.count { it.isCorrect } to XpSource.PRACTICE
+                saved.isXpRewarded -> quiz.xpReward to XpSource.QUIZ
+                answered == 0 -> 0 to XpSource.RETAKE   // nộp trắng: chốt 0 XP, không ăn suất +2 làm lại
+                else -> AppConstants.Xp.RETAKE to XpSource.RETAKE
+            }
+            // Repository chốt ledger và xp_earned cùng transaction; không ghi XP dự kiến.
+            return when (val result = gamificationRepository.settleAttemptXp(saved.localId, source, requestedXp)) {
+                is AppResult.Success -> AppResult.Success(SubmitResult(saved.localId, saved.score ?: 0.0, result.data))
+                is AppResult.Error -> AppResult.Success(SubmitResult(saved.localId, saved.score ?: 0.0, 0, xpPending = true))
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return AppResult.Error(AppConstants.ErrorCode.UNKNOWN, "Chưa xử lý được bài làm. Vui lòng thử lại.")
         }
-
-        val saved = when (val result = gameRepository.submitAttempt(attemptLocalId, score, isXpRewarded = isFirst, xpEarned = xp, completedAt = now)) {
-            is AppResult.Error -> return result
-            is AppResult.Success -> result.data
-        }
-        // Lượt đã được 1 lần nộp khác chốt trước (bấm nộp + hết giờ cùng lúc) ⇒ trả kết quả đã lưu, KHÔNG cộng XP lần nữa
-        if (saved.completedAt != now) {
-            return AppResult.Success(SubmitResult(attemptLocalId, saved.score ?: 0.0, saved.xpEarned ?: 0))
-        }
-
-        if (xp > 0) gamificationRepository.addXp(source, attempt.uid, xp)   // lỗi XP không chặn nộp bài
-        return AppResult.Success(SubmitResult(attemptLocalId, score, xp))
     }
 
     private fun notFound() = AppResult.Error(AppConstants.ErrorCode.NO_DATA, "Không tìm thấy lượt làm bài")

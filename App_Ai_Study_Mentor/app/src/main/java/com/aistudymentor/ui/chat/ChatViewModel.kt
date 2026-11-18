@@ -611,10 +611,6 @@ class ChatViewModel @Inject constructor(
     suspend fun loadStudentDisplayName(): String =
         observeMessagesUseCase.getStudentDisplayName()
 
-    /** Lưu kết quả XP hoàn thành bài luyện tập và xếp hàng đồng bộ. */
-    suspend fun savePracticeResultXp(quizLocalId: Long, xpEarned: Int): AppResult<Boolean> =
-        observeMessagesUseCase.savePracticeResultXp(quizLocalId, xpEarned)
-
     /** Đồng bộ ngay khi bấm nút "↻ Đồng bộ ngay" ở màn Kết quả tổng hợp (`#m-result`). */
     fun triggerManualSync() {
         observeMessagesUseCase.triggerManualSync()

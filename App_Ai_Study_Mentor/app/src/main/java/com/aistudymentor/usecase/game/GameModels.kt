@@ -85,7 +85,9 @@ data class StartedQuiz(
 data class SubmitResult(
     val attemptLocalId: Long,
     val score: Double,
-    val xpEarned: Int
+    /** XP thực của lượt này; 0 khi chưa chốt, xem xpPending để phân biệt. */
+    val xpEarned: Int,
+    val xpPending: Boolean = false
 )
 
 /** Gom các dòng thống kê (mỗi dòng 1 màn) thành danh sách game, giữ thứ tự truy vấn. */

@@ -50,6 +50,10 @@ mpAndroidChart = "v3.1.0"
 junit = "4.13.2"
 
 [libraries]
+# D: danh sách Lịch sử / Bookmark / nội dung ôn tập.
+androidx-recyclerview = { module = "androidx.recyclerview:recyclerview", version = "1.4.0" }
+# D: kiểm thử logic và Room trên thiết bị; không thêm thư viện UI test.
+androidx-test-runner = { module = "androidx.test:runner", version = "1.7.0" }
 # Nền tảng
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "coreSplashscreen" }
