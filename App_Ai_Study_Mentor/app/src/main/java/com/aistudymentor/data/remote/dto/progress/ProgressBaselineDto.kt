@@ -15,7 +15,7 @@ data class ProgressBaselineDto(
         fun from(summary: ProgressSummaryDto) = ProgressBaselineDto(
             summary.totalQuestions, summary.totalAnswers, summary.correctAnswers, summary.totalXp,
             summary.totalQuestions > 0 || summary.completedAttempts > 0 || summary.totalAnswers > 0 ||
-                summary.totalXp != 0L
+                summary.totalXp != 0L || summary.answerReviewTimeMillis > 0
         )
     }
 }
