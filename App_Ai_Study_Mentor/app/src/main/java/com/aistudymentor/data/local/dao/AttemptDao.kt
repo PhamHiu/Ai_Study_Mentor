@@ -67,8 +67,8 @@ interface AttemptDao {
     suspend fun hasDoneAttempt(quizLocalId: Long, exceptLocalId: Long): Boolean
 
     /**
-     * Màn đã có lượt ĐÃ NHẬN XP lượt đầu chưa (`is_xp_rewarded = 1`). Lượt nộp trắng không nhận XP
-     * ⇒ không tính là "lượt đầu", lần làm thật sau đó vẫn nhận đủ `xp_reward`.
+     * Màn đã có lượt giữ suất XP đầu tiên chưa (`is_xp_rewarded = 1`), kể cả XP đang chờ chốt.
+     * Lượt nộp trắng không giữ suất; lần làm thật sau đó vẫn có thể nhận đủ `xp_reward`.
      */
     @Query(
         "SELECT EXISTS(SELECT 1 FROM quiz_attempts WHERE quiz_local_id = :quizLocalId " +
