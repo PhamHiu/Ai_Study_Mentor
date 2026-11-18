@@ -156,6 +156,9 @@ class GameRepositoryImpl internal constructor(
     override suspend fun hasDoneAttempt(quizLocalId: Long, exceptAttemptLocalId: Long): Boolean =
         attemptDao.hasDoneAttempt(quizLocalId, exceptAttemptLocalId)
 
+    override suspend fun hasRewardedAttempt(quizLocalId: Long, exceptAttemptLocalId: Long): Boolean =
+        attemptDao.hasRewardedAttempt(quizLocalId, exceptAttemptLocalId)
+
     override suspend fun countRetakeXpSince(quizLocalId: Long, fromMillis: Long): Int =
         attemptDao.countRetakeXpSince(quizLocalId, fromMillis)
 
@@ -173,7 +176,7 @@ class GameRepositoryImpl internal constructor(
                 val done = attempt.copy(
                     status = AttemptStatus.DONE,
                     score = score,
-                    isXpRewarded = isXpRewarded && !attemptDao.hasDoneAttempt(attempt.quizLocalId, attemptLocalId),
+                    isXpRewarded = isXpRewarded && !attemptDao.hasRewardedAttempt(attempt.quizLocalId, attemptLocalId),
                     xpEarned = xpEarned,
                     completedAt = completedAt,
                     rowVersion = Math.addExact(attempt.rowVersion, 1)

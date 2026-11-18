@@ -16,6 +16,8 @@ import javax.inject.Inject
  * - Điểm = tổng `points_earned` các câu đã chấm (câu bỏ trống = 0).
  * - XP lượt ĐẦU của màn: `xp_reward` của màn (STANDARD 20 / 40 / 60, EXAM 50); PRACTICE: 5 × số câu đúng.
  * - XP LÀM LẠI: +2, tối đa 1 lần / màn / ngày (giờ Việt Nam); lần sau trong ngày: 0 XP.
+ * - "Hoàn thành bài" (F33) cần trả lời ít nhất 1 câu: nộp trắng ⇒ 0 XP và KHÔNG tính là lượt đầu
+ *   (`is_xp_rewarded = false`) ⇒ lần làm thật sau đó vẫn nhận đủ XP lượt đầu; không cày XP bằng cách nộp trắng.
  * - Lưu DONE với xpEarned = null trước; dùng settleAttemptXp để ghi XP thực và ledger nguyên tử.
  * - Lỗi XP vẫn trả kết quả bài làm với xpPending = true; gọi lại cùng attempt để thử lại.
  * - Lượt đã chốt XP (kể cả 0) trả kết quả cũ, không cộng lại.
@@ -34,9 +36,11 @@ class SubmitQuizUseCase @Inject constructor(
             val game = gameRepository.getGame(quiz.gameLocalId) ?: return notFound()
             val questionIds = gameRepository.getQuestions(quiz.localId).map { it.localId }.toSet()
             val answers = gameRepository.getAnswers(attemptLocalId).filter { it.questionLocalId in questionIds }
+            val answered = answers.count { !it.selectedAnswer.isNullOrBlank() }
 
             val saved = if (attempt.status == AppConstants.AttemptStatus.DONE) attempt else {
-                val isFirst = !gameRepository.hasDoneAttempt(quiz.localId, exceptAttemptLocalId = attemptLocalId)
+                val isFirst = answered > 0 &&
+                    !gameRepository.hasRewardedAttempt(quiz.localId, exceptAttemptLocalId = attemptLocalId)
                 when (val result = gameRepository.submitAttempt(
                     attemptLocalId, answers.sumOf { it.pointsEarned }, isXpRewarded = isFirst,
                     xpEarned = null, completedAt = now
@@ -53,6 +57,7 @@ class SubmitQuizUseCase @Inject constructor(
                 saved.isXpRewarded && game.gameMode == GameMode.PRACTICE ->
                     AppConstants.Xp.PRACTICE_PER_CORRECT * answers.count { it.isCorrect } to XpSource.PRACTICE
                 saved.isXpRewarded -> quiz.xpReward to XpSource.QUIZ
+                answered == 0 -> 0 to XpSource.RETAKE   // nộp trắng: chốt 0 XP, không ăn suất +2 làm lại
                 else -> AppConstants.Xp.RETAKE to XpSource.RETAKE
             }
             // Repository chốt ledger và xp_earned cùng transaction; không ghi XP dự kiến.
