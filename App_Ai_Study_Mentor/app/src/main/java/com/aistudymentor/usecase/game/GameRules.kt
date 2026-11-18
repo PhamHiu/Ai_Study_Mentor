@@ -6,6 +6,8 @@ import com.aistudymentor.data.remote.dto.game.CreateGameRequestDto
 import com.aistudymentor.utils.AppConstants
 import com.aistudymentor.utils.AppConstants.Difficulty
 import com.aistudymentor.utils.AppConstants.QuestionType
+import com.aistudymentor.utils.QuizGrader
+import kotlin.random.Random
 
 /**
  * Luật dựng game dùng chung cho các UseCase nhóm Game (06, Mục 5.2; prototype "Popup tạo trò chơi"). Chủ: C.
@@ -18,7 +20,16 @@ internal object GameRules {
     const val STANDARD_QUESTIONS_PER_STAGE = 10
 
     const val TOPIC_MAX_LENGTH = 100
+
+    /**
+     * Số câu hợp lệ tối thiểu AI phải trả để màn / bài được lưu: một nửa số câu yêu cầu (làm tròn lên), ít nhất 1.
+     * Ít hơn ⇒ chủ đề không đủ để tạo game (vd chủ đề vô nghĩa lọt qua bộ lọc chữ) ⇒ báo lỗi, không lưu game thiếu câu.
+     */
+    fun minQuestions(requested: Int): Int = ((requested + 1) / 2).coerceAtLeast(1)
     const val EXAM_MAX_MINUTES = 120
+
+    /** Exam: cho phép lưu câu trả lời trễ tối đa chừng này sau hạn giờ (độ trễ lưu / chuyển màn), quá ⇒ từ chối. */
+    const val EXAM_GRACE_MILLIS = 5_000L
 
     val SINGLE_TYPES = listOf(QuestionType.MULTIPLE_CHOICE, QuestionType.FILL_BLANK, QuestionType.SHORT_ANSWER)
     val EXAM_TYPES = SINGLE_TYPES + CreateGameRequestDto.TYPE_MIXED
@@ -37,19 +48,48 @@ internal object GameRules {
 
     /**
      * Đổi câu hỏi AI ⇒ [QuestionEntity] (chưa có `quizLocalId`, Repository điền khi lưu).
-     * Bỏ câu sai cấu trúc (thiếu đề, thiếu đáp án, trắc nghiệm không đủ lựa chọn / đáp án ngoài A–D).
+     *
+     * Bỏ câu không đúng mẫu AI được yêu cầu (`AiPrompts`; 06, Mục 9.3) — thà thiếu câu còn hơn chấm sai:
+     * - thiếu đề / thiếu đáp án, hoặc loại câu nằm ngoài [allowedTypes] (Standard: đúng 1 loại người dùng chọn);
+     * - trắc nghiệm: phải đủ 4 lựa chọn KHÁC NHAU, đáp án đúng chỉ được trỏ vào 1 lựa chọn;
+     * - điền chỗ trống: đề phải có chỗ trống `____`;
+     * - đề trùng nội dung với câu trước trong cùng màn.
+     *
+     * Trắc nghiệm được TRỘN thứ tự 4 lựa chọn ([random]) ⇒ đáp án đúng không dồn vào 1 chữ cái
+     * (AI hay đặt đáp án ở A, hoặc bị người dùng "dặn" qua ô chủ đề), người học không đoán được theo vị trí.
      *
      * @param fixedDifficulty có giá trị ⇒ mọi câu dùng độ khó này (màn STANDARD, Practice);
      *                        `null` ⇒ dùng độ khó AI gán từng câu (Exam trộn).
      */
-    fun toQuestions(items: List<AiQuestionDto>, fixedDifficulty: String?): List<QuestionEntity> =
-        items.mapNotNull { toQuestion(it, fixedDifficulty) }
+    fun toQuestions(
+        items: List<AiQuestionDto>,
+        fixedDifficulty: String?,
+        allowedTypes: List<String> = SINGLE_TYPES,
+        random: Random = Random.Default
+    ): List<QuestionEntity> {
+        val seen = HashSet<String>()
+        return items.mapNotNull { toQuestion(it, fixedDifficulty, allowedTypes, random) }
+            .filter { seen.add(QuizGrader.normalize(it.questionText)) }
             .mapIndexed { index, question -> question.copy(position = index + 1) }
+    }
 
-    private fun toQuestion(item: AiQuestionDto, fixedDifficulty: String?): QuestionEntity? {
+    /** Loại câu được phép theo lựa chọn ở popup: 1 loại cụ thể, hoặc "Trộn" (Exam) ⇒ cả 3 loại. */
+    fun allowedTypesFor(selected: String): List<String> =
+        if (selected == CreateGameRequestDto.TYPE_MIXED) SINGLE_TYPES else listOf(selected)
+
+    /**
+     * Exam: AI trả ít câu hơn số câu yêu cầu ⇒ thu thời gian theo tỉ lệ (làm tròn lên, ít nhất 1 phút),
+     * để thời gian / câu vẫn đúng như người dùng đã chọn.
+     */
+    fun scaledMinutes(minutes: Int, requestedCount: Int, actualCount: Int): Int {
+        if (requestedCount <= 0 || actualCount >= requestedCount) return minutes
+        return ((minutes.toLong() * actualCount + requestedCount - 1) / requestedCount).toInt().coerceAtLeast(1)
+    }
+
+    private fun toQuestion(item: AiQuestionDto, fixedDifficulty: String?, allowedTypes: List<String>, random: Random): QuestionEntity? {
         val text = item.questionText.trim()
         val type = item.questionType.trim().uppercase()
-        if (text.isEmpty() || type !in SINGLE_TYPES) return null
+        if (text.isEmpty() || type !in SINGLE_TYPES || type !in allowedTypes) return null
         val difficulty = fixedDifficulty
             ?: item.difficulty.trim().uppercase().takeIf { it in SINGLE_DIFFICULTIES }
             ?: Difficulty.MEDIUM
@@ -57,17 +97,19 @@ internal object GameRules {
         var options: List<String> = emptyList()
         val correct: String
         if (type == QuestionType.MULTIPLE_CHOICE) {
-            options = item.options.map { it.trim() }.filter { it.isNotEmpty() }.take(4)
-            if (options.size < 2) return null
-            val raw = item.correctAnswer.trim()
-            val letterIndex = LETTERS.indexOf(raw.uppercase())
-            // AI có thể trả nội dung lựa chọn thay vì chữ cái ⇒ đổi về chữ cái
-            val index = if (letterIndex >= 0) letterIndex else options.indexOfFirst { it.equals(raw, ignoreCase = true) }
-            if (index !in options.indices) return null
-            correct = LETTERS[index]
+            val raw = item.options.map { it.trim() }.filter { it.isNotEmpty() }
+            if (raw.size < OPTION_COUNT) return null
+            val four = raw.take(OPTION_COUNT)
+            // 2 lựa chọn giống nhau ⇒ người chọn lựa chọn "kia" bị chấm sai dù đúng
+            if (four.map { QuizGrader.normalize(it) }.toSet().size < OPTION_COUNT) return null
+            val correctIndex = correctIndex(item.correctAnswer, four) ?: return null
+            val order = four.indices.shuffled(random)
+            options = order.map { four[it] }
+            correct = LETTERS[order.indexOf(correctIndex)]
         } else {
             correct = item.correctAnswer.trim()
             if (correct.isEmpty()) return null
+            if (type == QuestionType.FILL_BLANK && !BLANK.containsMatchIn(text)) return null
         }
 
         return QuestionEntity(
@@ -84,6 +126,23 @@ internal object GameRules {
             position = 0
         )
     }
+
+    /**
+     * Vị trí lựa chọn đúng trong [options]. Nhận: chữ cái (`B`), chữ cái kèm dấu (`B.` `B)` `Đáp án B`),
+     * hoặc nguyên nội dung lựa chọn. Khớp nhiều hơn 1 lựa chọn / không khớp ⇒ `null` (bỏ câu).
+     */
+    private fun correctIndex(rawAnswer: String, options: List<String>): Int? {
+        val raw = rawAnswer.trim()
+        LETTER_ANSWER.matchEntire(raw)?.let { return LETTERS.indexOf(it.groupValues[1].uppercase()) }
+        val wanted = QuizGrader.normalize(raw)
+        if (wanted.isEmpty()) return null
+        val matches = options.indices.filter { QuizGrader.normalize(options[it]) == wanted }
+        return matches.singleOrNull()
+    }
+
+    private const val OPTION_COUNT = 4
+    private val BLANK = Regex("_{2,}|…{2,}|\\.{4,}")
+    private val LETTER_ANSWER = Regex("""(?iu)^(?:(?:đáp án|dap an|phương án|phuong an|answer)\s*:?\s*)?([A-D])(?:\s*[.):\-].*)?$""")
 
     private val LETTERS = listOf("A", "B", "C", "D")
 }

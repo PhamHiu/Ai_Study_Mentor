@@ -1,5 +1,6 @@
 package com.aistudymentor.ui.game
 
+import android.os.SystemClock
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -88,6 +89,8 @@ class QuizPlayViewModel @Inject constructor(
     val events: Flow<QuizPlayEvent> = _events.receiveAsFlow()
 
     private var timerJob: Job? = null
+    /** Câu đang được lưu ⇒ bỏ qua lần bấm thứ 2 (bấm nhanh 2 lựa chọn không ghi đè nhau). */
+    private var savingQuestion: Long? = null
     private var submitted = false
 
     init { load() }
@@ -150,8 +153,12 @@ class QuizPlayViewModel @Inject constructor(
 
     private fun answer(question: QuestionEntity, value: String) {
         val attemptLocalId = current()?.attemptLocalId ?: return
+        if (savingQuestion == question.localId) return
+        savingQuestion = question.localId
         viewModelScope.launch {
-            when (val result = answerQuestionUseCase(attemptLocalId, question, value)) {
+            val result = answerQuestionUseCase(attemptLocalId, question, value)
+            savingQuestion = null
+            when (result) {
                 is AppResult.Success -> update { ui ->
                     val old = ui.answers[question.localId]
                     val saved = QuizAnswerEntity(
@@ -161,7 +168,10 @@ class QuizPlayViewModel @Inject constructor(
                     )
                     ui.copy(answers = ui.answers + (question.localId to saved))
                 }
-                is AppResult.Error -> _events.send(QuizPlayEvent.Message(result.message))
+                is AppResult.Error -> {
+                    _events.send(QuizPlayEvent.Message(result.message))
+                    if (result.message == AnswerQuestionUseCase.MSG_TIME_UP) submit(timeUp = true)
+                }
             }
         }
     }
@@ -228,12 +238,19 @@ class QuizPlayViewModel @Inject constructor(
         }
     }
 
-    /** Đồng hồ Exam tính theo giờ bắt đầu lượt làm ⇒ thoát ra vào lại vẫn đúng thời gian còn lại. */
+    /**
+     * Đồng hồ Exam tính theo giờ bắt đầu lượt làm ⇒ thoát ra vào lại vẫn đúng thời gian còn lại.
+     * Thời gian còn lại chỉ đọc giờ hệ thống 1 lần lúc mở bài; sau đó đếm bằng đồng hồ không chỉnh được
+     * (`SystemClock.elapsedRealtime`) ⇒ đổi giờ điện thoại khi đang làm bài không làm thêm / bớt thời gian.
+     * `AnswerQuestionUseCase` vẫn kiểm tra lại hạn giờ khi lưu từng câu.
+     */
     private fun startTimer(deadline: Long) {
         timerJob?.cancel()
+        val remainingMillis = (deadline - System.currentTimeMillis()).coerceIn(0L, MAX_TIMER_MILLIS)
+        val endElapsed = SystemClock.elapsedRealtime() + remainingMillis
         timerJob = viewModelScope.launch {
             while (true) {
-                val left = ((deadline - System.currentTimeMillis()) / 1000).coerceAtLeast(0)
+                val left = ((endElapsed - SystemClock.elapsedRealtime()) / 1000).coerceAtLeast(0)
                 update { it.copy(remainingSeconds = left) }
                 if (left == 0L) {
                     submit(timeUp = true)
@@ -254,5 +271,7 @@ class QuizPlayViewModel @Inject constructor(
     private companion object {
         const val MSG_RESUMED = "Tiếp tục lượt làm dở"
         const val MSG_TIME_UP = "Hết giờ — bài đã được nộp tự động"
+        /** Giờ máy bị lùi về trước lúc bắt đầu ⇒ thời gian còn lại không được vượt giới hạn tối đa của Exam. */
+        const val MAX_TIMER_MILLIS = 120 * 60_000L          // = GameRules.EXAM_MAX_MINUTES
     }
 }
