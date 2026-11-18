@@ -70,6 +70,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
     private var pendingCameraFile: File? = null
     private var lastRenderedMessageCount: Int = 0
     private var quickChipFollowUps: List<String> = emptyList()
+    private var hasLearningAnswer: Boolean = false
     private var quickChipsForChitChat: Boolean = false
     private var quickChipsSignature: String = ""
 
@@ -257,6 +258,9 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
         }
 
         // Điều hướng khi đang ngoại tuyến hoặc hết lượt
+        binding.cardPracticeCta.setOnClickListener {
+            showPracticeSetupSheet()
+        }
         binding.cardOfflineHistory.setOnClickListener {
             runCatching { findNavController().navigate(R.id.historyFragment) }
         }
@@ -556,12 +560,18 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
         val lastAiMsg = messages.lastOrNull { it.sender == ChatRepositoryImpl.SENDER_AI }
         if (lastAiMsg != null) {
             val parsed = ChatRepositoryImpl.parseStructuredAiMessage(lastAiMsg.content)
-            quickChipFollowUps = parsed.followUps
-            // Không có gợi ý và không có "Khái niệm chính" ⇒ tin nhắn chào hỏi / gõ sai: chỉ hiện chip hướng dẫn.
-            quickChipsForChitChat = parsed.followUps.isEmpty() && parsed.keyConcept.isBlank()
+            val genUi = com.aistudymentor.usecase.chat.genui.GenUiParser.parseFromMessage(lastAiMsg.content)
+            val genUiFollowUps = genUi?.suggestedQuestions?.mapNotNull { q -> q.prompt.takeIf { it.isNotBlank() } }.orEmpty()
+            quickChipFollowUps = parsed.followUps.ifEmpty { genUiFollowUps }
+            // Tin nhắn chào hỏi / ngoài học tập có chủ đề "Trò chuyện" (và không có khối GenUI / Khái niệm chính).
+            val isChitChat = parsed.summary.equals("Trò chuyện", ignoreCase = true) ||
+                (genUi == null && parsed.followUps.isEmpty() && parsed.keyConcept.isBlank() && parsed.stepsMarkdown.length < 160)
+            quickChipsForChitChat = isChitChat
+            hasLearningAnswer = !isChitChat
         } else {
             quickChipFollowUps = emptyList()
             quickChipsForChitChat = false
+            hasLearningAnswer = false
         }
         refreshQuickChips()
 
@@ -739,7 +749,8 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
         val typing = !b.edtComposerInput.text.isNullOrBlank()
         val busy = viewModel.isBusy.value
         val locked = !b.edtComposerInput.isEnabled
-        val hasLearning = quickChipFollowUps.isNotEmpty()
+        val hasLearning = hasLearningAnswer
+        b.cardPracticeCta.isVisible = hasLearning && !busy
         val show = !typing && !busy && !locked && (hasLearning || quickChipsForChitChat)
 
         val signature = "$hasLearning|$quickChipsForChitChat|${quickChipFollowUps.joinToString("¦")}"

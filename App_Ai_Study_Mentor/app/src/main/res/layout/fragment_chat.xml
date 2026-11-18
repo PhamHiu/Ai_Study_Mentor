@@ -446,6 +446,69 @@
                         android:textSize="16sp" />
                 </LinearLayout>
 
+                <!-- Thẻ Luyện tập thêm từ hội thoại hiện tại (.practice-cta) -->
+                <LinearLayout
+                    android:id="@+id/cardPracticeCta"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_marginTop="8dp"
+                    android:layout_marginEnd="14dp"
+                    android:layout_marginBottom="4dp"
+                    android:background="@drawable/bg_chat_practice_cta"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="12dp"
+                    android:visibility="gone">
+
+                    <FrameLayout
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:background="@drawable/bg_chat_ico_sun">
+
+                        <ImageView
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_chat_target"
+                            app:tint="@color/sun_strong" />
+                    </FrameLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/chat_practice_cta_title"
+                            android:textColor="@color/ink"
+                            android:textSize="13.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="@string/chat_practice_cta_sub"
+                            android:textColor="@color/ink_2"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_chat_chevron_right"
+                        app:tint="@color/sun_strong" />
+                </LinearLayout>
+
                 <!-- Mục VẪN DÙNG ĐƯỢC KHI OFFLINE (#m-offline-ask) -->
                 <LinearLayout
                     android:id="@+id/layoutOfflineFeatures"
