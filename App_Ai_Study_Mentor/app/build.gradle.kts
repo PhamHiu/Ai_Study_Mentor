@@ -51,7 +51,20 @@ android {
             buildConfigField("String", "OPENAI_API_KEY", localProp("OPENAI_API_KEY"))
             // DỮ LIỆU GIẢ (chỉ bản debug): true = đăng nhập giả luôn thành công + bơm dữ liệu mẫu vào Room
             // (src/debug/java/com/aistudymentor/fakedata/). false = đăng nhập Supabase thật. Mọi code xử lý vẫn là code thật.
-            buildConfigField("Boolean", "USE_FAKE_DATA", localProps.getProperty("USE_FAKE_DATA") ?: "true")
+            val verifyF32 = providers.gradleProperty("f32Verification").orNull == "true"
+            buildConfigField("Boolean", "USE_FAKE_DATA",
+                if (verifyF32) "true" else localProps.getProperty("USE_FAKE_DATA") ?: "true")
+            if (verifyF32) {
+                val configFile = rootProject.file("local.properties")
+                val geminiConfigured = !localProps.getProperty("GEMINI_API_KEY").isNullOrBlank()
+                val openAiConfigured = !localProps.getProperty("OPENAI_API_KEY").isNullOrBlank()
+                logger.lifecycle("F32_CONFIG file={} exists={} gemini={} openai={}",
+                    configFile.absolutePath, configFile.isFile, geminiConfigured, openAiConfigured)
+                check(geminiConfigured || openAiConfigured) {
+                    "F32_CONFIG_MISSING: lưu GEMINI_API_KEY hoặc OPENAI_API_KEY vào file đã chỉ rõ; không commit khóa."
+                }
+                applicationIdSuffix = ".f32check"
+            }
         }
         release {
             buildConfigField("String", "API_BASE_URL", localProp("API_BASE_URL_RELEASE", "https://api.aistudymentor.example/"))

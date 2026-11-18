@@ -46,6 +46,9 @@ abstract class RepositoryModule {
 
 
     // ── D ──
+    @Binds abstract fun bindProgressInsightRepository(
+        impl: com.aistudymentor.data.repository.ProgressInsightRepositoryImpl
+    ): com.aistudymentor.data.repository.IProgressInsightRepository
     @Binds abstract fun bindAnswerReviewRepository(
         impl: com.aistudymentor.data.repository.AnswerReviewRepositoryImpl
     ): com.aistudymentor.data.repository.IAnswerReviewRepository

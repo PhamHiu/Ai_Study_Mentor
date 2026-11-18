@@ -68,6 +68,7 @@ class ProgressFragment : Fragment(R.layout.fragment_progress) {
         }
         views.cardRewards.setOnClickListener { views.btnRewards.performClick() }
         views.insightPanel.btnGenerate.setOnClickListener { viewModel.generateInsight() }
+        views.insightPanel.btnRetryCache.setOnClickListener { viewModel.retryInsightCache() }
         views.insightPanel.btnCreatePractice.setOnClickListener {
             val topic = viewModel.insightState.value.report?.suggestedTopic ?: return@setOnClickListener
             if (leaving) return@setOnClickListener
@@ -211,7 +212,12 @@ class ProgressFragment : Fragment(R.layout.fragment_progress) {
     private fun renderInsight(state: InsightPanelState) = with(binding.insightPanel) {
         val report = state.report
         tvIntro.isVisible = report == null && state.error == null
-        loadingRow.isVisible = state.loading
+        loadingRow.isVisible = state.loading || state.cacheLoading
+        tvLoadingMessage.setText(if (state.cacheLoading) R.string.d_insight_cache_loading else R.string.progress_insight_loading)
+        tvCacheError.isVisible = state.cacheError != null || state.unsaved
+        tvCacheError.text = state.cacheError ?: if (state.unsaved) getString(R.string.d_insight_unsaved) else ""
+        btnRetryCache.isVisible = state.cacheError != null || state.unsaved
+        btnRetryCache.setText(if (state.unsaved) R.string.d_insight_retry_save else R.string.d_insight_retry_load)
         content.isVisible = report != null
         tvStale.isVisible = state.stale
         tvError.isVisible = state.error != null

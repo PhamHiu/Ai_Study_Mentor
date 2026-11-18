@@ -6,6 +6,7 @@ import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.test.platform.app.InstrumentationRegistry
 import com.aistudymentor.data.local.AppDatabase
 import com.aistudymentor.data.local.MIGRATION_5_6
+import com.aistudymentor.data.local.MIGRATION_6_7
 import kotlinx.coroutines.runBlocking
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 import org.json.JSONObject
@@ -52,13 +53,13 @@ class AnswerReviewMigrationTest {
             helper.close()
             val db = Room.databaseBuilder(context, AppDatabase::class.java, name)
                 .openHelperFactory(SupportOpenHelperFactory(passphrase.copyOf()))
-                .addMigrations(MIGRATION_5_6).build()
+                .addMigrations(MIGRATION_5_6, MIGRATION_6_7).build()
             try {
                 assertEquals(117L, db.profileDao().get()!!.totalXp)
                 assertTrue(db.conversationDao().findMessageByUid("migration-answer")!!.bookmark)
                 assertEquals("keep", db.configDao().get("f31_test")!!.settingValue)
                 assertTrue(db.answerReviewDao().intervals("migration-owner", null, null).isEmpty())
-                assertEquals(6, db.openHelper.writableDatabase.version)
+                assertEquals(7, db.openHelper.writableDatabase.version)
             } finally { db.close() }
         } finally { helper.close(); context.deleteDatabase(name) }
     }

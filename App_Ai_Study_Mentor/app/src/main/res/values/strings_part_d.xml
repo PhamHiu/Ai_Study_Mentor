@@ -71,4 +71,8 @@
     <string name="d_compare_week_scope">Tuần đang diễn ra · so với toàn bộ tuần trước. Thời gian đọc chưa so sánh.</string>
     <string name="d_compare_month_scope">Tháng đang diễn ra · so với toàn bộ tháng trước. Thời gian đọc chưa so sánh.</string>
     <string name="d_compare_all_scope">Toàn bộ lịch sử · không so sánh kỳ trước.</string>
+    <string name="d_insight_cache_loading">Đang tải nhận xét đã lưu…</string>
+    <string name="d_insight_unsaved">Nhận xét chưa được lưu trên máy. Bạn có thể thử lưu lại.</string>
+    <string name="d_insight_retry_save">Thử lưu lại</string>
+    <string name="d_insight_retry_load">Thử tải lại</string>
 </resources>

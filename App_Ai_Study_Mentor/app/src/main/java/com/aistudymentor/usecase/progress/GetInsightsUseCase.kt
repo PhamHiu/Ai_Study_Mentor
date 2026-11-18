@@ -16,13 +16,15 @@ class GetInsightsUseCase internal constructor(
     private val progressRepository: IProgressRepository,
     private val aiRepository: IAiRepository,
     private val clock: Clock,
+    private val cache: com.aistudymentor.data.repository.IProgressInsightRepository? = null,
     private val isOnline: () -> Boolean
 ) {
     @Inject constructor(progressRepository: IProgressRepository, aiRepository: IAiRepository,
-        networkMonitor: NetworkMonitor) :
-        this(progressRepository, aiRepository, Clock.systemUTC(), networkMonitor::isOnlineNow)
+        networkMonitor: NetworkMonitor, cache: com.aistudymentor.data.repository.IProgressInsightRepository) :
+        this(progressRepository, aiRepository, Clock.systemUTC(), cache, networkMonitor::isOnlineNow)
 
     suspend operator fun invoke(period: ProgressPeriod): AppResult<ProgressInsight> = try {
+        val owner = cache?.currentOwnerUid()
         val window = ProgressWindow.forPeriod(period, clock.millis())
         val previous = window.previous(period)
         val statistics = if (previous == null)
@@ -31,6 +33,7 @@ class GetInsightsUseCase internal constructor(
             previous.fromMillis!!, previous.untilMillis!!).first()
         val snapshot = ProgressSummary(period, window, statistics)
         when {
+            cache != null && owner == null -> AppResult.Error(AppConstants.ErrorCode.NO_DATA, "Chưa có hồ sơ học tập.")
             !snapshot.hasCurrentActivity -> AppResult.Error(AppConstants.ErrorCode.NO_DATA,
                 "Chưa có dữ liệu trong kỳ này để AI nhận xét. Hãy học thêm hoặc chọn kỳ khác.")
             !isOnline() -> AppResult.Error(AppConstants.ErrorCode.NETWORK,
@@ -47,8 +50,16 @@ class GetInsightsUseCase internal constructor(
                     if (content.summary.isBlank() || length > 16_000) {
                         AppResult.Error(AppConstants.ErrorCode.AI_UNAVAILABLE,
                             "AI chưa trả nhận xét phù hợp. Vui lòng thử lại.")
-                    } else AppResult.Success(ProgressInsight(period, window,
-                        ProgressInsight.fingerprint(snapshot), content, clock.millis()))
+                    } else {
+                        val report = ProgressInsight(period, window,
+                            ProgressInsight.fingerprint(snapshot), content, clock.millis(), owner)
+                        if (cache == null) AppResult.Success(report)
+                        else when (val saved = cache.save(report.toStored()!!)) {
+                            is AppResult.Success -> AppResult.Success(report.copy(savedLocally = true))
+                            is AppResult.Error -> if (saved.code == AppConstants.ErrorCode.FORBIDDEN)
+                                saved else AppResult.Success(report)
+                        }
+                    }
                 }
             }
         }

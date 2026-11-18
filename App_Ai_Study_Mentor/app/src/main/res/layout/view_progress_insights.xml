@@ -30,13 +30,15 @@
             <com.google.android.material.progressindicator.CircularProgressIndicator android:layout_width="24dp"
                 android:layout_height="24dp" android:indeterminate="true" app:indicatorSize="20dp"
                 app:trackThickness="2dp" app:indicatorColor="@color/teal_strong" />
-            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            <TextView android:id="@+id/tvLoadingMessage" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                 android:layout_marginStart="10dp" android:text="@string/progress_insight_loading"
                 android:textColor="@color/ink_2" android:textSize="13sp" android:accessibilityLiveRegion="polite" />
         </LinearLayout>
         <TextView android:id="@+id/tvError" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="10dp" android:textColor="@color/bad" android:textSize="13sp"
             android:visibility="gone" android:accessibilityLiveRegion="polite" />
+        <TextView android:id="@+id/tvCacheError" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:textColor="@color/ink_2" android:textSize="12sp" android:visibility="gone" android:accessibilityLiveRegion="polite"/>
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnRetryCache" style="@style/Widget.App.Button.Ghost" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/d_insight_retry_load" android:textSize="13sp" android:visibility="gone"/>
         <TextView android:id="@+id/tvStale" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="10dp" android:text="@string/progress_insight_stale"
             android:textColor="@color/ink_2" android:textSize="12sp" android:visibility="gone" />
