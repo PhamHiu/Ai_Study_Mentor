@@ -380,6 +380,9 @@
     <string name="history_remove_bookmark">Bỏ đánh dấu</string>
     <string name="history_open_conversation">Mở hội thoại</string>
     <string name="history_review_complete">Hoàn tất ôn tập · +2 XP</string>
+    <string name="history_review_complete_neutral">Hoàn tất ôn tập</string>
+    <string name="history_review_continue">Tiếp tục ôn tập</string>
+    <string name="history_review_note_neutral">Bạn có thể đọc lại nội dung và xác nhận hoàn tất ôn tập.</string>
     <string name="history_review_note">Đọc lại nội dung rồi xác nhận để nhận XP ôn tập.</string>
     <string name="history_review_earned">Bạn đã nhận +%1$d XP cho lần ôn tập này.</string>
     <string name="history_review_already_rewarded">Hôm nay bạn đã nhận XP cho hội thoại này. Bạn vẫn có thể tiếp tục ôn.</string>

@@ -58,16 +58,8 @@ class ConversationReviewFragment : Fragment(R.layout.fragment_conversation_revie
             }
         }
         collectWhenStarted(viewModel.pending) { adapter.updatePending(it) }
-        collectWhenStarted(viewModel.reviewing) { busy ->
-            binding.btnReview.isEnabled = !busy
-            binding.btnReview.setText(if (busy) R.string.history_review_saving else R.string.history_review_complete)
-        }
-        collectWhenStarted(viewModel.earnedXp) { earned ->
-            binding.tvReviewStatus.text = when {
-                earned == null -> getString(R.string.history_review_note)
-                earned > 0 -> getString(R.string.history_review_earned, earned)
-                else -> getString(R.string.history_review_already_rewarded)
-            }
+        collectWhenStarted(viewModel.reviewAction) { action ->
+            binding.renderReviewAction(action)
         }
         collectWhenStarted(viewModel.message) { showToast(it) }
     }
@@ -76,5 +68,23 @@ class ConversationReviewFragment : Fragment(R.layout.fragment_conversation_revie
         binding.rvMessages.adapter = null
         _binding = null
         super.onDestroyView()
+    }
+}
+
+/** Cùng một trạng thái điều khiển nhãn nút và lời nhắc; không dùng XP lưu từ ngày cũ. */
+internal fun FragmentConversationReviewBinding.renderReviewAction(action: ConversationReviewAction) {
+    btnReview.isEnabled = !action.busy
+    btnReview.setText(when {
+        action.busy -> R.string.history_review_saving
+        action.awardedToday == true -> R.string.history_review_continue
+        action.awardedToday == false -> R.string.history_review_complete
+        else -> R.string.history_review_complete_neutral
+    })
+    tvReviewStatus.text = when {
+        action.awardedToday == true && (action.earnedXp ?: 0) > 0 ->
+            root.context.getString(R.string.history_review_earned, action.earnedXp)
+        action.awardedToday == true -> root.context.getString(R.string.history_review_already_rewarded)
+        action.awardedToday == false -> root.context.getString(R.string.history_review_note)
+        else -> root.context.getString(R.string.history_review_note_neutral)
     }
 }

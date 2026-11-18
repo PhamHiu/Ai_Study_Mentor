@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aistudymentor.data.local.entity.MessageEntity
 import com.aistudymentor.data.remote.dto.history.HistoryItemDto
+import com.aistudymentor.usecase.history.ObserveConversationReviewStatusUseCase
 import com.aistudymentor.usecase.history.ObserveHistoryConversationUseCase
 import com.aistudymentor.usecase.history.ObserveHistoryMessagesUseCase
 import com.aistudymentor.usecase.history.ReviewConversationUseCase
@@ -21,6 +22,12 @@ import javax.inject.Inject
 
 data class ConversationReviewContent(val conversation: HistoryItemDto, val messages: List<MessageEntity>)
 
+data class ConversationReviewAction(
+    val busy: Boolean = false,
+    val awardedToday: Boolean? = null,
+    val earnedXp: Int? = null
+)
+
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class ConversationReviewViewModel @Inject constructor(
@@ -29,6 +36,7 @@ class ConversationReviewViewModel @Inject constructor(
     private val observeMessages: ObserveHistoryMessagesUseCase,
     private val toggleBookmark: ToggleBookmarkUseCase,
     private val reviewConversation: ReviewConversationUseCase,
+    private val observeReviewStatus: ObserveConversationReviewStatusUseCase,
     private val readHistoryAttachment: com.aistudymentor.usecase.history.ReadHistoryAttachmentUseCase
 ) : ViewModel() {
     private val localId = savedState.get<Long>(AppConstants.NavArgs.CONVERSATION_LOCAL_ID) ?: 0L
@@ -38,9 +46,15 @@ class ConversationReviewViewModel @Inject constructor(
     private val _pending = MutableStateFlow<Set<String>>(emptySet())
     val pending = _pending.asStateFlow()
     private val _reviewing = MutableStateFlow(false)
-    val reviewing = _reviewing.asStateFlow()
-    private val _earnedXp = MutableStateFlow<Int?>(savedState["review_xp"])
-    val earnedXp = _earnedXp.asStateFlow()
+    private val _earnedXp = MutableStateFlow<Int?>(null)
+    private val statusRefresh = MutableStateFlow(0)
+    private val awardedToday = statusRefresh.flatMapLatest {
+        observeReviewStatus(localId).onStart { emit(null) }.catch { emit(null) }
+    }
+    val reviewAction: StateFlow<ConversationReviewAction> = combine(
+        _reviewing, awardedToday, _earnedXp
+    ) { busy, awarded, earned -> ConversationReviewAction(busy, awarded, earned) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ConversationReviewAction())
 
     val uiState: StateFlow<UiState<ConversationReviewContent>> = reload.flatMapLatest {
         combine(observeConversation(localId), observeMessages(localId)) { conversation, messages ->
@@ -70,8 +84,8 @@ class ConversationReviewViewModel @Inject constructor(
             try {
                 when (val result = reviewConversation(localId)) {
                     is AppResult.Success -> {
-                        savedState["review_xp"] = result.data
                         _earnedXp.value = result.data
+                        statusRefresh.value++
                     }
                     is AppResult.Error -> events.send(result.message)
                 }
@@ -79,7 +93,7 @@ class ConversationReviewViewModel @Inject constructor(
         }
     }
     suspend fun readAttachment(uid: String) = readHistoryAttachment(uid, thumbnail = true)
-    fun retry() { reload.value++ }
+    fun retry() { reload.value++; statusRefresh.value++ }
 
     fun consumeFocusMessage(): String? {
         if (savedState.get<Boolean>("review_focus_consumed") == true) return null
