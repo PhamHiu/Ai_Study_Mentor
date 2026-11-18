@@ -23,5 +23,9 @@ interface AiUsageDao {
     @Query("SELECT COUNT(*) FROM ai_usage_logs WHERE feature IN (:features) AND status = 'success' AND created_at >= :sinceMillis")
     suspend fun countSince(features: List<String>, sinceMillis: Long): Int
 
+    // ── D: Home chỉ đọc hạn mức ──
+    @Query("SELECT COUNT(*) FROM ai_usage_logs WHERE feature IN (:features) AND status = 'success' AND created_at >= :fromMillis AND created_at < :untilMillis")
+    suspend fun countInWindow(features: List<String>, fromMillis: Long, untilMillis: Long): Int
+
     // ── B: thêm truy vấn ở đây ──
 }

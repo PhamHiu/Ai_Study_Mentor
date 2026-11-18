@@ -9,8 +9,7 @@ import com.aistudymentor.data.repository.GameRepositoryImpl
 import com.aistudymentor.data.repository.IAiRepository
 import com.aistudymentor.data.repository.IChatRepository
 import com.aistudymentor.data.repository.IGameRepository
-import com.aistudymentor.data.repository.IGamificationRepository
-import com.aistudymentor.data.repository.temp.TempGamificationRepository
+
 import com.aistudymentor.data.repository.IAccountRepository
 import com.aistudymentor.data.repository.IConfigRepository
 import com.aistudymentor.data.repository.IFeedbackRepository
@@ -44,8 +43,19 @@ abstract class RepositoryModule {
 
     // ── C ──
     @Binds abstract fun bindGameRepository(impl: GameRepositoryImpl): IGameRepository
-    // TẠM (C): bản giả để làm Game khi D chưa xong. XÓA dòng này khi D có GamificationRepositoryImpl.
-    @Binds abstract fun bindTempGamificationRepository(impl: TempGamificationRepository): IGamificationRepository
+
 
     // ── D ──
+    @Binds abstract fun bindHomeUsageRepository(
+        impl: com.aistudymentor.data.repository.HomeUsageRepositoryImpl
+    ): com.aistudymentor.data.repository.IHomeUsageRepository
+    @Binds abstract fun bindProgressRepository(
+        impl: com.aistudymentor.data.repository.ProgressRepositoryImpl
+    ): com.aistudymentor.data.repository.IProgressRepository
+    @Binds abstract fun bindHistoryRepository(
+        impl: com.aistudymentor.data.repository.HistoryRepositoryImpl
+    ): com.aistudymentor.data.repository.IHistoryRepository
+    @Binds abstract fun bindGamificationRepository(
+        impl: com.aistudymentor.data.repository.GamificationRepositoryImpl
+    ): com.aistudymentor.data.repository.IGamificationRepository
 }

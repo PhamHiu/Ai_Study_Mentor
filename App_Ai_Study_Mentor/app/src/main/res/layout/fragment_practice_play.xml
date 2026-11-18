@@ -675,7 +675,7 @@
                         android:textStyle="bold" />
                 </LinearLayout>
 
-                <!-- CARD 2: Trạng thái bài làm & Đồng bộ ngay -->
+                <!-- CARD 2: Kết quả lưu trên máy và thử chốt XP khi cần -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -700,36 +700,37 @@
                             android:textStyle="bold" />
 
                         <TextView
-                            android:id="@+id/tvSyncStatusBadge"
+                            android:id="@+id/tvSaveStatusBadge"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:background="@drawable/bg_chat_tag_sun"
                             android:paddingHorizontal="10dp"
                             android:paddingVertical="4dp"
-                            android:text="🕒 Chờ đồng bộ"
+                            android:text="@string/practice_saved"
                             android:textColor="@color/sun_strong"
                             android:textSize="11sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
                     <TextView
-                        android:id="@+id/tvSyncStatusDesc"
+                        android:id="@+id/tvSaveStatusDesc"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:lineSpacingExtra="3dp"
-                        android:text="Bài làm đã chấm trên máy và lưu an toàn. XP được cộng chính thức sau khi server chấm xác minh."
+                        android:text="@string/practice_saved_note"
                         android:textColor="@color/ink_3"
                         android:textSize="12.5sp" />
 
                     <TextView
-                        android:id="@+id/btnSyncResultNow"
+                        android:id="@+id/btnRetryXp"
                         android:layout_width="match_parent"
                         android:layout_height="44dp"
                         android:layout_marginTop="12dp"
                         android:background="@drawable/bg_chat_bubble_user"
                         android:gravity="center"
-                        android:text="↻  Đồng bộ ngay"
+                        android:text="@string/practice_retry_xp"
+                        android:visibility="gone"
                         android:textColor="@color/teal_strong"
                         android:textSize="14sp"
                         android:textStyle="bold" />
@@ -784,4 +785,7 @@
         android:importantForAccessibility="no"
         android:visibility="gone" />
 
+    <include android:id="@+id/stateLoading" layout="@layout/view_state_loading" android:visibility="gone" />
+    <include android:id="@+id/stateEmpty" layout="@layout/view_state_empty" android:visibility="gone" />
+    <include android:id="@+id/stateError" layout="@layout/view_state_error" android:visibility="gone" />
 </FrameLayout>

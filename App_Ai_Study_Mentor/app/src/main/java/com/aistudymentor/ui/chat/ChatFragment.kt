@@ -176,6 +176,10 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
 
     override fun onResume() {
         super.onResume()
+        if (arguments?.getBoolean(com.aistudymentor.utils.AppConstants.NavArgs.OPEN_CAMERA) == true) {
+            arguments?.remove(com.aistudymentor.utils.AppConstants.NavArgs.OPEN_CAMERA)
+            checkPermissionAndLaunchCamera()
+        }
         // Khi người dùng từ màn Cài đặt mạng quay lại app, kiểm tra và tự gửi câu hỏi chờ nếu đã có mạng
         if (!viewModel.isOffline.value) {
             viewModel.syncPendingMessagesInCurrentConversation()

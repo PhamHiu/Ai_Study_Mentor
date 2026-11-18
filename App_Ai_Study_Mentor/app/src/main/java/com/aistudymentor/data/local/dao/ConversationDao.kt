@@ -154,7 +154,71 @@ interface ConversationDao {
     )
     suspend fun updateMemoryCas(conversationLocalId: Long, text: String, coveredUntil: Long, now: Long, expectedVersion: Int): Int
 
-    // ── D: thêm truy vấn đọc ở đây (tìm kiếm, lọc môn, bookmark, thống kê…) ──
+    // ── D: lịch sử · bookmark · thống kê (06, Mục 5.1/6.1) ──
+    /** Theo ngày Việt Nam và môn; chỉ đếm câu hỏi user, gồm cả chờ/lỗi AI. */
+    @Query("""
+        SELECT date(m.created_at / 1000, 'unixepoch', '+7 hours') AS date,
+               c.subject, COUNT(*) AS questionCount
+        FROM messages m JOIN conversations c ON c.local_id = m.conversation_local_id
+        WHERE m.sender = 'user'
+          AND (:fromMillis IS NULL OR m.created_at >= :fromMillis)
+          AND (:untilMillis IS NULL OR m.created_at < :untilMillis)
+        GROUP BY date(m.created_at / 1000, 'unixepoch', '+7 hours'), c.subject
+        ORDER BY date
+    """)
+    suspend fun getProgressQuestions(fromMillis: Long?, untilMillis: Long?): List<ProgressQuestionRow>
+
+    @Query("""
+        SELECT c.local_id AS localId, c.uid, c.title, c.subject, s.summary,
+               (SELECT COUNT(*) FROM messages m WHERE m.conversation_local_id = c.local_id AND m.sender = 'user') AS questionCount,
+               c.created_at AS createdAt, c.updated_at AS updatedAt,
+               (SELECT COUNT(*) FROM messages m WHERE m.conversation_local_id = c.local_id) AS messageCount,
+               EXISTS(SELECT 1 FROM messages m WHERE m.conversation_local_id = c.local_id AND m.sender = 'ai' AND m.bookmark = 1) AS hasBookmark
+        FROM conversations c LEFT JOIN conversation_summary s ON s.conversation_local_id = c.local_id
+        WHERE (:subject IS NULL OR c.subject = :subject)
+          AND (:pattern = '' OR c.title LIKE :pattern ESCAPE '\' OR EXISTS(
+              SELECT 1 FROM messages m WHERE m.conversation_local_id = c.local_id
+              AND m.content LIKE :pattern ESCAPE '\'
+          ))
+        ORDER BY c.updated_at DESC, c.local_id DESC
+    """)
+    fun searchHistory(pattern: String, subject: String?): Flow<List<HistoryRow>>
+
+    @Query("""
+        SELECT c.local_id AS localId, c.uid, c.title, c.subject, s.summary,
+               (SELECT COUNT(*) FROM messages m WHERE m.conversation_local_id = c.local_id AND m.sender = 'user') AS questionCount,
+               c.created_at AS createdAt, c.updated_at AS updatedAt,
+               (SELECT COUNT(*) FROM messages m WHERE m.conversation_local_id = c.local_id) AS messageCount,
+               EXISTS(SELECT 1 FROM messages m WHERE m.conversation_local_id = c.local_id AND m.sender = 'ai' AND m.bookmark = 1) AS hasBookmark
+        FROM conversations c LEFT JOIN conversation_summary s ON s.conversation_local_id = c.local_id
+        WHERE c.local_id = :localId
+    """)
+    fun observeHistoryConversation(localId: Long): Flow<HistoryRow?>
+
+    @Query("""
+        SELECT c.local_id AS localId, c.uid, c.title, c.subject, s.summary,
+               (SELECT COUNT(*) FROM messages m WHERE m.conversation_local_id = c.local_id AND m.sender = 'user') AS questionCount,
+               c.created_at AS createdAt, c.updated_at AS updatedAt,
+               (SELECT COUNT(*) FROM messages m WHERE m.conversation_local_id = c.local_id) AS messageCount,
+               EXISTS(SELECT 1 FROM messages m WHERE m.conversation_local_id = c.local_id AND m.sender = 'ai' AND m.bookmark = 1) AS hasBookmark
+        FROM conversations c LEFT JOIN conversation_summary s ON s.conversation_local_id = c.local_id
+        WHERE EXISTS(SELECT 1 FROM messages m WHERE m.conversation_local_id = c.local_id AND m.sender = 'user')
+        ORDER BY questionCount DESC, c.updated_at DESC, c.local_id DESC LIMIT :limit
+    """)
+    fun observeFrequentTopics(limit: Int): Flow<List<HistoryRow>>
+
+    @Query("SELECT * FROM messages WHERE sender = 'ai' AND bookmark = 1 ORDER BY created_at DESC, local_id DESC")
+    fun observeBookmarkedAnswers(): Flow<List<MessageEntity>>
+
+    @Query("""
+        SELECT c.subject AS subject, COUNT(*) AS questionCount
+        FROM conversations c JOIN messages m ON m.conversation_local_id = c.local_id
+        WHERE m.sender = 'user' GROUP BY c.subject ORDER BY questionCount DESC, c.subject ASC
+    """)
+    fun observeHistorySubjects(): Flow<List<com.aistudymentor.data.remote.dto.history.SubjectCountDto>>
+
+    @Query("SELECT * FROM messages WHERE conversation_local_id = :localId ORDER BY created_at, local_id")
+    fun observeReviewMessages(localId: Long): Flow<List<MessageEntity>>
 }
 
 /** Dòng kết quả của [ConversationDao.getAnsweredQuestions]: câu hỏi của người dùng + câu trả lời AI liền sau (nếu có). */

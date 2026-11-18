@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Prototype .avatar dùng chữ tối trên gradient pastel ở cả hai chế độ. -->
+    <color name="d_avatar_ink">#06302B</color>
+</resources>

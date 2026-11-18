@@ -66,6 +66,16 @@ interface AttemptDao {
     )
     suspend fun hasDoneAttempt(quizLocalId: Long, exceptLocalId: Long): Boolean
 
+    /**
+     * Màn đã có lượt ĐÃ NHẬN XP lượt đầu chưa (`is_xp_rewarded = 1`). Lượt nộp trắng không nhận XP
+     * ⇒ không tính là "lượt đầu", lần làm thật sau đó vẫn nhận đủ `xp_reward`.
+     */
+    @Query(
+        "SELECT EXISTS(SELECT 1 FROM quiz_attempts WHERE quiz_local_id = :quizLocalId " +
+            "AND status = '${AppConstants.AttemptStatus.DONE}' AND is_xp_rewarded = 1 AND local_id != :exceptLocalId)"
+    )
+    suspend fun hasRewardedAttempt(quizLocalId: Long, exceptLocalId: Long): Boolean
+
     /** Số lần làm lại ĐÃ được +XP của 1 màn kể từ [fromMillis] — luật "làm lại +2 XP, 1 lần / màn / ngày". */
     @Query(
         "SELECT COUNT(*) FROM quiz_attempts WHERE quiz_local_id = :quizLocalId " +
@@ -88,5 +98,62 @@ interface AttemptDao {
     )
     suspend fun getAttemptsOfGame(gameLocalId: Long): List<QuizAttemptEntity>
 
-    // ── D: thêm truy vấn thống kê ở đây ──
+    // ── D: thống kê lượt đầu / làm lại (06, Mục 6.1 — D5/D11) ──
+    /** Chọn lượt đầu trên toàn lịch sử, SAU ĐÓ mới lọc kỳ; không dùng cờ XP. */
+    @Query("""
+        WITH ranked AS (
+            SELECT a.*, NOT EXISTS(
+                SELECT 1 FROM quiz_attempts older
+                WHERE older.quiz_local_id = a.quiz_local_id
+                  AND older.status = 'DONE' AND older.completed_at IS NOT NULL
+                  AND (older.completed_at < a.completed_at OR
+                      (older.completed_at = a.completed_at AND older.local_id < a.local_id))
+            ) AS isFirst
+            FROM quiz_attempts a WHERE a.status = 'DONE' AND a.completed_at IS NOT NULL
+        ), answered AS (
+            SELECT attempt_local_id, COUNT(*) AS totalAnswers,
+                   SUM(CASE WHEN is_correct = 1 THEN 1 ELSE 0 END) AS correctAnswers
+            FROM quiz_answers
+            WHERE selected_answer IS NOT NULL
+              AND length(trim(selected_answer, char(9,10,11,12,13,28,29,30,31,32,160,5760,
+                  8192,8193,8194,8195,8196,8197,8198,8199,8200,8201,8202,8232,8233,8239,8287,12288))) > 0
+            GROUP BY attempt_local_id
+        )
+        SELECT date(a.completed_at / 1000, 'unixepoch', '+7 hours') AS date,
+               COUNT(*) AS completedAttempts,
+               COALESCE(SUM(CASE WHEN a.isFirst THEN answered.totalAnswers ELSE 0 END), 0) AS totalAnswers,
+               COALESCE(SUM(CASE WHEN a.isFirst THEN answered.correctAnswers ELSE 0 END), 0) AS correctAnswers,
+               SUM(CASE WHEN NOT a.isFirst AND a.completed_at > a.started_at
+                   THEN a.completed_at - a.started_at ELSE 0 END) AS reviewTimeMillis
+        FROM ranked a LEFT JOIN answered ON answered.attempt_local_id = a.local_id
+        WHERE (:fromMillis IS NULL OR a.completed_at >= :fromMillis)
+          AND (:untilMillis IS NULL OR a.completed_at < :untilMillis)
+        GROUP BY date(a.completed_at / 1000, 'unixepoch', '+7 hours')
+        ORDER BY date
+    """)
+    suspend fun getProgressAttempts(fromMillis: Long?, untilMillis: Long?): List<ProgressAttemptRow>
+
+    /** D: chọn lượt đầu toàn lịch sử trước khi lọc kỳ; bỏ đáp án trắng. */
+    @Query("""
+        SELECT q.question_type AS questionType, COUNT(*) AS totalAnswers,
+            SUM(CASE WHEN ans.is_correct = 1 THEN 1 ELSE 0 END) AS correctAnswers
+        FROM quiz_attempts a
+        JOIN quiz_answers ans ON ans.attempt_local_id = a.local_id
+        JOIN questions q ON q.local_id = ans.question_local_id
+        WHERE a.status = 'DONE' AND a.completed_at IS NOT NULL
+          AND (:fromMillis IS NULL OR a.completed_at >= :fromMillis)
+          AND (:untilMillis IS NULL OR a.completed_at < :untilMillis)
+          AND NOT EXISTS (
+              SELECT 1 FROM quiz_attempts older WHERE older.quiz_local_id = a.quiz_local_id
+                AND older.status = 'DONE' AND older.completed_at IS NOT NULL
+                AND (older.completed_at < a.completed_at OR
+                    (older.completed_at = a.completed_at AND older.local_id < a.local_id))
+          )
+          AND ans.selected_answer IS NOT NULL
+          AND length(trim(ans.selected_answer, char(9,10,11,12,13,28,29,30,31,32,160,5760,
+              8192,8193,8194,8195,8196,8197,8198,8199,8200,8201,8202,8232,8233,8239,8287,12288))) > 0
+        GROUP BY q.question_type ORDER BY q.question_type
+    """)
+    suspend fun getProgressAccuracyByType(fromMillis: Long?, untilMillis: Long?):
+        List<com.aistudymentor.data.remote.dto.progress.ProgressSummaryDto.QuestionTypeAccuracyDto>
 }

@@ -26,5 +26,8 @@
     <color name="bad">#F87171</color>
     <color name="bad_soft">#3A1616</color>
 
+    <color name="history_info_soft">#0B2C3D</color>
+    <color name="history_info">#38BDF8</color>
+
     <color name="splash_background">#11201E</color>
 </resources>

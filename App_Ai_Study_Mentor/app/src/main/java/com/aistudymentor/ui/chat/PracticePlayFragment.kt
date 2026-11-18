@@ -26,6 +26,11 @@ import com.aistudymentor.data.local.entity.QuestionEntity
 import com.aistudymentor.databinding.FragmentPracticePlayBinding
 import com.aistudymentor.utils.AppConstants
 import com.aistudymentor.utils.AppResult
+import com.aistudymentor.utils.UiState
+import com.aistudymentor.utils.collectWhenStarted
+import com.aistudymentor.utils.renderState
+import com.aistudymentor.utils.showToast
+import com.aistudymentor.ui.history.applyHistoryBottomInset
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
@@ -36,12 +41,12 @@ import kotlin.math.roundToInt
 /**
  * Màn hình làm bài luyện tập AI vừa sinh ra (`#m-quiz`) và màn Kết quả tổng hợp & Xem lại câu trả lời (`#m-result` — Chủ: B).
  *
- * Tuân thủ nghiêm ngặt luật A1: Fragment chỉ giao tiếp với [ChatViewModel], không gọi trực tiếp DAO hay Repository.
+ * Tuân thủ nghiêm ngặt luật A1: Fragment chỉ giao tiếp với [PracticePlayViewModel], không gọi trực tiếp DAO hay Repository.
  */
 @AndroidEntryPoint
 class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
 
-    private val viewModel: ChatViewModel by viewModels()
+    private val viewModel: PracticePlayViewModel by viewModels()
 
     private var _binding: FragmentPracticePlayBinding? = null
     /** Animator lặp của màn Kết quả (viền xoay, quầng sáng, vòng điểm) — hủy khi làm lại / rời màn. */
@@ -67,113 +72,89 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
     private var currentScore = 0
     private var quizStartTimeMillis = 0L
     private var hasAnsweredCurrentQuestion = false
+    private var renderedAttemptId: Long? = null
+    private var renderedResultAttemptId: Long? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        _binding = FragmentPracticePlayBinding.bind(view)
-
-        quizLocalId = arguments?.getLong("quizLocalId") ?: -1L
-        quizStartTimeMillis = System.currentTimeMillis()
-
-        binding.btnClose.setOnClickListener {
-            findNavController().navigateUp()
+        val views = FragmentPracticePlayBinding.bind(view)
+        _binding = views
+        view.applyHistoryBottomInset()
+        views.stateLoading.root.setBackgroundResource(R.color.bg)
+        views.stateEmpty.root.setBackgroundResource(R.color.bg)
+        views.stateError.root.setBackgroundResource(R.color.bg)
+        views.btnClose.setOnClickListener { findNavController().navigateUp() }
+        views.btnCloseResult.setOnClickListener { findNavController().navigateUp() }
+        views.btnRetryQuiz.setOnClickListener { viewModel.restart() }
+        val previous = View.OnClickListener { viewModel.previous() }
+        val next = View.OnClickListener { viewModel.next() }
+        views.btnHeaderPrev.setOnClickListener(previous)
+        views.btnPrevQuestion.setOnClickListener(previous)
+        views.btnHeaderNext.setOnClickListener(next)
+        views.btnSkipOrNextQuestion.setOnClickListener(next)
+        views.btnNextQuestion.setOnClickListener(next)
+        views.btnOptionA.setOnClickListener { onSelectMcqOption("A") }
+        views.btnOptionB.setOnClickListener { onSelectMcqOption("B") }
+        views.btnOptionC.setOnClickListener { onSelectMcqOption("C") }
+        views.btnOptionD.setOnClickListener { onSelectMcqOption("D") }
+        views.btnSubmitTextAnswer.setOnClickListener { submitTextAnswer() }
+        views.edtTextAnswer.setOnEditorActionListener { _, action, _ ->
+            if (action == EditorInfo.IME_ACTION_DONE) { submitTextAnswer(); true } else false
         }
-        binding.btnCloseResult.setOnClickListener {
-            findNavController().navigateUp()
-        }
-        binding.btnRetryQuiz.setOnClickListener {
-            restartQuiz()
-        }
-
-        // Điều hướng Câu trước / Tiến lên (Bỏ qua hoặc sang câu tiếp theo)
-        val goPrevAction = View.OnClickListener {
-            if (currentIndex > 0) {
-                displayQuestion(currentIndex - 1)
-            } else {
-                Toast.makeText(requireContext(), "Đang ở câu hỏi đầu tiên", Toast.LENGTH_SHORT).show()
-            }
-        }
-        val goNextOrSkipAction = View.OnClickListener {
-            if (currentIndex + 1 < questions.size) {
-                displayQuestion(currentIndex + 1)
-            } else {
-                showResultSummaryScreen()
-            }
-        }
-
-        binding.btnHeaderPrev.setOnClickListener(goPrevAction)
-        binding.btnPrevQuestion.setOnClickListener(goPrevAction)
-        binding.btnHeaderNext.setOnClickListener(goNextOrSkipAction)
-        binding.btnSkipOrNextQuestion.setOnClickListener(goNextOrSkipAction)
-        binding.btnNextQuestion.setOnClickListener(goNextOrSkipAction)
-
-        binding.btnOptionA.setOnClickListener { onSelectMcqOption("A") }
-        binding.btnOptionB.setOnClickListener { onSelectMcqOption("B") }
-        binding.btnOptionC.setOnClickListener { onSelectMcqOption("C") }
-        binding.btnOptionD.setOnClickListener { onSelectMcqOption("D") }
-
-        binding.btnSubmitTextAnswer.setOnClickListener {
-            submitTextAnswer()
-        }
-        binding.edtTextAnswer.setOnEditorActionListener { _, actionId, _ ->
-            if (actionId == EditorInfo.IME_ACTION_DONE) {
-                submitTextAnswer()
-                true
-            } else {
-                false
-            }
-        }
-
-        binding.btnBookmarkCurrentQuestion.setOnClickListener {
+        views.btnBookmarkCurrentQuestion.setOnClickListener {
             val rec = attemptRecords.getOrNull(currentIndex) ?: return@setOnClickListener
             saveQuestionToBookmark(rec) {
-                binding.btnBookmarkCurrentQuestion.text = "✓ Đã lưu vào ôn tập"
-                binding.btnBookmarkCurrentQuestion.alpha = 0.85f
+                if (_binding === views) {
+                    views.btnBookmarkCurrentQuestion.text = "✓ Đã lưu vào ôn tập"
+                    views.btnBookmarkCurrentQuestion.alpha = 0.85f
+                }
             }
         }
-
-        binding.btnSyncResultNow.setOnClickListener {
-            viewModel.triggerManualSync()
-            binding.tvSyncStatusBadge.text = "✓ Đã đồng bộ"
-            binding.tvSyncStatusBadge.setTextColor(Pal.OK)
-            binding.tvSyncStatusBadge.setBackgroundResource(R.drawable.bg_chat_tag_teal)
-            binding.tvSyncStatusDesc.text = "Bài làm và điểm thưởng XP đã được gửi đồng bộ an toàn lên hệ thống."
-            binding.btnSyncResultNow.text = "✓  Đã đồng bộ thành công"
-            binding.btnSyncResultNow.isEnabled = false
-            binding.btnSyncResultNow.alpha = 0.8f
-            Toast.makeText(requireContext(), "Đã đồng bộ kết quả luyện tập!", Toast.LENGTH_SHORT).show()
+        views.btnRetryXp.setOnClickListener { viewModel.retryXp() }
+        collectWhenStarted(viewModel.uiState) { state ->
+            renderState(state, views.layoutQuizPlay, views.stateLoading, views.stateEmpty, views.stateError,
+                emptyMessage = getString(R.string.practice_missing), onRetry = { viewModel.load() })
+            if (state is UiState.Success) renderSession(state.data)
+            else views.layoutQuizResult.isVisible = false
         }
-
-        viewLifecycleOwner.lifecycleScope.launch {
-            if (quizLocalId > 0L) {
-                questions = viewModel.loadPracticeQuestions(quizLocalId)
-            }
-            if (questions.isNotEmpty()) {
-                initAttemptRecords()
-                displayQuestion(0)
-            } else {
-                Toast.makeText(requireContext(), "Không tìm thấy câu hỏi luyện tập", Toast.LENGTH_SHORT).show()
-            }
-        }
+        collectWhenStarted(viewModel.message) { showToast(it) }
     }
 
-    private fun initAttemptRecords() {
+    private fun renderSession(ui: PracticeSession) {
+        val oldRecords = if (renderedAttemptId == ui.attempt.localId) attemptRecords.associateBy { it.question.localId }
+            else emptyMap()
+        renderedAttemptId = ui.attempt.localId
+        questions = ui.content.questions
+        quizLocalId = ui.content.quiz.localId
+        quizStartTimeMillis = ui.attempt.startedAt
+        currentScore = ui.score.toInt()
+        currentIndex = ui.index
         attemptRecords.clear()
-        questions.forEach { q ->
-            attemptRecords.add(QuestionAttemptRecord(question = q))
+        questions.forEach { question ->
+            val answer = ui.answers[question.localId]
+            val selected = answer?.selectedAnswer.orEmpty()
+            val letter = selected.takeIf { isMultipleChoiceQuestion(question) }.orEmpty()
+            val display = if (letter.isNotBlank()) {
+                val option = optionTextForLetter(question, letter)
+                if (option.isBlank()) letter else "$letter. $option"
+            } else selected
+            attemptRecords.add(QuestionAttemptRecord(question, selected.isNotBlank(), letter, display,
+                answer?.isCorrect == true, answer?.pointsEarned?.toInt() ?: 0,
+                oldRecords[question.localId]?.customAiExplanation,
+                answer?.needRemember == true || oldRecords[question.localId]?.isBookmarkedForReview == true))
         }
-        currentIndex = 0
-        currentScore = 0
-        quizStartTimeMillis = System.currentTimeMillis()
-    }
-
-    private fun restartQuiz() {
-        if (questions.isEmpty()) return
-        stopResultEffects()
-        binding.layoutQuizResult.isVisible = false
-        binding.layoutQuizPlay.isVisible = true
-        initAttemptRecords()
-        displayQuestion(0)
+        binding.btnRetryQuiz.isEnabled = !ui.busy
+        if (ui.done) showResultSummaryScreen(ui) else {
+            if (renderedResultAttemptId != null) stopResultEffects()
+            renderedResultAttemptId = null
+            binding.layoutQuizResult.isVisible = false
+            binding.layoutQuizPlay.isVisible = true
+            displayQuestion(ui.index)
+            if (ui.busy) listOf(binding.btnOptionA, binding.btnOptionB, binding.btnOptionC,
+                binding.btnOptionD, binding.btnSubmitTextAnswer, binding.edtTextAnswer).forEach { it.isEnabled = false }
+        }
+        listOf(binding.btnHeaderPrev, binding.btnHeaderNext, binding.btnPrevQuestion,
+            binding.btnSkipOrNextQuestion, binding.btnNextQuestion).forEach { it.isEnabled = !ui.busy }
     }
 
     private fun displayQuestion(index: Int) {
@@ -317,82 +298,10 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
         }
     }
 
-    private fun onSelectMcqOption(selectedLetter: String) {
-        if (hasAnsweredCurrentQuestion) return
-        val q = questions.getOrNull(currentIndex) ?: return
-        hasAnsweredCurrentQuestion = true
-
-        val resolvedCorrectLetter = resolveMcqCorrectLetter(q)
-        val isCorrect = selectedLetter.equals(resolvedCorrectLetter, ignoreCase = true)
-
-        val selectedOptionText = optionTextForLetter(q, selectedLetter)
-        val userAnswerDisplay = if (selectedOptionText.isNotBlank()) {
-            "$selectedLetter. $selectedOptionText"
-        } else {
-            selectedLetter
-        }
-
-        binding.btnOptionA.isEnabled = false
-        binding.btnOptionB.isEnabled = false
-        binding.btnOptionC.isEnabled = false
-        binding.btnOptionD.isEnabled = false
-
-        highlightOptionState(resolvedCorrectLetter, isCorrectOption = true, isWrongSelection = false)
-        if (!isCorrect) {
-            highlightOptionState(selectedLetter, isCorrectOption = false, isWrongSelection = true)
-        }
-
-        recordAndShowQuestionFeedback(
-            q = q,
-            selectedLetter = selectedLetter,
-            userAnswer = userAnswerDisplay,
-            isCorrect = isCorrect
-        )
-    }
+    private fun onSelectMcqOption(selectedLetter: String) { viewModel.answer(selectedLetter) }
 
     private fun submitTextAnswer() {
-        if (hasAnsweredCurrentQuestion) return
-        val q = questions.getOrNull(currentIndex) ?: return
-        val rawInput = binding.edtTextAnswer.text?.toString()?.trim().orEmpty()
-        if (rawInput.isEmpty()) {
-            Toast.makeText(requireContext(), "Vui lòng nhập đáp án của bạn", Toast.LENGTH_SHORT).show()
-            return
-        }
-        hasAnsweredCurrentQuestion = true
-        binding.edtTextAnswer.isEnabled = false
-        binding.btnSubmitTextAnswer.isEnabled = false
-        binding.btnSubmitTextAnswer.alpha = 0.6f
-
-        val isCorrect = isTextAnswerCorrect(rawInput, q)
-        recordAndShowQuestionFeedback(
-            q = q,
-            selectedLetter = "",
-            userAnswer = rawInput,
-            isCorrect = isCorrect
-        )
-    }
-
-    private fun recordAndShowQuestionFeedback(
-        q: QuestionEntity,
-        selectedLetter: String,
-        userAnswer: String,
-        isCorrect: Boolean
-    ) {
-        val earned = if (isCorrect) q.points.toInt() else 0
-        val rec = attemptRecords.getOrNull(currentIndex) ?: return
-        rec.answered = true
-        rec.selectedMcqLetter = selectedLetter
-        rec.userAnswer = userAnswer
-        rec.isCorrect = isCorrect
-        rec.earnedPoints = earned
-
-        currentScore = attemptRecords.sumOf { it.earnedPoints }
-        binding.tvScoreBadge.text = "⭐ $currentScore"
-
-        val isLast = currentIndex == questions.lastIndex
-        binding.btnSkipOrNextQuestion.text = if (isLast) "Xem kết quả tổng hợp →" else "Câu tiếp theo →"
-
-        showExplanationBoxForRecord(q, rec)
+        viewModel.answer(binding.edtTextAnswer.text?.toString().orEmpty())
     }
 
     private fun showExplanationBoxForRecord(q: QuestionEntity, rec: QuestionAttemptRecord) {
@@ -415,7 +324,7 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
     /**
      * Hiển thị màn Kết quả tổng hợp & Xem lại câu trả lời (`#m-result`), khớp 100% với thiết kế trong ảnh.
      */
-    private fun showResultSummaryScreen() {
+    private fun showResultSummaryScreen(ui: PracticeSession) {
         binding.layoutQuizPlay.isVisible = false
         binding.layoutQuizResult.isVisible = true
 
@@ -426,9 +335,9 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
         val percent = ((earnedPoints.toDouble() / totalPossiblePoints.toDouble()) * 100.0)
             .roundToInt()
             .coerceIn(0, 100)
-        val xpEarned = correctCount * AppConstants.Xp.PRACTICE_PER_CORRECT
+        val xpEarned = ui.attempt.xpEarned ?: 0
 
-        val elapsedSeconds = ((System.currentTimeMillis() - quizStartTimeMillis) / 1000L).coerceAtLeast(1L)
+        val elapsedSeconds = (((ui.attempt.completedAt ?: quizStartTimeMillis) - quizStartTimeMillis) / 1000L).coerceAtLeast(0L)
         val minutes = elapsedSeconds / 60L
         val seconds = elapsedSeconds % 60L
         val timeText = if (minutes > 0L) {
@@ -439,16 +348,19 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
 
         binding.tvResultCorrectBadge.text = "$correctCount/$totalQuestions câu đúng"
         binding.tvResultTimeBadge.text = timeText
-        binding.tvResultXpBadge.text = "⚡ +$xpEarned XP"
+        binding.tvResultXpBadge.text = when {
+            ui.xpPending -> getString(R.string.practice_xp_pending)
+            xpEarned == 0 -> getString(R.string.practice_xp_zero)
+            else -> getString(R.string.practice_xp_received, xpEarned)
+        }
 
-        // Reset trạng thái thẻ đồng bộ
-        binding.tvSyncStatusBadge.text = "🕒 Chờ đồng bộ"
-        binding.tvSyncStatusBadge.setTextColor(Pal.SUN_STRONG)
-        binding.tvSyncStatusBadge.setBackgroundResource(R.drawable.bg_chat_tag_sun)
-        binding.tvSyncStatusDesc.text = "Bài làm đã chấm trên máy và lưu an toàn. XP được cộng chính thức sau khi server chấm xác minh."
-        binding.btnSyncResultNow.text = "↻  Đồng bộ ngay"
-        binding.btnSyncResultNow.isEnabled = true
-        binding.btnSyncResultNow.alpha = 1f
+        binding.tvSaveStatusBadge.text = getString(R.string.practice_saved)
+        binding.tvSaveStatusBadge.setTextColor(Pal.OK)
+        binding.tvSaveStatusBadge.setBackgroundResource(R.drawable.bg_chat_tag_teal)
+        binding.tvSaveStatusDesc.text = getString(
+            if (ui.xpPending) R.string.practice_xp_retry_note else R.string.practice_saved_note)
+        binding.btnRetryXp.isVisible = ui.xpPending
+        binding.btnRetryXp.isEnabled = !ui.busy
 
         val passed = percent >= PASS_PERCENT
         if (passed) {
@@ -464,16 +376,21 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
             binding.tvResultEmotionSub.text = "Xem lại lời giải bên dưới rồi bấm \"Làm lại\" — lần sau sẽ tốt hơn."
             binding.tvResultEmotionSub.setTextColor(Color.parseColor("#9F1239"))
         }
-        playResultAnimation(percent, earnedPoints, totalPossiblePoints, passed)
+        val firstRender = renderedResultAttemptId != ui.attempt.localId
+        if (firstRender) {
+            renderedResultAttemptId = ui.attempt.localId
+            playResultAnimation(percent, earnedPoints, totalPossiblePoints, passed)
+        }
 
-        viewLifecycleOwner.lifecycleScope.launch {
+        if (firstRender) viewLifecycleOwner.lifecycleScope.launch {
+            val views = binding
             val studentName = viewModel.loadStudentDisplayName()
-            binding.tvResultGreeting.text = if (passed) {
+            if (_binding !== views) return@launch
+            views.tvResultGreeting.text = if (passed) {
                 "Bạn làm tốt lắm, $studentName!"
             } else {
                 "Cố gắng thêm chút nữa nhé, $studentName!"
             }
-            viewModel.savePracticeResultXp(quizLocalId, xpEarned)
         }
 
         populateReviewList()
@@ -894,6 +811,7 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
 
         viewLifecycleOwner.lifecycleScope.launch {
             when (val res = viewModel.saveDifficultQuestionToBookmark(
+                questionLocalId = q.localId,
                 questionText = cleanDisplayString(q.questionText),
                 correctAnswer = correctDisplay,
                 explanation = explanationToSave
@@ -956,19 +874,6 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
             if (optText.isNotBlank()) "$letter. $optText" else letter
         } else {
             cleanDisplayString(q.correctAnswer)
-        }
-    }
-
-    private fun isTextAnswerCorrect(userRaw: String, q: QuestionEntity): Boolean {
-        val normUser = normalizeForAnswerMatch(userRaw)
-        if (normUser.isEmpty()) return false
-        val candidates = buildList {
-            add(q.correctAnswer)
-            addAll(q.acceptedAnswers)
-        }
-        return candidates.any { candidate ->
-            val normCandidate = normalizeForAnswerMatch(candidate)
-            normCandidate.isNotEmpty() && normUser == normCandidate
         }
     }
 

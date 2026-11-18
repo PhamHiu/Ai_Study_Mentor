@@ -2,6 +2,7 @@ package com.aistudymentor.usecase.chat
 
 import com.aistudymentor.data.local.entity.MessageEntity
 import com.aistudymentor.data.repository.ChatRepositoryImpl
+import kotlinx.coroutines.CancellationException
 import com.aistudymentor.data.repository.IAiRepository
 import com.aistudymentor.data.repository.IChatRepository
 import com.aistudymentor.data.remote.integration.ai.AiAnswerDto
@@ -92,7 +93,7 @@ class GetAiAnswerUseCase @Inject constructor(
             val imagePrompt = imageRequestPrompt(userMsg.content)
             if (imagePrompt != null) {
                 return when (val img = imageGenClient.generate(imagePrompt)) {
-                    is AppResult.Success -> chatRepository.saveAiAnswerAndRewardXp(
+                    is AppResult.Success -> saveAnswer(
                         userMessageLocalId = userMsg.localId,
                         aiAnswer = AiAnswerDto(
                             answer = "Ảnh minh họa cho: $imagePrompt\n<image>${img.data}</image>",
@@ -158,7 +159,7 @@ class GetAiAnswerUseCase @Inject constructor(
 
         val outcome = when (aiResult) {
             is AppResult.Success -> {
-                chatRepository.saveAiAnswerAndRewardXp(
+                saveAnswer(
                     userMessageLocalId = userMsg.localId,
                     aiAnswer = aiResult.data
                 ).also { memoryManager.onTurnCompleted(userMsg.conversationLocalId) }
@@ -205,5 +206,18 @@ class GetAiAnswerUseCase @Inject constructor(
             .replace('đ', 'd').replace('Đ', 'D')
 
     private companion object {
+    }
+
+    /** Dùng chung cho cache và mạng; lỗi lưu không để UI kẹt ở trạng thái đang trả lời. */
+    internal suspend fun saveAnswer(userMessageLocalId: Long, aiAnswer: AiAnswerDto): AppResult<MessageEntity> {
+        val result = chatRepository.saveAiAnswerAndRewardXp(userMessageLocalId, aiAnswer)
+        if (result is AppResult.Error) {
+            try {
+                // Repository chỉ đổi trạng thái nếu câu hỏi chưa hoàn tất, trong transaction.
+                chatRepository.updateRequestState(userMessageLocalId, AppConstants.RequestState.FAILED)
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { /* Giữ lỗi lưu gốc nếu Room vẫn chưa ghi được. */ }
+        }
+        return result
     }
 }

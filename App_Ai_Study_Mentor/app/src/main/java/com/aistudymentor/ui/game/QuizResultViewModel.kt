@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.aistudymentor.data.repository.AttemptDetail
 import com.aistudymentor.usecase.game.GetGameStagesUseCase
 import com.aistudymentor.usecase.game.ObserveAttemptUseCase
+import com.aistudymentor.usecase.game.SubmitQuizUseCase
 import com.aistudymentor.usecase.game.ToggleNeedRememberUseCase
 import com.aistudymentor.utils.AppConstants
 import com.aistudymentor.utils.AppResult
@@ -13,6 +14,8 @@ import com.aistudymentor.utils.UiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -41,7 +44,8 @@ class QuizResultViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     observeAttemptUseCase: ObserveAttemptUseCase,
     getGameStagesUseCase: GetGameStagesUseCase,
-    private val toggleNeedRememberUseCase: ToggleNeedRememberUseCase
+    private val toggleNeedRememberUseCase: ToggleNeedRememberUseCase,
+    private val submitQuizUseCase: SubmitQuizUseCase
 ) : ViewModel() {
 
     private val attemptLocalId: Long = savedStateHandle[AppConstants.NavArgs.ATTEMPT_LOCAL_ID] ?: 0L
@@ -63,6 +67,26 @@ class QuizResultViewModel @Inject constructor(
 
     private val _message = MutableSharedFlow<String>()
     val message: SharedFlow<String> = _message.asSharedFlow()
+
+    private val _retryingXp = MutableStateFlow(false)
+    val retryingXp = _retryingXp.asStateFlow()
+
+    fun retryXp() {
+        if (_retryingXp.value) return
+        _retryingXp.value = true
+        viewModelScope.launch {
+            try {
+                when (val result = submitQuizUseCase(attemptLocalId)) {
+                    is AppResult.Error -> _message.emit(result.message)
+                    is AppResult.Success -> if (result.data.xpPending) {
+                        _message.emit("Bài làm đã lưu. Chưa cộng được XP, bạn có thể thử lại.")
+                    }
+                }
+            } finally {
+                _retryingXp.value = false
+            }
+        }
+    }
 
     /** Bật / tắt "Cần ghi nhớ" của 1 câu để ôn tập (F23). Room đổi ⇒ màn tự cập nhật. */
     fun toggleRemember(questionLocalId: Long, value: Boolean) {
