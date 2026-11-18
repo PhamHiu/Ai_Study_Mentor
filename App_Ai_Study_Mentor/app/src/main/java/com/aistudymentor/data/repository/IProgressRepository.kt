@@ -27,4 +27,15 @@ interface IProgressRepository {
         fromMillis: Long? = null,
         untilMillis: Long? = null
     ): Flow<ProgressSummaryDto>
+
+    /**
+     * Current và kỳ trước liền kề, cùng một snapshot Room ở implementation thật.
+     * previousUntilMillis = fromMillis, mỗi khoảng [from, until). Không so sánh thời gian.
+     * Mặc định giữ tương thích caller/implementation cũ: chỉ current, previousPeriod = null.
+     * ProgressRepositoryImpl luôn override để cung cấp baseline nguyên tử, kể cả kỳ trước rỗng.
+     */
+    fun observePeriodSummary(
+        fromMillis: Long, untilMillis: Long,
+        previousFromMillis: Long, previousUntilMillis: Long
+    ): Flow<ProgressSummaryDto> = observeSummary(fromMillis, untilMillis)
 }

@@ -25,8 +25,11 @@ class GetProgressSummaryUseCase internal constructor(
             delay((tomorrow - now).coerceAtLeast(1))
         }
     }.distinctUntilChanged().flatMapLatest { window ->
-        repository.observeSummary(window.fromMillis, window.untilMillis)
-            .map { ProgressSummary(period, window, it) }
+        val previous = window.previous(period)
+        val snapshots = if (previous == null) repository.observeSummary(window.fromMillis, window.untilMillis)
+            else repository.observePeriodSummary(window.fromMillis!!, window.untilMillis!!,
+                previous.fromMillis!!, previous.untilMillis!!)
+        snapshots.map { ProgressSummary(period, window, it) }
     }
 
     internal fun window(period: ProgressPeriod, now: Long): ProgressWindow =

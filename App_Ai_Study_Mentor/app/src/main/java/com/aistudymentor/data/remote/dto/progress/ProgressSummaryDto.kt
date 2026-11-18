@@ -28,7 +28,11 @@ data class ProgressSummaryDto(
     /** Theo ngày Việt Nam tăng dần; ngày không có hoạt động có thể không có phần tử. */
     val dailyActivity: List<DailyActivityDto>,
     /** Đáp án lượt DONE đầu tiên, cùng quy tắc với tổng độ chính xác. */
-    val questionTypeAccuracy: List<QuestionTypeAccuracyDto> = emptyList()
+    val questionTypeAccuracy: List<QuestionTypeAccuracyDto> = emptyList(),
+    /** XP thực trong ledger thuộc [from, until), không lấy tổng XP cache hoặc XP dự kiến. */
+    val totalXp: Long = 0,
+    /** Kỳ lịch ngay trước; null với Tất cả hoặc implementation chưa hỗ trợ baseline. */
+    val previousPeriod: ProgressBaselineDto? = null
 ) {
     @Serializable
     data class QuestionTypeAccuracyDto(val questionType: String, val totalAnswers: Long, val correctAnswers: Long)

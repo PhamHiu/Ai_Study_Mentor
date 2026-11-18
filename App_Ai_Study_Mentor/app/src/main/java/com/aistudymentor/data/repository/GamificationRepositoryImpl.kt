@@ -117,9 +117,15 @@ class GamificationRepositoryImpl internal constructor(
             val profile = profileDao.get() ?: return@withTransaction null
             val total = gamificationDao.sumXp()
             val progress = LevelCalculator.calculate(total, xpTransactions.thresholds())
-            val (current, longest) = xpTransactions.streak(clock.millis())
+            val now = clock.millis()
+            val (current, longest) = xpTransactions.streak(now)
+            val monday = DateUtils.toVnDate(now).with(
+                java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
+            val weekly = gamificationDao.sumXpBetween(
+                monday.atStartOfDay(DateUtils.VN_ZONE).toInstant().toEpochMilli(),
+                monday.plusWeeks(1).atStartOfDay(DateUtils.VN_ZONE).toInstant().toEpochMilli())
             XpStatusDto(total, progress.level, progress.currentLevelMinXp, progress.nextLevelMinXp,
-                current, maxOf(longest, profile.longestStreak))
+                current, maxOf(longest, profile.longestStreak), weekly)
         }
     }.distinctUntilChanged()
 

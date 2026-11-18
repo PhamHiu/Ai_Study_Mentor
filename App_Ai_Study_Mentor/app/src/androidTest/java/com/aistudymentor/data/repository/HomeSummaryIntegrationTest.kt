@@ -63,6 +63,7 @@ class HomeSummaryIntegrationTest {
             assertEquals(0L, topic.xp.totalXp) // Xem gợi ý không thưởng XP.
             assertEquals(2, (ReviewConversationUseCase(history, xp)(id) as AppResult.Success).data)
             val updated = awaitHome(events) { it.xp.totalXp == 2L }
+            assertEquals(2L, updated.xp.weeklyXp)
             assertEquals(1, updated.xp.currentStreak)
             assertEquals(2, updated.progressPercent)
             assertEquals(98L, updated.remainingToNext)
@@ -84,6 +85,7 @@ class HomeSummaryIntegrationTest {
             awaitHome(events) { it.xp.totalXp == 0L }
             assertEquals(100, (xp.settleAttemptXp(attemptId, "quiz", 100) as AppResult.Success).data)
             val updated = awaitHome(events) { it.xp.totalXp == 100L }
+            assertEquals(100L, updated.xp.weeklyXp)
             assertEquals(2, updated.xp.level)
             assertEquals(0, updated.progressPercent)
             assertEquals(150L, updated.remainingToNext)

@@ -62,12 +62,12 @@ class ProgressViewModel @Inject constructor(
         val report = cached?.takeIf { summary != null && it.isFor(summary) }
         InsightPanelState(report, busy, failure,
             stale = report != null && summary != null && report.isStale(summary),
-            canGenerate = summary != null && !summary.isEmpty && !busy)
+            canGenerate = summary != null && summary.hasCurrentActivity && !busy)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), InsightPanelState())
 
     fun generateInsight() {
         val summary = (uiState.value as? UiState.Success)?.data ?: return
-        if (loading.value || summary.isEmpty || summary.period != period) return
+        if (loading.value || !summary.hasCurrentActivity || summary.period != period) return
         val token = ++generation
         val selectedPeriod = period
         request.value = null

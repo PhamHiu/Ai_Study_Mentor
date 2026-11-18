@@ -81,6 +81,10 @@ interface GamificationDao {
     suspend fun findUserReward(rewardId: Long): UserLevelRewardEntity?
 
 
+    // ── D: XP theo kỳ, cùng ledger làm nguồn tổng XP. Chỉ đọc. ──
+    @Query("SELECT COALESCE(SUM(xp_amount), 0) FROM xp_ledger WHERE (:fromMillis IS NULL OR created_at >= :fromMillis) AND (:untilMillis IS NULL OR created_at < :untilMillis)")
+    suspend fun sumXpBetween(fromMillis: Long?, untilMillis: Long?): Long
+
     // ── D/F36: sự kiện XP đã lưu, không tính nguồn lạ/XP 0/tương lai ──
     @Query("""
         SELECT COUNT(DISTINCT lower(source_ref_uid)) FROM xp_ledger

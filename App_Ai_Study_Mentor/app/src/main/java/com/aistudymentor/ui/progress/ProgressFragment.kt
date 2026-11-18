@@ -110,7 +110,14 @@ class ProgressFragment : Fragment(R.layout.fragment_progress) {
             ?: getString(R.string.state_empty)
         tvAnswerCounts.text = getString(R.string.d_first_answer_counts,
             numbers.format(stats.correctAnswers), numbers.format(stats.totalAnswers))
-        tvAttempts.text = numbers.format(stats.completedAttempts)
+        tvAttempts.text = getString(R.string.d_completed_attempts_value, numbers.format(stats.completedAttempts))
+        tvPeriodXp.text = numbers.format(stats.totalXp)
+        tvPeriodXpTitle.setText(when (summary.period) {
+            ProgressPeriod.WEEK -> R.string.d_xp_week_title
+            ProgressPeriod.MONTH -> R.string.d_xp_month_title
+            ProgressPeriod.ALL -> R.string.d_xp_all_title
+        })
+        renderComparison(summary)
         val seconds = stats.reviewTimeMillis / 1000
         tvRetakeTime.text = if (seconds in 1..59) getString(R.string.d_short_seconds, numbers.format(seconds))
             else getString(R.string.d_short_duration, numbers.format(seconds / 3600),
@@ -150,6 +157,50 @@ class ProgressFragment : Fragment(R.layout.fragment_progress) {
             row.progressSubject.setProgressCompat(
                 if (maximum == 0L) 0 else (subject.questionCount.toDouble() * 100 / maximum).toInt(), false)
             subjectRows.addView(row.root)
+        }
+    }
+
+    private fun renderComparison(summary: ProgressSummary) = with(binding) {
+        val show = summary.period != ProgressPeriod.ALL
+        tvQuestionDelta.isVisible = show
+        tvAccuracyDelta.isVisible = show
+        tvXpDelta.isVisible = show
+        tvComparisonScope.setText(when (summary.period) {
+            ProgressPeriod.WEEK -> R.string.d_compare_week_scope
+            ProgressPeriod.MONTH -> R.string.d_compare_month_scope
+            ProgressPeriod.ALL -> R.string.d_compare_all_scope
+        })
+        if (!show) return@with
+        val reference = getString(if (summary.period == ProgressPeriod.WEEK)
+            R.string.d_previous_week else R.string.d_previous_month)
+        fun color(view: android.widget.TextView, direction: Int?) {
+            val resource = when {
+                direction != null && direction > 0 -> R.color.ok
+                direction != null && direction < 0 -> R.color.coral_strong
+                else -> R.color.ink_3
+            }
+            view.setTextColor(ContextCompat.getColor(requireContext(), resource))
+        }
+        fun count(view: android.widget.TextView, delta: Long?, xp: Boolean) {
+            color(view, delta?.compareTo(0L))
+            view.text = when {
+                delta == null -> getString(R.string.d_no_baseline)
+                delta == 0L -> getString(R.string.d_delta_unchanged, reference)
+                else -> getString(if (xp) R.string.d_delta_xp else R.string.d_delta_count,
+                    if (delta > 0) "↑" else "↓", numbers.format(kotlin.math.abs(delta)), reference)
+            }
+        }
+        count(tvQuestionDelta, summary.questionDelta, false)
+        count(tvXpDelta, summary.xpDelta, true)
+        val accuracy = summary.accuracyDelta
+        color(tvAccuracyDelta, accuracy?.compareTo(0.0))
+        tvAccuracyDelta.text = when {
+            summary.baseline == null -> getString(R.string.d_no_baseline)
+            accuracy == null -> getString(R.string.d_accuracy_no_baseline)
+            accuracy == 0.0 -> getString(R.string.d_delta_unchanged, reference)
+            else -> getString(R.string.d_delta_accuracy, if (accuracy > 0) "↑" else "↓",
+                if (kotlin.math.abs(accuracy) < 0.1) getString(R.string.d_delta_tiny)
+                else percentages.format(kotlin.math.abs(accuracy)), reference)
         }
     }
 

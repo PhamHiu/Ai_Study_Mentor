@@ -121,6 +121,30 @@ class GetInsightsUseCaseTest {
         assertEquals(31, input["last_up_to_31_active_days"]!!.jsonArray.size)
     }
 
+    @Test fun payloadIncludesXpAndMeasuredBaselineAndFingerprintTracksPreviousPeriod(): Unit = runBlocking {
+        val previous = com.aistudymentor.data.remote.dto.progress.ProgressBaselineDto(3, 7, 5, 65, true)
+        val statistics = initial.copy(totalXp = 52, previousPeriod = previous)
+        progress.statistics.value = statistics
+        val report = (useCase()(ProgressPeriod.WEEK) as AppResult.Success).data
+        val input = Json.parseToJsonElement(ai.input).jsonObject
+        assertEquals(52L, input["xp_earned_in_period"]!!.jsonPrimitive.long)
+        assertEquals(65L, input["previous_period"]!!.jsonObject["xp_earned"]!!.jsonPrimitive.long)
+        assertEquals(7L, input["previous_period"]!!.jsonObject["first_attempt_answers"]!!.jsonPrimitive.long)
+        assertTrue(input["measurement_notes"]!!.jsonPrimitive.content.contains("toàn bộ kỳ lịch trước"))
+        assertTrue(report.isStale(ProgressSummary(ProgressPeriod.WEEK, report.window,
+            statistics.copy(previousPeriod = previous.copy(totalXp = 66)))))
+        progress.statistics.value = statistics.copy(previousPeriod = previous.copy(hasActivity = false))
+        useCase()(ProgressPeriod.WEEK)
+        assertEquals(JsonNull, Json.parseToJsonElement(ai.input).jsonObject["previous_period"])
+    }
+
+    @Test fun previousPeriodAloneDoesNotTriggerAiForAnEmptyCurrentPeriod(): Unit = runBlocking {
+        progress.statistics.value = ProgressSummaryDto(0, emptyList(), 0, 0, 0, 0, emptyList(),
+            previousPeriod = com.aistudymentor.data.remote.dto.progress.ProgressBaselineDto(3, 4, 2, 12, true))
+        assertEquals("NO_DATA", (useCase()(ProgressPeriod.WEEK) as AppResult.Error).code)
+        assertEquals(0, ai.calls)
+    }
+
     private class FakeProgress(initial: ProgressSummaryDto) : IProgressRepository {
         val statistics = MutableStateFlow(initial)
         var failure: Exception? = null

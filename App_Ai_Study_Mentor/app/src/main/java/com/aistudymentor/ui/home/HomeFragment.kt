@@ -121,6 +121,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         tvNextLevel.isVisible = span != null
         progressXp.setProgressCompat(summary.progressPercent, false)
         progressXp.contentDescription = tvLevelProgress.text
+        tvWeeklyXp.text = getString(R.string.d_weekly_xp, numbers.format(xp.weeklyXp))
         tvCurrentStreak.text = getString(R.string.d_streak_current, numbers.format(xp.currentStreak))
         tvLongestStreak.text = getString(R.string.d_streak_best, numbers.format(xp.longestStreak))
         tvTopicsEmpty.isVisible = summary.topics.isEmpty()

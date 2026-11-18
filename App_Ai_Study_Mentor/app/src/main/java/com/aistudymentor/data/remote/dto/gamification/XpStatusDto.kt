@@ -14,5 +14,7 @@ data class XpStatusDto(
     val nextLevelMinXp: Long?,
     /** Số ngày liên tiếp có XP, theo Asia/Ho_Chi_Minh; hết chuỗi thì bằng 0. */
     val currentStreak: Int,
-    val longestStreak: Int
+    val longestStreak: Int,
+    /** XP thực từ thứ Hai 00:00 đến thứ Hai kế, giờ Việt Nam; không phải tổng XP cả đời. */
+    val weeklyXp: Long = 0
 )
