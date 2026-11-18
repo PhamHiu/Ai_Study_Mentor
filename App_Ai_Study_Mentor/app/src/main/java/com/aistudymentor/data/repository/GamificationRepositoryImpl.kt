@@ -174,6 +174,9 @@ class GamificationRepositoryImpl internal constructor(
                 if (existing?.status == AppConstants.RewardStatus.CLAIMED) {
                     return@withTransaction AppResult.Success(existing.toDto())
                 }
+                if (Achievement.isAchievement(reward.rewardType, reward.rewardValue)) {
+                    return@withTransaction error(AppConstants.ErrorCode.FORBIDDEN, "Chưa đạt điều kiện huy hiệu.")
+                }
                 if (existing != null && existing.status != AppConstants.RewardStatus.UNCLAIMED) {
                     return@withTransaction error(AppConstants.ErrorCode.VALIDATION, "Trạng thái phần thưởng không hợp lệ.")
                 }

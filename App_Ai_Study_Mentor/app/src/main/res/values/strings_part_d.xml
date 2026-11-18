@@ -35,4 +35,17 @@
     <string name="d_review_xp">+2 XP</string>
     <string name="d_level_bound">Cấp %1$s · %2$s XP</string>
     <string name="d_reward_xp_summary">%1$s XP · %2$s</string>
+    <!-- D/F36: huy hiệu theo thành tích; chi tiết mở bằng cách chạm thẻ. -->
+    <string name="d_badge_section_count">Huy hiệu · %1$d/%2$d</string>
+    <string name="d_badge_progress">%1$d/%2$d</string>
+    <string name="d_badge_earned">Đã đạt</string>
+    <string name="d_badge_locked">Chưa đạt</string>
+    <string name="d_badge_earned_on">Ghi nhận lúc %1$s</string>
+    <string name="d_badge_goal_streak">7 ngày có XP</string>
+    <string name="d_badge_goal_questions">100 câu hỏi thành công</string>
+    <string name="d_badge_goal_perfect">Đúng 100% số câu</string>
+    <string name="d_badge_goal_math">10 bài Toán ≥80%</string>
+    <string name="d_badge_goal_night">XP lúc 22:00–05:00</string>
+    <string name="d_badge_goal_subjects">5 môn đã hỏi AI</string>
+    <string name="d_badge_goal_unknown">Xem điều kiện</string>
 </resources>

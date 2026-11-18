@@ -459,6 +459,13 @@ RecyclerView khai báo trực tiếp theo [AndroidX](https://developer.android.c
   Lưu ý: bộ chạy connectedDebugAndroidTest đã dọn APK sau test; cài lại debug khiến app nạp lại
   dữ liệu demo mặc định 117 XP, lượt ôn thêm 2 XP trước đó không còn. Không cộng XP bù bằng dữ liệu giả.
 
+### 3.14 Huy hiệu thành tích F36 (D)
+
+Sáu huy hiệu có điều kiện và tiến độ từ Room, tự ghi nhận một lần cùng Outbox, không cộng XP.
+MainViewModel theo dõi trong phiên Activity; màn phần thưởng gộp huy hiệu cũ và mới.
+Không đổi schema/version/dependency. Điều kiện: [Part_D_Huy_Hieu_Thanh_Tich.md](../document/project_structure/Part_D_Huy_Hieu_Thanh_Tich.md).
+Nhánh này nối tiếp feature/d-progress, đã ghép origin/main; chờ Lead review/merge các nhóm theo thứ tự.
+
 ## 4. Làm 1 chức năng mới — chép theo Feedback
 
 Mẫu đủ 12 bước (`06`, Mục 10 và 14.1):

@@ -156,4 +156,37 @@ interface AttemptDao {
     """)
     suspend fun getProgressAccuracyByType(fromMillis: Long?, untilMillis: Long?):
         List<com.aistudymentor.data.remote.dto.progress.ProgressSummaryDto.QuestionTypeAccuracyDto>
+
+    /**
+     * F36: mỗi quiz tính tối đa một lần, cho phép làm lại. Đếm đáp án thực thuộc đúng quiz;
+     * bỏ dòng chỉ ghi nhớ/đáp án trắng, không tin score hay is_xp_rewarded để suy ra 100%.
+     * Môn chỉ xác định cho PRACTICE từ hội thoại còn lưu; STANDARD/EXAM không có cột môn.
+     */
+    @Query("""
+        WITH results AS (
+            SELECT a.local_id, a.quiz_local_id,
+                (SELECT COUNT(*) FROM questions q WHERE q.quiz_local_id = a.quiz_local_id) AS total,
+                COUNT(ans.local_id) AS answered,
+                COALESCE(SUM(CASE WHEN ans.is_correct = 1 THEN 1 ELSE 0 END), 0) AS correct
+            FROM quiz_attempts a
+            LEFT JOIN quiz_answers ans ON ans.attempt_local_id = a.local_id
+                AND ans.selected_answer IS NOT NULL
+                AND length(trim(ans.selected_answer, char(9,10,11,12,13,28,29,30,31,32,160,5760,8192,8193,8194,8195,8196,8197,8198,8199,8200,8201,8202,8232,8233,8239,8287,12288))) > 0
+                AND EXISTS (SELECT 1 FROM questions real
+                    WHERE real.local_id = ans.question_local_id AND real.quiz_local_id = a.quiz_local_id)
+            WHERE a.status = 'DONE' AND a.completed_at IS NOT NULL
+                AND a.completed_at <= :now AND a.completed_at >= a.started_at
+            GROUP BY a.local_id
+        )
+        SELECT r.quiz_local_id AS quizLocalId,
+            CASE WHEN g.game_mode = 'PRACTICE' THEN c.subject ELSE NULL END AS subject,
+            MAX(CASE WHEN r.total > 0 AND r.answered = r.total AND r.correct = r.total THEN 1 ELSE 0 END) AS perfect,
+            MAX(CASE WHEN r.total > 0 AND r.answered > 0 AND r.correct * 5 >= r.total * 4 THEN 1 ELSE 0 END) AS qualified
+        FROM results r
+        JOIN quizzes q ON q.local_id = r.quiz_local_id
+        JOIN games g ON g.local_id = q.game_local_id
+        LEFT JOIN conversations c ON c.local_id = g.conversation_local_id
+        GROUP BY r.quiz_local_id, subject
+    """)
+    suspend fun getAchievementQuizResults(now: Long): List<AchievementQuizRow>
 }

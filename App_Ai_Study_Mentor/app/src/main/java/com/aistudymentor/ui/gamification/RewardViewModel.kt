@@ -3,6 +3,7 @@ package com.aistudymentor.ui.gamification
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aistudymentor.data.remote.dto.gamification.XpStatusDto
+import com.aistudymentor.data.remote.dto.gamification.AchievementDto
 import com.aistudymentor.usecase.gamification.*
 import com.aistudymentor.utils.AppResult
 import com.aistudymentor.utils.UiState
@@ -16,7 +17,8 @@ import javax.inject.Inject
 data class RewardContent(
     val xp: XpStatusDto,
     val rewards: List<RewardItem>,
-    val claiming: Set<Long> = emptySet()
+    val claiming: Set<Long> = emptySet(),
+    val achievements: List<AchievementDto> = emptyList()
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -24,7 +26,8 @@ data class RewardContent(
 class RewardViewModel @Inject constructor(
     private val getXpStatus: GetXpStatusUseCase,
     private val getRewards: GetRewardsUseCase,
-    private val claimReward: ClaimRewardUseCase
+    private val claimReward: ClaimRewardUseCase,
+    private val getAchievements: GetAchievementsUseCase
 ) : ViewModel() {
     private val reload = MutableStateFlow(0)
     private val pending = MutableStateFlow<Set<Long>>(emptySet())
@@ -34,8 +37,8 @@ class RewardViewModel @Inject constructor(
     private val content = reload.flatMapLatest {
         flow<UiState<RewardContent>> {
             emit(UiState.Loading)
-            emitAll(combine(getXpStatus(), getRewards()) { xp, rewards ->
-                if (xp == null) UiState.Empty else UiState.Success(RewardContent(xp, rewards))
+            emitAll(combine(getXpStatus(), getRewards(), getAchievements()) { xp, rewards, achievements ->
+                if (xp == null) UiState.Empty else UiState.Success(RewardContent(xp, rewards, achievements = achievements))
             })
         }.catch { emit(UiState.Error("Không thể đọc phần thưởng. Vui lòng thử lại.")) }
     }

@@ -16,6 +16,11 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
+import com.aistudymentor.usecase.gamification.GetAchievementsUseCase
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.retryWhen
 
 /**
  * ViewModel của MainActivity — chọn màn hình đầu và theo dõi phiên đăng nhập (06, Mục 7.2):
@@ -27,8 +32,14 @@ import javax.inject.Inject
 class MainViewModel @Inject constructor(
     getStartDestinationUseCase: GetStartDestinationUseCase,
     private val handleAuthDeeplinkUseCase: HandleAuthDeeplinkUseCase,
-    private val consumePasswordRecoveryUseCase: ConsumePasswordRecoveryUseCase
+    private val consumePasswordRecoveryUseCase: ConsumePasswordRecoveryUseCase,
+    getAchievements: GetAchievementsUseCase
 ) : ViewModel() {
+
+    // F36: tự ghi nhận trong phiên Activity, không phụ thuộc việc mở màn phần thưởng.
+    private val achievementMaintenance = getAchievements().retryWhen { cause, _ ->
+        if (cause is CancellationException) false else { delay(5_000); true }
+    }.launchIn(viewModelScope)
 
     /** `null` khi chưa biết (đang khôi phục phiên) ⇒ MainActivity giữ splash. */
     val destination: StateFlow<StartDestination?> =

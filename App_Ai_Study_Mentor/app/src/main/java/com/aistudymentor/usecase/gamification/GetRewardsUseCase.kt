@@ -13,7 +13,8 @@ class GetRewardsUseCase @Inject constructor(private val repository: IGamificatio
         repository.observeRewards(), repository.observeUserRewards()
     ) { catalog, userRewards ->
         val owned = userRewards.associateBy { it.rewardId }
-        catalog.sortedWith(compareBy({ it.levelRequired }, { it.rewardId })).map { reward ->
+        catalog.filterNot { com.aistudymentor.utils.Achievement.isAchievement(it.rewardType, it.rewardValue) }
+            .sortedWith(compareBy({ it.levelRequired }, { it.rewardId })).map { reward ->
             val state = when (owned[reward.rewardId]?.status) {
                 AppConstants.RewardStatus.UNCLAIMED -> RewardAvailability.AVAILABLE
                 AppConstants.RewardStatus.CLAIMED -> RewardAvailability.CLAIMED

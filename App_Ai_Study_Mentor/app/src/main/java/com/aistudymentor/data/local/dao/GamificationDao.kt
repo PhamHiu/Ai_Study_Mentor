@@ -80,4 +80,28 @@ interface GamificationDao {
     @Query("SELECT * FROM user_level_rewards WHERE reward_id = :rewardId")
     suspend fun findUserReward(rewardId: Long): UserLevelRewardEntity?
 
+
+    // ── D/F36: sự kiện XP đã lưu, không tính nguồn lạ/XP 0/tương lai ──
+    @Query("""
+        SELECT COUNT(DISTINCT lower(source_ref_uid)) FROM xp_ledger
+        WHERE source_type = 'chat' AND xp_amount > 0 AND created_at >= 0 AND created_at <= :now
+    """)
+    suspend fun countAchievementQuestions(now: Long): Long
+
+    @Query("""
+        SELECT DISTINCT date(created_at / 1000, 'unixepoch', '+7 hours') FROM xp_ledger
+        WHERE xp_amount > 0 AND created_at >= 0 AND created_at <= :now
+          AND source_type IN ('chat','practice','quiz','review','retake')
+        ORDER BY 1
+    """)
+    suspend fun getAchievementXpDates(now: Long): List<String>
+
+    @Query("""
+        SELECT COUNT(*) FROM xp_ledger
+        WHERE xp_amount > 0 AND created_at >= 0 AND created_at <= :now
+          AND source_type IN ('chat','practice','quiz','review','retake')
+          AND (CAST(strftime('%H', created_at / 1000, 'unixepoch', '+7 hours') AS INTEGER) >= 22
+            OR CAST(strftime('%H', created_at / 1000, 'unixepoch', '+7 hours') AS INTEGER) < 5)
+    """)
+    suspend fun countAchievementNightXp(now: Long): Long
 }

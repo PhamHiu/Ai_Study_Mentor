@@ -53,7 +53,7 @@ class RewardFragment : Fragment(R.layout.fragment_reward) {
                 emptyMessage = getString(R.string.home_missing_profile), onRetry = viewModel::retry)
             if (state is UiState.Success) {
                 header.submitContent(state.data)
-                rewards.submitRewards(state.data.rewards.map { RewardRow(it, it.reward.rewardId in state.data.claiming) })
+                rewards.submitRewards(state.data.rewards.map { RewardRow(it, it.reward.rewardId in state.data.claiming) }, state.data.achievements)
             }
         }
         collectWhenStarted(viewModel.message) { showToast(it) }

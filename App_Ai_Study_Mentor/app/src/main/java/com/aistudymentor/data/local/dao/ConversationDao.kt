@@ -166,4 +166,15 @@ interface ConversationDao {
 
     @Query("SELECT * FROM messages WHERE conversation_local_id = :localId ORDER BY created_at, local_id")
     fun observeReviewMessages(localId: Long): Flow<List<MessageEntity>>
+
+    /** F36: môn của câu trả lời AI gốc đã ghi XP; không tính câu chờ/lỗi/improve hay nhóm chưa rõ môn. */
+    @Query("""
+        SELECT DISTINCT c.subject FROM xp_ledger x
+        JOIN messages m ON lower(m.uid) = lower(x.source_ref_uid) AND m.sender = 'ai'
+        JOIN conversations c ON c.local_id = m.conversation_local_id
+        WHERE x.source_type = 'chat' AND x.xp_amount > 0
+          AND x.created_at >= 0 AND x.created_at <= :now
+          AND c.subject IS NOT NULL AND length(trim(c.subject)) > 0
+    """)
+    suspend fun getAchievementSubjects(now: Long): List<String>
 }
