@@ -40,8 +40,8 @@ class MainActivity : AppCompatActivity() {
     private var graphReady = false
 
     private val topLevelDestinations = setOf(
-        R.id.homeFragment, R.id.historyFragment, R.id.gameListFragment,
-        R.id.progressFragment, R.id.profileFragment
+        R.id.homeFragment, R.id.historyFragment, R.id.chatFragment,
+        R.id.gameListFragment, R.id.progressFragment
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {

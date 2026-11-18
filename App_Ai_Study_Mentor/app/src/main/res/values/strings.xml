@@ -5,6 +5,7 @@
     <!-- ── Điều hướng (BottomNav) ── -->
     <string name="nav_home">Trang chủ</string>
     <string name="nav_history">Lịch sử</string>
+    <string name="nav_chat">Hỏi AI</string>
     <string name="nav_game">Game</string>
     <string name="nav_progress">Tiến độ</string>
     <string name="nav_profile">Hồ sơ</string>
