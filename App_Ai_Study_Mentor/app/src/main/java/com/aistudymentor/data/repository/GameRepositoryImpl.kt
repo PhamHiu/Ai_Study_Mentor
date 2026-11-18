@@ -176,7 +176,7 @@ class GameRepositoryImpl internal constructor(
                 val done = attempt.copy(
                     status = AttemptStatus.DONE,
                     score = score,
-                    isXpRewarded = isXpRewarded && !attemptDao.hasDoneAttempt(attempt.quizLocalId, attemptLocalId),
+                    isXpRewarded = isXpRewarded && !attemptDao.hasRewardedAttempt(attempt.quizLocalId, attemptLocalId),
                     xpEarned = xpEarned,
                     completedAt = completedAt,
                     rowVersion = Math.addExact(attempt.rowVersion, 1)

@@ -133,6 +133,21 @@ class PracticeRoomIntegrationTest {
         assertEquals(0L, db.gamificationDao().sumXp())
     }
 
+    // Nộp trắng không phải lượt đầu (F33): lượt làm thật sau đó vẫn nhận đủ XP lượt đầu và còn suất +2 làm lại.
+    @Test fun blankSubmitDoesNotBlockFirstAttemptXp() = runBlocking {
+        val blank = start()
+        assertEquals(0, submit(blank.localId, now).xpEarned)
+        assertFalse(game.getAttempt(blank.localId)!!.isXpRewarded)
+        val real = start()
+        answerAll(real.localId, bothCorrect = true)
+        assertEquals(10, submit(real.localId, now + 60000).xpEarned)
+        assertTrue(game.getAttempt(real.localId)!!.isXpRewarded)
+        val retake = start()
+        answerAll(retake.localId, bothCorrect = true)
+        assertEquals(2, submit(retake.localId, now + 120000).xpEarned)
+        assertEquals(12L, db.gamificationDao().sumXp())
+    }
+
     @Test fun practiceViewModelRestoresSavedAnswerAndDoneResultAfterRecreation() = runBlocking {
         val saved = SavedStateHandle(mapOf("quizLocalId" to quizId))
         val first = model(saved)
