@@ -16,7 +16,7 @@
         android:orientation="vertical"
         android:padding="14dp">
 
-        <!-- Header (.ai-head): .ai-dot + AI Study Mentor + .tag.sun (+5 XP) -->
+        <!-- Header prototype: AI Study Mentor + nhãn XP thực từ ledger (D/F33). -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -49,6 +49,8 @@
                 android:textStyle="bold" />
 
             <LinearLayout
+                android:id="@+id/layoutAiXpBadge"
+                android:visibility="gone"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_chat_tag_sun"
@@ -70,7 +72,6 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="4dp"
-                    android:text="+5 XP"
                     android:textColor="#FCD34D"
                     android:textSize="11.5sp"
                     android:textStyle="bold" />

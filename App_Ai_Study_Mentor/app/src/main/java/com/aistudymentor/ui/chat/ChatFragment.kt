@@ -314,6 +314,10 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
             renderConversationHeader(viewModel.conversation.value, list, viewModel.isOffline.value)
         }
 
+        collectWhenStarted(viewModel.messageXp) { xp ->
+            messageAdapter?.submitXp(xp)
+        }
+
         collectWhenStarted(viewModel.attachedFile) { attached ->
             renderAttachmentPreview(attached)
         }

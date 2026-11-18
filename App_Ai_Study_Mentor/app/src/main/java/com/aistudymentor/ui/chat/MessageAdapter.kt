@@ -43,6 +43,24 @@ class MessageAdapter(
     private val onAttachmentClick: ((MessageEntity) -> Unit)? = null
 ) : ListAdapter<MessageEntity, RecyclerView.ViewHolder>(DiffCallback) {
 
+    // D/F33: bản đọc ledger riêng, không gắn XP dự kiến vào MessageEntity.
+    private var xpByMessageUid: Map<String, Long> = emptyMap()
+    private val xpPayload = Any()
+
+    /** Chỉ cập nhật nhãn XP để không chạy lại hiệu ứng nội dung hoặc làm mất vị trí đọc. */
+    fun submitXp(xp: Map<String, Long>) {
+        val next = xp.filterValues { it > 0 }.mapKeys { it.key.lowercase(Locale.ROOT) }
+        val previous = xpByMessageUid
+        if (previous == next) return
+        xpByMessageUid = next
+        currentList.forEachIndexed { index, item ->
+            val uid = item.uid.lowercase(Locale.ROOT)
+            if (item.sender == ChatRepositoryImpl.SENDER_AI && previous[uid] != next[uid]) {
+                notifyItemChanged(index, xpPayload)
+            }
+        }
+    }
+
     /** Tin nhắn đang chờ AI soạn "Giải thích thêm" (hiện hộp ở trạng thái đang soạn). */
     private val pendingExtraIds = mutableSetOf<Long>()
     /** Tin nhắn đã có "Giải thích thêm" nhưng người dùng thu gọn. */
@@ -96,6 +114,14 @@ class MessageAdapter(
         when (holder) {
             is UserMessageViewHolder -> holder.bind(item)
             is AiMessageViewHolder -> holder.bind(item)
+        }
+    }
+
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int, payloads: MutableList<Any>) {
+        if (holder is AiMessageViewHolder && payloads.isNotEmpty() && payloads.all { it === xpPayload }) {
+            holder.bindXp(getItem(position))
+        } else {
+            super.onBindViewHolder(holder, position, payloads)
         }
     }
 
@@ -272,8 +298,18 @@ class MessageAdapter(
             extraPulse?.cancel()
         }
 
+        fun bindXp(item: MessageEntity) {
+            val amount = xpByMessageUid[item.uid.lowercase(Locale.ROOT)] ?: 0L
+            binding.layoutAiXpBadge.isVisible = amount > 0
+            binding.tvAiXpBadge.text = if (amount > 0)
+                binding.root.context.getString(R.string.d_chat_xp_badge, amount) else ""
+            binding.tvAiXpBadge.contentDescription = if (amount > 0)
+                binding.root.context.getString(R.string.d_chat_xp_received_description, amount) else null
+        }
+
         fun bind(item: MessageEntity) {
             cancelTypewriter()
+            bindXp(item)
             val parsed = ChatRepositoryImpl.parseStructuredAiMessage(item.content)
 
             binding.tvAiSubjectTag.text = displaySubjectName(parsed.subject)

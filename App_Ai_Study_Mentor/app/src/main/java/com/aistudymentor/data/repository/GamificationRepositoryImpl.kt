@@ -32,7 +32,7 @@ class GamificationRepositoryImpl internal constructor(
     private val outboxDao: OutboxDao,
     private val clock: Clock,
     private val scheduleSync: () -> Unit
-) : IGamificationRepository {
+) : IGamificationRepository, IChatXpRepository {
 
     @Inject constructor(
         db: AppDatabase, gamificationDao: GamificationDao, profileDao: ProfileDao,
@@ -128,6 +128,12 @@ class GamificationRepositoryImpl internal constructor(
                 current, maxOf(longest, profile.longestStreak), weekly)
         }
     }.distinctUntilChanged()
+
+    override fun observeMessageXp(conversationLocalId: Long): Flow<Map<String, Long>> =
+        if (conversationLocalId <= 0) flowOf(emptyMap()) else
+            gamificationDao.observeChatMessageXp(conversationLocalId)
+                .map { rows -> rows.associate { it.messageUid to it.xpAmount } }
+                .distinctUntilChanged()
 
     private fun vietnamDayChanges() = flow {
         while (true) {

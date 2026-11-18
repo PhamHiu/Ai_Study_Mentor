@@ -80,10 +80,20 @@ interface GamificationDao {
     @Query("SELECT * FROM user_level_rewards WHERE reward_id = :rewardId")
     suspend fun findUserReward(rewardId: Long): UserLevelRewardEntity?
 
-
     // ── D: XP theo kỳ, cùng ledger làm nguồn tổng XP. Chỉ đọc. ──
     @Query("SELECT COALESCE(SUM(xp_amount), 0) FROM xp_ledger WHERE (:fromMillis IS NULL OR created_at >= :fromMillis) AND (:untilMillis IS NULL OR created_at < :untilMillis)")
     suspend fun sumXpBetween(fromMillis: Long?, untilMillis: Long?): Long
+
+    // ── D/F33: nhãn XP thực ở Chat; projection đọc, không thêm bảng/cột. ──
+    @Query("""
+        SELECT lower(m.uid) AS messageUid, SUM(x.xp_amount) AS xpAmount
+        FROM messages m JOIN xp_ledger x ON lower(x.source_ref_uid) = lower(m.uid)
+        WHERE m.conversation_local_id = :conversationLocalId AND m.sender = 'ai'
+          AND x.source_type = 'chat' AND x.xp_amount > 0
+          AND EXISTS(SELECT 1 FROM users)
+        GROUP BY lower(m.uid)
+    """)
+    fun observeChatMessageXp(conversationLocalId: Long): Flow<List<ChatMessageXpRow>>
 
     // ── D/F36: sự kiện XP đã lưu, không tính nguồn lạ/XP 0/tương lai ──
     @Query("""
@@ -108,4 +118,8 @@ interface GamificationDao {
             OR CAST(strftime('%H', created_at / 1000, 'unixepoch', '+7 hours') AS INTEGER) < 5)
     """)
     suspend fun countAchievementNightXp(now: Long): Long
+
 }
+
+/** Projection D/F33, không phải entity/bảng Room. */
+data class ChatMessageXpRow(val messageUid: String, val xpAmount: Long)

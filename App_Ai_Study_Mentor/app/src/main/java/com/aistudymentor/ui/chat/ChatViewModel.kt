@@ -74,7 +74,8 @@ class ChatViewModel @Inject constructor(
     private val getAiAnswerUseCase: GetAiAnswerUseCase,
     private val improveAnswerUseCase: ImproveAnswerUseCase,
     private val observeMessagesUseCase: ObserveMessagesUseCase,
-    private val renameConversationUseCase: RenameConversationUseCase
+    private val renameConversationUseCase: RenameConversationUseCase,
+    private val observeChatXpUseCase: com.aistudymentor.usecase.gamification.ObserveChatXpUseCase
 ) : ViewModel() {
 
     private val _conversationLocalId = MutableStateFlow(
@@ -93,6 +94,11 @@ class ChatViewModel @Inject constructor(
             if (id > 0L) observeMessagesUseCase(id) else flowOf(emptyList())
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    // D/F33: chỉ hiển thị XP đã commit; đổi hội thoại hủy subscription cũ.
+    val messageXp: StateFlow<Map<String, Long>> = _conversationLocalId
+        .flatMapLatest { observeChatXpUseCase(it) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
 
     private val _attachedFile = MutableStateFlow<AttachedFileInfo?>(null)
     val attachedFile: StateFlow<AttachedFileInfo?> = _attachedFile.asStateFlow()
