@@ -1,13 +1,91 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent">
-
-    <TextView
-        android:id="@+id/tvTitle"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:text="@string/nav_progress"
-        android:textAppearance="?attr/textAppearanceHeadlineSmall" />
-</FrameLayout>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@color/bg">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="18dp" android:paddingTop="6dp" android:paddingBottom="10dp" android:orientation="horizontal" android:gravity="center_vertical">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:orientation="vertical" android:layout_weight="1">
+            <TextView  style="@style/TextAppearance.PartD.Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/progress_title" />
+            <TextView android:id="@+id/tvPeriod" style="@style/TextAppearance.PartD.Small" android:layout_width="match_parent" android:layout_height="wrap_content"  android:layout_marginTop="2dp"/>
+        </LinearLayout>
+        <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/btnRewards" android:layout_width="48dp" android:layout_height="48dp" android:background="@drawable/bg_icon_button" android:padding="14dp" app:srcCompat="@drawable/ic_d_award" app:tint="@color/ink" android:contentDescription="@string/reward_title"/>
+    </LinearLayout>
+    <RadioGroup android:id="@+id/periodGroup" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:layout_marginHorizontal="18dp" android:background="@drawable/bg_history_tabs" android:padding="4dp">
+        <RadioButton android:id="@+id/btnWeek" android:layout_width="0dp" android:layout_height="48dp"
+            android:layout_weight="1" android:button="@null" android:gravity="center" android:background="@drawable/bg_history_tab"
+            android:textColor="@color/history_tab_text" android:textSize="12.5sp" android:fontFamily="sans-serif-medium" android:text="@string/progress_week"/>
+        <RadioButton android:id="@+id/btnMonth" android:layout_width="0dp" android:layout_height="48dp"
+            android:layout_weight="1" android:button="@null" android:gravity="center" android:background="@drawable/bg_history_tab"
+            android:textColor="@color/history_tab_text" android:textSize="12.5sp" android:fontFamily="sans-serif-medium" android:text="@string/progress_month"/>
+        <RadioButton android:id="@+id/btnAll" android:layout_width="0dp" android:layout_height="48dp"
+            android:layout_weight="1" android:button="@null" android:gravity="center" android:background="@drawable/bg_history_tab"
+            android:textColor="@color/history_tab_text" android:textSize="12.5sp" android:fontFamily="sans-serif-medium" android:text="@string/progress_all"/>
+    </RadioGroup>
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <androidx.core.widget.NestedScrollView android:id="@+id/scrollContent" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="18dp" android:paddingTop="16dp" android:paddingBottom="22dp" android:focusableInTouchMode="true" android:descendantFocusability="beforeDescendants">
+                <GridLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:columnCount="3" android:alignmentMode="alignMargins" android:layout_marginBottom="10dp">
+                    <com.google.android.material.card.MaterialCardView android:layout_width="0dp" android:layout_height="wrap_content" style="@style/Widget.PartD.Card" android:layout_columnWeight="1" android:layout_gravity="fill" android:minHeight="100dp">
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp">
+                            <TextView  style="@style/TextAppearance.PartD.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/progress_questions" />
+                            <TextView android:id="@+id/tvQuestions" style="@style/TextAppearance.PartD.Value" android:layout_width="match_parent" android:layout_height="wrap_content"  android:layout_marginTop="4dp" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+                    <Space android:layout_width="10dp" android:layout_height="0dp" android:layout_gravity="fill_vertical"/>
+                    <com.google.android.material.card.MaterialCardView android:layout_width="0dp" android:layout_height="wrap_content" style="@style/Widget.PartD.Card" android:layout_columnWeight="1" android:layout_gravity="fill" android:minHeight="100dp">
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp">
+                            <TextView  style="@style/TextAppearance.PartD.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/progress_accuracy" />
+                            <TextView android:id="@+id/tvAccuracy" style="@style/TextAppearance.PartD.Value" android:layout_width="match_parent" android:layout_height="wrap_content"  android:layout_marginTop="4dp" />
+                            <TextView android:id="@+id/tvAnswerCounts" style="@style/TextAppearance.PartD.Small" android:layout_width="match_parent" android:layout_height="wrap_content"  android:layout_marginTop="4dp"/>
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+                </GridLayout>
+                <GridLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:columnCount="3" android:alignmentMode="alignMargins" android:layout_marginBottom="10dp">
+                    <com.google.android.material.card.MaterialCardView android:layout_width="0dp" android:layout_height="wrap_content" style="@style/Widget.PartD.Card" android:layout_columnWeight="1" android:layout_gravity="fill" android:minHeight="100dp">
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp">
+                            <TextView  style="@style/TextAppearance.PartD.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/progress_retake_time" />
+                            <TextView android:id="@+id/tvRetakeTime" style="@style/TextAppearance.PartD.Value" android:layout_width="match_parent" android:layout_height="wrap_content"  android:layout_marginTop="4dp" android:textSize="19sp"/>
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+                    <Space android:layout_width="10dp" android:layout_height="0dp" android:layout_gravity="fill_vertical"/>
+                    <com.google.android.material.card.MaterialCardView android:layout_width="0dp" android:layout_height="wrap_content" style="@style/Widget.PartD.Card" android:layout_columnWeight="1" android:layout_gravity="fill" android:minHeight="100dp">
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp">
+                            <TextView  style="@style/TextAppearance.PartD.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/d_completed_attempts" />
+                            <TextView android:id="@+id/tvAttempts" style="@style/TextAppearance.PartD.Value" android:layout_width="match_parent" android:layout_height="wrap_content"  android:layout_marginTop="4dp" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+                </GridLayout>
+                <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Widget.PartD.Card" android:layout_marginTop="16dp">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp">
+                        <TextView  style="@style/TextAppearance.PartD.Section" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/progress_daily_title" />
+                        <TextView  style="@style/TextAppearance.PartD.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/tvDailyHint" android:text="@string/d_chart_hint" android:layout_marginTop="4dp"/>
+                        <com.github.mikephil.charting.charts.BarChart android:id="@+id/chartQuestions" android:layout_width="match_parent" android:layout_height="150dp" android:layout_marginTop="8dp"/>
+                        <TextView android:id="@+id/tvDailyAccessible" style="@style/TextAppearance.PartD.Small" android:layout_width="match_parent" android:layout_height="wrap_content"  android:visibility="gone" android:importantForAccessibility="yes"/>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+                <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Widget.PartD.Card" android:layout_marginTop="16dp">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp">
+                        <TextView  style="@style/TextAppearance.PartD.Section" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/progress_subject_title" />
+                        <TextView android:id="@+id/tvSubjectsEmpty" style="@style/TextAppearance.PartD.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/progress_subject_empty" android:layout_marginTop="8dp"/>
+                        <LinearLayout android:id="@+id/subjectRows" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="8dp"/>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+                <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Widget.PartD.Card" android:layout_marginTop="16dp">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp">
+                        <TextView style="@style/TextAppearance.PartD.Section" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/d_accuracy_types"/>
+                        <LinearLayout android:id="@+id/typeRows" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="8dp"/>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+                <include android:id="@+id/insightPanel" layout="@layout/view_progress_insights" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp"/>
+                <com.google.android.material.card.MaterialCardView android:id="@+id/cardRewards" android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Widget.PartD.Card" android:layout_marginTop="16dp" android:clickable="true" android:focusable="true" android:contentDescription="@string/reward_title">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp">
+                        <androidx.appcompat.widget.AppCompatImageView android:layout_width="32dp" android:layout_height="32dp" android:padding="7dp" android:background="@drawable/bg_ico" android:backgroundTint="@color/sun_soft" app:srcCompat="@drawable/ic_d_award" app:tint="@color/sun_strong" android:contentDescription="@null"/>
+                        <TextView style="@style/TextAppearance.PartD.Section" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/reward_title"/>
+                        <TextView style="@style/TextAppearance.PartD.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/d_rewards_hint"/>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+        <include android:id="@+id/stateLoading" layout="@layout/view_state_loading" android:visibility="gone"/>
+        <include android:id="@+id/stateEmpty" layout="@layout/view_state_empty" android:visibility="gone"/>
+        <include android:id="@+id/stateError" layout="@layout/view_state_error" android:visibility="gone"/>
+    </FrameLayout>
+</LinearLayout>

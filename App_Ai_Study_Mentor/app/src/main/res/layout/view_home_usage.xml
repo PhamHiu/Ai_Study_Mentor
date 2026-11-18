@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Widget.PartD.Card">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="12dp">
+        <LinearLayout android:id="@+id/usageContent" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:baselineAligned="false">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <TextView style="@style/TextAppearance.PartD.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/d_chat_today"/>
+            <TextView android:id="@+id/tvChatUsage" style="@style/TextAppearance.PartD.Section" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="—"/>
+            <com.google.android.material.progressindicator.LinearProgressIndicator android:id="@+id/progressChatUsage" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" app:trackThickness="5dp" app:trackCornerRadius="3dp" app:indicatorColor="@color/teal" app:trackColor="@color/surface_3" app:trackStopIndicatorSize="0dp" app:indicatorTrackGapSize="0dp"/>
+        </LinearLayout>
+        <Space android:layout_width="12dp" android:layout_height="1dp"/>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <TextView style="@style/TextAppearance.PartD.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/d_game_today"/>
+            <TextView android:id="@+id/tvGameUsage" style="@style/TextAppearance.PartD.Section" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="—"/>
+            <com.google.android.material.progressindicator.LinearProgressIndicator android:id="@+id/progressGameUsage" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" app:trackThickness="5dp" app:trackCornerRadius="3dp" app:indicatorColor="@color/coral" app:trackColor="@color/surface_3" app:trackStopIndicatorSize="0dp" app:indicatorTrackGapSize="0dp"/>
+        </LinearLayout>
+        </LinearLayout>
+        <TextView android:id="@+id/tvUsageHint" style="@style/TextAppearance.PartD.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="@string/d_usage_hint"/>
+        <TextView android:id="@+id/tvUsageError" style="@style/TextAppearance.PartD.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:gravity="center_vertical" android:text="@string/d_usage_error" android:visibility="gone" android:clickable="true" android:focusable="true"/>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

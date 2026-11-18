@@ -165,7 +165,12 @@
             android:name="attemptLocalId"
             app:argType="long" />
     </fragment>
-    <!-- ── gamification: reward · leaderboard ── -->
+    <!-- ── gamification (D): cấp độ và nhận thưởng ── -->
+    <fragment
+        android:id="@+id/rewardFragment"
+        android:name="com.aistudymentor.ui.gamification.RewardFragment"
+        android:label="@string/reward_title" />
+    <!-- ── gamification: leaderboard (giai đoạn có server) ── -->
     <!-- ── notification ── -->
 
     <!-- ── feedback (A) — [Bước 11 — Điều hướng] ── -->

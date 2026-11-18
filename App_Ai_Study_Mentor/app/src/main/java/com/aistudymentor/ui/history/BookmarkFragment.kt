@@ -32,8 +32,16 @@ class BookmarkFragment : Fragment(R.layout.fragment_bookmark) {
         collectWhenStarted(viewModel.uiState) { state ->
             renderState(state, binding.rvMessages, binding.stateLoading, binding.stateEmpty, binding.stateError,
                 emptyMessage = getString(R.string.history_empty_bookmarks), onRetry = viewModel::retry)
-            if (state is UiState.Success) adapter.submitList(state.data)
+            if (state is UiState.Success) {
+                adapter.submitList(state.data)
+                binding.toolbar.subtitle = getString(R.string.d_bookmark_count, state.data.size)
+            } else if (state is UiState.Empty) {
+                adapter.submitList(emptyList())
+                binding.toolbar.subtitle = getString(R.string.d_bookmark_count, 0)
+            }
         }
+        collectWhenStarted(viewModel.conversations) { adapter.updateConversations(it) }
+        collectWhenStarted(viewModel.reviewStatus) { adapter.updateReviewStatus(it) }
         collectWhenStarted(viewModel.pending) { adapter.updatePending(it) }
         collectWhenStarted(viewModel.message) { showToast(it) }
     }

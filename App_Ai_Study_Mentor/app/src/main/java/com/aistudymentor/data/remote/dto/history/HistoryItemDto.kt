@@ -17,5 +17,9 @@ data class HistoryItemDto(
     /** Số tin nhắn của user trong hội thoại, không đếm câu trả lời AI. */
     val questionCount: Long,
     val createdAt: String,
-    val updatedAt: String
+    val updatedAt: String,
+    /** Tất cả tin nhắn user/AI; khác questionCount dùng cho thống kê câu hỏi. */
+    val messageCount: Long = 0,
+    /** Có ít nhất một câu trả lời AI được đánh dấu; không dùng conversations.is_favorite. */
+    val hasBookmark: Boolean = false
 )

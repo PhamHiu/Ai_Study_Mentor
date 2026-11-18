@@ -489,7 +489,7 @@ UseCase ─► IAiRepository.ask() · extractText() · improve() · generateQues
 | | `AskQuestionUseCase` | Kiểm tra nội dung không rỗng rồi lưu câu hỏi `RECEIVED` vào Room, trả `messageLocalId` | `IChatRepository` |
 | | `GetAiAnswerUseCase` *(mới)* | Trả lời 1 câu hỏi `RECEIVED`: gọi AI ⇒ lưu câu trả lời ⇒ **+5 XP**. Mất mạng ⇒ giữ `RECEIVED` và hẹn đồng bộ. Dùng bởi `ChatViewModel` và `SyncWorker` | `IChatRepository`, `IAiRepository`, `IGamificationRepository` |
 | | `ImproveAnswerUseCase` · `ObserveMessagesUseCase` | Gọi AI cải thiện rồi lưu câu trả lời mới · trả `Flow` tin nhắn từ Room | `IChatRepository`, `IAiRepository` |
-| `history/` | `SearchHistoryUseCase` · `GetBookmarksUseCase` · `ToggleBookmarkUseCase` · `ReviewConversationUseCase` | Tìm kiếm/lọc môn từ Room · đánh dấu · ôn tập: **+2 XP** nếu hôm nay chưa nhận cho hội thoại đó | `IHistoryRepository`, `IGamificationRepository` |
+| `history/` | `SearchHistoryUseCase` · `GetHistoryLibraryUseCase` · `GetBookmarksUseCase` · `ToggleBookmarkUseCase` · `ReviewConversationUseCase` | Tìm tiêu đề/nội dung, lọc môn từ Room; thư viện nhóm theo môn thực tế (gồm chuyên ngành/chưa xác định) · đánh dấu · ôn tập: **+2 XP** nếu hôm nay chưa nhận cho hội thoại đó | `IHistoryRepository`, `IGamificationRepository` |
 | `game/` | `GetGameLibraryUseCase` · `GetGameStagesUseCase` · `GetQuizUseCase` | Đọc game, màn, câu hỏi từ Room | `IGameRepository` |
 | | `CreateGameUseCase` | Kiểm tra topic bắt buộc, số câu ≤ `game.max_questions` ⇒ dựng màn (STANDARD 3 màn × 10 câu · EXAM 1 màn có giờ; điểm 10/20/30; `xp_reward` theo cấu hình) ⇒ gọi AI sinh câu hỏi từng màn ⇒ lưu trọn gói | `IGameRepository`, `IAiRepository`, `IConfigRepository` |
 | | `CreatePracticeFromChatUseCase` | Lấy hội thoại làm nguồn rồi tạo Practice (1 màn, N câu, không giờ) | `IChatRepository`, `IGameRepository`, `IAiRepository`, `IConfigRepository` |
@@ -497,11 +497,13 @@ UseCase ─► IAiRepository.ask() · extractText() · improve() · generateQues
 | | `AnswerQuestionUseCase` | Chấm 1 câu bằng `QuizGrader` ⇒ đúng/sai + giải thích ngay (F27), rồi lưu câu trả lời | `IGameRepository` |
 | | `SubmitQuizUseCase` | Tính tổng điểm từ các câu đã chấm rồi nộp; **cộng XP**: lượt đầu ⇒ `xp_reward` của màn (Practice: 5 × số câu đúng); làm lại ⇒ 2 XP, tối đa 1 lần/quiz/ngày | `IGameRepository`, `IGamificationRepository` |
 | | `ObserveAttemptUseCase` | Trả `Flow` kết quả + trạng thái backup cho màn kết quả | `IGameRepository` |
-| `progress/` | `GetProgressSummaryUseCase` · `GetInsightsUseCase` | Số liệu tính từ Room (xem được offline) · gửi số liệu cho AI để lấy nhận xét (cần mạng) | `IProgressRepository`, `IAiRepository` |
+| `progress/` | `GetProgressSummaryUseCase` · `GetInsightsUseCase` | Số liệu Room offline; nhận xét theo yêu cầu cho cùng kỳ VN qua IAiRepository.insight, dùng chung quota.chat_per_day với chat/enhance. Gắn snapshot, đổi kỳ hủy yêu cầu cũ; số liệu thay đổi thì nhắc cập nhật. Giữ nhận xét gần nhất trong SavedStateHandle (không lưu bảng mới). CTA mở form game của C với suggestedGameTopic để user xác nhận. | `IProgressRepository`, `IAiRepository` |
 | `gamification/` | `GetXpStatusUseCase` · `GetRewardsUseCase` · `ClaimRewardUseCase` · `GetLeaderboardUseCase` | XP/level, reward, nhận thưởng (Room, backup sau), bảng xếp hạng tuần (cần mạng) | `IGamificationRepository` |
 | `notification/` | `ObserveNotificationsUseCase` · `RefreshNotificationsUseCase` · `MarkNotificationReadUseCase` | Hộp thư từ Room · tải mới = hẹn đồng bộ (`requestSync()`) · đánh dấu đã đọc | `INotificationRepository`, `ISyncRepository` |
 | `sync/` | `SyncAllUseCase` · `GetSyncStatusUseCase` | Kéo làm mới / "Đồng bộ ngay": hẹn đồng bộ (Mục 8.2) · trả `Flow` số mục đang chờ, số mục lỗi và "đã đồng bộ lúc …" từ Room | `ISyncRepository` |
 | `feedback/` | `SendFeedbackUseCase` · `GetMyFeedbackUseCase` | Cắt khoảng trắng nội dung rồi lưu Room (backup sau) · trả `Flow` phản hồi của tôi | `IFeedbackRepository` |
+
+History bám prototype `m-history`: Tất cả / Đã đánh dấu / Theo môn, chip môn và danh sách gọn; chọn hội thoại mở Chat bằng `conversationLocalId`, nút bookmark mở màn ôn tập của D. `HistoryItemDto` thêm `messageCount` (toàn bộ tin) và `hasBookmark` (có bookmark AI); `questionCount` vẫn chỉ đếm câu hỏi user. Summary trả ra DTO được gỡ vector/cờ khóa tên bằng hàm thuần `ConversationSummaryText`, không thay đổi dữ liệu lưu. Màn Theo môn hiện số hội thoại thật; chưa suy đoán môn cho game STANDARD/EXAM vì `games` không có cột môn. Gợi ý chủ đề F20 vẫn lấy qua `GetFrequentTopicsUseCase` trên Home.
 
 ---
 
@@ -706,14 +708,24 @@ Tạo ngay khi **bắt đầu làm** (`IN_PROGRESS`), theo sơ đồ 05; nhờ v
 | `request_id` | `String` | ERD | Bằng `uid` (giữ cột cho khớp ERD) |
 | `started_at` | `Long` | ERD | |
 | `completed_at` | `Long?` | ERD | |
-| `row_version` | `Int` | App | R11 — tăng khi tích "cần ôn lại" sau khi nộp |
-| `xp_earned` | `Int?` | App | XP app cộng cho lượt này, để hiện "+N XP" (chi tiết nằm ở `xp_ledger`) |
+| `row_version` | `Int` | App | R11 — tăng khi nộp, chốt XP hoặc tích "cần ôn lại", cùng transaction với Outbox |
+| `xp_earned` | `Int?` | App | XP thực của lượt này: `null` = chưa chốt; `0` = chốt không nhận XP; `>0` = đã cộng. Chốt cùng transaction với `xp_ledger` và Outbox |
 
 **Trạng thái backup** không lưu thành cột: màn hình tra Outbox theo (`attempt`, `uid`) — còn dòng ⇒ "Chờ đồng bộ", không còn ⇒ "Đã đồng bộ" (Mục 6.2). Bài `IN_PROGRESS` chưa vào Outbox.
 
 **Chỉ mục:** `UNIQUE(uid)` (khớp `UNIQUE(user_id, request_id)`) · `(quiz_local_id, status)`
 
 **Dùng cho thống kê:** độ chính xác (D5) và thời gian ôn lại (D11) đều tính được từ `quiz_attempts` + `quiz_answers` mà không cần thêm cột.
+
+- **Độ chính xác:** số đáp án đúng / số đáp án đã trả lời của **lượt DONE đầu tiên mỗi quiz**.
+  Lượt đầu = `completed_at` nhỏ nhất (hòa thì `local_id` nhỏ nhất), xét toàn lịch sử trước khi lọc kỳ.
+  Chỉ đếm `selected_answer` không null/rỗng sau trim; dòng chỉ `need_remember` và câu bỏ trống không tính.
+  Không dùng `is_xp_rewarded` hay `xp_earned` để quyết định thống kê; mẫu số 0 hiển thị chưa có dữ liệu.
+- **Thời gian ôn:** tổng `max(completed_at - started_at, 0)` của các lượt DONE sau lượt đầu.
+  Đây là thời gian **làm lại quiz**, chưa đo thời gian đọc câu trả lời AI mô tả ở F31.
+  Nhãn UI giai đoạn này cần ghi **Thời gian làm lại bài** để phản ánh đúng dữ liệu đo.
+- Chỉ dùng DONE có `completed_at`; lọc kỳ `[from, until)` theo thời điểm hoàn tất, nhóm ngày Việt Nam.
+  Số lượt hoàn tất đếm mọi lượt DONE trong kỳ, không chỉ lượt đầu; lượt đang chờ XP vẫn được tính.
 
 #### `quiz_answers` — `QuizAnswerEntity`
 
@@ -755,6 +767,14 @@ Tạo ngay khi **bắt đầu làm** (`IN_PROGRESS`), theo sơ đồ 05; nhờ v
 | `ai_usage_logs` — `AiUsageLogEntity` | `local_id` PK · `uid` · `feature` · `provider` · `model` · `input_tokens` · `output_tokens` · `status` · `error_message?` · `created_at` | Đếm quota trong ngày; backup cho Admin theo dõi (ADM03) |
 | `app_settings` — `AppSettingEntity` | `setting_key` PK · `setting_value` (JSON) · `updated_at` | Bản sao cấu hình của server, app **chỉ đọc** |
 | `feedback` — `FeedbackEntity` | `local_id` PK · `uid` · `category` · `content` · `status` (`new` \| `processing` \| `done`) · `admin_note?` · `created_at` · `updated_at` | App tạo (`status = new`) rồi backup; `status`, `admin_note` do Admin đổi, tải về khi đồng bộ (code mẫu Mục 10) |
+
+**Danh mục thưởng ở giai đoạn app độc lập (09 Mục 4.2):**
+`DefaultRewardCatalog` cung cấp 5 reward mặc định cho mọi tài khoản khi bảng `level_rewards` trống;
+không ghi đè/bổ sung danh mục đang có và không tạo hồ sơ hay XP mẫu. Khi quan sát phần thưởng hoặc
+cộng XP, Repository đối chiếu cấp thực từ ledger + cấu hình để thêm các `user_level_rewards` còn thiếu
+và Outbox trong cùng transaction; giữ nguyên thưởng đã mở/nhận. Nhận trực tiếp đủ điều kiện cũng
+chuẩn bị dữ liệu này. Danh mục mặc định không gửi Outbox. Khi nối `GET /config`, server vẫn sở hữu
+danh mục; cần phân biệt chưa tải với danh mục rỗng có chủ đích. Chi tiết/test: README Mục 3.12.
 
 **Chỉ mục:** `xp_ledger (source_type, source_ref_uid, created_at)` · `ai_usage_logs (feature, created_at)` · `user_level_rewards UNIQUE(reward_id)` · `UNIQUE(uid)` ở cả 4 bảng có `uid`
 
