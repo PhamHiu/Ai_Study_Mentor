@@ -32,8 +32,9 @@ import javax.inject.Singleton
  * Module 02 — E2E bằng Supabase THẬT, tài khoản A (cần mạng), đi hoàn toàn bằng giao diện.
  * Gồm cả luồng chuyển từ Module 01: đã đăng nhập ⇒ mở lại app ⇒ splash ⇒ màn đích.
  *
- * Sau khi đăng nhập, màn đích đúng là Thiết lập hồ sơ (chủ dự án xác nhận): đăng xuất xóa Room, và đồng bộ / server
- * chưa làm nên đăng nhập lại không kéo hồ sơ về ⇒ chưa có cấp học. Khi có đồng bộ, đổi lại thành Home.
+ * Lần đăng nhập đầu của lượt chạy ⇒ Thiết lập hồ sơ: `connectedAndroidTest` gỡ app sau mỗi lượt nên Room trống, và
+ * đồng bộ / server chưa làm nên không kéo hồ sơ về. Đăng xuất GIỮ Room (LogoutUseCase) ⇒ đăng nhập lại cùng tài khoản
+ * sau khi đã thiết lập ⇒ vào thẳng Home.
  * Màn Thiết lập hồ sơ không có nút đăng xuất ⇒ muốn đăng xuất phải hoàn tất thiết lập ⇒ Home ⇒ Cá nhân ⇒ Đăng xuất.
  */
 @HiltAndroidTest
@@ -61,10 +62,14 @@ class LoginRealAccountE2ETest {
         assertEquals(R.id.welcomeFragment, destination(second))
         waitUntil(30_000) { assertEquals(R.id.profileSetupFragment, destination(second)) }
 
-        // Hoàn tất thiết lập ⇒ Home ⇒ Cá nhân ⇒ Đăng xuất ⇒ về Đăng nhập
+        // Hoàn tất thiết lập ⇒ Home ⇒ Cá nhân ⇒ Đăng xuất (đồng ý) ⇒ về Đăng nhập
         UiFlows.completeProfileSetup(second)
         UiFlows.logoutFromProfile(second)
         assertEquals(R.id.loginFragment, destination(second))
+
+        // Đăng nhập lại cùng tài khoản ⇒ hồ sơ vẫn còn trong Room ⇒ vào thẳng Home (không phải thiết lập lại)
+        UiFlows.login(RealAccounts.A_EMAIL, RealAccounts.A_PASSWORD)
+        waitUntil(30_000) { assertEquals(R.id.homeFragment, destination(second)) }
         second.close()
     }
 
