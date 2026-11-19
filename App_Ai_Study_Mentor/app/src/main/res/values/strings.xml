@@ -94,6 +94,9 @@
     <!-- ── A: hồ sơ ── -->
     <string name="profile_open_feedback">Gửi phản hồi</string>
     <string name="profile_edit">Sửa hồ sơ học tập</string>
+    <string name="profile_sync_section">Đồng bộ và ngoại tuyến</string>
+    <string name="profile_sync_now">Đồng bộ ngay</string>
+    <string name="profile_sync_requested">Đã yêu cầu đồng bộ. Nếu chưa có mạng, ứng dụng sẽ tự đồng bộ khi có mạng.</string>
     <string name="profile_setup_title">Hồ sơ học tập</string>
     <string name="profile_setup_display_name">Tên hiển thị</string>
     <string name="profile_setup_level">Cấp học (bắt buộc)</string>

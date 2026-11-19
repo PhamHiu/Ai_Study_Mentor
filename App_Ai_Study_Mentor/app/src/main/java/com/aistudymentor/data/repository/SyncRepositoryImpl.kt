@@ -5,6 +5,7 @@ import com.aistudymentor.data.local.dao.OutboxDao
 import com.aistudymentor.data.local.dao.ProfileDao
 import com.aistudymentor.data.remote.api.AccountApi
 import com.aistudymentor.data.remote.dto.account.UpdateFcmTokenRequestDto
+import com.aistudymentor.sync.SyncScheduler
 import com.aistudymentor.utils.AppConstants
 import com.aistudymentor.utils.AppResult
 import com.aistudymentor.utils.SecureStorage
@@ -23,7 +24,8 @@ class SyncRepositoryImpl @Inject constructor(
     private val outboxDao: OutboxDao,
     private val profileDao: ProfileDao,
     private val secureStorage: SecureStorage,
-    private val accountApi: AccountApi
+    private val accountApi: AccountApi,
+    private val syncScheduler: SyncScheduler
 ) : ISyncRepository {
 
     /** Chặn 2 lần gọi chồng nhau (vd phiên phát lại khi xoay máy). */
@@ -49,4 +51,6 @@ class SyncRepositoryImpl @Inject constructor(
         if (result is AppResult.Success) secureStorage.remove(SecureStorage.KEY_PENDING_FCM_TOKEN)
         return result
     }
+
+    override fun requestSync() = syncScheduler.enqueue()
 }

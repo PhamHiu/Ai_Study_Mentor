@@ -33,12 +33,14 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         binding.btnFeedback.setOnClickListener {
             findNavController().navigate(R.id.action_profile_to_feedback)
         }
+        binding.btnSyncNow.setOnClickListener { viewModel.syncNow() }
         binding.btnLogout.setOnClickListener { viewModel.logout() }
 
         collectWhenStarted(viewModel.events) { event ->
             when (event) {
                 is ProfileViewModel.Event.ConfirmLogout -> confirmLogout(event.pendingCount)
                 is ProfileViewModel.Event.Error -> showToast(event.message)
+                ProfileViewModel.Event.SyncRequested -> showToast(getString(R.string.profile_sync_requested))
             }
         }
     }

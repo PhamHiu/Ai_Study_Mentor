@@ -5,9 +5,12 @@ import com.aistudymentor.data.remote.dto.progress.InsightDto
 import com.aistudymentor.data.remote.dto.progress.ProgressSummaryDto
 import com.aistudymentor.data.remote.integration.ai.AiAnswerDto
 import com.aistudymentor.data.remote.integration.ai.AiQuestionDto
+import com.aistudymentor.data.remote.integration.ai.KoogChatClient
 import com.aistudymentor.data.repository.IAiRepository
 import com.aistudymentor.data.repository.IProgressRepository
+import com.aistudymentor.data.repository.TranslationOutput
 import com.aistudymentor.utils.AppResult
+import com.aistudymentor.utils.TranslateLanguage
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
@@ -142,8 +145,16 @@ class GetInsightsUseCaseTest {
             failure?.let { throw it }
             return result
         }
-        override suspend fun ask(question: String, attachmentPath: String?, conversationSummary: String?, styleOverride: String?): AppResult<AiAnswerDto> = error("Không hỏi bài")
+        override suspend fun ask(question: String, attachmentPath: String?, conversationSummary: String?, styleOverride: String?,
+            onDelta: (suspend (String) -> Unit)?, onRestart: (suspend () -> Unit)?,
+            historyTurns: List<KoogChatClient.ChatTurn>, answerPolicyNote: String?): AppResult<AiAnswerDto> = error("Không hỏi bài")
         override suspend fun extractText(attachmentPath: String): AppResult<String> = error("Không đọc tệp")
+        override suspend fun summarizeMemory(previousMemory: String?, newTurns: String): AppResult<String> = error("Không tóm tắt")
+        override suspend fun suggestTitle(transcript: String): AppResult<String> = error("Không gợi ý tên")
+        override suspend fun suggestPracticeFocus(transcript: String): AppResult<List<String>> = error("Không gợi ý luyện tập")
+        override suspend fun recognizeText(imagePath: String, ocr: TranslateLanguage.Ocr): String = error("Không OCR")
+        override suspend fun translateText(text: String, from: TranslateLanguage, to: TranslateLanguage): AppResult<TranslationOutput> = error("Không dịch")
+        override suspend fun translateImage(imagePath: String, from: TranslateLanguage, to: TranslateLanguage): AppResult<TranslationOutput> = error("Không dịch ảnh")
         override suspend fun improve(originalAnswer: String, instruction: String): AppResult<String> = error("Không improve")
         override suspend fun generateQuestions(feature: String, topic: String, questionType: String, difficulty: String, count: Int, context: String?): AppResult<List<AiQuestionDto>> = error("Không tạo game")
         override suspend fun generateQuestions(topic: String, questionTypes: List<String>, difficulty: String, count: Int, contextSummary: String?, isPractice: Boolean): AppResult<List<AiQuestionDto>> = error("Không tạo game")
