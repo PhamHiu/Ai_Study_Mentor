@@ -35,10 +35,8 @@
     <string name="register_display_name">Tên hiển thị</string>
     <string name="register_confirm_password">Nhập lại mật khẩu</string>
     <string name="register_terms">Tôi đồng ý Điều khoản sử dụng. Nếu dưới 16 tuổi, tôi đã có sự đồng ý của phụ huynh.</string>
-    <string name="register_button">Tạo tài khoản</string>
     <string name="register_check_email_title">Xác nhận email</string>
     <string name="register_check_email_body">Chúng tôi đã gửi liên kết xác nhận tới %1$s. Mở liên kết trên điện thoại này để bắt đầu học.</string>
-    <string name="register_back_to_login">Quay lại đăng nhập</string>
 
     <!-- ── A: độ mạnh mật khẩu (F42) ── -->
     <string name="password_strength_label">Độ mạnh mật khẩu</string>

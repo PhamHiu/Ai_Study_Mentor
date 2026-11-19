@@ -31,9 +31,11 @@ object UiFlows {
         return id
     }
 
-    /** Chờ splash xong (rời welcomeFragment). */
-    fun waitPastSplash(s: ActivityScenario<MainActivity>) =
-        waitUntil(15_000) { assertTrue(destination(s) != R.id.welcomeFragment) }
+    /** Chờ splash xong: app đã tới 1 trong 3 màn đích (Đăng nhập / Thiết lập hồ sơ / Home). */
+    fun waitPastSplash(s: ActivityScenario<MainActivity>) = waitUntil(20_000) {
+        val d = destination(s)
+        assertTrue("đang ở $d", d == R.id.loginFragment || d == R.id.profileSetupFragment || d == R.id.homeFragment)
+    }
 
     /** Mở app và đưa về màn Đăng nhập bằng giao diện: còn phiên cũ thì hoàn tất thiết lập (nếu cần) rồi đăng xuất ở Cá nhân. */
     fun launchLoggedOut(): ActivityScenario<MainActivity> {

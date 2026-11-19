@@ -16,4 +16,9 @@
 
     <!-- 02 Đăng nhập -->
     <string name="au_login_button">Đăng nhập  →</string>
+
+    <!-- 03 Đăng ký -->
+    <string name="au_register_button">Tạo tài khoản  →</string>
+    <string name="au_have_account">Đã có tài khoản?</string>
+    <string name="au_back_to_login_button">Quay lại đăng nhập  →</string>
 </resources>
