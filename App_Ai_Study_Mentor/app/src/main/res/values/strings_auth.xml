@@ -13,4 +13,7 @@
     <string name="splash_status_fast">Tăng tốc nào!</string>
     <string name="splash_status_walk">Sắp tới lớp rồi…</string>
     <string name="splash_status_door">Vào lớp thôi!</string>
+
+    <!-- 02 Đăng nhập -->
+    <string name="au_login_button">Đăng nhập  →</string>
 </resources>

@@ -1,0 +1,77 @@
+package com.aistudymentor.testing
+
+import androidx.navigation.findNavController
+import androidx.test.core.app.ActivityScenario
+import androidx.test.espresso.Espresso.closeSoftKeyboard
+import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.action.ViewActions.replaceText
+import androidx.test.espresso.action.ViewActions.scrollTo
+import androidx.test.espresso.assertion.ViewAssertions.matches
+import androidx.test.espresso.matcher.RootMatchers.isDialog
+import androidx.test.espresso.matcher.ViewMatchers.isDescendantOfA
+import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
+import androidx.test.espresso.matcher.ViewMatchers.withId
+import androidx.test.espresso.matcher.ViewMatchers.withText
+import com.aistudymentor.MainActivity
+import com.aistudymentor.R
+import org.hamcrest.Matchers.allOf
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+
+/**
+ * Các bước giao diện dùng chung cho E2E — đi đúng đường người dùng thật đi (không gọi thẳng Repository):
+ * Thiết lập hồ sơ ⇒ Home ⇒ tab Cá nhân ⇒ Đăng xuất (màn Thiết lập hồ sơ không có nút đăng xuất).
+ */
+object UiFlows {
+
+    fun destination(s: ActivityScenario<MainActivity>): Int? {
+        var id: Int? = null
+        s.onActivity { id = it.findNavController(R.id.navHostFragment).currentDestination?.id }
+        return id
+    }
+
+    /** Chờ splash xong (rời welcomeFragment). */
+    fun waitPastSplash(s: ActivityScenario<MainActivity>) =
+        waitUntil(15_000) { assertTrue(destination(s) != R.id.welcomeFragment) }
+
+    /** Mở app và đưa về màn Đăng nhập bằng giao diện: còn phiên cũ thì hoàn tất thiết lập (nếu cần) rồi đăng xuất ở Cá nhân. */
+    fun launchLoggedOut(): ActivityScenario<MainActivity> {
+        val s = ActivityScenario.launch(MainActivity::class.java)
+        waitPastSplash(s)
+        if (destination(s) == R.id.profileSetupFragment) completeProfileSetup(s)
+        if (destination(s) != R.id.loginFragment) logoutFromProfile(s)
+        return s
+    }
+
+    fun login(email: String, password: String) {
+        waitUntil(10_000) { onView(withId(R.id.btnLogin)).check(matches(isDisplayed())) }
+        onView(withId(R.id.edtEmail)).perform(replaceText(email))
+        onView(withId(R.id.edtPassword)).perform(replaceText(password))
+        closeSoftKeyboard()
+        onView(withId(R.id.btnLogin)).perform(scrollTo(), click())
+    }
+
+    /**
+     * Hoàn tất Thiết lập hồ sơ lần đầu (chọn cấp học THCS — bắt buộc) ⇒ app tự vào Home.
+     * (Module 06 đổi màn này thành 3 bước — cập nhật hàm này theo giao diện mới.)
+     */
+    fun completeProfileSetup(s: ActivityScenario<MainActivity>) {
+        onView(allOf(withText(R.string.level_thcs), isDescendantOfA(withId(R.id.chipGroupLevel)))).perform(scrollTo(), click())
+        closeSoftKeyboard()
+        onView(withId(R.id.btnSave)).perform(scrollTo(), click())
+        waitUntil(15_000) { assertEquals(R.id.homeFragment, destination(s)) }
+    }
+
+    /** Tab Cá nhân ⇒ Đăng xuất (còn dữ liệu chưa sao lưu thì xác nhận "Vẫn đăng xuất") ⇒ màn Đăng nhập. */
+    fun logoutFromProfile(s: ActivityScenario<MainActivity>) {
+        onView(withId(R.id.profileFragment)).perform(click())          // mục Cá nhân trên BottomNav
+        waitUntil(5_000) { onView(withId(R.id.btnLogout)).check(matches(isDisplayed())) }
+        onView(withId(R.id.btnLogout)).perform(click())                 // màn Cá nhân không có ScrollView
+        waitUntil(15_000) {
+            if (destination(s) == R.id.loginFragment) return@waitUntil
+            onView(withText(R.string.logout_confirm)).inRoot(isDialog()).perform(click())
+            throw AssertionError("chờ về màn Đăng nhập")
+        }
+    }
+}
