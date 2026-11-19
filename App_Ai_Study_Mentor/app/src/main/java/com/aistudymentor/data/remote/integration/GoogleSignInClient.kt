@@ -4,7 +4,7 @@ import android.app.Activity
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
 import com.aistudymentor.BuildConfig
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import java.security.MessageDigest
 import java.util.UUID
@@ -27,9 +27,10 @@ class GoogleSignInClient @Inject constructor() {
     suspend fun getIdToken(activity: Activity): Result {
         check(BuildConfig.GOOGLE_WEB_CLIENT_ID.isNotBlank()) { "Chưa cấu hình GOOGLE_WEB_CLIENT_ID trong local.properties" }
         val rawNonce = UUID.randomUUID().toString()
-        val option = GetGoogleIdOption.Builder()
-            .setServerClientId(BuildConfig.GOOGLE_WEB_CLIENT_ID)
-            .setFilterByAuthorizedAccounts(false)       // hiện mọi tài khoản Google trên máy
+        // Luồng nút "Sign in with Google": dùng giao diện chọn tài khoản của chính Google Play services.
+        // (GetGoogleIdOption đi qua khung chọn của hệ thống — trên Xiaomi/HyperOS khung đó tự đóng vì
+        // "credentialEntryList is empty" ⇒ app nhận NoCredentialException dù máy có tài khoản Google.)
+        val option = GetSignInWithGoogleOption.Builder(BuildConfig.GOOGLE_WEB_CLIENT_ID)
             .setNonce(sha256(rawNonce))
             .build()
         val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
