@@ -16,8 +16,11 @@ object GmailReader {
     private const val GMAIL = "com.google.android.gm"
     private val device: UiDevice get() = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
 
-    /** Mở Gmail, chờ email mới nhất có tiêu đề/đoạn trích khớp [subjectHint] (regex, không phân biệt hoa thường) rồi mở nó. */
-    fun openLatest(subjectHint: String, timeoutMs: Long = 120_000) {
+    /**
+     * Mở Gmail, tìm bằng ô tìm kiếm với [query] trong MỌI thư mục (`in:anywhere` — email Supabase hay rơi vào Spam),
+     * chờ tới khi có kết quả có tiêu đề khớp [subjectHint] (regex) rồi mở email mới nhất (kết quả đầu tiên).
+     */
+    fun openLatest(subjectHint: String, query: String = "from:supabase", timeoutMs: Long = 120_000) {
         // Mở qua shell: Android 11+ không cho app test "thấy" package Gmail (package visibility)
         device.executeShellCommand("monkey -p $GMAIL -c android.intent.category.LAUNCHER 1")
         device.wait(Until.hasObject(By.pkg(GMAIL).depth(0)), 15_000)
@@ -26,15 +29,25 @@ object GmailReader {
         val end = System.currentTimeMillis() + timeoutMs
         var mail: UiObject2? = null
         while (mail == null && System.currentTimeMillis() < end) {
-            mail = device.findObject(By.text(pattern).pkg(GMAIL))
-            if (mail == null) {                                        // kéo xuống để làm mới hộp thư
-                device.swipe(device.displayWidth / 2, device.displayHeight / 4, device.displayWidth / 2, device.displayHeight * 3 / 4, 20)
-                Thread.sleep(4_000)
-            }
+            search("in:anywhere $query")
+            mail = device.wait(Until.findObject(By.text(pattern).pkg(GMAIL)), 8_000)
+            if (mail == null) Thread.sleep(5_000)                      // email chưa tới ⇒ chờ rồi tìm lại
         }
-        checkNotNull(mail) { "Không thấy email khớp '$subjectHint' trong Gmail" }.click()
+        checkNotNull(mail) { "Không thấy email khớp '$subjectHint' (đã tìm cả Spam)" }.click()
         device.waitForIdle()
         Thread.sleep(2_000)
+    }
+
+    /** Gõ [q] vào ô tìm kiếm của Gmail rồi Enter. */
+    private fun search(q: String) {
+        val bar = device.wait(Until.findObject(By.text(Pattern.compile("(?i)Search in mail|Tìm trong thư.*")).pkg(GMAIL)), 5_000)
+            ?: device.findObject(By.res(GMAIL, "open_search"))
+        bar?.click()
+        val input = device.wait(Until.findObject(By.clazz("android.widget.EditText").pkg(GMAIL)), 5_000)
+            ?: error("Không mở được ô tìm kiếm Gmail")
+        input.text = q
+        device.pressEnter()
+        device.waitForIdle()
     }
 
     /** Trong email đang mở: tìm dãy 6 chữ số đầu tiên (mã OTP). */

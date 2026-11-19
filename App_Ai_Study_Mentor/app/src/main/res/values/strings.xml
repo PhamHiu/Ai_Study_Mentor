@@ -52,12 +52,9 @@
 
     <!-- ── A: quên mật khẩu (prototype m-forgot) ── -->
     <string name="forgot_title">Quên mật khẩu?</string>
-    <string name="forgot_subtitle">Nhập email đã đăng ký, chúng tôi sẽ gửi liên kết và mã xác nhận để bạn đặt mật khẩu mới.</string>
-    <string name="forgot_send">Gửi email đặt lại</string>
-    <string name="forgot_sent_title">Kiểm tra hộp thư</string>
-    <string name="forgot_sent_body">Nếu &lt;b&gt;%1$s&lt;/b&gt; đã đăng ký, bạn sẽ nhận được email trong vài phút. Bấm liên kết trong email (trên máy đã cài app) &lt;b&gt;hoặc&lt;/b&gt; nhập mã 6 số bên dưới. Hết hạn sau 60 phút.</string>
+    <string name="forgot_subtitle">Nhập email đã đăng ký, chúng tôi sẽ gửi mã OTP 6 số và liên kết để bạn lấy lại mật khẩu.</string>
+    <string name="forgot_sent_body">Chúng tôi đã gửi email tới &lt;b&gt;%1$s&lt;/b&gt;. Bạn có thể nhập mã OTP 6 số bên dưới, hoặc bấm vào liên kết trong email để lấy lại mật khẩu.</string>
     <string name="forgot_code">Mã xác nhận</string>
-    <string name="forgot_verify">Xác nhận</string>
     <string name="forgot_resend">Gửi lại mã</string>
 
     <!-- ── A: đặt mật khẩu mới (mở từ liên kết trong email) ── -->

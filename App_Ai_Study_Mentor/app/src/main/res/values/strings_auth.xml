@@ -21,4 +21,10 @@
     <string name="au_register_button">Tạo tài khoản  →</string>
     <string name="au_have_account">Đã có tài khoản?</string>
     <string name="au_back_to_login_button">Quay lại đăng nhập  →</string>
+
+    <!-- 04 Quên mật khẩu + 05 Xác nhận OTP -->
+    <string name="au_forgot_send">Gửi mã OTP  →</string>
+    <string name="au_otp_title">Xác nhận mã OTP</string>
+    <string name="au_otp_verify">Xác nhận  →</string>
+    <string name="au_resend_in">Gửi lại mã sau %1$d giây</string>
 </resources>
