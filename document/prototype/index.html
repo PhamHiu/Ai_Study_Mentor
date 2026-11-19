@@ -79,7 +79,7 @@ svg.i{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:2;stroke-l
 .index button{display:flex;width:100%;align-items:center;gap:8px;padding:7px 9px;border-radius:9px;text-align:left;color:var(--ink-2);font-size:13px}
 .index button:hover{background:var(--surface-2);color:var(--ink)}
 .index button[aria-current="true"]{background:var(--teal-soft);color:var(--teal-strong);font-weight:600}
-.index button .n{font-family:var(--f-mono);font-size:10.5px;color:var(--ink-3);width:20px;flex:none}
+.index button .n{font-family:var(--f-mono);font-size:10.5px;color:var(--ink-3);width:28px;flex:none}
 .index-select{display:none;width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);margin-bottom:14px}
 .devwrap{display:flex;flex-direction:column;align-items:center;gap:14px;min-width:0}
 .devctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
@@ -334,6 +334,388 @@ textarea.ta:focus{border-color:var(--teal);box-shadow:0 0 0 4px var(--teal-soft)
 .upload{border:1.5px dashed var(--teal);background:var(--teal-soft);border-radius:16px;padding:12px;display:flex;align-items:center;gap:12px}
 .thumb{width:54px;height:54px;border-radius:12px;background:repeating-linear-gradient(135deg,var(--surface) 0 6px,var(--surface-2) 6px 12px);border:1px solid var(--line);display:grid;place-items:center;color:var(--ink-3);font-size:20px;flex:none}
 
+
+/* ---------- Mobile Student: UI focus refresh (Home, Ask, Progress only) ---------- */
+.focus-pad{gap:13px;padding:0 16px 24px}
+.focus-label{color:var(--ink-2);font-size:12px;font-weight:700;letter-spacing:.01em}
+.focus-strong{font-family:var(--f-display);font-weight:700;color:var(--ink)}
+.focus-headline{font-family:var(--f-display);font-size:20px;line-height:1.28;letter-spacing:-.025em;color:var(--ink)}
+.focus-appbar{padding-left:16px;padding-right:16px;min-height:60px}
+.focus-hero{border:1px solid var(--line);border-radius:22px;background:linear-gradient(138deg,var(--teal-soft),var(--surface) 86%);padding:17px;display:flex;flex-direction:column;gap:12px}
+.focus-hero .focus-eyebrow{font-size:11px;color:var(--teal-strong);font-weight:800;letter-spacing:.07em}
+.focus-askline{display:flex;gap:8px;align-items:stretch}
+.focus-askline .focus-enter{display:flex;align-items:center;gap:9px;flex:1;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:0 11px;text-align:left;min-height:48px;color:var(--ink-2);font-size:13px;font-weight:600}
+.focus-askline .focus-enter svg{color:var(--teal)}
+.focus-camera{display:flex;align-items:center;justify-content:center;width:49px;min-width:49px;border-radius:14px;background:var(--teal);color:var(--on-teal);font-size:20px}
+.focus-hero-small{font-size:12px;color:var(--ink-2);line-height:1.45}
+.focus-section-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:3px}
+.focus-section-heading h4{font-family:var(--f-display);font-size:15px;color:var(--ink)}
+.focus-textlink{font-size:12.5px;color:var(--teal-strong);font-weight:700;min-height:32px;padding:5px 0}
+.focus-study-card{display:flex;align-items:center;gap:11px;padding:13px;background:var(--surface);border:1px solid var(--line);border-radius:17px;text-align:left;width:100%}
+.focus-subject-icon{width:42px;height:42px;border-radius:13px;background:var(--teal-soft);color:var(--teal-strong);display:grid;place-items:center;flex-shrink:0;font-family:var(--f-display);font-weight:800;font-size:15px}
+.focus-grow{flex:1;min-width:0}
+.focus-study-card b{display:block;color:var(--ink);font-size:13.5px;line-height:1.36}
+.focus-study-card small{display:block;color:var(--ink-2);margin-top:4px;font-size:11.5px}
+.focus-study-card .focus-chevron{font-size:17px;color:var(--ink-3)}
+.focus-rec{background:var(--surface);border:1px solid var(--line);border-radius:17px;padding:13px;display:flex;gap:11px;align-items:flex-start;text-align:left;width:100%}
+.focus-rec .focus-subject-icon{background:var(--sun-soft);color:var(--sun-strong);width:39px;height:39px}
+.focus-rec strong{display:block;font-size:13.5px;line-height:1.38;color:var(--ink)}
+.focus-rec p{font-size:12px;color:var(--ink-2);line-height:1.5;margin-top:4px}
+.focus-rec .focus-open{display:inline-flex;align-items:center;gap:3px;color:var(--teal-strong);font-size:12px;font-weight:700;margin-top:7px}
+.focus-compact-xp{display:flex;align-items:center;gap:11px;background:var(--surface);border:1px solid var(--line);border-radius:17px;padding:13px;width:100%;text-align:left}
+.focus-level-badge{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:var(--teal-soft);color:var(--teal-strong);font-family:var(--f-display);font-size:16px;font-weight:800}
+.focus-xp-track{height:6px;background:var(--surface-3);border-radius:30px;overflow:hidden;margin-top:7px}
+.focus-xp-track span{height:100%;background:var(--teal);width:36%;display:block;border-radius:30px}
+.focus-xp-bottom{display:flex;justify-content:space-between;gap:6px;color:var(--ink-2);font-size:11.5px;margin-top:5px}
+.focus-sync-mini{width:100%;display:flex;align-items:center;gap:7px;padding:2px 4px;color:var(--ink-2);font-size:11.5px;text-align:left;min-height:35px}
+.focus-sync-mini svg{color:var(--teal-strong)}
+.focus-sync-mini .focus-end{margin-left:auto}
+.focus-ask-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 0 1px}
+.focus-quota{font-size:11.5px;color:var(--teal-strong);background:var(--teal-soft);border-radius:9px;padding:6px 8px;font-weight:700;white-space:nowrap}
+.focus-ask-form{display:flex;flex-direction:column;gap:13px;background:var(--surface);border:1px solid var(--line);padding:15px;border-radius:20px}
+.focus-ask-textarea{width:100%;min-height:150px;max-height:240px;resize:vertical;font-size:14px;line-height:1.58;border-radius:13px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:12px;outline:none}
+.focus-ask-textarea:focus{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-soft)}
+.focus-ask-textarea::placeholder{color:var(--ink-3)}
+.focus-subhint{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--ink-2);font-size:11.5px;margin-top:5px}
+.focus-upload{display:flex;align-items:center;width:100%;gap:10px;border:1px dashed var(--line);border-radius:13px;background:var(--surface-2);padding:10px 11px;text-align:left;min-height:55px}
+.focus-upload .focus-upload-icon{width:32px;height:32px;display:grid;place-items:center;color:var(--teal-strong);background:var(--teal-soft);border-radius:10px;flex-shrink:0;font-size:17px}
+.focus-upload b{font-size:12.5px;color:var(--ink);display:block}
+.focus-upload small{display:block;font-size:11px;color:var(--ink-2);margin-top:2px}
+.focus-upload .focus-plus{margin-left:auto;color:var(--ink-2)}
+.focus-style-row{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:4px 0;min-height:39px;text-align:left}
+.focus-style-row b{color:var(--ink);font-size:12.5px}
+.focus-style-row .focus-style-right{display:flex;align-items:center;gap:5px;color:var(--teal-strong);font-size:12.5px;font-weight:700}
+.focus-style-options{display:flex;gap:6px;flex-wrap:wrap;padding:2px 0 5px}
+.focus-style-options button{font-size:12px;min-height:35px;border-radius:10px;border:1px solid var(--line);padding:7px 10px;color:var(--ink-2);font-weight:600;background:var(--surface)}
+.focus-style-options button[aria-pressed=true]{background:var(--teal-soft);border-color:var(--teal);color:var(--teal-strong)}
+.focus-submit{min-height:48px;width:100%;border-radius:13px;background:var(--teal);color:var(--on-teal);display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:800}
+.focus-submit:disabled{opacity:.45;cursor:not-allowed}
+.focus-examples{display:flex;flex-direction:column;gap:8px}
+.focus-examples button{display:flex;align-items:center;gap:8px;padding:10px 12px;min-height:43px;width:100%;text-align:left;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);border-radius:12px;font-size:12.5px;line-height:1.4}
+.focus-examples button svg{color:var(--teal)}
+.focus-examples button span{flex:1;min-width:0}
+.focus-range{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;background:var(--surface-2);padding:4px;border-radius:13px;border:1px solid var(--line)}
+.focus-range button{min-height:37px;border-radius:10px;font-size:12.5px;font-weight:700;color:var(--ink-2)}
+.focus-range button[aria-pressed=true]{background:var(--surface);color:var(--teal-strong);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.focus-insight{border:1px solid var(--line);border-radius:19px;background:linear-gradient(145deg,var(--teal-soft),var(--surface) 80%);padding:15px;display:flex;flex-direction:column;gap:9px}
+.focus-insight-top{display:flex;align-items:center;gap:7px;color:var(--teal-strong);font-size:12px;font-weight:800}
+.focus-insight-top .focus-meta{color:var(--ink-2);font-size:11px;font-weight:500;margin-left:auto}
+.focus-insight h4{font-family:var(--f-display);font-size:17px;line-height:1.37;color:var(--ink)}
+.focus-insight p{font-size:12.5px;color:var(--ink-2);line-height:1.55}
+.focus-insight-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.focus-insight-actions .btn{height:38px;font-size:12.5px;border-radius:11px}
+.focus-insight-more{font-size:12px;color:var(--teal-strong);font-weight:700;padding:7px 0;min-height:36px}
+.focus-extra-insight{border-top:1px solid var(--line);padding-top:10px;display:flex;gap:8px;align-items:flex-start}
+.focus-extra-insight b{font-size:12px;color:var(--ink)}
+.focus-scorecard{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.focus-score-main{display:flex;align-items:center;gap:12px}
+.focus-score-main strong{font-family:var(--f-display);font-size:33px;line-height:1;color:var(--teal-strong)}
+.focus-score-main b{display:block;color:var(--ink);font-size:13.5px}
+.focus-score-main small{display:block;color:var(--ink-2);font-size:11.5px;margin-top:3px}
+.focus-score-divider{height:1px;background:var(--line)}
+.focus-score-bottom{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.focus-score-bottom>div{text-align:center;min-width:0}
+.focus-score-bottom b{font-family:var(--f-display);font-size:16px;display:block;color:var(--ink)}
+.focus-score-bottom span{font-size:11px;color:var(--ink-2);line-height:1.35;display:block;margin-top:4px}
+.focus-charts{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.focus-chart-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--surface-2);padding:3px;border-radius:11px}
+.focus-chart-tabs button{min-height:36px;font-size:11.5px;font-weight:700;color:var(--ink-2);border-radius:9px;padding:0 5px}
+.focus-chart-tabs button[aria-pressed=true]{background:var(--surface);color:var(--teal-strong);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.focus-vbars{height:132px;display:flex;gap:9px;align-items:flex-end;padding:8px 0 0}
+.focus-vbar{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:flex-end}
+.focus-vbar strong{font-size:10px;color:var(--ink-2);font-weight:600}
+.focus-vbar i{width:100%;max-width:25px;background:var(--teal-soft);border-radius:6px 6px 2px 2px;flex-shrink:0}
+.focus-vbar:last-child i{background:var(--teal)}
+.focus-vbar small{font-size:10px;color:var(--ink-2)}
+.focus-bars{display:flex;flex-direction:column;gap:13px;padding:5px 0 1px}
+.focus-bars .focus-barline{display:grid;grid-template-columns:96px 1fr 38px;align-items:center;gap:7px;font-size:12px;color:var(--ink-2)}
+.focus-bars .focus-barline b{color:var(--ink);font-size:12px;text-align:right}
+.focus-bars .focus-barline .bar{height:8px}
+.focus-achievement-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.focus-achievement{display:flex;align-items:center;gap:7px;text-align:left;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 9px;min-height:61px}
+.focus-achievement svg{color:var(--teal-strong);font-size:18px;flex-shrink:0}
+.focus-achievement b{display:block;font-size:12px;color:var(--ink)}
+.focus-achievement small{display:block;font-size:10.5px;color:var(--ink-2);margin-top:3px}
+@media(max-width:520px){.focus-pad{padding-left:14px;padding-right:14px}.focus-chart-tabs button{font-size:11px}}
+
+/* ---------- Auth screens 01–06 (phong cách mới: nền mint, thẻ trắng mờ, ô nhập bo 15px, nút viên thuốc) ---------- */
+:root{
+  --au-ink:#12343D; --au-muted:#66818C; --au-label:#426575; --au-line:#DCE8EB; --au-icon:#477181; --au-ph:#8AA2AD;
+  --au-teal:#0D9488; --au-teal-2:#14A99E; --au-mint:#DFF7F4; --au-field:#FFFFFF; --au-err:#D15D69; --au-err-soft:#FDECEE;
+  --au-card:rgba(255,255,255,.91); --au-card-line:rgba(255,255,255,.95);
+  --au-blob:rgba(178,242,235,.68); --au-blob-2:rgba(190,246,239,.62); --au-blob-3:rgba(134,229,218,.46);
+  --au-grad:linear-gradient(160deg,#F8FDFC 0%,#F0FBF9 55%,#FFFFFF 100%);
+  --au-btn:linear-gradient(100deg,#0D9B91,#078D83); --au-on-btn:#FFFFFF;
+  --au-shadow:0 10px 30px rgba(30,111,112,.07); --au-btn-shadow:0 7px 15px rgba(13,148,136,.15);
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --au-ink:#E2F1EE; --au-muted:#A2BCB7; --au-label:#B5CDC8; --au-line:#2A4743; --au-icon:#8FB3AD; --au-ph:#6F8C87;
+  --au-teal:#2DD4BF; --au-teal-2:#5EEAD4; --au-mint:#123E39; --au-field:#0F1F1D; --au-err:#F28B96; --au-err-soft:#3A1A20;
+  --au-card:rgba(17,32,30,.88); --au-card-line:rgba(45,212,191,.10);
+  --au-blob:rgba(45,212,191,.16); --au-blob-2:rgba(45,212,191,.12); --au-blob-3:rgba(45,212,191,.14);
+  --au-grad:linear-gradient(160deg,#0B1A19 0%,#0E2220 55%,#0A1514 100%);
+  --au-btn:linear-gradient(100deg,#14B8A6,#0D9488); --au-on-btn:#FFFFFF;
+  --au-shadow:0 10px 30px rgba(0,0,0,.30); --au-btn-shadow:0 7px 15px rgba(0,0,0,.30);
+}}
+:root[data-theme="dark"]{
+  --au-ink:#E2F1EE; --au-muted:#A2BCB7; --au-label:#B5CDC8; --au-line:#2A4743; --au-icon:#8FB3AD; --au-ph:#6F8C87;
+  --au-teal:#2DD4BF; --au-teal-2:#5EEAD4; --au-mint:#123E39; --au-field:#0F1F1D; --au-err:#F28B96; --au-err-soft:#3A1A20;
+  --au-card:rgba(17,32,30,.88); --au-card-line:rgba(45,212,191,.10);
+  --au-blob:rgba(45,212,191,.16); --au-blob-2:rgba(45,212,191,.12); --au-blob-3:rgba(45,212,191,.14);
+  --au-grad:linear-gradient(160deg,#0B1A19 0%,#0E2220 55%,#0A1514 100%);
+  --au-btn:linear-gradient(100deg,#14B8A6,#0D9488); --au-on-btn:#FFFFFF;
+  --au-shadow:0 10px 30px rgba(0,0,0,.30); --au-btn-shadow:0 7px 15px rgba(0,0,0,.30);
+}
+.screen.auth{color:var(--au-ink);background:var(--au-grad)}
+/* vòng tròn nền: mỗi màn một bố cục, trượt sang vị trí mới khi chuyển màn */
+.au-bg{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.au-bg i{position:absolute;border-radius:50%;transform:translate(-50%,-50%);
+  transition:left .9s cubic-bezier(.22,.8,.26,1),top .9s cubic-bezier(.22,.8,.26,1),width .9s cubic-bezier(.22,.8,.26,1),height .9s cubic-bezier(.22,.8,.26,1)}
+.au-bg i:nth-child(1){background:var(--au-blob)}
+.au-bg i:nth-child(2){background:var(--au-blob-2)}
+.au-bg i:nth-child(3),.au-bg i:nth-child(4){background:var(--au-blob-3)}
+.au-bg.still i{transition:none}
+.screen.auth > .sbar,.screen.auth > .appbar,.screen.auth > .content,.screen.auth > .composer,.screen.auth > .au-splash{position:relative;z-index:1}
+/* splash (màn Chào mừng) */
+.au-splash{flex:1;display:flex;flex-direction:column;padding:0 40px 60px;min-height:0}
+.au-splash-mid{flex:1;justify-content:center;animation:auPop .7s ease-out}
+.au-splash-mid .au-mark{width:118px;height:118px;margin-bottom:10px}
+.au-splash-mid h2{font-size:30px}
+.au-splash-mid p{font-size:15px;margin-top:8px}
+/* Thanh tải + bò sữa đội mũ cử nhân chạy về lớp học.
+   Tổng 3,3s: 0–1s chạy từ từ tới 20% · 1–2,5s tăng tốc DẦN tới 95% (3 nấc tốc độ, khói dày dần) · 2,5–3,3s đi chậm tới 100%,
+   sau đó bò chạy thẳng vào cửa lớp (mở sẵn, khoảng 0,6s) rồi chuyển sang Đăng nhập. */
+.au-splash-foot{display:flex;flex-direction:column;align-items:stretch;gap:12px;padding-right:30px}
+.au-run{position:relative;height:66px}
+.au-load{width:100%;height:7px;border-radius:9px;background:#E8EFF0;overflow:hidden;margin-top:-2px}
+:root[data-theme="dark"] .au-load{background:#1D3430}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .au-load{background:#1D3430} }
+.au-load i{display:block;height:100%;width:0;border-radius:inherit;background:var(--au-btn);animation:auLoad 3.3s var(--d,0s) forwards}
+.au-load-t{font-size:12px;font-weight:600;color:var(--au-muted);text-align:center}
+.au-load-t span{display:none}
+.au-splash[data-phase="run"] .au-load-t .p-run,.au-splash[data-phase="fast"] .au-load-t .p-fast,
+.au-splash[data-phase="walk"] .au-load-t .p-walk,.au-splash[data-phase="door"] .au-load-t .p-door{display:inline}
+@keyframes auLoad{
+  0%{width:0;animation-timing-function:cubic-bezier(.35,.15,.55,1)}
+  30.3%{width:20%;animation-timing-function:cubic-bezier(.6,.02,.9,.55)}
+  75.8%{width:95%;animation-timing-function:cubic-bezier(.15,.7,.4,1)}
+  100%{width:100%}}
+@keyframes auCowGo{
+  0%{left:0;animation-timing-function:cubic-bezier(.35,.15,.55,1)}
+  30.3%{left:20%;animation-timing-function:cubic-bezier(.6,.02,.9,.55)}
+  75.8%{left:95%;animation-timing-function:cubic-bezier(.15,.7,.4,1)}
+  100%{left:100%}}
+/* bò sữa */
+.au-cow{position:absolute;bottom:-1px;left:0;width:76px;height:62px;transform:translateX(-50%);animation:auCowGo 3.3s var(--d,0s) forwards;z-index:2}
+.au-cow .cowimg{display:block;width:100%;height:100%;transform-origin:50% 100%;transition:transform .35s ease-out}
+.au-cow .bob{display:block;position:relative;width:100%;height:100%}
+.au-cow .cowimg img{position:relative;z-index:1;display:block;width:100%;height:auto;user-select:none;pointer-events:none}
+.au-cow .wheel{position:absolute;z-index:0;width:30px;height:30px;left:calc(41.3% - 15px);top:32px;overflow:visible}
+.au-cow .wheel .spin{transform-box:view-box;transform-origin:15px 15px;animation:auSpin .42s linear infinite}
+.au-splash[data-phase="fast"][data-speed="1"] .au-cow .spin{animation-duration:.27s}
+.au-splash[data-phase="fast"][data-speed="2"] .au-cow .spin{animation-duration:.19s}
+.au-splash[data-phase="fast"][data-speed="3"] .au-cow .spin{animation-duration:.12s}
+.au-splash[data-phase="walk"] .au-cow .spin,.au-splash[data-phase="door"] .au-cow .spin{animation-duration:.6s}
+@keyframes auSpin{to{transform:rotate(360deg)}}
+.au-cow .bob{animation:auBob .32s ease-in-out infinite alternate}
+.au-cow .leg{transform-box:fill-box;transform-origin:50% 0;animation:auLeg .32s ease-in-out infinite alternate}
+.au-cow .leg.b{animation-delay:-.16s}
+.au-cow .arm{transform-box:fill-box;transform-origin:50% 0;animation:auArm .32s ease-in-out infinite alternate}
+.au-cow .arm.b{animation-delay:-.16s}
+.au-cow .tail{transform-box:fill-box;transform-origin:100% 0;animation:auTail .5s ease-in-out infinite alternate}
+/* tăng tốc dần: 3 nấc (data-speed 1 → 3) – chân/tay đảo nhanh dần, người đổ về trước dần */
+.au-splash[data-phase="fast"][data-speed="1"] .au-cow :is(.bob,.leg,.arm){animation-duration:.24s}
+.au-splash[data-phase="fast"][data-speed="1"] .au-cow :is(.leg,.arm).b{animation-delay:-.12s}
+.au-splash[data-phase="fast"][data-speed="1"] .au-cow .cowimg{transform:rotate(4deg)}
+.au-splash[data-phase="fast"][data-speed="2"] .au-cow :is(.bob,.leg,.arm){animation-duration:.18s}
+.au-splash[data-phase="fast"][data-speed="2"] .au-cow :is(.leg,.arm).b{animation-delay:-.09s}
+.au-splash[data-phase="fast"][data-speed="2"] .au-cow .cowimg{transform:rotate(7deg)}
+.au-splash[data-phase="fast"][data-speed="3"] .au-cow :is(.bob,.leg,.arm){animation-duration:.13s}
+.au-splash[data-phase="fast"][data-speed="3"] .au-cow :is(.leg,.arm).b{animation-delay:-.065s}
+.au-splash[data-phase="fast"][data-speed="3"] .au-cow .cowimg{transform:rotate(10deg)}
+.au-splash[data-phase="walk"] .au-cow .bob,.au-splash[data-phase="door"] .au-cow .bob{animation-duration:.55s}
+.au-splash[data-phase="walk"] .au-cow .leg,.au-splash[data-phase="door"] .au-cow .leg{animation-duration:.55s}
+.au-splash[data-phase="walk"] .au-cow .leg.b,.au-splash[data-phase="door"] .au-cow .leg.b{animation-delay:-.27s}
+.au-splash[data-phase="walk"] .au-cow .arm,.au-splash[data-phase="door"] .au-cow .arm{animation-duration:.55s}
+.au-splash[data-phase="walk"] .au-cow .arm.b,.au-splash[data-phase="door"] .au-cow .arm.b{animation-delay:-.27s}
+@keyframes auBob{0%{transform:translateY(0) scaleY(1)}100%{transform:translateY(-4px) scaleY(1.02)}}
+@keyframes auLeg{from{transform:rotate(-28deg)}to{transform:rotate(28deg)}}
+@keyframes auArm{from{transform:rotate(38deg)}to{transform:rotate(-38deg)}}
+@keyframes auTail{from{transform:rotate(-12deg)}to{transform:rotate(16deg)}}
+/* khói dưới chân khi tăng tốc */
+.au-lines{position:absolute;left:-20px;top:16px;width:26px;height:30px;opacity:0;transition:opacity .2s;pointer-events:none}
+.au-lines i{position:absolute;right:0;height:3px;border-radius:3px;background:#9EE8E2;animation:auLine .35s linear infinite}
+.au-lines i:nth-child(1){top:0;width:20px}.au-lines i:nth-child(2){top:11px;width:26px;animation-delay:-.12s}.au-lines i:nth-child(3){top:22px;width:16px;animation-delay:-.24s}
+@keyframes auLine{0%{transform:translateX(6px);opacity:0}30%{opacity:1}100%{transform:translateX(-10px);opacity:0}}
+.au-splash[data-phase="fast"][data-speed="1"] .au-lines{opacity:.35}
+.au-splash[data-phase="fast"][data-speed="2"] .au-lines{opacity:.7}
+.au-splash[data-phase="fast"][data-speed="3"] .au-lines{opacity:1}
+.au-smoke{position:absolute;left:4px;bottom:2px;width:22px;height:16px;opacity:0;transition:opacity .15s;pointer-events:none}
+.au-smoke i{position:absolute;bottom:0;right:0;width:9px;height:9px;border-radius:50%;background:#CFDCDA;animation:auPuff .42s ease-out infinite}
+.au-smoke i:nth-child(2){animation-delay:-.14s;width:11px;height:11px}
+.au-smoke i:nth-child(3){animation-delay:-.28s;width:7px;height:7px}
+:root[data-theme="dark"] .au-smoke i{background:#3C5653}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .au-smoke i{background:#3C5653} }
+.au-splash[data-phase="fast"][data-speed="1"] .au-smoke{opacity:.45}
+.au-splash[data-phase="fast"][data-speed="2"] .au-smoke{opacity:.75}
+.au-splash[data-phase="fast"][data-speed="3"] .au-smoke{opacity:1}
+@keyframes auPuff{0%{transform:translate(0,0) scale(.4);opacity:.95}100%{transform:translate(-16px,-6px) scale(1.5);opacity:0}}
+/* cửa lớp học ở đích */
+.au-door{position:absolute;bottom:0;left:calc(100% + 8px);width:34px;height:54px;border-radius:7px 7px 2px 2px;background:#087F78;padding:3px 3px 0;z-index:1}
+.au-door::before{content:"LỚP";position:absolute;top:-13px;left:50%;transform:translateX(-50%);font-size:8px;font-weight:800;letter-spacing:.06em;color:var(--au-teal)}
+.au-door-in{position:absolute;inset:3px 3px 0;border-radius:5px 5px 0 0;background:linear-gradient(180deg,#FFF3C4,#FFD66B)}
+.au-splash[data-phase="door"] .au-cow{animation:auCowGo 3.3s var(--d,0s) forwards,auCowIn .6s cubic-bezier(.5,0,.8,.6) forwards}
+@keyframes auCowIn{from{left:100%;opacity:1;transform:translateX(-50%) scale(1)}to{left:calc(100% + 26px);opacity:0;transform:translateX(-50%) scale(.55)}}
+@media (prefers-reduced-motion: reduce){ .au-load i{width:100%} .au-cow{left:100%} }
+.screen.auth .sbar{color:var(--au-ink)}
+.screen.auth .appbar{min-height:44px;padding-bottom:4px}
+.screen.auth .hbtn{border-radius:999px;background:var(--au-card);border-color:var(--au-line);color:var(--au-icon);box-shadow:var(--au-shadow)}
+.screen.auth h2,.screen.auth h3,.screen.auth h4{font-family:var(--f-body)}
+.au-pad{padding:2px 20px 26px;display:flex;flex-direction:column;gap:18px}
+.au-pad.au-fit{min-height:100%;justify-content:center;gap:14px;padding:10px 20px 14px}
+/* Đăng nhập / Đăng ký: bản gọn để vừa một màn hình, không cần cuộn */
+.au-fit .au-hero .au-mark{width:64px;height:64px;margin-bottom:2px}
+.au-fit .au-hero h2{font-size:22px}
+.au-pad.au-fit.au-raise{padding-top:2px;padding-bottom:56px}
+@media (max-width:520px){ .au-pad.au-fit{gap:10px;padding-bottom:8px} .au-fit .au-hero .au-mark{width:58px;height:58px} .au-fit .au-card .au-sub{margin-bottom:10px} .au-pad.au-fit.au-raise{padding-bottom:40px} }
+.au-fit .au-hero p{font-size:12.5px;margin-top:2px}
+.au-fit .au-card{padding:18px 18px 16px}
+.au-fit .au-card h3{font-size:20px;margin-bottom:3px}
+.au-fit .au-card .au-sub{margin-bottom:14px;font-size:12.5px;line-height:1.45}
+.au-fit .au-fieldwrap{margin-bottom:9px}
+.au-fit .au-field{height:46px}
+.au-fit .au-hint{margin-top:5px;font-size:11px;line-height:1.4}
+.au-fit .au-row{margin:0 0 12px}
+.au-fit .au-btn{height:48px}
+.au-fit .au-ghost{height:44px}
+.au-fit .au-or{margin:12px 0}
+.au-fit .au-switch{margin-top:12px}
+.au-fit .au-meter{margin:0 0 9px;gap:5px}
+.au-fit .au-crit{gap:2px 10px}
+.au-fit .au-check{margin:3px 0 12px;font-size:11.5px;line-height:1.4}
+/* hero thương hiệu */
+.au-hero{text-align:center;display:flex;flex-direction:column;align-items:center}
+.au-mark{width:66px;height:66px;display:grid;place-items:center;margin-bottom:4px}
+.au-mark svg{width:100%;height:100%}
+.au-hero h2{margin:0;font-size:24px;font-weight:800;letter-spacing:-.8px;color:var(--au-ink)}
+.au-hero h2 span{color:var(--au-teal-2)}
+.au-hero p{margin:5px 0 0;color:var(--au-muted);font-size:13.5px}
+.au-hero.sm{flex-direction:row;justify-content:center;gap:8px}
+.au-hero.sm .au-mark{width:36px;height:36px;margin:0}
+.au-hero.sm h2{font-size:18px;letter-spacing:-.5px}
+/* thẻ form */
+.au-card{background:var(--au-card);border:1px solid var(--au-card-line);border-radius:22px;padding:22px 20px 20px;box-shadow:var(--au-shadow);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;flex-direction:column}
+.au-card h3{font-size:22px;font-weight:800;margin:0 0 5px;letter-spacing:-.55px;color:var(--au-ink);line-height:1.25}
+.au-card .au-sub{margin:0 0 20px;color:var(--au-muted);font-size:13.5px}
+.au-form{display:flex;flex-direction:column}
+.au-badge{width:54px;height:54px;border-radius:18px;display:grid;place-items:center;font-size:24px;background:var(--au-mint);color:var(--au-teal);margin-bottom:14px}
+.au-badge.ok{background:var(--ok-soft);color:var(--ok)}
+/* ô nhập */
+.au-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.au-fieldwrap{margin-bottom:11px}
+.au-field{height:51px;border:1px solid var(--au-line);border-radius:15px;display:flex;align-items:center;gap:12px;padding:0 14px;background:var(--au-field);box-shadow:0 1px 2px rgba(20,70,80,.02);transition:border-color .15s,box-shadow .15s}
+.au-field:focus-within{border-color:#71CFC6;box-shadow:0 0 0 3px rgba(13,148,136,.09)}
+.au-field > svg.i{font-size:19px;color:var(--au-icon)}
+.au-field input{width:100%;border:0;outline:0;color:var(--au-ink);font:inherit;font-size:14px;background:transparent;min-width:0;height:100%}
+.au-field input::placeholder{color:var(--au-ph)}
+.au-field .au-eye{color:#547886;padding:3px;display:grid;place-items:center;font-size:18px;border-radius:8px}
+.au-field.err{border-color:var(--au-err);box-shadow:0 0 0 3px var(--au-err-soft)}
+.au-hint{color:var(--au-err);font-size:11.5px;margin:7px 2px 0;line-height:1.45}
+.au-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 18px;font-size:12px;color:var(--au-label)}
+.au-row.end{justify-content:flex-end}
+.au-link{color:var(--au-teal);font-weight:600;font-size:12.5px}
+.au-link:hover{text-decoration:underline}
+/* nút */
+.au-btn{border:0;width:100%;height:52px;border-radius:999px;background:var(--au-btn);color:var(--au-on-btn);font-size:15px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-shadow:var(--au-btn-shadow);transition:transform .15s,filter .15s}
+.au-btn:hover{filter:brightness(1.04);transform:translateY(-1px)}
+.au-btn .ar{font-size:20px;line-height:1;margin-left:2px}
+.au-btn[disabled]{opacity:.45;cursor:not-allowed;transform:none;filter:none;box-shadow:none}
+.au-ghost{width:100%;height:49px;border:1px solid var(--au-line);border-radius:999px;display:inline-flex;justify-content:center;align-items:center;gap:11px;background:var(--au-field);color:var(--au-ink);font-weight:650;font-size:14px;white-space:nowrap;padding:0 14px;transition:background .15s,transform .15s}
+.au-ghost:hover{background:var(--au-mint);transform:translateY(-1px)}
+.au-ghost svg.gg{width:21px;height:21px}
+.au-ghost .tag{background:var(--au-mint);color:var(--au-teal)}
+.au-stack{display:flex;flex-direction:column;gap:10px}
+.au-or{display:flex;align-items:center;gap:12px;color:var(--au-muted);font-size:12px;margin:17px 0 15px}
+.au-or::before,.au-or::after{content:"";height:1px;flex:1;background:var(--au-line)}
+.au-switch{text-align:center;font-size:13px;color:var(--au-label);margin:20px 0 0}
+.au-switch .au-link{font-size:13px}
+/* độ mạnh mật khẩu */
+.au-meter{margin:2px 0 13px;display:flex;flex-direction:column;gap:6px}
+.au-meter .lb{display:flex;justify-content:space-between;font-size:11px;color:var(--au-label)}
+.au-meter .lb b{font-weight:700}
+.au-bars{display:flex;gap:5px}
+.au-bars i{height:6px;border-radius:9px;background:#E8EFF0;flex:1;transition:background .2s}
+:root[data-theme="dark"] .au-bars i{background:#1D3430}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .au-bars i{background:#1D3430} }
+.au-bars i.on{background:var(--au-teal)}
+.au-crit{display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;margin-top:2px}
+.au-crit span{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--au-ph)}
+.au-crit span.ok{color:var(--au-teal)}
+.au-check{display:flex;gap:9px;align-items:flex-start;color:var(--au-label);font-size:12px;margin:6px 0 17px;line-height:1.5}
+.au-check input{accent-color:var(--au-teal);width:16px;height:16px;margin:1px 0 0;flex:none}
+/* OTP */
+.au-otp{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:12px}
+.au-otp span{height:51px;border-radius:15px;border:1px solid var(--au-line);background:var(--au-field);display:grid;place-items:center;font-size:21px;font-weight:700;color:var(--au-ink)}
+.au-otp span.f{border-color:#71CFC6;box-shadow:0 0 0 3px rgba(13,148,136,.09)}
+.au-meta{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--au-muted);margin-bottom:12px}
+/* thiết lập hồ sơ */
+.au-steps{display:flex;gap:5px}
+.au-steps i{height:6px;border-radius:9px;flex:1;background:#E8EFF0}
+:root[data-theme="dark"] .au-steps i{background:#1D3430}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .au-steps i{background:#1D3430} }
+.au-steps i.on{background:var(--au-teal)}
+.au-stepno{font-size:11.5px;font-weight:700;color:var(--au-teal);background:var(--au-card);border:1px solid var(--au-line);padding:5px 11px;border-radius:999px}
+.au-opt{width:100%;border:1px solid var(--au-line);border-radius:15px;background:var(--au-field);padding:13px 14px;text-align:left;display:flex;align-items:center;gap:12px;color:var(--au-ink);transition:border-color .15s,background .15s}
+.au-opt b{font-size:14.5px;display:block}
+.au-opt span.d{display:block;font-size:12px;color:var(--au-muted)}
+.au-opt .au-ic{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-size:19px;background:var(--au-mint);color:var(--au-teal);flex:none}
+.au-opt[aria-pressed="true"]{border-color:#71CFC6;background:var(--au-mint);box-shadow:0 0 0 3px rgba(13,148,136,.09)}
+.au-opt[aria-pressed="true"] b{color:var(--au-teal)}
+.au-opt[aria-pressed="true"] .au-ic{background:var(--au-teal);color:#fff}
+.au-opt > svg.i{color:var(--au-teal);font-size:18px}
+.au-chips{display:flex;flex-wrap:wrap;gap:8px}
+.au-chip{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 15px;border-radius:999px;border:1px solid var(--au-line);background:var(--au-field);font-size:13px;font-weight:600;color:var(--au-label)}
+.au-chip[aria-pressed="true"]{background:var(--au-mint);border-color:#71CFC6;color:var(--au-teal)}
+.au-tip{display:flex;align-items:center;gap:5px;margin:-4px 2px 8px;font-size:11px;white-space:nowrap;color:var(--au-teal)}
+.au-tip svg.i{font-size:13px}
+/* Thiết lập hồ sơ – bước 3: 3 lựa chọn xếp một hàng + khoảng cách gọn để vừa một màn hình */
+/* tiêu đề luôn 1 dòng: tự thu nhỏ theo bề rộng thẻ (chữ dài ~13,6 lần cỡ chữ) */
+.au-card:has(> h3.au-h1line){container-type:inline-size}
+.au-pad .au-card h3.au-h1line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:min(19px,7.1cqi)}
+.au-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.au-seg-b{height:42px;border-radius:13px;border:1px solid var(--au-line);background:var(--au-field);color:var(--au-label);font-size:13px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:4px;transition:border-color .15s,background .15s}
+.au-seg-b svg.i{font-size:14px}
+.au-seg-b[aria-pressed="true"]{border-color:#71CFC6;background:var(--au-mint);color:var(--au-teal);box-shadow:0 0 0 3px rgba(13,148,136,.09)}
+.au-seg-d{font-size:11.5px;color:var(--au-muted);margin:6px 2px 8px;line-height:1.4}
+.au-compact{gap:9px;padding-bottom:8px}
+.au-compact .au-card{padding:14px 16px 12px}
+.au-compact .au-card h3{font-size:19px}
+.au-compact .au-card .au-sub{margin-bottom:10px;font-size:12.5px;line-height:1.45}
+.au-compact .au-preview{padding:10px 12px;gap:5px}
+.au-compact .au-pv{gap:5px}
+.au-compact .au-pv-s p,.au-compact .au-pv-s li{font-size:11.5px;line-height:1.45}
+.au-compact .au-pv-ask{padding:7px 9px;font-size:11.5px}
+.au-preview{border-radius:15px;background:var(--au-mint);padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--au-ink)}
+.au-preview .k{font-size:10.5px;font-weight:700;letter-spacing:.06em;color:var(--au-teal)}
+.au-preview .steps li::before{background:var(--au-field);color:var(--au-teal)}
+.au-pv{display:flex;flex-direction:column;gap:10px}
+.au-pv-s > b{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;color:var(--au-ink)}
+.au-pv-s > b .n{width:20px;height:20px;border-radius:7px;background:var(--au-field);color:var(--au-teal);display:grid;place-items:center;font-size:11px;font-weight:800;flex:none}
+.au-pv-s p,.au-pv-s li{font-size:12px;color:var(--au-label);line-height:1.5}
+.au-pv-s p b,.au-pv-s li b{color:var(--au-ink)}
+.au-pv-s > p{margin:3px 0 0 27px}
+.au-pv-steps{margin:4px 0 0 27px;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px}
+.au-pv-num{counter-reset:pv}
+.au-pv-num li{counter-increment:pv;display:flex;gap:6px}
+.au-pv-num li::before{content:counter(pv) ".";font-weight:700;color:var(--au-teal);flex:none}
+.au-pv-s > p.au-pv-ans{font-weight:700;color:var(--au-teal);margin-top:6px}
+.au-pv-ask{display:flex;gap:8px;align-items:flex-start;background:var(--au-field);border:1px solid var(--au-line);border-radius:12px;padding:9px 10px;font-size:12px;line-height:1.45;color:var(--au-ink)}
+.au-pv-ask .ai-dot{width:22px;height:22px;font-size:12px;flex:none}
+.au-pv-chips{display:flex;gap:6px;flex-wrap:wrap}
+.au-pv-chips span{font-size:11.5px;font-weight:600;padding:5px 11px;border-radius:999px;border:1px solid #71CFC6;color:var(--au-teal);background:var(--au-field)}
+.au-pv-chips span.pri{background:var(--au-btn);color:#fff;border-color:transparent}
+.screen.auth .composer.au-foot{background:transparent;border-top:0;padding:10px 20px 24px}
+
 /* ---------- Admin ---------- */
 .browser{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--surface);box-shadow:var(--shadow)}
 .chrome{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--surface-2);border-bottom:1px solid var(--line)}
@@ -480,9 +862,194 @@ textarea.ain{height:auto;min-height:96px;padding:10px 12px;resize:vertical}
   .seg button span.lbl{display:none}
   .target{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Hallmark-inspired design refinement: readable type, dependable touch, deliberate hierarchy. */
+.game-card-top{flex-wrap:wrap;gap:6px}
+.game-card-top .tag{max-width:100%}
+
+:root{--ink-3:#55726C;--teal:#0B786F;--teal-strong:#096B63;--on-teal:#FFFFFF}
+:root[data-theme="dark"]{--ink-3:#A1BDB7;--teal:#2DD4BF;--teal-strong:#5EEAD4;--on-teal:#04201D}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink-3:#A1BDB7;--teal:#2DD4BF;--teal-strong:#5EEAD4;--on-teal:#04201D}}
+.btn.sm{height:auto;min-height:42px;padding:8px 14px}
+.chip{min-height:42px;justify-content:center;line-height:1.3;white-space:normal}
+.hbtn,.iconbtn{width:44px;height:44px;min-width:44px}
+.tabbar{padding-bottom:max(14px,env(safe-area-inset-bottom,14px));min-height:75px}
+.tabbar button{min-height:44px;font-size:11px}
+.tabbar .ask{min-height:46px}
+.composer{padding-bottom:max(16px,env(safe-area-inset-bottom,16px))}
+.composer .round{min-width:44px;width:44px;height:44px}
+.ai-actions{gap:8px}
+.ai-actions button{min-height:40px;padding:9px 11px;font-size:12px}
+.stepper button{width:44px;height:44px}
+.pill-btn{min-height:40px}
+.focus-textlink,.focus-insight-more{min-height:42px}
+.focus-style-row{min-height:44px}
+.focus-style-options button{min-height:44px}
+.focus-chart-tabs button,.focus-range button{min-height:44px}
+.focus-submit{background:var(--teal)}
+.focus-camera{min-width:50px;min-height:50px}
+.focus-hero{background:var(--teal-soft);border:1px solid var(--line);gap:11px}
+.focus-insight{background:var(--teal-soft)}
+.focus-quota{font-size:12px}
+.focus-meta{font-size:11px}
+.focus-ask-textarea{min-height:120px}
+.focus-ask-form{gap:10px}
+.focus-examples{margin-top:2px}
+.focus-ask-form .focus-upload:has(.hbtn){cursor:default}
+.focus-section-heading{margin-top:4px}
+.insight-details{border:1px solid var(--line);border-radius:14px;background:var(--surface-2);overflow:hidden}
+.insight-details summary{display:flex;align-items:center;gap:9px;min-height:48px;padding:10px 13px;font-size:12.5px;font-weight:700;color:var(--ink);cursor:pointer;list-style:none}
+.insight-details summary::-webkit-details-marker{display:none}
+.insight-details summary:after{content:'⌄';margin-left:auto;color:var(--ink-2);font-size:19px}
+.insight-details[open] summary:after{transform:rotate(180deg)}
+.insight-details .inner{display:flex;flex-direction:column;gap:9px;padding:0 10px 10px}
+.chat .practice-cta{border:1px solid #E7D89D;min-height:66px}
+.chat-attach-line{padding:6px 12px;background:var(--surface);border-top:1px solid var(--line);font-size:12px;display:flex;gap:8px;align-items:center}
+.chat-attach-line button{margin-left:auto;color:var(--bad);font-weight:700;min-height:34px;padding:0 8px}
+.ui-demo-notice{font-size:11px;color:var(--ink-2);text-align:center;margin-top:3px}
+.game-filter-empty{text-align:center;color:var(--ink-2);font-size:13px;padding:20px 12px;border:1px dashed var(--line);border-radius:15px}
+.exam-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.exam-grid button{height:46px;min-width:0;border-radius:11px;border:1.5px solid var(--line);font-size:13px;font-weight:700}
+.exam-grid button[aria-current="true"]{background:var(--teal);color:var(--on-teal);border-color:var(--teal)}
+.exam-grid button[data-done="true"]:not([aria-current="true"]){background:var(--teal-soft);color:var(--teal-strong);border-color:transparent}
+.exam-grid button[data-flag="true"]:not([aria-current="true"]){border-color:var(--sun-strong);color:var(--sun-strong)}
+.admin .stat .top2{align-items:flex-start}
+.admin .stat{gap:12px}
+.admin .panel .sub{line-height:1.55}
+.admin .atop .scope-name{font-weight:700;font-size:13px;color:var(--ink-2)}
+.admin .tbl th{font-size:11.5px;color:var(--ink-2)}
+.admin .tbl td{font-size:13px}
+@media(max-width:380px){
+ .focus-pad{padding-left:13px;padding-right:13px;gap:12px}
+ .focus-hero,.focus-ask-form,.focus-insight,.focus-scorecard,.focus-charts{padding:13px}
+ .focus-hero .focus-headline{font-size:19px}
+ .focus-score-bottom b{font-size:15px}
+ .focus-score-bottom span{font-size:10.8px}
+ .phone{width:min(384px,100%)}
+ .tabbar button{font-size:10.5px}
+}
+
+
+
+/* ===== SCREEN 07 / HOME: requested reference layout (scoped; other screens unchanged) ===== */
+.home-ref-root,.home-ref-root .sbar,.home-ref-root .content,.home-ref-root .appbar{background:var(--surface)}
+.home-ref-root .home-ref-header{min-height:54px;padding:2px 16px 8px;gap:8px}
+.home-ref-header .hello{gap:10px}
+.home-ref-header .avatar{width:40px;height:40px;background:var(--teal-soft);color:var(--teal-strong);font-size:14px}
+.home-ref-header .hello .t .xs{font-size:11.5px;line-height:1.5;display:block}
+.home-ref-header .hello h3{font-size:16px;line-height:1.28;letter-spacing:-.02em}
+.home-ref-header .hbtn{background:transparent;border-color:transparent;color:var(--ink-2);width:42px;height:42px;min-width:42px}
+.home-ref-header .hbtn:hover{background:var(--surface-2)}
+.home-ref-pad{padding:4px 16px 27px;gap:14px;background:var(--surface)}
+.home-ref-root .home-ref-xpcard{background:#0B786F;color:#FFFFFF;border-radius:20px;padding:16px;gap:13px;box-shadow:none}
+.home-ref-root .home-ref-xpcard::before,.home-ref-root .home-ref-xpcard::after{display:none}
+.home-ref-xpcard .lv{font-size:28px;line-height:1.07;letter-spacing:-.03em}
+.home-ref-xpcard .home-ref-level-label{font-size:11px;color:rgba(255,255,255,.92);font-weight:600}
+.home-ref-xpcard .gift{display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid rgba(255,255,255,.23);border-radius:999px;color:#FFFFFF;min-height:34px;padding:5px 10px;font-size:11.5px;font-weight:700;white-space:nowrap;text-decoration:underline;text-underline-offset:2px}
+.home-ref-xpcard .gift:hover{background:rgba(255,255,255,.12)}
+.home-ref-xpcard .gift svg{font-size:13px}
+.home-ref-xpcard .bar{height:6px;background:rgba(255,255,255,.25)}
+.home-ref-xpcard .bar i{background:#FBBF24}
+.home-ref-xpcard .home-ref-xp-caption{gap:6px;align-items:flex-start;color:rgba(255,255,255,.95);font-size:11.2px;line-height:1.45}
+.home-ref-xpcard .home-ref-xp-caption span:last-child{text-align:right}
+.home-ref-xpcard .figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-top:13px;border-top:1px solid rgba(255,255,255,.22)}
+.home-ref-xpcard .figs>div,.home-ref-xpcard .figs>button{display:flex;flex-direction:column;min-width:0;align-items:flex-start;text-align:left;padding:1px 7px 1px 11px;color:#fff}
+.home-ref-xpcard .figs>*:first-child{padding-left:0}
+.home-ref-xpcard .figs>*+*{border-left:1px solid rgba(255,255,255,.2)}
+.home-ref-xpcard .figs b{font-family:var(--f-display);font-weight:700;font-size:16px;line-height:1.35;white-space:nowrap}
+.home-ref-xpcard .figs span{font-size:11px;line-height:1.45;color:rgba(255,255,255,.95)}
+.home-ref-xpcard .figs button:hover b{text-decoration:underline;text-underline-offset:3px}
+.home-ref-root .askbox.home-ref-askbox{display:flex;align-items:center;gap:4px;width:100%;min-height:50px;padding:4px 4px 4px 12px;border:none;border-radius:14px;background:var(--surface-2);box-shadow:none}
+.home-ref-askbox .q{min-height:44px;display:flex;align-items:center;gap:8px;text-align:left;min-width:0;flex:1;color:var(--ink-2);font-size:12.8px;font-weight:500;line-height:1.3}
+.home-ref-askbox .q svg{color:var(--teal-strong);font-size:14px}
+.home-ref-askbox .q span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home-ref-askbox .go{margin-left:0;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--surface);color:var(--ink-2);font-size:18px;flex:none}
+.home-ref-askbox .go:hover{color:var(--teal-strong)}
+/* Home / quota: two clear remaining balances instead of repeated full-width progress bars */
+.home-quota-strip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line);border-radius:16px;background:var(--surface-2);padding:12px 11px;min-width:0}
+.home-quota-tile{min-width:0;display:flex;flex-direction:column;gap:4px;padding:1px 12px}
+.home-quota-tile:first-child{padding-left:3px;border-right:1px solid var(--line)}
+.home-quota-tile:last-child{padding-right:3px}
+.home-quota-label{display:flex;align-items:center;gap:6px;min-width:0;font-size:11.5px;font-weight:700;white-space:nowrap;color:var(--ink-2)}
+.home-quota-label svg{font-size:15px;color:var(--teal-strong)}
+.home-quota-tile.game .home-quota-label svg{color:var(--coral-strong)}
+.home-quota-balance{display:flex;align-items:baseline;gap:6px;white-space:nowrap;line-height:1.15}
+.home-quota-balance strong{font:700 24px/1.15 var(--f-display);letter-spacing:-.04em;color:var(--ink)}
+.home-quota-balance span{font-size:10.5px;font-weight:600;color:var(--ink-2)}
+.home-quota-used{font-size:10.5px;color:var(--ink-2);white-space:nowrap;line-height:1.4}
+@media(max-width:365px){
+ .home-quota-strip{padding:11px 8px;border-radius:14px}
+ .home-quota-tile{padding:1px 9px}
+ .home-quota-tile:first-child{padding-left:2px}
+ .home-quota-tile:last-child{padding-right:2px}
+ .home-quota-balance strong{font-size:23px}
+ .home-quota-balance span{font-size:10px}
+ .home-quota-label{gap:5px;font-size:11px}
+}
+.home-ref-nudge{background:var(--sun-soft);border-radius:15px;padding:15px;display:flex;flex-direction:column;gap:11px}
+.home-ref-nudge b{font-size:13px;font-weight:700;color:var(--ink);line-height:1.4}
+.home-ref-nudge p{font-size:12px;line-height:1.55;color:var(--ink-2);margin-top:3px}
+.home-ref-nudge .row{gap:8px;flex-wrap:wrap}
+.home-ref-nudge .btn.sm{height:40px;min-height:40px;border-radius:11px;padding:0 12px;font-size:12px}
+.home-ref-nudge .btn.ghost{border:0;background:var(--surface);color:var(--ink)}
+.home-ref-section-head{min-height:44px;gap:8px;margin-top:3px}
+.home-ref-section-head h4{color:var(--ink);font-size:15px;line-height:1.3}
+.home-ref-section-head button{font-size:12.5px;font-weight:700;color:var(--teal-strong);padding:7px 0;min-height:40px}
+.home-ref-history{margin-top:-4px}
+.home-ref-history .li{min-height:67px;padding:12px 0;gap:10px;border-bottom:1px solid var(--line)}
+.home-ref-history .li b{font-size:13px;line-height:1.4;font-weight:600;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.home-ref-history .li span{font-size:11.5px;line-height:1.55}
+.home-ref-history .bookmark-icon{color:var(--sun-strong);font-size:15px;flex:none}
+.home-ref-history .li:hover{background:var(--surface-2)}
+.home-ref-syncline{display:flex;width:100%;align-items:center;text-align:left;gap:10px;border-top:1px solid var(--line);padding:15px 0 3px;min-height:64px;margin-top:6px;color:var(--ink-2)}
+.home-ref-syncline > svg:first-child{font-size:17px;color:var(--sun-strong)}
+.home-ref-syncline > span{flex:1;min-width:0}
+.home-ref-syncline b{display:block;font-size:12px;line-height:1.5;font-weight:500;color:var(--ink-2)}
+.home-ref-syncline small{display:block;margin-top:2px;font-size:11px;color:var(--ink-3)}
+.home-ref-syncline .chev{color:var(--ink-3);font-size:14px}
+/* Reference: all five tabs are aligned, without a raised center FAB, on Home only. */
+.home-ref-root .tabbar{padding:7px 4px max(15px,env(safe-area-inset-bottom,15px));min-height:75px}
+.home-ref-root .tabbar button{gap:3px;min-height:44px}
+.home-ref-root .tabbar .ask{margin-top:0}
+.home-ref-root .tabbar .ask span.fab{height:auto;width:auto;border:none;border-radius:0;background:transparent;color:inherit;box-shadow:none;font-size:21px}
+.home-ref-root .tabbar .ask span.fab svg{font-size:21px}
+@media(max-width:365px){
+  .home-ref-pad{padding-left:13px;padding-right:13px;gap:13px}
+  .home-ref-root .home-ref-xpcard{padding:14px;gap:12px}
+  .home-ref-xpcard .lv{font-size:26px}
+  .home-ref-xpcard .figs b{font-size:14px}
+  .home-ref-xpcard .figs span{font-size:10px}
+  .home-ref-xpcard .figs>div,.home-ref-xpcard .figs>button{padding-left:7px;padding-right:3px}
+  .home-ref-xpcard .figs>*:first-child{padding-left:0}
+  .home-ref-xpcard .gift{font-size:10.5px;padding:5px 8px}
+  .home-ref-xpcard .home-ref-xp-caption{font-size:10.5px}
+}
+
+
+/* === Unified Ask AI / Chat flow: no standalone new-question screen === */
+.chat-direct{min-height:100%;gap:14px;padding:12px 16px 20px}
+.chat-new-welcome{text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;padding:50px 8px 18px}
+.chat-new-symbol{width:56px;height:56px;display:grid;place-items:center;border-radius:19px;background:var(--teal-soft);color:var(--teal-strong);font-size:26px}
+.chat-new-welcome h3{font-size:19px;line-height:1.3;color:var(--ink)}
+.chat-new-welcome p{font-size:12.8px;color:var(--ink-2);line-height:1.6;max-width:278px}
+.chat-idea-list{display:flex;flex-direction:column;gap:9px}
+.chat-idea-list>span{margin-bottom:1px;font-size:11px}
+.chat-idea-list button{min-height:48px;display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:13px;background:var(--surface);padding:10px 12px;color:var(--ink);text-align:left;font-size:12px}
+.chat-idea-list button svg:first-child{color:var(--teal-strong)}
+.chat-idea-list button svg:last-child{margin-left:auto;color:var(--ink-3)}
+.chat-compose-meta{display:flex;align-items:center;gap:8px;padding:8px 14px 4px;background:var(--surface);border-top:1px solid var(--line)}
+.chat-compose-meta button{display:flex;align-items:center;gap:5px;color:var(--teal-strong);font-size:11.5px;font-weight:700;min-height:32px}
+.chat-compose-quota{margin-left:auto;font-size:10.5px;color:var(--ink-2);white-space:nowrap}
+.unified-composer{border-top:0;padding:5px 12px max(15px,env(safe-area-inset-bottom,15px));align-items:flex-end}
+.unified-composer .in{padding:7px 11px;min-height:44px;align-items:center}
+.unified-composer .in textarea{resize:none;outline:0;border:0;background:transparent;color:var(--ink);width:100%;min-height:28px;max-height:112px;line-height:1.55;font-size:13px;overflow-y:auto;display:block}
+.unified-composer .in textarea::placeholder{color:var(--ink-3)}
+.unified-composer .in:focus-within{box-shadow:0 0 0 2px var(--teal-soft)}
+.unified-composer .round{width:44px;height:44px;min-width:44px}
+@media(max-width:365px){.chat-new-welcome{padding-top:28px}.chat-compose-meta{gap:5px}.chat-compose-meta button{font-size:11px}.chat-compose-quota{font-size:10px}}
 </style></head><body>
 <header class="top">
-  <div class="brand"><span class="logo"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 3v4M21 5h-4"/></svg></span><div><b>AI Study Mentor</b><small>Prototype giao diện MVP · BrightPath Learning</small></div></div>
+  <div class="brand"><span class="logo"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 3v4M21 5h-4"/></svg></span><div><b>AI Study Mentor</b><small>Bản mô phỏng giao diện · Mobile Student & Web Admin</small></div></div>
   <div class="seg" role="group" aria-label="Chọn ứng dụng">
     <button data-act="mode" data-mode="mobile" aria-pressed="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg><span class="lbl">Mobile · Student</span></button>
     <button data-act="mode" data-mode="admin" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span class="lbl">Web Admin</span></button>
@@ -579,9 +1146,10 @@ const store = { get(k,d){ try{ const v=localStorage.getItem('asm-'+k); return v=
 const S = {
   mode:'mobile', m:'m-home', a:'a-dashboard',
   online:true,
+  askDraft:'', explainOpen:false, chatMode:'history', chatHistoryId:1, chatMessages:[], chatDraft:'', chatAttachmentKind:'image', chatExtractedText:null, duplicateSource:'text', chatStyleSheet:false, duplicateId:null, duplicateDraft:null, uiRange:'week', uiChart:'activity', insightMore:false, askBack:'m-home', chatBack:'m-history', chatCompact:false, chatFollowups:[], chatAttach:false, chatAttached:false, gameFilter:'all', examAt:8, examFlag:false, loginError:'',
   theme: store.get('theme', null),
   setupStep:0, edu:'THPT', subjects:['Toán','Vật lý','Tiếng Anh'], style:'step',
-  pw:'Hoc@2026', pwShow:false,
+  pw:'', pwShow:false,
   attach:false, attached:false,
   bookmarked:true, improved:false,
   histTab:'all', histSubject:'Tất cả',
@@ -631,10 +1199,20 @@ const TYPE_LABEL = { MULTIPLE_CHOICE:'Trắc nghiệm', FILL_BLANK:'Điền ch�
 /* ================= Router ================= */
 function go(id){
   if(!id) return;
+  // Backward compatibility: old #m-ask links now open the unified Chat.
+  if(id==='m-ask'){ACT.startNewChat();return;}
+  if(id==='m-chat' && !['m-chat','m-dup','m-practice-sheet'].includes(S.m)){
+    S.chatBack = S.m;
+  }
   if(location.hash !== '#'+id){ location.hash = id; } else { route(); }
 }
 function route(){
   const h = (location.hash||'').slice(1);
+  if(h==='m-ask'){
+    S.chatMode='new'; S.chatMessages=[]; S.chatDraft='';
+    S.chatAttached=false; S.chatAttach=false; S.chatStyleSheet=false; S.chatBack='m-home';
+    history.replaceState(null,'','#m-chat'); return route();
+  }
   if(h.startsWith('m-') && MS[h]){ S.mode='mobile'; S.m=h; if(MS[h].enter) MS[h].enter(); }
   else if(h.startsWith('a-') && AS[h]){ S.mode='admin'; S.a=h; }
   else if(h==='coverage'){ S.mode='cov'; }
@@ -657,7 +1235,7 @@ function render(){
   document.querySelectorAll('.seg [data-mode]').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.mode===S.mode)));
   document.getElementById('themeBtn').innerHTML = I(isDark()?'sun':'moon');
   const root = document.getElementById('stage');
-  if(S.mode==='mobile') root.innerHTML = renderMobileShell();
+  if(S.mode==='mobile'){ root.innerHTML = renderMobileShell(); auBgAnimate(); }
   else if(S.mode==='admin') root.innerHTML = renderAdminShell();
   else root.innerHTML = renderCoverage();
   const c = root.querySelector('.content'); if(c) c.scrollTop = 0;
@@ -697,7 +1275,7 @@ const content = (html, cls='pad') => `<div class="content"><div class="${cls}">$
 function tabbar(cur){
   const t = (id,ic,l) => `<button data-go="${id}" aria-current="${cur===id}">${I(ic)}<span>${l}</span></button>`;
   return `<nav class="tabbar">${t('m-home','home','Trang chủ')}${t('m-history','clock','Lịch sử')}
-    <button class="ask" data-go="m-ask" aria-label="Hỏi AI"><span class="fab">${I('spark')}</span><span>Hỏi AI</span></button>
+    <button class="ask" data-act="startNewChat" aria-label="Mở hội thoại mới với AI"><span class="fab">${I('spark')}</span><span>Hỏi AI</span></button>
     ${t('m-game','game','Game')}${t('m-progress','chart','Tiến độ')}</nav>`;
 }
 const xpTag = n => `<span class="tag sun">${I('zap')} +${n} XP</span>`;
@@ -730,219 +1308,407 @@ document.addEventListener('change', e => { if(e.target.id==='scrSel') go(e.targe
 const MS = {};
 const def = (id, o) => { MS[id] = o; };
 
-/* ---- Group 1: Bắt đầu & tài khoản ---- */
-def('m-welcome', { g:'Bắt đầu & Tài khoản', name:'Chào mừng', codes:['F01','F02'], noTab:true,
-  desc:'Màn mở đầu giới thiệu giá trị của ứng dụng, dẫn tới đăng ký hoặc đăng nhập.',
-  notes:['Minh họa 3 trụ cột: hỏi bài, game luyện tập, XP.','Nút chính dẫn tới Đăng ký (F01), nút phụ tới Đăng nhập (F02).'],
-  body:()=>`<div class="content"><div class="pad" style="padding-top:0">
-    <div class="welcome-art">
-      <div style="position:absolute;left:26px;top:34px;background:var(--surface);color:var(--ink);border-radius:18px;padding:12px 14px;width:210px;box-shadow:var(--shadow-lg);transform:rotate(-4deg)">
-        <div class="xs faint">Câu hỏi của bạn</div><b class="mono" style="font-size:14px">x² − 5x + 6 = 0</b></div>
-      <div style="position:absolute;right:22px;top:118px;background:var(--surface);color:var(--ink);border-radius:18px;padding:12px;width:200px;box-shadow:var(--shadow-lg);transform:rotate(3deg)">
-        <div class="row" style="gap:8px"><span class="ai-dot">${I('spark')}</span><b class="sm">Giải từng bước</b></div>
-        <div class="xs muted" style="margin-top:6px">Δ = 25 − 24 = 1 → x₁ = 3, x₂ = 2</div></div>
-      <div style="position:absolute;left:40px;bottom:34px;display:flex;gap:8px">
-        <span class="tag sun" style="font-size:12px;padding:6px 10px">${I('zap')} +5 XP</span>
-        <span class="tag" style="font-size:12px;padding:6px 10px;background:var(--coral);color:#3A0A14">${I('flame')} 7 ngày</span></div>
-    </div>
-    <div class="col" style="gap:8px;margin-top:6px">
-      <span class="tag teal" style="align-self:flex-start">THCS · THPT · Đại học</span>
-      <h2 style="font-size:26px;line-height:1.2">Gia sư AI luôn sẵn sàng giải đáp bài tập của bạn</h2>
-      <p class="muted">Chụp đề, nhận lời giải từng bước, luyện tập bằng game và theo dõi tiến bộ mỗi ngày.</p>
-    </div>
-    <div class="col" style="gap:10px;margin-top:4px">
-      <button class="btn block" data-go="m-register">Tạo tài khoản miễn phí</button>
-      <button class="btn block ghost" data-go="m-login">Tôi đã có tài khoản</button>
-    </div>
-    <p class="xs faint" style="text-align:center">Tiếp tục nghĩa là bạn đồng ý Điều khoản và Chính sách quyền riêng tư. Người dùng dưới 16 tuổi cần phụ huynh đồng ý.</p>
-  </div></div>` });
+/* ---- Group 1: Bắt đầu & tài khoản (giao diện mới theo mẫu Login/Register) ---- */
+const AU_MARK = `<svg viewBox="0 0 100 100" fill="none" aria-hidden="true"><path d="M20 28L50 12L80 28L50 44L20 28Z" fill="#0D9488"/><path d="M28 33L50 45L72 33L68 42L50 54L32 42L28 33Z" fill="#087F78"/><path d="M50 49L29 87" stroke="#075B61" stroke-width="13" stroke-linecap="round"/><path d="M50 49L71 87" stroke="#0D9488" stroke-width="13" stroke-linecap="round"/><path d="M78 29V55" stroke="#FB7185" stroke-width="3" stroke-linecap="round"/><circle cx="78" cy="59" r="5" fill="#FB7185"/></svg>`;
+const AU_GOOGLE = `<svg class="gg" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 24.5c0-1.4-.1-2.5-.4-3.7H24v7h11a9.4 9.4 0 0 1-4.1 6.2l6.3 4.9c3.7-3.4 6.4-8.5 6.4-14.4Z"/><path fill="#FF3D00" d="M24 44c5.4 0 9.9-1.8 13.2-5l-6.3-4.9c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4l-6.5 5C7.4 39.3 15 44 24 44Z"/><path fill="#4CAF50" d="M12.6 27.7a12 12 0 0 1 0-7.4l-6.5-5a20 20 0 0 0 0 17.4l6.5-5Z"/><path fill="#1976D2" d="M24 12.1c3 0 5.6 1 7.7 3l5.7-5.7C33.9 6.2 29.4 4 24 4 15 4 7.4 8.7 6.1 15.3l6.5 5C14.2 15.7 18.7 12.1 24 12.1Z"/></svg>`;
+const AU_FB = `<svg class="gg" viewBox="0 0 24 24" aria-hidden="true" style="width:23px;height:23px"><circle cx="12" cy="12" r="12" fill="#1877F2"/><path fill="#fff" d="M13.6 20v-7.3h2.5l.4-2.9h-2.9V8c0-.8.2-1.4 1.5-1.4h1.5V4a19 19 0 0 0-2.2-.1c-2.2 0-3.7 1.3-3.7 3.8v2.1H8.2v2.9h2.5V20h2.9Z"/></svg>`;
+const auHero = (sm=false) => sm
+  ? `<div class="au-hero sm"><div class="au-mark">${AU_MARK}</div><h2>AI Study <span>Mentor</span></h2></div>`
+  : `<div class="au-hero"><div class="au-mark">${AU_MARK}</div><h2>AI Study <span>Mentor</span></h2><p>Learn Smarter &amp; Achieve More</p></div>`;
+const auField = o => `<div class="au-fieldwrap"><label class="au-sr" for="${o.id}">${o.label}</label>
+  <div class="au-field${o.err?' err':''}">${I(o.icon)}<input id="${o.id}" ${o.attrs||''} type="${o.type||'text'}" placeholder="${o.label}" value="${o.value}">${o.tail||''}</div>
+  ${o.hint?`<p class="au-hint">${o.hint}</p>`:''}</div>`;
+const auEye = (act, show=false) => `<button type="button" class="au-eye" data-act="${act}" aria-label="Hiện mật khẩu">${I(show?'eyeoff':'eye')}</button>`;
+function pwMeterAuth(p){
+  const r = pwInfo(p);
+  const crit = ['Tối thiểu 8 ký tự','Có chữ in hoa','Có chữ số','Có ký tự đặc biệt'];
+  return `<div class="au-meter"><div class="lb"><span>Độ mạnh mật khẩu</span><b style="color:${r.col}">${p?r.lbl:''}</b></div>
+    <div class="au-bars">${[0,1,2,3].map(i=>`<i class="${i<r.s?'on':''}"></i>`).join('')}</div>
+    <div class="au-crit">${crit.map((t,i)=>`<span class="${r.c[i]?'ok':''}">${I(r.c[i]?'check':'minus')} ${t}</span>`).join('')}</div></div>`;
+}
 
-def('m-login', { g:'Bắt đầu & Tài khoản', name:'Đăng nhập', codes:['F02'], noTab:true,
-  desc:'Đăng nhập bằng email và mật khẩu qua Supabase Auth; có liên kết quên mật khẩu.',
-  notes:['Trạng thái lỗi: sai mật khẩu hiển thị dưới ô nhập, không xóa email đã gõ.','Tài khoản bị khóa (status = locked) nhận thông báo riêng.','Nếu bật 2FA, chuyển sang màn nhập mã TOTP.'],
-  body:()=> appbar({back:'m-welcome', title:''}) + content(`
-    <div class="col" style="gap:6px"><h2 style="font-size:25px">Chào mừng trở lại</h2><p class="muted">Đăng nhập để xem lịch sử câu hỏi, câu trả lời đã lưu và thống kê học tập.</p></div>
-    <form class="col" style="gap:14px">
-      <div class="field"><label for="lg-mail">Email</label><div class="input">${I('mail')}<input id="lg-mail" type="email" value="minhanh@example.com"></div></div>
-      <div class="field"><label for="lg-pw">Mật khẩu</label><div class="input err">${I('lock')}<input id="lg-pw" type="password" value="hoc2025"><button type="button" data-act="noop" aria-label="Hiện mật khẩu">${I('eye')}</button></div>
-        <span class="help err">Mật khẩu chưa đúng. Bạn còn 4 lần thử trước khi bị tạm khóa 15 phút.</span></div>
-      <button type="button" class="link sm" style="align-self:flex-end" data-go="m-forgot">Quên mật khẩu?</button>
-      <button type="button" class="btn block" data-go="m-2fa">Đăng nhập</button>
-    </form>
-    <div class="row" style="gap:10px"><div class="divider" style="flex:1"></div><span class="xs faint">hoặc</span><div class="divider" style="flex:1"></div></div>
-    <button class="btn block ghost" data-act="soon">${I('globe')} Tiếp tục với Google <span class="tag">Sắp có</span></button>
-    <p class="sm muted" style="text-align:center">Chưa có tài khoản? <button class="link" data-go="m-register">Đăng ký</button></p>`) });
+/* Vòng tròn nền: mỗi màn (và mỗi bước) một bố cục [tâm x %, tâm y %, đường kính px] */
+const AU_BG = {
+  'm-welcome':     [[50,44,300],[0,8,170],[2,100,210],[100,96,170]],
+  'm-login':       [[0,0,230],[100,24,152],[4,100,180],[102,98,160]],
+  'm-register':    [[100,4,230],[0,34,150],[100,100,200],[4,92,140]],
+  'm-forgot':      [[86,0,240],[0,24,130],[8,98,200],[100,78,150]],
+  'm-newpw':       [[100,10,220],[0,30,140],[0,96,200],[100,100,160]],
+  'm-otp':         [[0,14,210],[100,8,150],[100,96,190],[0,100,150]],
+  'm-setup-0':     [[100,18,230],[0,4,160],[2,92,170],[104,100,180]],
+  'm-setup-1':     [[0,20,220],[100,2,170],[100,90,180],[0,100,170]],
+  'm-setup-2':     [[96,0,250],[0,40,140],[6,100,200],[100,92,150]],
+};
+const auBgKey = () => S.m==='m-setup' ? 'm-setup-'+S.setupStep : S.m;
+const auPos = L => L.map(([x,y,d])=>`left:${x}%;top:${y}%;width:${d}px;height:${d}px`);
+/* Vẽ vòng tròn ở vị trí của màn trước, rồi auBgAnimate() trượt chúng sang vị trí của màn hiện tại */
+function auBgHtml(){
+  const L = AU_BG[window._auPrevKey] || AU_BG[auBgKey()] || AU_BG['m-login'];
+  return `<div class="au-bg still" aria-hidden="true">${auPos(L).map(s=>`<i style="${s}"></i>`).join('')}</div>`;
+}
+function auBgAnimate(){
+  const bg = document.querySelector('.au-bg'); if(!bg) return;
+  const k = auBgKey(), pos = auPos(AU_BG[k] || AU_BG['m-login']);
+  window._auPrevKey = k;
+  void bg.offsetWidth; // chốt vị trí cũ trước khi đổi, để trình duyệt chạy transition
+  bg.classList.remove('still');
+  bg.querySelectorAll('i').forEach((el,i)=>{ el.style.cssText = pos[i]; });
+}
 
-def('m-register', { g:'Bắt đầu & Tài khoản', name:'Đăng ký', codes:['F01','F42'], noTab:true,
+/* Bò sữa chạy (ảnh minh họa do nhóm cung cấp, đã tách nền trong suốt và bỏ phần chân, nhúng base64 để file chạy độc lập) */
+const AU_COW_IMG = 'data:image/webp;base64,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';
+/* Ảnh đã bỏ phần chân; chân được vẽ lại bằng SVG và xoay tròn như chong chóng ở hông */
+const AU_COW = `<span class="cowimg"><span class="bob"><svg class="wheel" viewBox="0 0 30 30" aria-hidden="true"><g class="spin"><circle cx="15" cy="15" r="12.4" fill="none" stroke="rgba(59,38,34,.2)" stroke-width="3.4" stroke-dasharray="7 5"/><g transform="rotate(0 15 15)"><rect x="12.3" y="14" width="5.4" height="11.5" rx="2.7" fill="#FFFFFF" stroke="#3B2622" stroke-width="1.5"/><ellipse cx="15" cy="25.6" rx="3.9" ry="3.1" fill="#5B403B" stroke="#3B2622" stroke-width="1.3"/></g><g transform="rotate(90 15 15)"><rect x="12.3" y="14" width="5.4" height="11.5" rx="2.7" fill="#FFFFFF" stroke="#3B2622" stroke-width="1.5"/><ellipse cx="15" cy="25.6" rx="3.9" ry="3.1" fill="#5B403B" stroke="#3B2622" stroke-width="1.3"/></g><g transform="rotate(180 15 15)"><rect x="12.3" y="14" width="5.4" height="11.5" rx="2.7" fill="#FFFFFF" stroke="#3B2622" stroke-width="1.5"/><ellipse cx="15" cy="25.6" rx="3.9" ry="3.1" fill="#5B403B" stroke="#3B2622" stroke-width="1.3"/></g><g transform="rotate(270 15 15)"><rect x="12.3" y="14" width="5.4" height="11.5" rx="2.7" fill="#FFFFFF" stroke="#3B2622" stroke-width="1.5"/><ellipse cx="15" cy="25.6" rx="3.9" ry="3.1" fill="#5B403B" stroke="#3B2622" stroke-width="1.3"/></g></g></svg><img src="${AU_COW_IMG}" alt="" draggable="false"></span></span>`;
+const AU_SPLASH = { fast:1000, s2:1500, s3:2000, walk:2500, door:3300, leave:4000 };
+const auSplashSpeed = el => el < AU_SPLASH.s2 ? 1 : el < AU_SPLASH.s3 ? 2 : 3;
+const auSplashPhase = el => el < AU_SPLASH.fast ? 'run' : el < AU_SPLASH.walk ? 'fast' : el < AU_SPLASH.door ? 'walk' : 'door';
+def('m-welcome', { g:'Bắt đầu & Tài khoản', name:'Chào mừng', codes:['F01','F02'], noTab:true, auth:true,
+  desc:'Màn khởi động (splash): logo và khẩu hiệu ở giữa; chú bò sữa hoạt hình (ảnh minh họa) chạy trên thanh tải về lớp học rồi chuyển sang Đăng nhập.',
+  notes:['Thanh tải: chạy từ từ tới 20%, tăng tốc dần lên 95% (bò chạy nhanh dần, khói dưới chân dày dần), rồi đi chậm tới 100%.','Tới đích, bò chạy thẳng vào cửa lớp (cửa mở sẵn) và app tự chuyển sang Đăng nhập (F02), tổng khoảng 4 giây.','Mở lại màn này để xem lại hiệu ứng.'],
+  enter:()=>{
+    S.splashT0 = Date.now();
+    (window._auTs||[]).forEach(clearTimeout);
+    const on = () => S.mode==='mobile' && S.m==='m-welcome';
+    const setPhase = p => { const sp=document.querySelector('.au-splash'); if(sp) sp.dataset.phase = p; };
+    const setSpeed = v => { const sp=document.querySelector('.au-splash'); if(sp) sp.dataset.speed = v; };
+    window._auTs = [
+      setTimeout(()=>{ if(on()) setPhase('fast'); }, AU_SPLASH.fast),
+      setTimeout(()=>{ if(on()) setSpeed(2); }, AU_SPLASH.s2),
+      setTimeout(()=>{ if(on()) setSpeed(3); }, AU_SPLASH.s3),
+      setTimeout(()=>{ if(on()) setPhase('walk'); }, AU_SPLASH.walk),
+      setTimeout(()=>{ if(on()) setPhase('door'); }, AU_SPLASH.door),
+      setTimeout(()=>{ if(on()) go('m-login'); }, AU_SPLASH.leave),
+    ];
+  },
+  body:()=>{
+    const t = Date.now() - (S.splashT0 || Date.now()), el = Math.min(3300, t);
+    return `<div class="au-splash" data-phase="${auSplashPhase(t)}" data-speed="${auSplashSpeed(t)}" style="--d:-${el}ms">
+      <div class="au-hero au-splash-mid"><div class="au-mark">${AU_MARK}</div><h2>AI Study <span>Mentor</span></h2><p>Learn Smarter &amp; Achieve More</p></div>
+      <div class="au-splash-foot">
+        <div class="au-run"><div class="au-cow"><span class="au-lines"><i></i><i></i><i></i></span><span class="au-smoke"><i></i><i></i><i></i></span>${AU_COW}</div>
+          <div class="au-door" aria-hidden="true"><span class="au-door-in"></span></div></div>
+        <div class="au-load" role="progressbar" aria-label="Đang tải"><i></i></div>
+        <p class="au-load-t" role="status"><span class="p-run">Đang chuẩn bị…</span><span class="p-fast">Tăng tốc nào!</span><span class="p-walk">Sắp tới lớp rồi…</span><span class="p-door">Vào lớp thôi!</span></p>
+      </div>
+    </div>`;
+  } });
+
+ACT.oauth = el => { go('m-home'); setTimeout(()=>toast(`${I('check')} Đã đăng nhập bằng ${el.dataset.v}`),60); };
+def('m-login', { g:'Bắt đầu & Tài khoản', name:'Đăng nhập', codes:['F02'], noTab:true, auth:true,
+  desc:'Đăng nhập bằng email và mật khẩu, hoặc Google / Facebook (OAuth) qua Supabase Auth; có liên kết quên mật khẩu.',
+  notes:['Các ô để trống, chỉ hiện gợi ý. Khi sai mật khẩu, lỗi hiển thị dưới ô nhập và không xóa email đã gõ.','Tài khoản bị khóa (status = locked) nhận thông báo riêng.','Đăng nhập thành công sẽ vào Trang chủ.','Bấm Google hoặc Facebook để đăng nhập nhanh và vào thẳng Trang chủ.'],
+  body:()=> content(`
+    ${auHero()}
+    <section class="au-card">
+      <h3>Chào mừng trở lại</h3>
+      <p class="au-sub">Đăng nhập để xem lịch sử câu hỏi, câu trả lời đã lưu và thống kê học tập.</p>
+      <form class="au-form">
+        ${auField({id:'lg-mail', label:'Email', icon:'mail', type:'email', value:'', attrs:'autocomplete="email"'})}
+        ${auField({id:'lg-pw', label:'Mật khẩu', icon:'lock', type:'password', value:'', attrs:'autocomplete="current-password"', tail:auEye('uiLoginPwShow')})}
+        <p class="au-hint" id="login-error" role="alert" hidden style="margin:-4px 2px 8px"></p>
+        <div class="au-row end"><button type="button" class="au-link" data-go="m-forgot">Quên mật khẩu?</button></div>
+        <button type="button" class="au-btn" data-act="auLogin">Đăng nhập <span class="ar">→</span></button>
+      </form>
+      <div class="au-or">hoặc</div>
+      <div class="au-stack" style="gap:9px">
+        <button class="au-ghost" data-act="oauth" data-v="Google">${AU_GOOGLE} Tiếp tục với Google</button>
+        <button class="au-ghost" data-act="oauth" data-v="Facebook">${AU_FB} Tiếp tục với Facebook</button>
+      </div>
+      <p class="au-switch">Chưa có tài khoản? <button class="au-link" data-go="m-register">Đăng ký</button></p>
+    </section>`, 'au-pad au-fit au-raise') });
+
+S.rg = { name:'', mail:'', pw:'', pw2:'' };
+INP.rgName = el => { S.rg.name = el.value; };
+INP.rgMail = el => { S.rg.mail = el.value; };
+INP.rgPw2 = el => { S.rg.pw2 = el.value; };
+INP.rgPw = el => { S.rg.pw = el.value; const m=document.getElementById('pwm'); if(m) m.innerHTML=pwMeterAuth(S.rg.pw); const b=document.getElementById('rg-btn'); if(b) b.disabled = pwInfo(S.rg.pw).s<3; };
+def('m-register', { g:'Bắt đầu & Tài khoản', name:'Đăng ký', codes:['F01','F42'], noTab:true, auth:true,
   desc:'Đăng ký bằng email. Mật khẩu được kiểm tra độ mạnh theo thời gian thực.',
   notes:['Gõ thử vào ô mật khẩu để xem thanh độ mạnh thay đổi (F42).','Nút "Tạo tài khoản" chỉ bật khi mật khẩu đạt mức Khá mạnh trở lên.','Sau khi tạo, người dùng vào luồng thiết lập hồ sơ học tập.'],
-  body:()=> appbar({back:'m-welcome', title:''}) + content(`
-    <div class="col" style="gap:6px"><h2 style="font-size:25px">Tạo tài khoản</h2><p class="muted">Chỉ mất 1 phút. Lịch sử học tập được lưu an toàn trên mọi thiết bị.</p></div>
-    <form class="col" style="gap:14px">
-      <div class="field"><label for="rg-name">Tên hiển thị</label><div class="input">${I('user')}<input id="rg-name" value="Minh Anh"></div></div>
-      <div class="field"><label for="rg-mail">Email</label><div class="input">${I('mail')}<input id="rg-mail" type="email" value="minhanh@example.com"></div></div>
-      <div class="field"><label for="rg-pw">Mật khẩu</label><div class="input">${I('lock')}<input id="rg-pw" data-inp="pw" type="${S.pwShow?'text':'password'}" value="${esc(S.pw)}"><button type="button" data-act="pwShow" aria-label="Hiện mật khẩu">${I(S.pwShow?'eyeoff':'eye')}</button></div></div>
-      <div class="col" id="pwm" style="gap:8px">${pwMeterHtml(S.pw)}</div>
-      <div class="field"><label for="rg-pw2">Nhập lại mật khẩu</label><div class="input">${I('lock')}<input id="rg-pw2" type="password" value="${esc(S.pw)}"></div></div>
-      <label class="row sm" style="align-items:flex-start;gap:10px"><input id="rg-ok" type="checkbox" checked style="accent-color:var(--teal);width:18px;height:18px;margin-top:2px"> <span class="muted">Tôi đồng ý Điều khoản sử dụng. Nếu dưới 16 tuổi, tôi đã có sự đồng ý của phụ huynh.</span></label>
-      <button type="button" class="btn block" id="rg-btn" data-go="m-setup" ${pwInfo(S.pw).s<3?'disabled':''}>Tạo tài khoản</button>
-    </form>`) });
+  body:()=> content(`
+    ${auHero()}
+    <section class="au-card">
+      <h3>Tạo tài khoản</h3>
+      <p class="au-sub">Chỉ mất 1 phút. Lịch sử học tập được lưu an toàn trên mọi thiết bị.</p>
+      <form class="au-form">
+        ${auField({id:'rg-name', label:'Tên hiển thị', icon:'user', value:esc(S.rg.name), attrs:'data-inp="rgName"'})}
+        ${auField({id:'rg-mail', label:'Email', icon:'mail', type:'email', value:esc(S.rg.mail), attrs:'data-inp="rgMail"'})}
+        ${auField({id:'rg-pw', label:'Mật khẩu', icon:'lock', type:S.pwShow?'text':'password', value:esc(S.rg.pw), attrs:'data-inp="rgPw"', tail:auEye('pwShow', S.pwShow)})}
+        <div id="pwm">${pwMeterAuth(S.rg.pw)}</div>
+        ${auField({id:'rg-pw2', label:'Nhập lại mật khẩu', icon:'lock', type:'password', value:esc(S.rg.pw2), attrs:'data-inp="rgPw2"'})}
+        <label class="au-check"><input id="rg-ok" type="checkbox"> <span>Tôi đồng ý Điều khoản sử dụng. Nếu dưới 16 tuổi, tôi đã có sự đồng ý của phụ huynh.</span></label>
+        <button type="button" class="au-btn" id="rg-btn" data-act="auRegister" ${pwInfo(S.rg.pw).s<3?'disabled':''}>Tạo tài khoản <span class="ar">→</span></button>
+        <p class="au-hint" id="rg-error" role="alert" hidden style="text-align:center;margin-top:8px"></p>
+      </form>
+      <p class="au-switch">Đã có tài khoản? <button class="au-link" data-go="m-login">Đăng nhập</button></p>
+    </section>`, 'au-pad au-fit') });
 
-def('m-forgot', { g:'Bắt đầu & Tài khoản', name:'Quên mật khẩu', codes:['F02'], noTab:true,
-  desc:'Gửi email đặt lại mật khẩu bằng chức năng sẵn có của Supabase Auth (D10).',
-  notes:['Bấm "Gửi liên kết" để xem trạng thái thành công.','Thông điệp không tiết lộ email có tồn tại hay không.'],
-  body:()=> appbar({back:'m-login', title:''}) + content(S.forgotSent ? `
-    <div class="empty" style="padding-top:40px"><div class="ico ok">${I('mail')}</div><h3 style="color:var(--ink)">Kiểm tra hộp thư</h3>
-    <p class="sm">Nếu <b style="color:var(--ink)">minhanh@example.com</b> đã đăng ký, bạn sẽ nhận được liên kết đặt lại mật khẩu trong vài phút. Liên kết hết hạn sau 60 phút.</p></div>
-    <button class="btn block" data-go="m-login">Quay lại đăng nhập</button>
-    <button class="btn block ghost" data-act="forgot">Gửi lại email</button>` : `
-    <div class="col" style="gap:6px"><div class="ico">${I('key')}</div><h2 style="font-size:24px">Quên mật khẩu?</h2><p class="muted">Nhập email đã đăng ký, chúng tôi sẽ gửi liên kết để bạn đặt mật khẩu mới.</p></div>
-    <div class="field"><label for="fg-mail">Email</label><div class="input">${I('mail')}<input id="fg-mail" type="email" value="minhanh@example.com"></div></div>
-    <button class="btn block" data-act="forgot">Gửi liên kết đặt lại</button>`) });
+/* Kiểm tra dữ liệu Đăng nhập / Đăng ký: cùng quy tắc và thông báo với uiLogin / uiRegister của bản v4.3, gắn vào giao diện mới */
+ACT.auLogin = () => {
+  const email=(document.getElementById('lg-mail')?.value||'').trim();
+  const pw=(document.getElementById('lg-pw')?.value||'');
+  const err=!email?'Vui lòng nhập email.':!/^\S+@\S+\.\S+$/.test(email)?'Email chưa đúng định dạng.':!pw?'Vui lòng nhập mật khẩu.':'';
+  const box=document.getElementById('login-error'); if(box){ box.textContent=err; box.hidden=!err; }
+  document.getElementById('lg-mail')?.closest('.au-field')?.classList.toggle('err', !!err && (!email || err.startsWith('Email')));
+  document.getElementById('lg-pw')?.closest('.au-field')?.classList.toggle('err', !!email && !err.startsWith('Email') && !pw);
+  if(err){ const f=document.getElementById(!email||err.startsWith('Email')?'lg-mail':'lg-pw'); if(f) f.focus(); return; }
+  go('m-home');
+  setTimeout(()=>toast(`${I('info')} Đăng nhập đang được mô phỏng, chưa kết nối xác thực`),50);
+};
+ACT.auRegister = () => {
+  const r=S.rg, name=(r.name||'').trim(), email=(r.mail||'').trim();
+  const agreed=!!document.getElementById('rg-ok')?.checked;
+  const err=!name?'Hãy nhập tên hiển thị.':!/^\S+@\S+\.\S+$/.test(email)?'Vui lòng nhập email hợp lệ.':pwInfo(r.pw).s<3?'Mật khẩu chưa đủ mạnh.':r.pw!==r.pw2?'Mật khẩu nhập lại chưa khớp.':!agreed?'Bạn cần xác nhận điều khoản trước khi tiếp tục.':'';
+  const box=document.getElementById('rg-error'); if(box){ box.textContent=err; box.hidden=!err; }
+  if(err) return;
+  S.setupStep=0; go('m-setup');
+  setTimeout(()=>toast(`${I('info')} Đây là luồng đăng ký mô phỏng`),50);
+};
+def('m-forgot', { g:'Bắt đầu & Tài khoản', name:'Quên mật khẩu', codes:['F02'], noTab:true, auth:true,
+  desc:'Gửi mã OTP qua email để lấy lại mật khẩu bằng chức năng sẵn có của Supabase Auth (D10).',
+  notes:['Bấm "Gửi mã OTP" để sang màn Xác nhận OTP.','Thông điệp không tiết lộ email có tồn tại hay không.'],
+  body:()=> appbar({back:'m-login', title:''}) + content(`${auHero(true)}
+    <section class="au-card">
+      <div class="au-badge">${I('key')}</div>
+      <h3>Quên mật khẩu?</h3>
+      <p class="au-sub">Nhập email đã đăng ký, chúng tôi sẽ gửi mã OTP 6 số và liên kết để bạn lấy lại mật khẩu.</p>
+      ${auField({id:'fg-mail', label:'Email', icon:'mail', type:'email', value:'minhanh@example.com'})}
+      <button class="au-btn" data-go="m-otp" style="margin-top:7px">Gửi mã OTP <span class="ar">→</span></button>
+    </section>`, 'au-pad') });
 
-def('m-2fa', { g:'Bắt đầu & Tài khoản', name:'Xác thực 2 lớp', codes:['F43'], noTab:true,
-  desc:'Bước nhập mã TOTP 6 số từ ứng dụng Authenticator khi tài khoản đã bật 2FA (D7).',
-  notes:['Chỉ xuất hiện khi người dùng tự bật 2FA trong phần Bảo mật.','Có lựa chọn dùng mã khôi phục khi mất điện thoại.'],
-  body:()=> appbar({back:'m-login', title:''}) + content(`
-    <div class="col" style="gap:6px"><div class="ico">${I('shieldok')}</div><h2 style="font-size:24px">Nhập mã xác thực</h2><p class="muted">Mở ứng dụng Authenticator và nhập mã 6 số cho AI Study Mentor.</p></div>
-    <div class="otp"><span>4</span><span>8</span><span>2</span><span>1</span><span class="f"></span><span></span></div>
-    <p class="xs faint row" style="gap:6px">${I('timer')} Mã mới sau 18 giây</p>
-    <label class="row sm muted" style="gap:10px"><input id="tf-trust" type="checkbox" style="accent-color:var(--teal);width:18px;height:18px"> Tin cậy thiết bị này trong 30 ngày</label>
-    <button class="btn block" data-go="m-home">Xác minh</button>
-    <button class="link sm" data-act="soon">Dùng mã khôi phục</button>`) });
+def('m-otp', { g:'Bắt đầu & Tài khoản', name:'Xác nhận OTP', codes:['F02'], noTab:true, auth:true,
+  desc:'Xác nhận yêu cầu lấy lại mật khẩu: nhập mã OTP 6 số trong email, hoặc bấm liên kết trong email đó (Supabase Auth).',
+  notes:['Mở từ màn Quên mật khẩu sau khi bấm "Gửi mã OTP".','Hết thời gian đếm ngược thì có thể gửi lại mã.','Bấm "Xác nhận" để sang màn Đặt mật khẩu mới.'],
+  body:()=> appbar({back:'m-forgot', title:''}) + content(`
+    ${auHero(true)}
+    <section class="au-card">
+      <div class="au-badge">${I('shieldok')}</div>
+      <h3>Xác nhận mã OTP</h3>
+      <p class="au-sub">Chúng tôi đã gửi email tới <b style="color:var(--au-ink)">minhanh@example.com</b>. Bạn có thể nhập mã OTP 6 số bên dưới, hoặc bấm vào liên kết trong email để lấy lại mật khẩu.</p>
+      <div class="au-otp"><span>4</span><span>8</span><span>2</span><span>1</span><span class="f"></span><span></span></div>
+      <p class="au-meta" style="margin-bottom:18px">${I('timer')} Gửi lại mã sau 18 giây</p>
+      <button class="au-btn" data-act="otpOk">Xác nhận <span class="ar">→</span></button>
+    </section>`, 'au-pad') });
+ACT.otpOk = () => { go('m-newpw'); setTimeout(()=>toast(`${I('check')} Mã OTP hợp lệ`),60); };
+
+/* Đặt mật khẩu mới (sau khi xác nhận OTP) */
+S.npw = ''; S.npw2 = ''; S.npwShow = false;
+const npwMismatch = () => !!S.npw2 && S.npw2 !== S.npw;
+const npwOk = () => pwInfo(S.npw).s >= 3 && S.npw2 === S.npw;
+function npwSync(){
+  const m = document.getElementById('npwm'); if(m) m.innerHTML = pwMeterAuth(S.npw);
+  const h = document.getElementById('np-hint'); if(h) h.textContent = npwMismatch() ? 'Mật khẩu nhập lại chưa khớp.' : '';
+  const f = document.getElementById('np-pw2'); if(f) f.closest('.au-field').classList.toggle('err', npwMismatch());
+  const b = document.getElementById('np-btn'); if(b) b.disabled = !npwOk();
+}
+INP.npw = el => { S.npw = el.value; npwSync(); };
+INP.npw2 = el => { S.npw2 = el.value; npwSync(); };
+ACT.npwShow = () => { S.npwShow = !S.npwShow; rerender(); };
+ACT.npwSave = () => { if(!npwOk()) return; S.npw = ''; S.npw2 = ''; S.npwShow = false; go('m-login'); setTimeout(()=>toast(`${I('check')} Đã cập nhật mật khẩu mới`),60); };
+def('m-newpw', { g:'Bắt đầu & Tài khoản', name:'Đặt mật khẩu mới', codes:['F02','F42'], noTab:true, auth:true, sub:true,
+  desc:'Sau khi xác nhận OTP, người dùng đặt mật khẩu mới. Độ mạnh mật khẩu được kiểm tra theo thời gian thực.',
+  notes:['Gõ mật khẩu mới để xem thanh độ mạnh thay đổi (F42).','Nút "Cập nhật mật khẩu" chỉ bật khi mật khẩu đạt mức Khá mạnh trở lên và hai ô khớp nhau.','Cập nhật xong quay về Đăng nhập.'],
+  body:()=> appbar({back:'m-otp', title:''}) + content(`
+    ${auHero(true)}
+    <section class="au-card">
+      <div class="au-badge">${I('lock')}</div>
+      <h3>Đặt mật khẩu mới</h3>
+      <p class="au-sub">Tạo mật khẩu mới cho <b style="color:var(--au-ink)">minhanh@example.com</b>. Nên khác với mật khẩu bạn đã dùng trước đây.</p>
+      ${auField({id:'np-pw', label:'Mật khẩu mới', icon:'lock', type:S.npwShow?'text':'password', value:esc(S.npw), attrs:'data-inp="npw"', tail:auEye('npwShow', S.npwShow)})}
+      <div id="npwm">${pwMeterAuth(S.npw)}</div>
+      ${auField({id:'np-pw2', label:'Nhập lại mật khẩu mới', icon:'lock', type:'password', value:esc(S.npw2), attrs:'data-inp="npw2"', err:npwMismatch()})}
+      <p class="au-hint" id="np-hint" style="margin:-4px 2px 12px;min-height:16px">${npwMismatch()?'Mật khẩu nhập lại chưa khớp.':''}</p>
+      <button class="au-btn" id="np-btn" data-act="npwSave" ${npwOk()?'':'disabled'}>Cập nhật mật khẩu <span class="ar">→</span></button>
+    </section>`, 'au-pad') });
 
 const EDU = [ ['THCS','Lớp 6 – 9','Giải thích gần gũi, nhiều ví dụ'], ['THPT','Lớp 10 – 12','Bám sát chương trình, luyện thi'], ['Đại học','Sinh viên','Chuyên sâu, thuật ngữ học thuật'] ];
-const STYLES = [ ['short','Ngắn gọn','Đáp án và ý chính, đọc trong 30 giây'], ['detail','Chi tiết','Giải thích đầy đủ lý do từng ý'], ['step','Từng bước','Chia lời giải thành các bước đánh số'] ];
+/* Môn quan tâm: chip "Khác" để tự nhập môn không có trong danh sách */
+S.subjOtherOn = false; S.subjOther = '';
+const subjOtherList = () => S.subjOtherOn ? S.subjOther.split(',').map(x=>x.trim()).filter(Boolean) : [];
+const subjCount = () => S.subjects.length + subjOtherList().length;
+const subjBlocked = () => subjCount() === 0; // chỉ cần chọn ít nhất 1 môn HOẶC nhập ít nhất 1 môn
+INP.subjOther = el => { S.subjOther = el.value;
+  const c=document.getElementById('subj-count'); if(c) c.textContent = `Đã chọn ${subjCount()} môn`;
+  const b=document.getElementById('setup-next'); if(b) b.disabled = subjBlocked(); };
+ACT.subjOther = () => { S.subjOtherOn = !S.subjOtherOn; rerender(); if(S.subjOtherOn){ const i=document.getElementById('su-subj-other'); if(i) i.focus(); } };
+const STYLES = [ ['short','Ngắn gọn','Đáp án và ý chính, đọc trong 30 giây'], ['detail','Chi tiết','Tổng quan, phương pháp và lời giải đầy đủ mọi bước'], ['step','Từng bước','Giải lần lượt từng bước, hỏi bạn đã hiểu chưa rồi mới sang bước tiếp'] ];
 const ALLSUBJ = ['Toán','Vật lý','Hóa học','Sinh học','Ngữ văn','Tiếng Anh','Lịch sử','Tin học'];
-def('m-setup', { g:'Bắt đầu & Tài khoản', name:'Thiết lập hồ sơ học tập', codes:['F03','F04','F05'], noTab:true,
+/* Xem trước 3 phong cách giải thích, cùng ví dụ x² − 5x + 6 = 0 */
+function auStylePreview(style){
+  const sec = (n,t,body) => `<div class="au-pv-s"><b><span class="n">${n}</span>${t}</b>${body}</div>`;
+  const overview = sec(1,'Tổng quan','<p>Đây là dạng phương trình bậc hai một ẩn. Cách dễ hiểu nhất là giải bằng công thức nghiệm (biệt thức Δ).</p>');
+  const method = sec(2,'Phương pháp',`<p>Bài này chúng ta dùng phương pháp công thức nghiệm, gồm 4 bước:</p><ol class="au-pv-steps au-pv-num">
+      <li>Tính Δ = b² − 4ac</li><li>Xét dấu Δ để biết số nghiệm</li><li>Tính nghiệm x = (−b ± √Δ) / 2a</li><li>Kết luận nghiệm</li></ol>`);
+  if(style==='short') return '<p class="sm">x² − 5x + 6 = 0 có hai nghiệm x = 2 và x = 3 (vì Δ = 1 &gt; 0).</p>';
+  if(style==='detail') return `<div class="au-pv">${overview}${method}${sec(3,'Giải chi tiết',`<ol class="au-pv-steps">
+      <li><b>Bước 1:</b> Δ = (−5)² − 4·1·6 = 25 − 24 = 1</li>
+      <li><b>Bước 2:</b> Δ = 1 &gt; 0 ⇒ phương trình có 2 nghiệm phân biệt</li>
+      <li><b>Bước 3:</b> x₁ = (5 + 1) / 2 = 3; x₂ = (5 − 1) / 2 = 2</li></ol>
+      <p class="au-pv-ans">Kết luận: phương trình có hai nghiệm x = 2 và x = 3.</p>`)}</div>`;
+  return `<div class="au-pv">${overview}${method}${sec(3,'Áp dụng',`<p><b>Bước 1 · Tính biệt thức:</b> Δ = (−5)² − 4·1·6 = 25 − 24 = 1</p>`)}
+    <div class="au-pv-ask"><span class="ai-dot">${I('spark')}</span><p>Bạn đã hiểu bước 1 chưa? Nếu rồi, chúng ta sẽ sang bước 2 nhé!</p></div>
+    <div class="au-pv-chips"><span class="pri">Đã hiểu, sang bước 2</span><span>Giải thích lại</span></div></div>`;
+}
+def('m-setup', { g:'Bắt đầu & Tài khoản', name:'Thiết lập hồ sơ học tập', codes:['F03','F04','F05'], noTab:true, auth:true,
   desc:'Ba bước: chọn cấp học, môn quan tâm, phong cách giải thích. AI dùng thông tin này để chuẩn hóa prompt.',
   notes:['Bấm "Tiếp tục" để đi qua 3 bước; các lựa chọn bấm được.','Lưu vào users.education_level, users.subjects (jsonb), users.explanation_style.','Có thể chỉnh lại bất cứ lúc nào trong Cá nhân.'],
   body:()=>{
     const st = S.setupStep;
-    const dots = [0,1,2].map(i=>`<i style="flex:1;height:5px;border-radius:9px;background:${i<=st?'var(--teal)':'var(--surface-3)'}"></i>`).join('');
+    const dots = [0,1,2].map(i=>`<i class="${i<=st?'on':''}"></i>`).join('');
     let inner='';
-    if(st===0) inner = `<h2 style="font-size:23px">Bạn đang học cấp nào?</h2><p class="muted">AI sẽ điều chỉnh cách giải thích cho phù hợp.</p>
-      <div class="col">${EDU.map(e=>`<button class="opt" data-act="edu" data-v="${e[0]}" aria-pressed="${S.edu===e[0]}" style="flex-direction:row;align-items:center;gap:12px;padding:14px"><div class="ico ${S.edu===e[0]?'':'info'}">${I('grad')}</div><div style="flex:1"><b style="font-size:15px">${e[0]} · ${e[1]}</b><span style="display:block">${e[2]}</span></div>${S.edu===e[0]?I('check'):''}</button>`).join('')}</div>`;
-    if(st===1) inner = `<h2 style="font-size:23px">Bạn quan tâm môn nào?</h2><p class="muted">Chọn ít nhất 1 môn. Bạn vẫn hỏi được mọi môn khác.</p>
-      <div class="chips">${ALLSUBJ.map(s=>`<button class="chip" data-act="subj" data-v="${s}" aria-pressed="${S.subjects.includes(s)}">${S.subjects.includes(s)?I('check'):''}${s}</button>`).join('')}</div>
-      <p class="xs faint">Đã chọn ${S.subjects.length} môn</p>`;
-    if(st===2) inner = `<h2 style="font-size:23px">Bạn thích được giải thích thế nào?</h2><p class="muted">Áp dụng mặc định cho mọi câu trả lời, đổi được trong từng câu hỏi.</p>
-      <div class="col">${STYLES.map(e=>`<button class="opt" data-act="style" data-v="${e[0]}" aria-pressed="${S.style===e[0]}" style="padding:14px"><b style="font-size:15px">${e[1]}</b><span>${e[2]}</span></button>`).join('')}</div>
-      <div class="card flat col" style="gap:6px"><span class="xs faint b">XEM TRƯỚC</span>${S.style==='short'?'<p class="sm">x² − 5x + 6 = 0 có hai nghiệm x = 2 và x = 3 (vì Δ = 1 &gt; 0).</p>':S.style==='detail'?'<p class="sm">Đây là phương trình bậc hai với a = 1, b = −5, c = 6. Ta tính biệt thức Δ để biết số nghiệm. Vì Δ = 1 dương nên có hai nghiệm phân biệt, tính bằng công thức (−b ± √Δ)/2a, được x = 3 và x = 2.</p>':'<ol class="steps sm"><li>Tính Δ = b² − 4ac = 1</li><li>Δ &gt; 0 ⇒ 2 nghiệm phân biệt</li><li>x₁ = 3, x₂ = 2</li></ol>'}</div>`;
-    return appbar({back: st===0?'m-register':null, title:'', right:`<span class="xs faint b">Bước ${st+1}/3</span>`}).replace('<h3></h3>', st>0?`<button class="hbtn" data-act="setupPrev" aria-label="Quay lại">${I('left')}</button><h3></h3>`:'<h3></h3>')
-      + content(`<div class="row" style="gap:6px">${dots}</div>${inner}`)
-      + `<div class="composer" style="padding-top:12px"><button class="btn block" ${st===1&&!S.subjects.length?'disabled':''} data-act="${st<2?'setupNext':'setupDone'}">${st<2?'Tiếp tục':'Bắt đầu học'}</button></div>`;
+    if(st===0) inner = `<h3>Bạn đang học cấp nào?</h3><p class="au-sub">AI sẽ điều chỉnh cách giải thích cho phù hợp.</p>
+      <div class="col">${EDU.map(e=>`<button class="au-opt" data-act="edu" data-v="${e[0]}" aria-pressed="${S.edu===e[0]}"><span class="au-ic">${I('grad')}</span><span style="flex:1"><b>${e[0]} · ${e[1]}</b><span class="d">${e[2]}</span></span>${S.edu===e[0]?I('check'):''}</button>`).join('')}</div>`;
+    if(st===1) inner = `<h3>Bạn quan tâm môn nào?</h3><p class="au-sub">Chọn ít nhất 1 môn. Bạn vẫn hỏi được mọi môn khác.</p>
+      <div class="au-chips">${ALLSUBJ.map(s=>`<button class="au-chip" data-act="subj" data-v="${s}" aria-pressed="${S.subjects.includes(s)}">${S.subjects.includes(s)?I('check'):''}${s}</button>`).join('')}<button class="au-chip" data-act="subjOther" aria-pressed="${S.subjOtherOn}">${I(S.subjOtherOn?'check':'plus')}Khác</button></div>
+      ${S.subjOtherOn?`<div style="margin-top:12px">${auField({id:'su-subj-other', label:'Ví dụ: Địa lý, GDCD', icon:'edit', value:esc(S.subjOther), attrs:'data-inp="subjOther" maxlength="120"'})}
+        <p class="au-tip">${I('info')} Nhập nhiều môn, cách nhau bằng dấu phẩy ( , )</p></div>`:''}
+      <p class="xs" id="subj-count" style="color:var(--au-muted);margin-top:${S.subjOtherOn?'2':'14'}px">Đã chọn ${subjCount()} môn</p>`;
+    if(st===2) inner = `<h3 class="au-h1line">Chọn phong cách yêu thích?</h3><p class="au-sub">Đây là phong cách mặc định cho mọi câu trả lời. Bạn có thể đổi lại trong Cài đặt hoặc đổi nhanh trong từng câu hỏi.</p>
+      <div class="au-seg" role="group" aria-label="Phong cách giải thích">${STYLES.map(e=>`<button class="au-seg-b" data-act="style" data-v="${e[0]}" aria-pressed="${S.style===e[0]}">${S.style===e[0]?I('check'):''}${e[1]}</button>`).join('')}</div>
+      <p class="au-seg-d">${STYLES.find(e=>e[0]===S.style)[2]}</p>
+      <div class="au-preview"><span class="k">XEM TRƯỚC · x² − 5x + 6 = 0</span>${auStylePreview(S.style)}</div>`;
+    return appbar({back: st===0?'m-register':null, title:'', right:`<span class="au-stepno">Bước ${st+1}/3</span>`}).replace('<h3></h3>', st>0?`<button class="hbtn" data-act="setupPrev" aria-label="Quay lại">${I('left')}</button><h3></h3>`:'<h3></h3>')
+      + content(`${auHero(true)}<div class="au-steps">${dots}</div><section class="au-card">${inner}</section>`, st===2?'au-pad au-compact':'au-pad')
+      + `<div class="composer au-foot"><button class="au-btn" id="setup-next" ${st===1&&subjBlocked()?'disabled':''} data-act="${st<2?'setupNext':'setupDone'}">${st<2?'Tiếp tục':'Bắt đầu học'} <span class="ar">→</span></button></div>`;
   } });
 
 /* ---- Group 2: Trang chủ & Hỏi AI ---- */
+/* ---- Screen 07: Trang chủ, matched to the supplied two reference screenshots ---- */
 def('m-home', { g:'Trang chủ & Hỏi AI', name:'Trang chủ', codes:['F28','F33','F20','F47','F60'], tab:'m-home',
-  desc:'Bảng điều khiển cá nhân: cấp độ & XP, ô hỏi nhanh, lối tắt, chủ đề nên ôn, hội thoại gần đây và trạng thái đồng bộ.',
-  notes:['Chạm avatar để mở Cá nhân, chuông để mở Hộp thư thông báo.','Thẻ "Nên ôn lại" do hệ thống nhận diện chủ đề hỏi thường xuyên (F20).','Thử bấm biểu tượng Wi-Fi trên thanh trạng thái để xem chế độ ngoại tuyến.'],
-  body:()=> `<div class="appbar"><div class="hello" style="flex:1"><button class="avatar" data-go="m-profile" aria-label="Cá nhân">MA</button><div class="t"><span class="xs faint">Chào buổi sáng</span><h3 style="font-size:18px">Minh Anh</h3></div></div><button class="hbtn" data-go="m-inbox" aria-label="Thông báo">${I('bell')}<span class="dot"></span></button></div>`
-    + content(`
-    <div class="xpcard col" style="gap:12px">
-      <div class="row between"><div><span class="xs" style="opacity:.85">Cấp độ hiện tại</span><div class="lv">Cấp 4</div></div>
-        <button class="stat" data-go="m-level" style="color:inherit">${I('gift')} 1 phần thưởng</button></div>
-      <div class="col" style="gap:6px"><div class="bar"><i style="width:36%"></i></div><div class="row between xs"><span>680 / 1.000 XP</span><span>Còn 320 XP lên Cấp 5</span></div></div>
-      <div class="row" style="gap:6px;flex-wrap:wrap"><span class="stat">${I('flame')} 7 ngày liên tiếp</span><span class="stat">${I('zap')} 245 XP tuần</span><button class="stat" style="color:inherit" data-go="m-leaderboard">${I('trophy')} Hạng 12</button></div>
+  desc:'Trang chủ theo mẫu: thẻ cấp độ và XP, hỏi AI nhanh, giới hạn lượt, gợi ý ôn tập, ba hội thoại mới nhất và trạng thái đồng bộ.',
+  notes:['Chạm phần thưởng, Xếp hạng, Hỏi AI hoặc camera để vào đúng chức năng.','Tạo bài ôn và Xem chủ đề mở Game và Thư viện theo môn.','Ba hội thoại gần nhất có thể nhấn để học tiếp; trạng thái đồng bộ mở trang Đồng bộ.'],
+  body:()=> `<div class="appbar home-ref-header"><div class="hello" style="flex:1"><button class="avatar" data-go="m-profile" aria-label="Mở trang cá nhân">MA</button><div class="t"><span class="xs muted">Chào buổi sáng</span><h3>Minh Anh</h3></div></div><button class="hbtn" data-go="m-inbox" aria-label="Xem thông báo">${I('bell')}<span class="dot"></span></button></div>` + content(`
+    <div class="xpcard col home-ref-xpcard" style="gap:14px">
+      <div class="row between" style="align-items:flex-start;gap:8px"><div><span class="home-ref-level-label">Cấp độ hiện tại</span><div class="lv">Cấp 4</div></div>
+        <button class="gift" data-go="m-level" aria-label="Xem 1 phần thưởng chưa nhận">${I('gift')} <span>1 phần thưởng</span></button></div>
+      <div class="col" style="gap:6px"><div class="bar" role="progressbar" aria-label="XP hiện tại" aria-valuemin="0" aria-valuemax="1000" aria-valuenow="680"><i style="width:68%"></i></div><div class="row between home-ref-xp-caption"><span class="num">680 / 1.000 XP</span><span>Còn 320 XP lên Cấp 5</span></div></div>
+      <div class="figs"><div><b>7 ngày</b><span>liên tiếp</span></div><div><b>245 XP</b><span>tuần này</span></div><button data-go="m-leaderboard" aria-label="Xem bảng xếp hạng"><b>Hạng 12</b><span>xếp hạng</span></button></div>
     </div>
-    <button class="askbox" data-go="m-ask">${I('spark')}<span class="sm">Hỏi bất kỳ bài tập nào…</span><span class="go">${I('camera')}</span></button>
-    <div class="quick">
-      <button data-act="askPhoto"><span class="ico">${I('camera')}</span>Chụp đề bài</button>
-      <button data-go="m-create-game"><span class="ico coral">${I('game')}</span>Tạo game</button>
-      <button data-go="m-bookmarks"><span class="ico sun">${I('bookmark')}</span>Ôn đã lưu</button>
-      <button data-go="m-leaderboard"><span class="ico info">${I('trophy')}</span>Xếp hạng</button>
-    </div>
-    <div class="card row" style="gap:12px;padding:12px">
-      <div class="col" style="gap:4px;flex:1"><div class="row between xs"><span class="muted">Câu hỏi AI hôm nay</span><b class="num">12/30</b></div><div class="bar"><i style="width:40%"></i></div></div>
-      <div class="col" style="gap:4px;flex:1"><div class="row between xs"><span class="muted">Lượt tạo game</span><b class="num">2/10</b></div><div class="bar coral"><i style="width:20%"></i></div></div>
-    </div>
-    <div class="card col" style="background:var(--sun-soft);border-color:transparent;gap:10px">
-      <div class="row" style="gap:10px"><div class="ico sun" style="background:var(--surface)">${I('bulb')}</div><div style="flex:1"><b class="sm">Nên ôn lại: Phương trình bậc hai</b><p class="xs muted">Bạn đã hỏi 6 lần về chủ đề này trong tuần. Làm một bộ 10 câu để chắc kiến thức nhé.</p></div></div>
-      <div class="row" style="gap:8px"><button class="btn sm" data-go="m-create-game">Tạo bài ôn</button><button class="btn sm ghost" data-go="m-subject">Xem chủ đề</button></div>
-    </div>
-    <div class="h-sec"><h4>Tiếp tục học</h4><button data-go="m-history">Xem tất cả</button></div>
-    <div class="card list" style="padding:2px 14px">${HIST.slice(0,3).map(h=>`<button class="li" data-go="m-chat">${subjIco(h.s)}<div class="t"><b>${h.q}</b><span>${h.s} · ${h.t}</span></div>${h.bm?`<span style="color:var(--sun-strong)">${I('bookmark')}</span>`:''}</button>`).join('')}</div>
-    <button class="card row" data-go="m-sync" style="gap:12px;text-align:left;width:100%">
-      <div class="ico ${S.sync==='SYNCED'?'ok':'sun'} sm">${I('sync')}</div>
-      <div style="flex:1"><b class="sm">${S.sync==='SYNCED'?'Đã đồng bộ tất cả dữ liệu':'1 bài làm và 1 câu hỏi đang chờ đồng bộ'}</b><p class="xs faint">${S.online?'Tự gửi khi có kết nối ổn định':'Sẽ gửi khi có mạng trở lại'}</p></div>${I('right','chev')}
-    </button>`) + tabbar('m-home') });
+    <div class="askbox home-ref-askbox"><button class="q" data-act="startNewChat">${I('spark')}<span>Hỏi bất kỳ bài tập nào…</span></button><button class="go" data-act="askPhoto" aria-label="Chụp hoặc tải đề bài">${I('camera')}</button></div>
+    <section class="home-quota-strip" aria-label="Số lượt sử dụng còn lại trong hôm nay">
+      <div class="home-quota-tile" role="group" aria-label="Hỏi AI: còn 18 lượt, đã dùng 12 trên 30 lượt hôm nay">
+        <span class="home-quota-label">${I('spark')} Hỏi AI</span>
+        <div class="home-quota-balance"><strong class="num">18</strong><span>lượt còn</span></div>
+        <span class="home-quota-used">Đã dùng <b class="num">12/30</b></span>
+      </div>
+      <div class="home-quota-tile game" role="group" aria-label="Tạo game: còn 8 lượt, đã dùng 2 trên 10 lượt hôm nay">
+        <span class="home-quota-label">${I('game')} Tạo game</span>
+        <div class="home-quota-balance"><strong class="num">8</strong><span>lượt còn</span></div>
+        <span class="home-quota-used">Đã dùng <b class="num">2/10</b></span>
+      </div>
+    </section>
+    <section class="nudge home-ref-nudge" aria-label="Gợi ý ôn tập"><div><b>Nên ôn lại: Phương trình bậc hai</b><p>Bạn đã hỏi 6 lần về chủ đề này trong tuần. Làm một bộ 10 câu để chắc kiến thức nhé.</p></div>
+      <div class="row"><button class="btn sm" data-go="m-create-game">Tạo bài ôn</button><button class="btn sm ghost" data-go="m-subject">Xem chủ đề</button></div>
+    </section>
+    <div class="h-sec home-ref-section-head"><h4>Tiếp tục học</h4><button data-go="m-history">Xem tất cả</button></div>
+    <div class="home-ref-history list">${HIST.slice(0,3).map(h=>`<button class="li" data-act="openHistoryChat" data-hid="${h.id}" aria-label="Mở hội thoại: ${esc(h.q)}"><div class="t"><b>${h.q}</b><span>${h.s}, ${h.t.replace(' · ', ', ')}</span></div>${h.bm?`<span class="bookmark-icon" aria-label="Đã đánh dấu">${I('bookmark')}</span>`:''}</button>`).join('')}</div>
+    <button class="syncline home-ref-syncline" data-go="m-sync" aria-label="Xem trạng thái đồng bộ">${I(S.sync==='SYNCED'?'check':'sync')}<span><b>${S.sync==='SYNCED'?'Đã đồng bộ tất cả dữ liệu':'1 bài làm và 1 câu hỏi đang chờ đồng bộ'}</b><small>${S.online?'Tự gửi khi có kết nối ổn định':'Sẽ gửi khi có mạng trở lại'}</small></span>${I('right','chev')}</button>
+  `,'pad home-ref-pad') + tabbar('m-home') });
 
-function askBody(){
-  return appbar({back:'m-home', title:'Câu hỏi mới', sub:'AI tự nhận diện môn học và độ khó'}) + content(`
-    <div class="col" style="gap:8px">
-      <label for="ask-q" class="sm b">Nội dung câu hỏi</label>
-      <textarea id="ask-q" class="ta" style="min-height:130px;font-size:15px">Giải phương trình x² − 5x + 6 = 0</textarea>
-      <div class="row between xs faint"><span>Gõ đề bài, công thức hoặc mô tả phần chưa hiểu</span><span class="num">34/2000</span></div>
-    </div>
-    ${S.attached?`<div class="upload"><div class="thumb">${I('image')}</div><div style="flex:1;min-width:0"><b class="sm">de_bai_trang_42.jpg</b><p class="xs muted">1,2 MB · JPG · AI sẽ trích xuất đề bài</p></div><button class="hbtn" data-act="unattach" aria-label="Gỡ ảnh">${I('x')}</button></div>`
-      :`<button class="card row" data-act="attach" style="gap:12px;border-style:dashed;text-align:left;width:100%"><div class="ico">${I('image')}</div><div style="flex:1"><b class="sm">Thêm ảnh hoặc tệp đề bài</b><p class="xs faint">JPG, PNG, PDF · tối đa 5 MiB</p></div>${I('plus')}</button>`}
-    <div class="col" style="gap:8px"><span class="sm b">Cách giải thích cho câu này</span>
-      <div class="chips">${STYLES.map(s=>`<button class="chip" data-act="style" data-v="${s[0]}" aria-pressed="${S.style===s[0]}">${s[1]}</button>`).join('')}</div></div>
-    <div class="col" style="gap:8px"><span class="sm b">Gợi ý câu hỏi</span>
-      <div class="suggest"><button data-act="noop">${I('spark')} Vì sao lá cây có màu xanh?</button><button data-act="noop">${I('spark')} Cách dùng "used to" và "be used to"</button></div></div>
-    <p class="xs faint row" style="gap:6px">${I('info')} Còn 18/30 câu hỏi hôm nay · mỗi đoạn chat +5 XP</p>`)
-  + `<div class="composer"><button class="round" data-act="attach" aria-label="Đính kèm">${I('image')}</button><div class="in">Nhấn gửi để hỏi AI</div><button class="round send" data-go="m-dup" aria-label="Gửi">${I('send')}</button></div>`;
+/* One unified chat screen: fresh messages are composed here, not on a separate Ask page. */
+const CHAT_STYLE_LABELS={short:'Ngắn gọn',detail:'Chi tiết',step:'Từng bước'};
+function chatComposer(){
+  const isFresh=S.chatMode==='new';
+  const attached=S.chatAttached?`<div class="chat-attach-line">${I(S.chatAttachmentKind==='pdf'?'file':'image')} Đã đính kèm ${S.chatAttachmentKind==='pdf'?'PDF':'ảnh'} mẫu${S.chatExtractedText?' · Đã nhận diện đề (demo)':''} <button data-act="uiChatRemoveAttach">Gỡ</button></div>`:'';
+  return `${attached}<div class="chat-compose-meta"><span class="xs muted">Cách giải thích</span><button data-act="uiChatStyleToggle" aria-expanded="${S.chatStyleSheet}">${I('sliders')} ${CHAT_STYLE_LABELS[S.style]} ${I('down')}</button>${isFresh?`<span class="chat-compose-quota">Còn 18/30 lượt</span>`:''}</div>
+  <div class="composer unified-composer"><button class="round" aria-label="Đính kèm ảnh hoặc PDF" data-act="uiChatAttach">${I('plus')}</button><div class="in"><textarea id="chat-in" maxlength="2000" rows="1" data-inp="chatDraft" placeholder="${isFresh?'Nhập câu hỏi của bạn…':'Hỏi tiếp về bài này…'}" aria-label="Nội dung câu hỏi">${isFresh?esc(S.chatDraft):''}</textarea></div><button class="round send" data-act="uiChatSend" aria-label="Gửi câu hỏi">${I('send')}</button></div>`;
 }
-def('m-ask', { g:'Trang chủ & Hỏi AI', name:'Đặt câu hỏi mới', codes:['F06','F07','F05'],
-  desc:'Soạn câu hỏi bằng văn bản hoặc đính kèm ảnh/tệp đề bài. Có thể đổi phong cách giải thích cho riêng câu này.',
-  notes:['Bấm "Thêm ảnh" để mở bảng chọn nguồn ảnh (F07).','Định dạng hỗ trợ JPG/PNG/PDF dưới 5 MiB; tệp sai định dạng báo lỗi ngay.','Bấm Gửi để xem bước kiểm tra câu hỏi trùng lặp.'],
-  body:()=> askBody() + (S.attach?`<div class="scrim" data-act="closeSheet"><div class="sheet" data-act="stop">
-    <div class="row between"><h4>Thêm đề bài</h4><button class="hbtn" data-act="closeSheet" aria-label="Đóng">${I('x')}</button></div>
-    <div class="list">
-      <button class="li" data-act="pickFile"><div class="ico">${I('camera')}</div><div class="t"><b>Chụp ảnh đề bài</b><span>Căn khung để AI đọc rõ chữ và công thức</span></div></button>
-      <button class="li" data-act="pickFile"><div class="ico info">${I('image')}</div><div class="t"><b>Chọn từ thư viện ảnh</b><span>JPG, PNG</span></div></button>
-      <button class="li" data-act="pickFile"><div class="ico coral">${I('file')}</div><div class="t"><b>Tải tệp PDF</b><span>Trang đầu tiên được dùng làm đề bài</span></div></button>
-    </div>
-    <div class="feedback bad">${I('alert')}<div><b>bai_tap.heic không được hỗ trợ</b><p class="xs">Hãy chọn ảnh JPG, PNG hoặc tệp PDF dưới 5 MiB.</p></div></div>
-  </div></div>`:'') });
+function chatExtraSheets(){
+  if(S.chatAttach) return `<div class="scrim" data-act="uiChatAttachCancel"><div class="sheet" data-act="stop"><div class="row between"><h4>Đính kèm đề bài</h4><button class="hbtn" data-act="uiChatAttachCancel" aria-label="Đóng">${I('x')}</button></div>
+    <button class="li" data-act="uiChatAttachPick" data-kind="image"><div class="ico">${I('camera')}</div><div class="t"><b>Chụp ảnh đề bài</b><span>Chụp hoặc chọn ảnh · demo</span></div></button>
+    <button class="li" data-act="uiChatAttachPick" data-kind="image"><div class="ico info">${I('image')}</div><div class="t"><b>Chọn từ thư viện ảnh</b><span>JPG, PNG · tối đa 5 MiB</span></div></button>
+    <button class="li" data-act="uiChatAttachPick" data-kind="pdf"><div class="ico coral">${I('file')}</div><div class="t"><b>Chọn tệp PDF</b><span>Tối đa 5 MiB (mô phỏng)</span></div></button>
+    <p class="xs muted">Ảnh/PDF trong bản HTML là tệp mô phỏng. Bản ứng dụng thật sẽ trích xuất nội dung trước khi kiểm tra câu hỏi trùng.</p></div></div>`;
+  if(S.chatStyleSheet) return `<div class="scrim" data-act="uiChatStyleCancel"><div class="sheet" data-act="stop"><div class="row between"><h4>Cách AI giải thích</h4><button class="hbtn" data-act="uiChatStyleCancel" aria-label="Đóng">${I('x')}</button></div><div class="col" style="gap:8px">${STYLES.map(st=>`<button class="opt" data-act="uiChatStyle" data-v="${st[0]}" aria-pressed="${S.style===st[0]}"><b>${st[1]}</b><span>${st[2]}</span></button>`).join('')}</div></div></div>`;
+  return '';
+}
+function freshChatBody(){
+  const empty=S.chatMessages.length===0;
+  return appbar({back:S.chatBack||'m-home',title:'Hỏi AI',sub:empty?'Hội thoại mới':'Hội thoại đang học',right:empty?'':`<button class="hbtn" data-act="startNewChat" aria-label="Bắt đầu cuộc trò chuyện mới">${I('plus')}</button>`})
+  + `<div class="content"><div class="chat chat-direct">
+    ${empty?`<div class="chat-new-welcome"><span class="chat-new-symbol">${I('spark')}</span><h3>Bạn muốn tìm hiểu điều gì?</h3><p>Nhập bài tập hoặc chụp ảnh đề bài. AI sẽ giải thích theo cách bạn chọn.</p></div><div class="chat-idea-list"><span class="xs muted b">GỢI Ý CÂU HỎI</span>
+      <button data-act="uiChatSuggest" data-v="Giải phương trình x² − 5x + 6 = 0">${I('spark')} Giải phương trình x² − 5x + 6 = 0 ${I('right')}</button>
+      <button data-act="uiChatSuggest" data-v="Vì sao lá cây có màu xanh?">${I('spark')} Vì sao lá cây có màu xanh? ${I('right')}</button>
+    </div>`:''}
+    ${S.chatMessages.map((msg,i)=>`<div class="msg-u ${msg.status==='pending'?'pending':''}">${esc(msg.text||'Đề bài đính kèm')}${msg.file?` <span class="xs">(${msg.kind==='pdf'?'PDF':'ảnh'} mẫu)</span>`:''}</div>
+      <div class="msg-meta">${msg.status==='pending'?`${I('clock')} Đang chờ kết nối · lưu trên máy (demo)`:`${I('check')} Đã ghi nhận · bản mô phỏng`}</div>
+      ${msg.status==='pending'?'':`<div class="msg-ai"><div class="ai-head"><span class="ai-dot">${I('spark')}</span><b class="sm">AI Study Mentor</b><span class="tag teal">${CHAT_STYLE_LABELS[S.style]}</span></div><p class="sm muted">Đây là cuộc trò chuyện mô phỏng. Khi tích hợp AI, lời giải phù hợp với nội dung câu hỏi sẽ xuất hiện tại đây; không sử dụng lời giải mẫu của một bài khác.</p></div>`}`).join('')}
+  </div></div>${chatComposer()}${chatExtraSheets()}`;
+}
+function chatBody(){return S.chatMode==='new'?freshChatBody():historyChatBody();}
 
-def('m-dup', { g:'Trang chủ & Hỏi AI', name:'Phát hiện câu hỏi trùng', codes:['F06','F17'],
-  desc:'Câu hỏi đầu của hội thoại mới được so với đề bài gốc trong lịch sử của chính người dùng. Trùng thì gợi ý mở lại hội thoại cũ để tiết kiệm lượt hỏi.',
-  notes:['Mở hội thoại cũ không gọi AI và không trừ quota.','Chọn "Vẫn hỏi mới" thì luồng hỏi đáp chạy bình thường.','Với ảnh/tệp, AI trích xuất đề bài thành văn bản trước khi so khớp.'],
-  body:()=> askBody() + `<div class="scrim center"><div class="dialog">
+def('m-dup', { g:'Trang chủ & Hỏi AI', name:'Kiểm tra câu hỏi trùng', codes:['F06','F17'],
+  // A direct visit from the screen index needs an example to render a complete,
+  // actionable duplicate dialog. Real chat submissions set duplicateId first.
+  enter:()=>{
+    if(!S.duplicateId){
+      const example=HIST[0];
+      S.chatMode='new';S.chatMessages=[];S.chatBack='m-home';
+      S.chatDraft=example.q;S.chatAttached=false;S.chatExtractedText=null;
+      S.duplicateId=example.id;S.duplicateSource='text';
+      S.duplicateDraft={text:example.q,file:false,kind:'image'};
+    }
+  },
+  desc:'Sau khi gửi câu hỏi mới trong Chat, nếu nội dung giống câu hỏi đã lưu, hiện hộp thoại gợi ý mở hội thoại cũ.',
+  notes:['Trong danh sách màn hình, chọn mục này để xem sẵn một ví dụ trùng và thử hai hành động.' ,'Đi thẳng từ Home vào Chat; chỉ hiện popup khi câu hỏi đầu bị trùng lịch sử.','Có 2 lựa chọn: Mở hội thoại cũ (không dùng lượt AI) hoặc Vẫn hỏi mới.','Trong prototype, chỉ kiểm tra trùng bằng văn bản; hình ảnh/PDF chưa có OCR thật. Trạng thái phát hiện trùng vẫn mở trực tiếp được trong danh sách màn hình.'],
+  body:()=>freshChatBody() + `<div class="scrim center"><div class="dialog">
     <div class="ico sun">${I('repeat')}</div>
     <h4>Bạn đã từng hỏi câu này</h4>
-    <p class="sm muted">Đề bài giống với hội thoại bạn đã hỏi trước đó. Mở lại để xem lời giải, không tốn lượt hỏi AI.</p>
-    <div class="card flat row" style="gap:10px;padding:12px">${subjIco('Toán')}<div style="flex:1;min-width:0"><b class="sm">Giải phương trình x² − 5x + 6 = 0</b><p class="xs faint">Toán · 07/11 · 4 tin nhắn · đã đánh dấu</p></div></div>
-    <button class="btn block" data-go="m-chat">Mở hội thoại cũ</button>
+    <p class="sm muted">Đề bài này đã có trong lịch sử. Mở lại hội thoại cũ để xem lời giải mà không dùng lượt hỏi AI, hoặc tiếp tục hỏi mới.</p>
+    <p class="xs muted">${S.duplicateSource==='ocr-demo'?'Phát hiện từ văn bản trích xuất ảnh/PDF (mô phỏng OCR).':'Phát hiện bằng so khớp câu hỏi văn bản.'}</p>
+    <div class="card flat row" style="gap:10px;padding:12px">${subjIco(HIST.find(h=>h.id===S.duplicateId)?.s||'Toán')}<div style="flex:1;min-width:0"><b class="sm">${esc(HIST.find(h=>h.id===S.duplicateId)?.q||'Câu hỏi đã lưu')}</b><p class="xs faint">Đã có trong lịch sử của bạn</p></div></div>
+    <button class="btn block" data-act="uiOpenDuplicate">Mở hội thoại cũ</button>
     <button class="btn block ghost" data-act="askNew">Vẫn hỏi hội thoại mới</button>
   </div></div>` });
 
-function chatBody(){
-  return appbar({back:'m-history', title:'Phương trình bậc hai', sub:'Toán · Dễ · 4 tin nhắn', right:`<button class="hbtn" data-act="bm" aria-label="Đánh dấu" style="color:${S.bookmarked?'var(--sun-strong)':'var(--ink)'}">${I('bookmark')}</button>`})
+function historyChatBody(){
+  const h=HIST.find(h=>h.id===S.chatHistoryId)||HIST[0];
+  if(h.id!==1){
+    return appbar({back:S.chatBack||'m-history',title:h.s,sub:'Hội thoại đã lưu · dữ liệu minh họa',right:`<button class="hbtn" data-act="startNewChat" aria-label="Hỏi AI câu mới">${I('plus')}</button>`})
+    + `<div class="content"><div class="chat"><div class="msg-u">${esc(h.q)}</div>
+       <div class="msg-meta">${esc(h.t)} · ${I('check')} Hội thoại mẫu</div>
+       <div class="msg-ai"><div class="ai-head"><span class="ai-dot">${I('spark')}</span><b class="sm">AI Study Mentor</b></div>
+       <p class="sm muted">Nội dung trả lời chi tiết của hội thoại này chưa có trong prototype. Ứng dụng thật sẽ hiển thị lời giải đã lưu của đúng câu hỏi.</p></div>
+       ${S.chatFollowups.map(x=>`<div class="msg-u">${esc(x.text)}</div><div class="msg-meta">Bản mô phỏng</div>`).join('')}
+       </div></div>${chatComposer()}${chatExtraSheets()}`;
+  }
+  return appbar({back:S.chatBack||'m-history', title:'Phương trình bậc hai', sub:'Toán · Dễ · 4 tin nhắn', right:`<button class="hbtn" data-act="bm" aria-label="Đánh dấu" style="color:${S.bookmarked?'var(--sun-strong)':'var(--ink)'}">${I('bookmark')}</button>`})
   + `<div class="content"><div class="chat">
+    ${S.askDraft&&S.askDraft.trim()!=='Giải phương trình x² − 5x + 6 = 0'?`<div class="card flat sm" role="status">Đây là <b>câu trả lời mẫu</b> về phương trình bậc hai. Nội dung AI chưa được tạo theo câu hỏi bạn nhập trong prototype.</div>`:''}
     <div class="msg-u">Giải phương trình x² − 5x + 6 = 0</div>
     <div class="msg-meta">09:12 · ${I('check')} Đã đồng bộ</div>
     <div class="msg-ai">
       <div class="ai-head"><span class="ai-dot">${I('spark')}</span><b class="sm" style="flex:1">AI Study Mentor</b>${xpTag(5)}</div>
       <div class="row" style="gap:6px;flex-wrap:wrap"><span class="tag teal">${I('book')} Toán</span><span class="tag ok">Độ khó: Dễ</span><span class="tag">Phương trình bậc hai</span></div>
       <p>Đây là phương trình bậc hai với <span class="math">a = 1</span>, <span class="math">b = −5</span>, <span class="math">c = 6</span>.</p>
-      <ol class="steps">
+      <ol class="steps" ${S.chatCompact?'hidden':''}>
         <li><div>Tính biệt thức: <span class="math">Δ = b² − 4ac = 25 − 24 = 1</span></div></li>
         <li><div>Vì <span class="math">Δ &gt; 0</span> nên phương trình có hai nghiệm phân biệt.</div></li>
         <li><div>Áp dụng công thức nghiệm: <span class="math">x₁ = (5 + 1)/2 = 3</span>, <span class="math">x₂ = (5 − 1)/2 = 2</span></div></li>
       </ol>
       <p><b>Kết luận:</b> tập nghiệm <span class="math">S = {2; 3}</span></p>
       ${S.improved?`<div class="box" style="background:var(--teal-soft)"><h5 style="color:var(--teal-strong)">${I('wand')} Giải thích thêm: cách nhẩm bằng Vi-ét</h5><p>Tìm hai số có tổng bằng 5 và tích bằng 6. Hai số đó là 2 và 3, nên x₁ = 2, x₂ = 3. Cách này nhanh khi hệ số a = 1 và nghiệm là số nguyên.</p></div>`:''}
+      <details class="insight-details"><summary>${I('book')} Khái niệm & lỗi thường gặp</summary><div class="inner">
       <div class="box concept"><h5>${I('bulb')} Khái niệm chính</h5><ul><li>Biệt thức Δ quyết định số nghiệm</li><li>Công thức nghiệm x = (−b ± √Δ) / 2a</li><li>Định lý Vi-ét: x₁ + x₂ = −b/a, x₁·x₂ = c/a</li></ul></div>
       <div class="box mistake"><h5>${I('alert')} Lỗi thường gặp</h5><ul><li>Quên đổi dấu khi tính −b (b = −5 ⇒ −b = 5)</li><li>Chia cho a thay vì 2a</li><li>Không xét dấu Δ trước khi khai căn</li></ul></div>
+      </div></details>
       <div class="ai-actions">
-        <button class="${S.bookmarked?'on':''}" data-act="bm">${I('bookmark')} ${S.bookmarked?'Đã lưu':'Lưu'}</button>
         <button data-act="improve">${I('wand')} Giải thích thêm</button>
-        <button data-act="noop">${I('list')} Ngắn gọn hơn</button>
+        <button data-act="uiChatCompact" class="${S.chatCompact?'on':''}">${I('list')} ${S.chatCompact?'Xem giải chi tiết':'Ngắn gọn hơn'}</button>
         <button data-go="m-feedback">${I('flag')} Báo sai</button>
       </div>
     </div>
-    <div class="col" style="gap:8px"><span class="xs faint b" style="letter-spacing:.06em">GỢI Ý LUYỆN TIẾP</span>
-      <div class="suggest"><button data-act="noop">${I('spark')} Giải phương trình 2x² + 3x − 2 = 0</button><button data-act="noop">${I('spark')} Tìm m để x² − 2mx + 4 = 0 có nghiệm kép</button><button data-act="noop">${I('spark')} Khi nào phương trình bậc hai vô nghiệm?</button></div></div>
     <button class="practice-cta" data-go="m-practice-sheet"><div class="ico sun" style="background:var(--surface)">${I('target')}</div><div style="flex:1"><b>Luyện tập thêm về dạng bài này</b><span>AI tạo bộ câu hỏi tương tự · +5 XP mỗi câu đúng</span></div>${I('right')}</button>
+    <div class="col" style="gap:8px"><span class="xs faint b" style="letter-spacing:.06em">GỢI Ý LUYỆN TIẾP</span>
+      <div class="suggest"><button data-act="uiChatSuggest" data-v="Giải phương trình 2x² + 3x − 2 = 0">${I('spark')} Giải phương trình 2x² + 3x − 2 = 0</button><button data-act="uiChatSuggest" data-v="Tìm m để x² − 2mx + 4 = 0 có nghiệm kép">${I('spark')} Tìm m để x² − 2mx + 4 = 0 có nghiệm kép</button><button data-act="uiChatSuggest" data-v="Khi nào phương trình bậc hai vô nghiệm?">${I('spark')} Khi nào phương trình bậc hai vô nghiệm?</button></div></div>
+
+    ${S.chatFollowups.map(x=>`<div class="msg-u">${esc(x.text)} ${x.file?'(kèm ảnh)':''}</div><div class="msg-meta">Vừa thêm · bản mô phỏng</div><div class="msg-ai"><div class="ai-head"><span class="ai-dot">${I('spark')}</span><b class="sm">AI Study Mentor</b></div><p class="sm muted">Câu hỏi được ghi nhận trong prototype. Khi kết nối AI, câu trả lời sẽ xuất hiện ở đây.</p></div>`).join('')}
   </div></div>
-  <div class="composer"><button class="round" aria-label="Đính kèm ảnh" data-act="noop">${I('image')}</button><div class="in"><input id="chat-in" placeholder="Hỏi tiếp về bài này…" aria-label="Hỏi tiếp"></div><button class="round send" data-act="send" aria-label="Gửi">${I('send')}</button></div>`;
+  ${chatComposer()}${chatExtraSheets()}`;
 }
 def('m-chat', { g:'Trang chủ & Hỏi AI', name:'Hội thoại & câu trả lời AI', codes:['F08','F09','F10','F11','F12','F13','F14','F15','F18','F33','F59'],
-  desc:'Câu trả lời có cấu trúc: môn học & độ khó do AI nhận diện, lời giải từng bước, khái niệm chính, lỗi thường gặp và câu hỏi gợi ý tiếp theo.',
-  notes:['Bấm "Giải thích thêm" để xem phần cải thiện câu trả lời (F11).','Bookmark ở thanh trên hoặc dưới câu trả lời (F18).','"Báo sai" mở form phản hồi gắn kèm câu trả lời (F59).','Mọi tin nhắn tự lưu và đồng bộ (F15).'],
+  desc:'Một màn Chat thống nhất cho cả tạo câu hỏi mới và đọc hội thoại cũ. Nhập văn bản, đính kèm ảnh/PDF, chọn kiểu giải thích và gửi ở thanh soạn phía dưới.',
+  notes:['Home hoặc tab Hỏi AI vào ngay hội thoại mới, không qua biểu mẫu màn 08.','Thử phát hiện trùng: chọn gợi ý Giải phương trình rồi Gửi, hoặc mở màn 09 Kiểm tra câu hỏi trùng từ danh sách prototype.','Hội thoại cũ được mở riêng theo ID từ Lịch sử.','Chạm + để thêm ảnh/PDF, đổi kiểu giải thích ngay ở composer.','Giải thích chi tiết có thể rút gọn; khái niệm và lỗi thường gặp mở khi cần.','Bookmark chỉ ở thanh tiêu đề, không lặp ở dưới câu trả lời.','Gợi ý câu hỏi điền vào composer; nội dung AI phản hồi sau khi gửi chỉ là mô phỏng.','"Báo sai" mở phản hồi và nút Luyện tập mở popup tạo bài.'],
   body: chatBody });
 
 def('m-practice-sheet', { g:'Trang chủ & Hỏi AI', name:'Tạo luyện tập từ hội thoại', codes:['F21','F23','F24','F25','F26'],
@@ -966,14 +1732,14 @@ def('m-offline-ask', { g:'Trang chủ & Hỏi AI', name:'Hỏi khi ngoại tuy�
   enter:()=>{ S.online=false; },
   body:()=> appbar({back:'m-home', title:'Hội thoại mới', sub:S.online?'Đang gửi câu hỏi đã lưu…':'Ngoại tuyến · lưu trên máy'}) + `<div class="content"><div class="chat">
     <div class="card flat row" style="gap:10px;align-items:flex-start">${I('cloud')}<p class="xs muted">Câu hỏi được lưu an toàn trên máy và tự gửi khi có mạng. Khi chờ, bạn vẫn xem lại 24 hội thoại và làm 3 game đã tải.</p></div>
-    <div class="msg-u ${S.online?'':'pending'}">Tính tích phân ∫₀¹ x·eˣ dx</div>
+    <div class="msg-u ${S.online?'':'pending'}">${esc(S.askDraft||'Tính tích phân ∫₀¹ x·eˣ dx')}</div>
     <div class="msg-meta">${S.online?`${I('check')} Đã gửi lúc 09:20`:`${I('clock')} Sẽ gửi khi có mạng`}</div>
     ${S.online?`<div class="msg-ai"><div class="ai-head"><span class="ai-dot">${I('spark')}</span><b class="sm" style="flex:1">AI Study Mentor</b><span class="tag teal">Toán</span></div><div class="row" style="gap:10px"><div class="typing"><i></i><i></i><i></i></div><span class="xs faint">Đang phân tích câu hỏi…</span></div></div>`
       :`<div class="col" style="gap:8px;margin-top:6px"><span class="xs faint b" style="letter-spacing:.06em">VẪN DÙNG ĐƯỢC KHI OFFLINE</span>
        <button class="card row" data-go="m-history" style="gap:10px;width:100%;text-align:left"><div class="ico sm">${I('clock')}</div><div style="flex:1"><b class="sm">Xem lại hội thoại đã lưu</b><p class="xs faint">24 hội thoại trên máy</p></div>${I('right')}</button>
        <button class="card row" data-go="m-game" style="gap:10px;width:100%;text-align:left"><div class="ico sm coral">${I('game')}</div><div style="flex:1"><b class="sm">Làm game đã tải</b><p class="xs faint">Chấm ngay trên máy, đồng bộ sau</p></div>${I('right')}</button></div>`}
   </div></div>
-  <div class="composer"><button class="round" disabled aria-label="Đính kèm" style="opacity:.4">${I('image')}</button><div class="in"><input id="off-in" placeholder="Tiếp tục soạn câu hỏi…" aria-label="Soạn câu hỏi"></div><button class="round send" data-act="noop" aria-label="Lưu">${I('send')}</button></div>` });
+  <div class="composer"><button class="round" disabled aria-label="Đính kèm" style="opacity:.4">${I('image')}</button><div class="in"><input id="off-in" placeholder="Tiếp tục soạn câu hỏi…" aria-label="Soạn câu hỏi"></div><button class="round send" data-act="uiOfflineSave" aria-label="Lưu câu hỏi">${I('send')}</button></div>` });
 
 def('m-guard', { g:'Trang chủ & Hỏi AI', name:'Nội dung bị chặn & hết lượt', codes:['F45','F44'],
   desc:'Trạng thái lỗi của hỏi đáp: nội dung không phù hợp bị chặn, gửi quá nhanh (spam) và hết quota 30 câu/ngày.',
@@ -999,11 +1765,11 @@ def('m-history', { g:'Lịch sử & Thư viện', name:'Lịch sử câu hỏi',
     const subs = ['Tất cả','Toán','Vật lý','Hóa học','Tiếng Anh','Ngữ văn'];
     let rows = HIST.filter(h => (S.histTab!=='bm' || h.bm) && (S.histSubject==='Tất cả' || h.s===S.histSubject));
     const list = S.histTab==='subject' ? `<div class="opt-grid">${[['Toán',12,3],['Vật lý',8,1],['Hóa học',6,1],['Tiếng Anh',5,1],['Ngữ văn',3,0],['Sinh học',2,0]].map(x=>`<button class="opt" data-go="m-subject" style="gap:8px">${subjIco(x[0])}<b>${x[0]}</b><span>${x[1]} hội thoại · ${x[2]} game</span></button>`).join('')}</div>`
-      : `<div class="card list" style="padding:2px 14px" id="hlist">${rows.map(h=>`<button class="li" data-go="m-chat" data-q="${esc(h.q.toLowerCase()+' '+h.s.toLowerCase())}">${subjIco(h.s)}<div class="t"><b>${h.q}</b><span>${h.s} · ${h.t} · ${h.n} tin</span></div><span class="col" style="gap:4px;align-items:flex-end">${h.bm?`<span style="color:var(--sun-strong)">${I('bookmark')}</span>`:''}${h.off?`<span class="faint" title="Có sẵn offline">${I('download')}</span>`:''}</span></button>`).join('')}
+      : `<div class="card list" style="padding:2px 14px" id="hlist">${rows.map(h=>`<button class="li" data-act="openHistoryChat" data-hid="${h.id}" data-q="${esc(h.q.toLowerCase()+' '+h.s.toLowerCase())}">${subjIco(h.s)}<div class="t"><b>${h.q}</b><span>${h.s} · ${h.t} · ${h.n} tin</span></div><span class="col" style="gap:4px;align-items:flex-end">${h.bm?`<span style="color:var(--sun-strong)">${I('bookmark')}</span>`:''}${h.off?`<span class="faint" title="Có sẵn offline">${I('download')}</span>`:''}</span></button>`).join('')}
         </div><div class="empty" id="hempty" hidden><div class="ico">${I('search')}</div><b style="color:var(--ink)">Không tìm thấy câu hỏi phù hợp</b><span class="sm">Thử từ khóa khác hoặc bỏ bộ lọc môn học.</span></div>`;
-    return appbar({title:'Lịch sử & Thư viện', sub:'86 hội thoại · tự động lưu', right:`<button class="hbtn" data-go="m-bookmarks" aria-label="Đã lưu">${I('bookmark')}</button>`}) + content(`
+    return appbar({title:'Lịch sử & Thư viện', sub:'86 hội thoại · tự động lưu', right:''}) + content(`
       <div class="input">${I('search')}<input id="hq" data-inp="hq" placeholder="Tìm câu hỏi đã hỏi…"></div>
-      <div class="tabs">${[['all','Tất cả'],['bm','Đã đánh dấu'],['subject','Theo môn']].map(t=>`<button data-act="htab" data-v="${t[0]}" aria-pressed="${S.histTab===t[0]}">${t[1]}</button>`).join('')}</div>
+      <div class="tabs"><button data-act="htab" data-v="all" aria-pressed="${S.histTab==='all'}">Tất cả</button><button data-go="m-bookmarks">Đã lưu</button><button data-act="htab" data-v="subject" aria-pressed="${S.histTab==='subject'}">Theo môn</button></div>
       ${S.histTab!=='subject'?`<div class="chips scroll">${subs.map(s=>`<button class="chip" data-act="hsub" data-v="${s}" aria-pressed="${S.histSubject===s}">${s}</button>`).join('')}</div>`:''}
       ${rows.length||S.histTab==='subject'?list:`<div class="empty"><div class="ico sun">${I('bookmark')}</div><b style="color:var(--ink)">Chưa có câu nào ở mục này</b><span class="sm">Nhấn biểu tượng dấu trang trong câu trả lời để lưu lại.</span></div>`}
     `) + tabbar('m-history');
@@ -1023,7 +1789,7 @@ def('m-subject', { g:'Lịch sử & Thư viện', name:'Thư viện theo môn', 
       <button class="btn sm" data-go="m-create-game" style="align-self:flex-start">Tạo bộ ôn tập</button>
     </div>
     <div class="h-sec"><h4>Hội thoại</h4><span class="xs faint">Mới nhất</span></div>
-    <div class="card list" style="padding:2px 14px">${HIST.filter(h=>h.s==='Toán').map(h=>`<button class="li" data-go="m-chat">${subjIco(h.s)}<div class="t"><b>${h.q}</b><span>${h.t}</span></div>${h.bm?`<span style="color:var(--sun-strong)">${I('bookmark')}</span>`:''}</button>`).join('')}</div>
+    <div class="card list" style="padding:2px 14px">${HIST.filter(h=>h.s==='Toán').map(h=>`<button class="li" data-act="openHistoryChat" data-hid="${h.id}">${subjIco(h.s)}<div class="t"><b>${h.q}</b><span>${h.t}</span></div>${h.bm?`<span style="color:var(--sun-strong)">${I('bookmark')}</span>`:''}</button>`).join('')}</div>
     <div class="h-sec"><h4>Game của môn này</h4></div>
     <button class="card row" data-go="m-stages" style="gap:12px;text-align:left;width:100%"><div class="ico coral">${I('game')}</div><div style="flex:1"><b class="sm">Phương trình bậc hai</b><p class="xs faint">Standard · 3 màn · đang ở Màn 2</p></div>${I('right')}</button>`) });
 
@@ -1035,7 +1801,7 @@ def('m-bookmarks', { g:'Lịch sử & Thư viện', name:'Câu trả lời đã 
       <div class="ico sun">${I('bell')}</div><div style="flex:1"><b class="sm">Nhắc ôn tập lúc 20:00</b><p class="xs faint">Gửi thông báo khi có câu đã lưu chưa ôn</p></div>
       <button class="switch" role="switch" aria-checked="${S.remind!==false}" data-act="remind" aria-label="Nhắc ôn tập"></button>
     </div>
-    ${HIST.filter(h=>h.bm).map((h,i)=>`<button class="card col" data-go="m-chat" style="gap:8px;text-align:left;width:100%">
+    ${HIST.filter(h=>h.bm).map((h,i)=>`<button class="card col" data-act="openHistoryChat" data-hid="${h.id}" style="gap:8px;text-align:left;width:100%">
       <div class="row between"><span class="row" style="gap:8px">${subjIco(h.s)}<span class="xs faint">${h.s} · ${h.t}</span></span>${i===0?`<span class="tag ok">${I('check')} Đã ôn hôm nay</span>`:xpTag(2)}</div>
       <b class="sm">${h.q}</b>
       <p class="xs muted">${i===0?'Δ = 1 &gt; 0 ⇒ hai nghiệm phân biệt x₁ = 3, x₂ = 2. Khái niệm chính: biệt thức, công thức nghiệm, Vi-ét.':i===1?'Cân bằng theo nguyên tố O trước: 3Fe + 2O₂ → Fe₃O₄. Kiểm tra lại số nguyên tử mỗi vế.':'Phương trình có nghiệm kép khi Δ′ = m² − m − 2 = 0 ⇒ m = −1 hoặc m = 2.'}</p>
@@ -1043,21 +1809,22 @@ def('m-bookmarks', { g:'Lịch sử & Thư viện', name:'Câu trả lời đã 
 
 /* ---- Group 4: Game & Luyện tập ---- */
 function gameHub(){
-  return appbar({title:'Game & Luyện tập', sub:'Tạo trò chơi theo chủ đề bạn muốn', right:`<button class="hbtn" data-go="m-create-game" aria-label="Tạo game">${I('plus')}</button>`}) + content(`
+  return appbar({title:'Game & Luyện tập', sub:'Tạo trò chơi theo chủ đề bạn muốn', right:''}) + content(`
     <button class="card col" data-go="m-create-game" style="background:var(--coral);border:0;color:#3A0A14;text-align:left;width:100%;gap:10px;position:relative;overflow:hidden">
       <span style="position:absolute;right:-20px;top:-20px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.22)"></span>
       <div class="row" style="gap:10px"><div class="ico" style="background:rgba(255,255,255,.6);color:#3A0A14">${I('plus')}</div><div><b style="font-size:16px;font-family:var(--f-display)">Tạo trò chơi mới</b><p class="xs">Nhập chủ đề, AI tạo 3 màn Dễ → Khó hoặc 1 bài Exam có giờ</p></div></div>
       <span class="xs b">Còn 8/10 lượt tạo hôm nay</span>
     </button>
-    <div class="chips scroll">${['Tất cả','Standard','Exam','Luyện tập','Đã tải về'].map((c,i)=>`<button class="chip" aria-pressed="${i===0}" data-act="noop">${c}</button>`).join('')}</div>
-    ${GAMES.map(g=>{
+    <div class="chips scroll">${[['all','Tất cả'],['STANDARD','Standard'],['EXAM','Exam'],['PRACTICE','Luyện tập'],['downloaded','Đã tải về']].map(([v,c])=>`<button class="chip" aria-pressed="${S.gameFilter===v}" data-act="uiGameFilter" data-v="${v}">${c}</button>`).join('')}</div>
+    ${GAMES.filter(g=>S.gameFilter==='all'||(S.gameFilter==='downloaded'?g.dl:g.mode===S.gameFilter)).map(g=>{
       const tag = g.mode==='STANDARD'?'<span class="tag teal">STANDARD · 3 màn</span>':g.mode==='EXAM'?`<span class="tag coral">${I('timer')} EXAM · ${g.n} câu · ${g.min} phút</span>`:'<span class="tag sun">LUYỆN TẬP · từ hội thoại</span>';
       const target = g.mode==='STANDARD'?'m-stages':g.mode==='EXAM'?'m-exam':'m-quiz';
       const prog = g.prog?`<div class="row" style="gap:6px">${g.prog.map((p,i)=>`<div style="flex:1" class="col" ><div class="bar ${['','sun','coral'][i]}" style="height:6px"><i style="width:${p*100}%"></i></div><span class="xs faint">${['Dễ','Trung bình','Khó'][i]}</span></div>`).join('')}</div>`:`<div class="row xs muted" style="gap:6px">${I('star')} Điểm cao nhất ${g.best}</div>`;
       return `<button class="card col" data-go="${target}" style="gap:10px;text-align:left;width:100%">
-        <div class="row between">${tag}${g.dl?`<span class="tag">${I('download')} Chơi offline</span>`:`<span class="tag ok">${I('check')} Hoàn thành</span>`}</div>
+        <div class="row between game-card-top">${tag}${g.dl?`<span class="tag">${I('download')} Chơi offline</span>`:`<span class="tag ok">${I('check')} Hoàn thành</span>`}</div>
         <div><b style="font-size:15px">${g.topic}</b><p class="xs faint">${g.type}</p></div>${prog}</button>`;
-    }).join('')}`) + tabbar('m-game');
+    }).join('')}
+    ${!GAMES.some(g=>S.gameFilter==='all'||(S.gameFilter==='downloaded'?g.dl:g.mode===S.gameFilter))?`<p class="game-filter-empty">Chưa có game ở mục này. Chọn bộ lọc khác để xem.</p>`:''}`) + tabbar('m-game');
 }
 def('m-game', { g:'Game & Luyện tập', name:'Danh sách game', codes:['F21','F22','F46'], tab:'m-game',
   desc:'Trung tâm luyện tập: tạo game mới, xem các game Standard, Exam và bộ luyện tập từ hội thoại; game đã tải chơi được khi offline.',
@@ -1076,7 +1843,7 @@ def('m-create-game', { g:'Game & Luyện tập', name:'Popup tạo trò chơi', 
       <button class="opt" data-act="gmode" data-v="STANDARD" aria-pressed="${!ex}"><b>${I('layers')} Standard</b><span>3 màn Dễ → Khó · 10 câu/màn · không tính giờ</span></button>
       <button class="opt" data-act="gmode" data-v="EXAM" aria-pressed="${ex}"><b>${I('timer')} Exam</b><span>1 bài kiểm tra có giờ · tối đa 20 câu</span></button>
     </div>
-    <div class="field"><label for="g-topic">Chủ đề mong muốn</label><div class="input">${I('hash')}<input id="g-topic" value="${esc(g.topic)}"></div><span class="help">Ví dụ: "Thì hiện tại hoàn thành", "Định luật II Newton"</span></div>
+    <div class="field"><label for="g-topic">Chủ đề mong muốn</label><div class="input">${I('hash')}<input id="g-topic" data-inp="gameTopic" value="${esc(g.topic)}" maxlength="160"></div><span class="help">Ví dụ: "Thì hiện tại hoàn thành", "Định luật II Newton"</span></div>
     <div class="col" style="gap:8px"><span class="sm b">Loại câu hỏi</span><div class="chips">${types.map(t=>`<button class="chip" data-act="gtype" data-v="${t}" aria-pressed="${g.type===t}">${TYPE_LABEL[t]}</button>`).join('')}</div></div>
     ${ex?`
       <div class="opt-grid">
@@ -1138,22 +1905,24 @@ def('m-exam', { g:'Game & Luyện tập', name:'Bài kiểm tra Exam có giờ',
   enter:()=>{ if(!S.examLeft || S.examLeft<5) S.examLeft = 11*60+24; },
   body:()=>{
     const mm = s => `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
-    const done=[1,2,3,4,5,7], flag=[6];
+    const done=[1,2,3,4,5,7], flag=[6,...(S.examFlag?[8]:[])];
+    const cur=Number(S.examAt||8);
     return `<div class="appbar"><button class="hbtn" data-go="m-game" aria-label="Thoát">${I('x')}</button><h3>Exam: Cân bằng PTHH<span class="sub">15 câu · Trộn độ khó</span></h3><span class="timer" id="examTimer">${I('timer')} ${mm(S.examLeft||0)}</span></div>`
     + content(`
       <div class="card col" style="gap:10px;padding:12px">
         <div class="row between xs"><b>Đã làm 7/15</b><span class="faint">Bấm số để chuyển câu</span></div>
-        <div style="display:grid;grid-template-columns:repeat(8,1fr);gap:6px">${Array.from({length:15},(_,i)=>{const n=i+1; const cur=n===8; const st=cur?'background:var(--teal);color:var(--on-teal);border-color:var(--teal)':done.includes(n)?'background:var(--teal-soft);color:var(--teal-strong);border-color:transparent':flag.includes(n)?'border-color:var(--sun);color:var(--sun-strong)':''; return `<button data-act="noop" class="num" style="height:32px;border-radius:9px;border:1.5px solid var(--line);font-size:12px;font-weight:700;${st}">${n}</button>`;}).join('')}</div>
+        <div class="exam-grid" role="group" aria-label="Chuyển đến câu hỏi">${Array.from({length:15},(_,i)=>{const n=i+1;return `<button data-act="uiExamJump" data-v="${n}" aria-label="Câu ${n}" aria-current="${n===cur}" data-done="${done.includes(n)}" data-flag="${flag.includes(n)}" class="num">${n}</button>`;}).join('')}</div>
       </div>
-      <div class="qcard"><div class="row between"><span class="tag coral">Câu 8 · Khó · 30 điểm</span><button class="xs b row" style="gap:4px;color:var(--sun-strong)" data-act="noop">${I('flag')} Xem lại</button></div><p class="q">${EXAMQ.q}</p></div>
-      <div class="col" style="gap:10px">${EXAMQ.opts.map((o,k)=>`<button class="ans ${S.examPick===k?'sel':''}" data-act="epick" data-v="${k}"><span class="k" style="${S.examPick===k?'background:var(--teal);color:var(--on-teal)':''}">${'ABCD'[k]}</span>${o}</button>`).join('')}</div>
-      <p class="xs faint row" style="gap:6px">${I('info')} Chế độ kiểm tra: đáp án và giải thích hiện sau khi nộp bài.</p>`)
-    + `<div class="composer"><button class="btn ghost" style="flex:1" data-act="noop">${I('left')} Câu 7</button><button class="btn" style="flex:1" data-act="examSubmit">Nộp bài</button></div>`
+             ${cur===8?`<div class="qcard"><div class="row between"><span class="tag coral">Câu 8 · Khó · 30 điểm</span><button class="xs b row" style="gap:4px;color:var(--sun-strong);min-height:44px" data-act="uiExamFlag">${I('flag')} ${S.examFlag?'Bỏ đánh dấu':'Xem lại'}</button></div><p class="q">${EXAMQ.q}</p></div>
+       <div class="col" style="gap:10px">${EXAMQ.opts.map((o,k)=>`<button class="ans ${S.examPick===k?'sel':''}" data-act="epick" data-v="${k}"><span class="k" style="${S.examPick===k?'background:var(--teal);color:var(--on-teal)':''}">${'ABCD'[k]}</span>${o}</button>`).join('')}</div>`:
+       `<div class="qcard"><span class="tag info">Câu ${cur} / 15</span><h4>Nội dung câu này chưa có trong bản demo</h4><p class="sm muted">Bảng số đã hoạt động để minh họa điều hướng. Prototype hiện cung cấp đáp án mẫu cho Câu 8; trong ứng dụng thật, dữ liệu mỗi câu sẽ được tải từ đề.</p><button class="btn sm soft" data-act="uiExamJump" data-v="8">Quay lại Câu 8</button></div>`}
+<p class="xs faint row" style="gap:6px">${I('info')} Chế độ kiểm tra: đáp án và giải thích hiện sau khi nộp bài.</p>`)
+    + `<div class="composer"><button class="btn ghost" style="flex:1" data-act="uiExamPrev" ${cur===1?'disabled':''}>${I('left')} Câu trước</button><button class="btn" style="flex:1" data-act="examSubmit">Nộp bài</button></div>`
     + (S.examConfirm?`<div class="scrim center"><div class="dialog"><div class="ico coral">${I('alert')}</div><h4>Nộp bài khi còn 8 câu chưa làm?</h4><p class="sm muted">Câu chưa làm được tính 0 điểm. Bạn còn ${mm(S.examLeft||0)} để làm tiếp.</p><button class="btn block" data-act="examDone">Nộp bài</button><button class="btn block ghost" data-act="examCancel">Làm tiếp</button></div></div>`:'');
   } });
 
 def('m-result', { g:'Game & Luyện tập', name:'Kết quả & đồng bộ bài làm', codes:['F27','F23','F33','F47','F30'],
-  desc:'Kết quả màn chơi: điểm, số câu đúng, XP. Bài làm nằm trong Outbox với trạng thái Chờ đồng bộ → Đang đồng bộ → Đã đồng bộ; server chấm xác minh trước khi cộng XP.',
+  desc:'Kết quả chấm điểm và XP được tính trên thiết bị; bài làm có trạng thái Chờ đồng bộ → Đang đồng bộ → Đã đồng bộ.',
   notes:['Bấm "Đồng bộ ngay" để xem chuyển trạng thái (tắt mạng để thấy nút bị khóa).','Danh sách câu trả lời cho phép bật "Cần ghi nhớ" để ôn tập.','Làm lại một màn đã xong nhận +2 XP, tối đa 1 lần/ngày.'],
   body:()=>{
     const st = S.sync;
@@ -1167,7 +1936,7 @@ def('m-result', { g:'Game & Luyện tập', name:'Kết quả & đồng bộ bà
       </div>
       <div class="card col" style="gap:10px">
         <div class="row between"><b class="sm">Trạng thái bài làm</b>${syncTag}</div>
-        <p class="xs muted">${st==='SYNCED'?'Server đã chấm xác minh: 8/10 câu đúng. +40 XP đã cộng vào tài khoản.':'Bài làm đã chấm trên máy và lưu an toàn. XP được cộng chính thức sau khi server chấm xác minh.'}</p>
+        <p class="xs muted">${st==='SYNCED'?'Bài làm và XP đã đồng bộ thành công. Điểm được tính ngay trên thiết bị.':'Đã chấm bài và tính XP trên thiết bị. Kết quả được lưu cục bộ và sẽ đồng bộ khi có mạng.'}</p>
         ${st==='SYNCED'?'':`<button class="btn sm ${S.online?'':'ghost'}" data-act="syncNow" ${S.online&&st!=='SYNCING'?'':'disabled'}>${I('sync')} ${S.online?'Đồng bộ ngay':'Đang ngoại tuyến · sẽ tự đồng bộ'}</button>`}
       </div>
       <div class="h-sec"><h4>Xem lại câu trả lời</h4><span class="xs faint">Bật để thêm vào bộ ôn tập</span></div>
@@ -1177,39 +1946,52 @@ def('m-result', { g:'Game & Luyện tập', name:'Kết quả & đồng bộ bà
   } });
 
 /* ---- Group 5: Tiến độ & Thành tích ---- */
+/* ---- Progress: decisions first, detail charts on demand ---- */
+const UI_PROGRESS_DATA={
+  week:{label:'Tuần 04/11 – 10/11',accuracy:82,questions:42,review:'3g 20p',xp:245,trend:'Tăng 6 điểm % so với tuần trước',activity:[['T2',5],['T3',8],['T4',4],['T5',9],['T6',6],['T7',3],['CN',7]],subjects:[['Toán',24],['Vật lý',9],['Hóa học',5],['Tiếng Anh',3],['Ngữ văn',1]],types:[['Trắc nghiệm',88],['Điền trống',79],['Trả lời ngắn',71]]},
+  month:{label:'Tháng 11/2026',accuracy:79,questions:164,review:'11g 40p',xp:910,trend:'Tăng 4 điểm % so với tháng trước',activity:[['T1',31],['T2',43],['T3',46],['T4',44]],subjects:[['Toán',82],['Vật lý',37],['Hóa học',21],['Tiếng Anh',15],['Ngữ văn',9]],types:[['Trắc nghiệm',84],['Điền trống',77],['Trả lời ngắn',72]]},
+  all:{label:'Từ khi bắt đầu',accuracy:76,questions:584,review:'44g 10p',xp:3150,trend:'Tổng hợp từ những lần làm đầu',activity:[['T7',67],['T8',88],['T9',112],['T10',147],['T11',170]],subjects:[['Toán',241],['Vật lý',118],['Hóa học',96],['Tiếng Anh',82],['Ngữ văn',47]],types:[['Trắc nghiệm',82],['Điền trống',73],['Trả lời ngắn',67]]}
+};
+function uiProgressChart(d){
+  if(S.uiChart==='activity'){
+    const mx=Math.max(...d.activity.map(x=>x[1]));
+    return `<div class="focus-vbars" aria-label="Biểu đồ câu hỏi theo thời gian">${d.activity.map(v=>`<div class="focus-vbar"><strong class="num">${v[1]}</strong><i style="height:${Math.max(10,Math.round(v[1]/mx*76))}px"></i><small>${v[0]}</small></div>`).join('')}</div>`;
+  }
+  const rows=S.uiChart==='subjects'?d.subjects:d.types;
+  const mx=S.uiChart==='subjects'?Math.max(...rows.map(x=>x[1])):100;
+  return `<div class="focus-bars">${rows.map(r=>`<div class="focus-barline"><span>${r[0]}</span><div class="bar"><i style="width:${Math.round(r[1]/mx*100)}%"></i></div><b class="num">${r[1]}${S.uiChart==='types'?'%':''}</b></div>`).join('')}</div>`;
+}
 def('m-progress', { g:'Tiến độ & Thành tích', name:'Tiến độ học tập', codes:['F28','F29','F30','F31','F32'], tab:'m-progress',
-  desc:'Thống kê tổng số câu hỏi, môn học dùng nhiều, độ chính xác (chỉ lần làm đầu), thời gian ôn tập và nhận xét tiến độ do AI tạo.',
-  notes:['Độ chính xác = số câu đúng / tổng câu đã làm, chỉ tính lần làm đầu (D5).','Thời gian ôn = tổng thời gian các lần làm lại quiz (D11).','Nhận xét AI dùng tác vụ insight qua AI Gateway.'],
-  body:()=> appbar({title:'Tiến độ học tập', sub:'Tuần 04/11 – 10/11', right:`<button class="hbtn" data-go="m-level" aria-label="Cấp độ">${I('award')}</button>`}) + content(`
-    <div class="tabs"><button aria-pressed="true" data-act="noop">Tuần</button><button aria-pressed="false" data-act="noop">Tháng</button><button aria-pressed="false" data-act="noop">Tất cả</button></div>
-    <div class="kpis">
-      <div class="kpi"><span class="l">Tổng câu hỏi</span><div class="v">42</div><span class="delta up">↑ 12 so với tuần trước</span></div>
-      <div class="kpi"><span class="l">Độ chính xác quiz</span><div class="v">82%</div><span class="delta up">↑ 6 điểm %</span></div>
-      <div class="kpi"><span class="l">Thời gian ôn tập</span><div class="v">3g 20p</div><span class="xs faint">5 lần làm lại</span></div>
-      <div class="kpi"><span class="l">XP tuần này</span><div class="v">245</div><span class="xs faint">Hạng 12 toàn cầu</span></div>
-    </div>
-    <div class="card col" style="gap:4px">
-      <div class="h-sec"><h4>Câu hỏi mỗi ngày</h4><span class="xs faint">Tổng 128 từ khi bắt đầu</span></div>
-      <div class="vbars">${[['T2',5],['T3',8],['T4',4],['T5',9],['T6',6],['T7',3],['CN',7]].map((d,i)=>`<div class="c ${i===6?'now':''}"><span class="num">${d[1]}</span><i style="height:${d[1]*9}px"></i><span>${d[0]}</span></div>`).join('')}</div>
-    </div>
-    <div class="card col">
-      <div class="h-sec"><h4>Môn học dùng nhiều nhất</h4></div>
-      <div class="hbars">${[['Toán',46,100,''],['Vật lý',28,61,'sun'],['Hóa học',22,48,'coral'],['Tiếng Anh',18,39,''],['Ngữ văn',14,30,'sun']].map(r=>`<div class="r"><span class="muted">${r[0]}</span><div class="bar ${r[3]}"><i style="width:${r[2]}%"></i></div><b class="num" style="text-align:right">${r[1]}</b></div>`).join('')}</div>
-    </div>
-    <div class="card col">
-      <div class="h-sec"><h4>Độ chính xác theo dạng câu</h4></div>
-      <div class="hbars">${[['Trắc nghiệm',88],['Điền trống',79],['Trả lời ngắn',71]].map(r=>`<div class="r" style="grid-template-columns:90px 1fr 36px"><span class="muted">${r[0]}</span><div class="bar"><i style="width:${r[1]}%"></i></div><b class="num" style="text-align:right">${r[1]}%</b></div>`).join('')}</div>
-    </div>
-    <div class="card col" style="background:var(--teal-soft);border-color:transparent;gap:10px">
-      <div class="row" style="gap:10px"><span class="ai-dot" style="background:var(--surface)">${I('spark')}</span><b class="sm" style="flex:1">Nhận xét từ AI</b><span class="xs faint">Cập nhật hôm nay</span></div>
-      <p class="sm">Độ chính xác chủ đề <b>Phương trình bậc hai</b> tăng từ 64% lên 82% trong tuần. Bạn còn hay nhầm dấu khi b âm. Gợi ý: làm thêm 10 câu dạng "tìm m để có nghiệm kép" trước thứ Sáu.</p>
-      <p class="sm">Môn <b>Vật lý</b> có ít bài luyện tập so với số câu hỏi. Hãy thử một game Standard về Định luật Newton.</p>
-      <button class="btn sm" style="align-self:flex-start" data-go="m-create-game">Tạo bài ôn theo gợi ý</button>
-    </div>
-    <div class="opt-grid">
-      <button class="opt" data-go="m-level" style="gap:8px"><div class="ico sun sm">${I('award')}</div><b>Cấp độ & phần thưởng</b><span>Cấp 4 · 1 quà chưa nhận</span></button>
-      <button class="opt" data-go="m-leaderboard" style="gap:8px"><div class="ico info sm">${I('trophy')}</div><b>Bảng xếp hạng</b><span>Hạng 12 tuần này</span></button>
-    </div>`) + tabbar('m-progress') });
+  desc:'Ưu tiên nhận xét học tập có thể hành động; gộp 4 KPI trong 1 card và chuyển 3 biểu đồ bằng tab để giảm cuộn.',
+  notes:['Chọn Tuần, Tháng hoặc Tất cả để cập nhật thống kê minh họa.','Chuyển tab Hoạt động / Môn học / Dạng câu để xem đủ 3 biểu đồ nhưng chỉ hiển thị một lúc một biểu đồ.','Nhấn Xem thêm nhận xét để đọc góp ý môn Vật lý; dùng nút Luyện 10 câu để mở chức năng tạo Game.'],
+  body:()=>{const d=UI_PROGRESS_DATA[S.uiRange]||UI_PROGRESS_DATA.week;return appbar({title:'Tiến độ học tập',sub:d.label}) + content(`
+    <div class="focus-range" role="group" aria-label="Chọn khoảng thời gian">${[['week','Tuần'],['month','Tháng'],['all','Tất cả']].map(x=>`<button data-act="uiRange" data-v="${x[0]}" aria-pressed="${S.uiRange===x[0]}">${x[1]}</button>`).join('')}</div>
+    ${S.uiRange!=='week'?`<p class="ui-demo-notice">Số liệu ${S.uiRange==='month'?'tháng':'tổng hợp'} là dữ liệu minh họa giao diện, chưa kết nối hệ thống.</p>`:''}
+    <section class="focus-insight" aria-label="Nhận xét AI">
+      <div class="focus-insight-top">${I('spark')} <span>NHẬN XÉT TỪ AI</span><span class="focus-meta">Cập nhật hôm nay</span></div>
+      <h4>Bạn đang tiến bộ ở Toán!</h4>
+      <p>Độ chính xác phương trình bậc hai tăng từ <b>64% lên 82%</b>. Bạn vẫn hay nhầm dấu khi hệ số <b>b</b> âm.</p>
+      <div class="focus-insight-actions"><button class="btn sm" data-go="m-create-game">${I('target')} Tạo bài ôn</button><button class="focus-insight-more" data-act="uiMoreInsight" aria-expanded="${S.insightMore}">${S.insightMore?'Thu gọn':'Xem thêm'} ${I('down')}</button></div>
+      ${S.insightMore?`<div class="focus-extra-insight"><span class="ai-dot">${I('bulb')}</span><div><b>Vật lý cần luyện tập thêm</b><p>Số bài luyện tập còn ít so với số câu hỏi. Bạn có thể ôn Định luật Newton bằng game Standard.</p><button class="focus-insight-more" data-go="m-create-game">Tạo game Vật lý ${I('right')}</button></div></div>`:''}
+    </section>
+    <section style="display:flex;flex-direction:column;gap:8px">
+      <div class="focus-section-heading"><h4>Tổng quan học tập</h4></div>
+      <div class="focus-scorecard">
+        <div class="focus-score-main"><strong class="num">${d.accuracy}%</strong><span class="focus-grow"><b>Độ chính xác quiz</b><small>${d.trend}</small></span><span style="color:var(--teal-strong)">${I('chart')}</span></div>
+        <div class="focus-score-divider"></div>
+        <div class="focus-score-bottom"><div><b class="num">${d.questions}</b><span>Câu hỏi AI</span></div><div><b>${d.review}</b><span>Thời gian ôn</span></div><div><b class="num">${d.xp}</b><span>XP đạt được</span></div></div>
+      </div>
+    </section>
+    <section class="focus-charts" aria-label="Biểu đồ học tập">
+      <div class="focus-section-heading"><h4>Phân tích chi tiết</h4></div>
+      <div class="focus-chart-tabs" role="group" aria-label="Chọn biểu đồ">${[['activity','Hoạt động'],['subjects','Môn học'],['types','Dạng câu']].map(x=>`<button data-act="uiChart" data-v="${x[0]}" aria-pressed="${S.uiChart===x[0]}">${x[1]}</button>`).join('')}</div>
+      ${uiProgressChart(d)}
+    </section>
+    <section style="display:flex;flex-direction:column;gap:8px">
+      <div class="focus-section-heading"><h4>Thành tích</h4></div>
+      <div class="focus-achievement-row"><button class="focus-achievement" data-go="m-level">${I('award')} <span><b>Cấp độ & quà</b><small>Cấp 4 · 1 quà chờ nhận</small></span></button><button class="focus-achievement" data-go="m-leaderboard">${I('trophy')} <span><b>Bảng xếp hạng</b><small>Hạng 12 tuần này</small></span></button></div>
+    </section>
+  `,'pad focus-pad') + tabbar('m-progress');} });
 
 const REWARDS = {
   avatar:[ ['a1','Mặc định','Cấp 1','linear-gradient(135deg,#99F6E4,#FDA4AF)','own'], ['a2','Khung Lá non','Cấp 3','linear-gradient(135deg,#86EFAC,#14B8A6)','own'], ['a3','Khung Sóng biển','Cấp 4','linear-gradient(135deg,#38BDF8,#0D9488)','claim'], ['a4','Khung Hoàng kim','Cấp 6','linear-gradient(135deg,#FDE68A,#F59E0B)','lock'] ],
@@ -1282,9 +2064,9 @@ def('m-profile', { g:'Cá nhân & Bảo mật', name:'Hồ sơ & cài đặt', c
     const row = (ic,t,v,go,c='') => `<button class="li" ${go?`data-go="${go}"`:''}><div class="ico sm ${c}">${I(ic)}</div><div class="t"><b style="font-weight:500">${t}</b></div><span class="xs faint">${v||''}</span>${I('right','chev')}</button>`;
     const sw = (ic,t,on,act,c='') => `<div class="li"><div class="ico sm ${c}">${I(ic)}</div><div class="t"><b style="font-weight:500">${t}</b></div><button class="switch" role="switch" aria-checked="${on}" data-act="${act}" aria-label="${t}"></button></div>`;
     return appbar({back:'m-home', title:'Cá nhân'}) + content(`
-      <div class="card row" style="gap:14px"><div class="avatar lg">MA</div><div style="flex:1;min-width:0"><h3 style="font-size:18px">Minh Anh</h3><p class="xs muted">minhanh@example.com</p><div class="row" style="gap:6px;margin-top:6px"><span class="tag teal">Cấp 4</span><span class="tag">THPT · Lớp 11</span></div></div><button class="hbtn" data-act="noop" aria-label="Sửa hồ sơ">${I('edit')}</button></div>
+      <div class="card row" style="gap:14px"><div class="avatar lg">MA</div><div style="flex:1;min-width:0"><h3 style="font-size:18px">Minh Anh</h3><p class="xs muted">minhanh@example.com</p><div class="row" style="gap:6px;margin-top:6px"><span class="tag teal">Cấp 4</span><span class="tag">THPT · Lớp 11</span></div></div></div>
       <div class="col" style="gap:6px"><span class="xs faint b" style="letter-spacing:.06em">HỌC TẬP</span>
-        <div class="card list" style="padding:0 14px">${row('grad','Cấp học',S.edu,'m-setup')}${row('book','Môn quan tâm',S.subjects.slice(0,2).join(', ')+(S.subjects.length>2?` +${S.subjects.length-2}`:''),'m-setup')}${row('list','Phong cách giải thích',STYLES.find(s=>s[0]===S.style)[1],'m-setup')}</div></div>
+        <div class="card list" style="padding:0 14px">${row('grad','Cấp học',S.edu,'m-setup')}${(()=>{ const L=[...S.subjects, ...subjOtherList().map(esc)]; return row('book','Môn quan tâm',L.slice(0,2).join(', ')+(L.length>2?` +${L.length-2}`:''),'m-setup'); })()}${row('list','Phong cách giải thích',STYLES.find(s=>s[0]===S.style)[1],'m-setup')}</div></div>
       <div class="col" style="gap:6px"><span class="xs faint b" style="letter-spacing:.06em">ỨNG DỤNG</span>
         <div class="card list" style="padding:0 14px">${sw('bell','Thông báo nhắc ôn tập',S.remind!==false,'remind','sun')}${sw('moon','Giao diện tối',isDark(),'theme','info')}${row('palette','Giao diện & avatar','Ngọc lam','m-level','coral')}${row('sync','Đồng bộ & ngoại tuyến',S.sync==='SYNCED'?'Đã đồng bộ':'2 mục chờ','m-sync')}</div></div>
       <div class="col" style="gap:6px"><span class="xs faint b" style="letter-spacing:.06em">BẢO MẬT & HỖ TRỢ</span>
@@ -1325,7 +2107,7 @@ def('m-feedback', { g:'Cá nhân & Bảo mật', name:'Gửi phản hồi', code
       <div class="opt-grid">${[['ai_answer','Câu trả lời AI','Sai, thiếu hoặc khó hiểu','spark'],['bug','Báo lỗi','Ứng dụng chạy không đúng','alert'],['feature','Đề xuất tính năng','Ý tưởng mới cho ứng dụng','bulb'],['suggestion','Góp ý','Trải nghiệm, nội dung','msg']].map(o=>`<button class="opt" data-act="fbType" data-v="${o[0]}" aria-pressed="${S.fbType===o[0]}"><b class="row" style="gap:6px">${I(o[3])} ${o[1]}</b><span>${o[2]}</span></button>`).join('')}</div></div>
     ${S.fbType==='ai_answer'?`<div class="card flat row" style="gap:10px;padding:12px">${subjIco('Toán')}<div style="flex:1;min-width:0"><b class="sm">Phương trình bậc hai</b><p class="xs faint">Câu trả lời lúc 09:12 · đính kèm tự động</p></div>${I('check')}</div>`:''}
     <div class="field"><label for="fb-text">Mô tả chi tiết</label><textarea id="fb-text" class="ta">Ở bước 3, mình nghĩ nên giải thích vì sao chia cho 2a. Phần Vi-ét chưa nói khi nào dùng được.</textarea><span class="help">Không cần ghi thông tin cá nhân. Tối đa 1000 ký tự.</span></div>
-    <button class="card row" data-act="noop" style="gap:10px;border-style:dashed;text-align:left;width:100%"><div class="ico sm">${I('image')}</div><span class="sm muted" style="flex:1">Đính kèm ảnh chụp màn hình (không bắt buộc)</span>${I('plus')}</button>
+    <div class="card row" style="gap:10px;border-style:dashed;text-align:left;width:100%"><div class="ico sm">${I('image')}</div><span class="sm muted" style="flex:1">Đính kèm ảnh chụp màn hình <b>(chưa hỗ trợ trong bản demo)</b></span></div>
     <button class="btn block" data-act="sendFb">${I('send')} Gửi phản hồi</button>
     <div class="h-sec"><h4>Phản hồi đã gửi</h4></div>
     <div class="card list" style="padding:2px 14px">
@@ -1368,15 +2150,15 @@ Object.assign(ACT, {
   setupNext:()=>{ S.setupStep=Math.min(2,S.setupStep+1); render(); },
   setupPrev:()=>{ S.setupStep=Math.max(0,S.setupStep-1); render(); },
   setupDone:()=>{ S.setupStep=0; go('m-home'); setTimeout(()=>toast(`${I('check')} Đã lưu hồ sơ học tập`),50); },
-  askPhoto:()=>{ S.attach=true; go('m-ask'); },
+  askPhoto:()=>{ ACT.startNewChat();S.chatAttach=true;rerender(); },
   attach:()=>{ S.attach=true; rerender(); },
   unattach:()=>{ S.attached=false; rerender(); },
   closeSheet:(el,e)=>{ if(e.target.closest('.sheet') && !e.target.closest('[data-act="closeSheet"].hbtn')) return; S.attach=false; rerender(); },
-  pickFile:()=>{ S.attach=false; S.attached=true; rerender(); toast(`${I('check')} Đã thêm ảnh · AI sẽ đọc đề bài`); },
-  askNew:()=>{ go('m-chat'); setTimeout(()=>toast(`<span class="xp">+5 XP</span> Đã tạo hội thoại mới`),60); },
+  pickFile:()=>{ S.attach=false; S.attached=true; rerender(); toast(`${I('check')} Đã thêm ảnh mẫu (prototype)`); },
+  askNew:()=>{const d=S.duplicateDraft||{text:S.chatDraft,file:S.chatAttached,kind:S.chatAttachmentKind};S.chatMode='new';S.chatMessages.push({text:d.text,file:d.file,kind:d.kind,status:'sent'});S.chatDraft='';S.chatAttached=false;S.chatExtractedText=null;S.duplicateDraft=null;S.duplicateId=null;go('m-chat');setTimeout(()=>toast(`${I('info')} Câu hỏi đã được ghi nhận trong demo`),60);},
   bm:()=>{ S.bookmarked=!S.bookmarked; rerender(); toast(S.bookmarked?`${I('bookmark')} Đã lưu vào mục Đã đánh dấu`:'Đã bỏ đánh dấu'); },
   improve:()=>{ S.improved=true; rerender(); toast(`${I('wand')} AI đã bổ sung giải thích`); },
-  send:()=>{ const i=document.getElementById('chat-in'); if(i) i.value=''; toast(`<span class="xp">+5 XP</span> Đã gửi câu hỏi`); },
+  send:()=>ACT.uiChatSend(),
   toChat:(el,e)=>{ if(e.target.closest('.sheet')) return; go('m-chat'); },
   toGame:(el,e)=>{ if(e.target.closest('.sheet')) return; go('m-game'); },
   pdiff:el=>{ S.prac.diff=el.dataset.v; rerender(); },
@@ -1387,7 +2169,7 @@ Object.assign(ACT, {
   gtype:el=>{ S.game.type=el.dataset.v; rerender(); },
   gn:el=>{ S.game.n=Math.max(1,Math.min(20,S.game.n+ +el.dataset.d)); S.game.minutes=S.game.n; rerender(); },
   gm:el=>{ S.game.minutes=Math.max(1,Math.min(60,S.game.minutes+ +el.dataset.d)); rerender(); },
-  makeGame:()=>{ const ex=S.game.mode==='EXAM'; go(ex?'m-exam':'m-stages'); setTimeout(()=>toast(`${I('spark')} ${ex?`Đã tạo Exam ${S.game.n} câu`:'Đã tạo 3 màn · 30 câu'}`),60); },
+  makeGame:()=>{ const ex=S.game.mode==='EXAM'; if(!S.game.topic.trim()){toast(`${I('alert')} Hãy nhập chủ đề game`);return;} if(!S.online){toast(`${I('wifioff')} Cần có mạng để tạo game`);return;} S.examAt=8;S.examFlag=false;go(ex?'m-exam':'m-stages'); setTimeout(()=>toast(`${I('info')} Đang hiển thị ${ex?'Exam':'Game'} minh họa trong prototype`),60); },
   startQuiz:()=>{ S.quiz={i:0,picked:null,done:false,text:'',score:0,correct:0,log:[]}; go('m-quiz'); },
   pick:el=>{ const q=S.quiz; if(q.done) return; q.picked=+el.dataset.v; q.done=true; q.ok = q.picked===QUIZ[q.i].ans; if(q.ok){q.score+=20;q.correct++;} q.log[q.i]={ok:q.ok}; rerender(); },
   checkText:()=>{ const q=S.quiz, inp=document.getElementById('quizIn'); const v=(inp?inp.value:'').trim(); if(!v){ toast(`${I('info')} Nhập câu trả lời trước khi kiểm tra`); return; }
@@ -1398,7 +2180,7 @@ Object.assign(ACT, {
   examSubmit:()=>{ S.examConfirm=true; rerender(); },
   examCancel:()=>{ S.examConfirm=false; rerender(); },
   examDone:()=>{ S.examConfirm=false; S.examLeft=0; S.sync='PENDING'; go('m-result'); },
-  syncNow:()=>{ if(!S.online){ toast(`${I('wifioff')} Đang ngoại tuyến`); return; } S.sync='SYNCING'; rerender(); setTimeout(()=>{ S.sync='SYNCED'; if(S.mode==='mobile'){ rerender(); toast(`<span class="xp">+40 XP</span> Server đã xác nhận bài làm`);} },1400); },
+  syncNow:()=>{ if(!S.online){ toast(`${I('wifioff')} Đang ngoại tuyến`); return; } S.sync='SYNCING'; rerender(); setTimeout(()=>{ S.sync='SYNCED'; if(S.mode==='mobile'){ rerender(); toast(`${I('check')} Đã đồng bộ kết quả và XP`);} },1400); },
   claim:()=>{ S.claimed=true; S.equipped='a3'; rerender(); toast(`${I('gift')} Đã nhận khung "Sóng biển"`); },
   equip:el=>{ S.equipped=el.dataset.v; rerender(); },
   remind:()=>{ S.remind = S.remind===false; rerender(); },
@@ -1406,23 +2188,132 @@ Object.assign(ACT, {
   hsub:el=>{ S.histSubject=el.dataset.v; rerender(); },
   ntab:el=>{ S.notiTab=el.dataset.v; rerender(); },
   readAll:()=>{ NOTIS.forEach(n=>S.read[n.id]=true); rerender(); toast(`${I('check')} Đã đánh dấu đọc tất cả`); },
-  openNoti:el=>{ const n=NOTIS.find(x=>x.id==el.dataset.v); S.read[n.id]=true; if(n.go==='m-inbox') rerender(); else go(n.go); },
+  openNoti:el=>{ const n=NOTIS.find(x=>x.id==el.dataset.v); S.read[n.id]=true; if(n.go==='m-inbox'){rerender();}else if(n.go==='m-chat'){S.chatMode='history';S.chatHistoryId=1;S.chatBack='m-inbox';S.chatFollowups=[];go('m-chat');}else go(n.go); },
   twofa:()=>{ S.twofa=!S.twofa; rerender(); },
   twofaOk:()=>toast(`${I('shieldok')} Đã bật xác thực 2 lớp`),
   savedPw:()=>{ if(pwInfo(S.pw).s<3){ toast(`${I('alert')} Mật khẩu mới chưa đủ mạnh`); return; } toast(`${I('check')} Đã cập nhật mật khẩu`); },
   fbType:el=>{ S.fbType=el.dataset.v; rerender(); },
   sendFb:()=>{ go('m-profile'); setTimeout(()=>toast(`${I('check')} Đã gửi phản hồi. Cảm ơn bạn!`),60); },
 });
+
+// UI-only interactions for the three focused screens, keeping existing destinations.
+Object.assign(ACT, {
+  startNewChat:()=>{
+    S.chatBack=['m-chat','m-dup','m-practice-sheet'].includes(S.m)?'m-home':S.m;
+    S.chatMode='new';S.chatHistoryId=null;S.chatMessages=[];S.chatDraft='';
+    S.chatAttached=false;S.chatExtractedText=null;S.chatAttach=false;S.chatStyleSheet=false;
+    S.duplicateId=null;S.duplicateDraft=null;S.duplicateSource='text';
+    go('m-chat');
+  },
+  openHistoryChat:el=>{
+    S.chatMode='history';S.chatHistoryId=Number(el.dataset.hid)||1;
+    S.chatBack=S.m==='m-chat'?'m-history':S.m;
+    S.chatFollowups=[];S.chatAttached=false;S.chatExtractedText=null;S.chatAttach=false;
+    S.chatStyleSheet=false;go('m-chat');
+  },
+  uiOpenDuplicate:()=>{
+    S.chatMode='history';S.chatHistoryId=S.duplicateId||1;
+    S.duplicateDraft=null;S.duplicateId=null;S.chatAttached=false;S.chatExtractedText=null;
+    S.chatFollowups=[];go('m-chat');
+  },
+  uiChatStyleToggle:()=>{S.chatStyleSheet=true;rerender();},
+  uiChatStyleCancel:(el,e)=>{if(e&&e.target.closest('.sheet')&&!e.target.closest('.hbtn'))return;S.chatStyleSheet=false;rerender();},
+  uiChatStyle:el=>{S.style=el.dataset.v||'step';S.chatStyleSheet=false;rerender();},
+  uiRange:el=>{S.uiRange=el.dataset.v;rerender();},
+  uiChart:el=>{S.uiChart=el.dataset.v;rerender();},
+  uiMoreInsight:()=>{S.insightMore=!S.insightMore;rerender();},
+});
+
+Object.assign(ACT, {
+  uiOfflineSave:()=>{const i=document.getElementById('off-in');const val=i?i.value.trim():'';if(!val){toast(`${I('info')} Vui lòng nhập nội dung trước khi lưu`);return;}S.askDraft=val;if(i)i.value='';toast(`${I('check')} Đã lưu nội dung câu hỏi trên bản demo`);},
+  uiChatCompact:()=>{S.chatCompact=!S.chatCompact;rerender();},
+  uiChatSuggest:el=>{const input=document.getElementById('chat-in');if(input){input.value=el.dataset.v||'';if(S.chatMode==='new')S.chatDraft=input.value;input.focus();}else toast(`${I('info')} Hãy mở lại hội thoại để hỏi tiếp`);},
+  uiChatAttach:()=>{S.chatAttach=true;rerender();},
+  uiChatAttachCancel:(el,e)=>{if(e && e.target.closest('.sheet') && !e.target.closest('.hbtn')) return;S.chatAttach=false;rerender();},
+  uiChatAttachPick:el=>{S.chatAttachmentKind=el.dataset.kind||'image';S.chatAttached=true;S.chatExtractedText=null;S.chatAttach=false;rerender();toast(`${I('check')} Đã đính kèm tệp mẫu (chưa OCR)`);},
+  uiChatAttachDuplicateDemo:el=>{S.chatAttachmentKind=el.dataset.kind||'image';S.chatAttached=true;S.chatExtractedText=HIST[0].q;S.chatAttach=false;rerender();toast(`${I('info')} Đã mô phỏng trích xuất nội dung từ tệp`);},
+  uiChatRemoveAttach:()=>{S.chatAttached=false;S.chatExtractedText=null;rerender();},
+  uiChatSend:()=>{
+    const input=document.getElementById('chat-in');
+    const q=input?input.value.trim():String(S.chatDraft||'').trim();
+    if(!q&&!S.chatAttached){toast(`${I('info')} Nhập câu hỏi hoặc thêm ảnh/PDF trước khi gửi`);return;}
+    const payload={text:q||'Đề bài đính kèm',file:!!S.chatAttached,kind:S.chatAttachmentKind};
+    if(S.chatMode==='new'){
+      // Check the first question against the user's saved history BEFORE any new AI request.
+      // In this HTML prototype, attached photos/PDFs do not run OCR; text matching remains available.
+      const norm=v=>String(v||'').toLocaleLowerCase('vi').replace(/\s+/g,'').replace(/[−–]/g,'-').replace(/[.,;!?]/g,'');
+      const candidates=[q,S.chatExtractedText].filter(Boolean);
+      const match=!S.chatMessages.length?HIST.find(h=>candidates.some(c=>norm(h.q)===norm(c))):null;
+      if(S.online&&match){
+        S.duplicateId=match.id;
+        S.duplicateSource=S.chatExtractedText&&norm(S.chatExtractedText)===norm(match.q)&&(!q||norm(q)!==norm(match.q))?'ocr-demo':'text';
+        S.duplicateDraft=payload;S.chatDraft=q;go('m-dup');return;
+      }
+      S.chatMessages.push({...payload,status:S.online?'sent':'pending'});
+      S.chatDraft='';S.chatAttached=false;S.chatExtractedText=null;
+      rerender();const c=document.querySelector('.content');if(c)c.scrollTop=c.scrollHeight;
+      toast(S.online?`${I('check')} Đã nhận câu hỏi (demo)`:`${I('clock')} Đã lưu câu hỏi chờ gửi khi có mạng (demo)`);
+      return;
+    }
+    if(!S.online){toast(`${I('wifioff')} Ngoại tuyến: câu hỏi tiếp theo được lưu khi tích hợp bộ nhớ cục bộ`);return;}
+    S.chatFollowups.push({text:payload.text,file:payload.file});
+    S.chatAttached=false;rerender();
+    const c=document.querySelector('.content');if(c)c.scrollTop=c.scrollHeight;
+    toast(`${I('check')} Đã ghi nhận câu hỏi tiếp (demo)`);
+  },
+  uiGameFilter:el=>{S.gameFilter=el.dataset.v||'all';rerender();},
+  uiExamJump:el=>{S.examAt=Math.max(1,Math.min(15,Number(el.dataset.v)||8));rerender();},
+  uiExamPrev:()=>{S.examAt=Math.max(1,Number(S.examAt||8)-1);rerender();},
+  uiExamFlag:()=>{S.examFlag=!S.examFlag;rerender();},
+  uiLoginPwShow:()=>{const pw=document.getElementById('lg-pw');if(!pw)return;pw.type=pw.type==='password'?'text':'password';},
+  uiLogin:()=>{
+    const email=(document.getElementById('lg-mail')?.value||'').trim();
+    const pw=(document.getElementById('lg-pw')?.value||'');
+    S.loginError=!email?'Vui lòng nhập email.':!/^\S+@\S+\.\S+$/.test(email)?'Email chưa đúng định dạng.':!pw?'Vui lòng nhập mật khẩu.':'';
+    if(S.loginError){const e=document.getElementById('login-error');if(e){e.textContent=S.loginError;e.hidden=false;}
+      const f=document.getElementById(!email?'lg-mail':!pw?'lg-pw':'lg-mail');if(f)f.focus();
+      const box=document.getElementById('lg-pw')?.closest('.input');if(box&&(!pw||!email))box.classList.add('err');return;}
+    go(S.twofa?'m-2fa':'m-home');
+    setTimeout(()=>toast(`${I('info')} Đăng nhập đang được mô phỏng, chưa kết nối xác thực`),50);
+  },
+  uiRegister:()=>{
+    const name=(document.getElementById('rg-name')?.value||'').trim();
+    const email=(document.getElementById('rg-mail')?.value||'').trim();
+    const confirm=document.getElementById('rg-pw2')?.value||'';
+    const agreed=!!document.getElementById('rg-ok')?.checked;
+    const error=!name?'Hãy nhập tên hiển thị.':!/^\S+@\S+\.\S+$/.test(email)?'Vui lòng nhập email hợp lệ.':pwInfo(S.pw).s<3?'Mật khẩu chưa đủ mạnh.':S.pw!==confirm?'Mật khẩu nhập lại chưa khớp.':!agreed?'Bạn cần xác nhận điều khoản trước khi tiếp tục.':'';
+    const msg=document.getElementById('rg-error');
+    if(msg){msg.textContent=error;msg.hidden=!error;}
+    if(error)return;
+    S.setupStep=0;go('m-setup');
+    setTimeout(()=>toast(`${I('info')} Đây là luồng đăng ký mô phỏng`),50);
+  },
+});
+INP.gameTopic=el=>{S.game.topic=el.value;};
+
+INP.chatDraft=el=>{ if(S.chatMode==='new') S.chatDraft=el.value; };
+
 INP.pw = el => { S.pw = el.value; const m=document.getElementById('pwm'); if(m) m.innerHTML=pwMeterHtml(S.pw); const b=document.getElementById('rg-btn'); if(b) b.disabled = pwInfo(S.pw).s<3; };
 INP.hq = el => { const q=el.value.trim().toLowerCase(); let n=0; document.querySelectorAll('#hlist .li').forEach(li=>{ const hit=!q||li.dataset.q.includes(q); li.hidden=!hit; if(hit)n++; }); const e=document.getElementById('hempty'); const l=document.getElementById('hlist'); if(e) e.hidden = n>0; if(l) l.hidden = n===0; };
 setInterval(()=>{ const t=document.getElementById('examTimer'); if(!t||S.examConfirm) return; if(S.examLeft>0){ S.examLeft--; const s=S.examLeft; t.innerHTML=`${I('timer')} ${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`; } else { S.sync='PENDING'; go('m-result'); } },1000);
 
 /* ================= Mobile shell ================= */
+/* Số thứ tự màn: màn phụ (sub:true) mang số của màn trước + ".1", ".2"… và không làm lệch số các màn sau */
+function screenNos(ids){
+  const no = {}; let n = 0, k = 0;
+  ids.forEach(i => { if(MS[i].sub){ k++; no[i] = String(n).padStart(2,'0') + '.' + k; } else { n++; k = 0; no[i] = String(n).padStart(2,'0'); } });
+  return { no, total: n };
+}
 function renderMobileShell(){
-  const ids = Object.keys(MS), cur = MS[S.m], idx = ids.indexOf(S.m);
+  const ids = Object.keys(MS);
+  // Keep the existing Chat screen number, adding duplicate detection immediately after.
+  ids.splice(ids.indexOf('m-dup'),1);
+  ids.splice(ids.indexOf('m-chat')+1,0,'m-dup');
+  const cur = MS[S.m], idx = ids.indexOf(S.m);
+  const { no, total } = screenNos(ids);
   const groups = [...new Set(ids.map(i=>MS[i].g))];
-  const nav = groups.map(g=>`<h5>${g}</h5>${ids.filter(i=>MS[i].g===g).map(i=>`<button data-go="${i}" aria-current="${i===S.m}"><span class="n">${String(ids.indexOf(i)+1).padStart(2,'0')}</span>${MS[i].name}</button>`).join('')}`).join('');
-  const sel = `<select class="index-select" id="scrSel" aria-label="Chọn màn hình">${groups.map(g=>`<optgroup label="${g}">${ids.filter(i=>MS[i].g===g).map(i=>`<option value="${i}" ${i===S.m?'selected':''}>${String(ids.indexOf(i)+1).padStart(2,'0')} · ${MS[i].name}</option>`).join('')}</optgroup>`).join('')}</select>`;
+  const nav = groups.map(g=>`<h5>${g}</h5>${ids.filter(i=>MS[i].g===g).map(i=>`<button data-go="${i}" aria-current="${i===S.m}"><span class="n">${no[i]}</span>${MS[i].name}</button>`).join('')}`).join('');
+  const sel = `<select class="index-select" id="scrSel" aria-label="Chọn màn hình">${groups.map(g=>`<optgroup label="${g}">${ids.filter(i=>MS[i].g===g).map(i=>`<option value="${i}" ${i===S.m?'selected':''}>${no[i]} · ${MS[i].name}</option>`).join('')}</optgroup>`).join('')}</select>`;
   const showOff = !S.online && !cur.noTab;
   const screen = `<div class="sbar"><span>9:41</span><span class="r"><button data-act="net" title="${S.online?'Bấm để giả lập mất mạng':'Bấm để bật mạng'}" aria-label="Chuyển trạng thái mạng" style="color:${S.online?'inherit':'var(--warn)'}">${I(S.online?'wifi':'wifioff')}</button><span class="bat"></span></span></div>
     ${showOff?`<div class="offbar">${I('wifioff')} Ngoại tuyến · đang dùng dữ liệu đã lưu<button data-act="net">Bật mạng</button></div>`:''}
@@ -1432,14 +2323,14 @@ function renderMobileShell(){
     <div class="devwrap">${sel}
       <div class="devctl">
         <button class="pill-btn" data-go="${ids[(idx-1+ids.length)%ids.length]}">${I('left')} Trước</button>
-        <span class="xs faint num">${idx+1} / ${ids.length}</span>
+        <span class="xs faint num">${no[S.m]} / ${total}</span>
         <button class="pill-btn" data-go="${ids[(idx+1)%ids.length]}">Sau ${I('right')}</button>
         <button class="pill-btn ${S.online?'on':'off'}" data-act="net">${I(S.online?'wifi':'wifioff')} ${S.online?'Trực tuyến':'Ngoại tuyến'}</button>
       </div>
-      <div class="phone"><div class="screen">${screen}</div></div>
+      <div class="phone"><div class="screen${S.m==='m-home'?' home-ref-root':''}${cur.auth?' auth':''}">${cur.auth?auBgHtml():''}${screen}</div></div>
     </div>
     <aside class="notes">
-      <div><div class="eyebrow">Màn ${idx+1} · ${cur.g}</div><h2>${cur.name}</h2></div>
+      <div><div class="eyebrow">Màn ${no[S.m]} · ${cur.g}</div><h2>${cur.name}</h2></div>
       <div class="codes">${cur.codes.map(c=>`<span class="code">${c}</span>`).join('')}</div>
       <p>${cur.desc}</p>
       <div><div class="eyebrow" style="margin-bottom:6px">Tương tác & ghi chú</div><ul>${cur.notes.map(n=>`<li>${n}</li>`).join('')}</ul></div>
@@ -1493,7 +2384,7 @@ function barChart(data, labels, opt={}){
 }
 const hb = (rows, max, color='var(--teal)') => `<div class="hbars">${rows.map(r=>`<div class="r" style="grid-template-columns:130px 1fr 64px"><span class="muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r[0]}</span><div class="bar"><i style="width:${r[1]/max*100}%;background:${r[2]||color}"></i></div><b class="num" style="text-align:right">${r[3]||fmt(r[1])}</b></div>`).join('')}</div>`;
 const statusTag = s => s==='active'?'<span class="tag ok">Hoạt động</span>':'<span class="tag bad">Đã khóa</span>';
-const stat = (l,v,d,ic,c='',code='') => `<div class="stat"><div class="top2"><span class="l">${l}</span><span class="ico sm ${c}">${I(ic)}</span></div><div class="v">${v}</div><div class="row between">${d}<span class="code" style="font-size:10px">${code}</span></div></div>`;
+const stat = (l,v,d,ic,c='',code='') => `<div class="stat"><div class="top2"><span class="l">${l}</span><span class="ico sm ${c}">${I(ic)}</span></div><div class="v">${v}</div><div class="row between">${d}</div></div>`;
 
 /* ================= Admin screens ================= */
 const AS = {};
@@ -1525,10 +2416,10 @@ adef('a-dashboard', { name:'Tổng quan', nav:'a-dashboard', path:'dashboard', c
     ${stat('Tỷ lệ lỗi AI 24 giờ','0,42%','<span class="delta down">↑ 0,1 điểm %</span>','alert','coral','ADM03.04')}
   </div>
   <div class="agrid g21">
-    <div class="panel"><div class="ph"><div><h3>Xu hướng sử dụng</h3><span class="sub">Lượt dùng theo ngày · ADM01.04</span></div><div class="legend"><span><i style="background:var(--teal)"></i>Hỏi đáp AI</span><span><i style="background:var(--coral)"></i>Game & luyện tập</span></div></div>
+    <div class="panel"><div class="ph"><div><h3>Xu hướng sử dụng</h3><span class="sub">Lượt dùng theo ngày</span></div><div class="legend"><span><i style="background:var(--teal)"></i>Hỏi đáp AI</span><span><i style="background:var(--coral)"></i>Game & luyện tập</span></div></div>
       ${lineChart([{data:chatSeries,color:'var(--teal)',area:true},{data:gameSeries,color:'var(--coral)'}], days14, {max:8000, label:'Lượt dùng 14 ngày'})}
       <div class="row xs muted" style="gap:18px;flex-wrap:wrap"><span>Đỉnh: <b style="color:var(--ink)">6.820</b> lượt hỏi ngày 11/11</span><span>Trung bình: <b style="color:var(--ink)">5.607</b>/ngày</span><span>Thấp nhất vào Thứ Bảy</span></div></div>
-    <div class="panel"><div class="ph"><div><h3>Trạng thái dịch vụ AI</h3><span class="sub">ADM01.05 · kiểm tra mỗi phút</span></div></div>
+    <div class="panel"><div class="ph"><div><h3>Trạng thái dịch vụ AI</h3><span class="sub">Trạng thái cập nhật định kỳ</span></div></div>
       <div class="svc"><span class="led"></span><div class="t"><b>Gemini · chính</b><span>Hoạt động · p95 1,8 giây · 99,6% thành công</span></div></div>
       <div class="svc"><span class="led idle"></span><div class="t"><b>OpenAI · dự phòng</b><span>Sẵn sàng · 214 lượt chuyển dự phòng hôm nay</span></div></div>
       <div class="svc"><span class="led"></span><div class="t"><b>Supabase (DB, Auth, Storage)</b><span>Hoạt động · 42 ms</span></div></div>
@@ -1536,7 +2427,7 @@ adef('a-dashboard', { name:'Tổng quan', nav:'a-dashboard', path:'dashboard', c
       <p class="xs faint">Sự cố gần nhất: Gemini timeout 10:42 – 10:54 ngày 09/11, tự chuyển sang OpenAI.</p></div>
   </div>
   <div class="agrid g2">
-    <div class="panel"><div class="ph"><h3>Sử dụng AI theo chức năng hôm nay</h3><span class="sub">ai_usage_logs.feature</span></div>
+    <div class="panel"><div class="ph"><h3>Sử dụng AI theo chức năng hôm nay</h3><span class="sub">Lượt gọi AI phân theo tác vụ</span></div>
       ${hb([['chat · hỏi đáp',4820,'var(--teal)'],['image_extract · đọc ảnh',1240,'var(--info)'],['game · tạo game',890,'var(--coral)'],['practice · luyện tập',610,'var(--coral)'],['enhance · giải thích thêm',420,'var(--sun)'],['insight · nhận xét',180,'var(--sun)']],4820)}</div>
     <div class="panel"><div class="ph"><h3>Cần xử lý</h3></div>
       <div class="list">
@@ -1846,7 +2737,7 @@ function renderAdminShell(){
       <button data-go="a-login">${I('logout')}<span>Đăng xuất</span></button>
     </nav>
     <div class="amain">
-      <div class="atop"><div class="search">${I('search')}<input id="gsearch" placeholder="Tìm người dùng theo email hoặc ID…" data-act="noop" aria-label="Tìm kiếm"></div>
+      <div class="atop"><div class="row" style="gap:9px"><span class="ico sm">${I('shieldok')}</span><span class="scope-name">Không gian quản trị</span></div>
         <div class="who"><button class="iconbtn" data-go="a-feedback" aria-label="Thông báo" style="position:relative">${I('bell')}<span style="position:absolute;top:8px;right:9px;width:7px;height:7px;border-radius:50%;background:var(--coral)"></span></button><div class="avatar sm">TH</div><div><b class="sm" style="display:block">Trần Hà</b><span class="xs faint">Admin vận hành</span></div></div></div>
       <div class="apage">${cur.body()}</div>
     </div>

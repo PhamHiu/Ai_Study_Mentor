@@ -13,7 +13,7 @@ import com.aistudymentor.utils.UiState
 import com.aistudymentor.utils.collectWhenStarted
 import dagger.hilt.android.AndroidEntryPoint
 
-/** Màn Đăng ký (F01, F42 — prototype m-register). Chỉ hiển thị + chuyển thao tác cho [RegisterViewModel]. */
+/** Màn Đăng ký (F01, F42 — prototype v4.3 m-register). Chỉ hiển thị + chuyển thao tác cho [RegisterViewModel]. */
 @AndroidEntryPoint
 class RegisterFragment : Fragment(R.layout.fragment_register) {
 
@@ -25,8 +25,11 @@ class RegisterFragment : Fragment(R.layout.fragment_register) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentRegisterBinding.bind(view)
 
-        binding.appBar.btnBack.setOnClickListener { findNavController().navigateUp() }
-        binding.edtPassword.doAfterTextChanged { viewModel.onPasswordChanged(it?.toString().orEmpty()) }
+        binding.authBg.show(AuthBackgroundLayouts.REGISTER)
+        binding.edtPassword.doAfterTextChanged {
+            viewModel.onPasswordChanged(it?.toString().orEmpty())
+            renderMeter()          // vẽ lại cả khi điểm không đổi (vd "" ⇒ "abc" đều 0 điểm) để hiện nhãn mức
+        }
         binding.btnRegister.setOnClickListener {
             viewModel.register(
                 binding.edtName.text?.toString().orEmpty(),
@@ -37,13 +40,17 @@ class RegisterFragment : Fragment(R.layout.fragment_register) {
             )
         }
         binding.btnBackToLogin.setOnClickListener { findNavController().navigate(R.id.action_register_to_login) }
+        binding.btnLoginLink.setOnClickListener { findNavController().navigate(R.id.action_register_to_login) }
 
         collectWhenStarted(viewModel.strength) { strength ->
-            binding.passwordMeter.render(strength)
+            renderMeter()
             binding.btnRegister.isEnabled = strength.isAcceptable && viewModel.uiState.value !is UiState.Loading
         }
         collectWhenStarted(viewModel.uiState) { render(it) }
     }
+
+    private fun renderMeter() =
+        binding.passwordMeter.render(viewModel.strength.value, typed = !binding.edtPassword.text.isNullOrEmpty())
 
     private fun render(state: UiState<Boolean>) {
         val loading = state is UiState.Loading

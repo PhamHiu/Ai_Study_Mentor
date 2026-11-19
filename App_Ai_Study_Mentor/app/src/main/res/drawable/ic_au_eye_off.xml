@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A: ẩn mật khẩu (prototype v4.3 — I('eyeoff')). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:tint="?attr/colorControlNormal"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M9.88 9.88a3 3 0 1 0 4.24 4.24M10.73 5.08A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a13.2 13.2 0 0 1-1.67 2.68M6.61 6.61A13.5 13.5 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.39-1.61M2 2l20 20" android:strokeWidth="2" android:strokeColor="@android:color/white"
+        android:strokeLineCap="round" android:strokeLineJoin="round" />
+</vector>

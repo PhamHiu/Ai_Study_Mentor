@@ -8,6 +8,11 @@ import com.aistudymentor.usecase.auth.ConsumePasswordRecoveryUseCase
 import com.aistudymentor.usecase.auth.GetStartDestinationUseCase
 import com.aistudymentor.usecase.auth.HandleAuthDeeplinkUseCase
 import com.aistudymentor.usecase.auth.StartDestination
+import com.aistudymentor.ui.auth.SplashTimeline
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -19,8 +24,9 @@ import javax.inject.Inject
 
 /**
  * ViewModel của MainActivity — chọn màn hình đầu và theo dõi phiên đăng nhập (06, Mục 7.2):
- * chưa đăng nhập ⇒ Chào mừng · chưa có cấp học ⇒ ProfileSetup · còn lại ⇒ Home.
- * Phiên hết hạn / đăng xuất ⇒ phát LOGIN ⇒ MainActivity xóa back stack, về Chào mừng.
+ * mở app luôn chạy splash động [SplashTimeline.LEAVE_MS] rồi mới chuyển:
+ * chưa đăng nhập ⇒ Đăng nhập · chưa có cấp học ⇒ ProfileSetup · còn lại ⇒ Home.
+ * Phiên hết hạn / đăng xuất ⇒ phát LOGIN ⇒ MainActivity xóa back stack, về Đăng nhập.
  * Nhận deep link đăng nhập (Facebook, xác nhận email, đặt lại mật khẩu); link mang lỗi ⇒ [deeplinkError].
  */
 @HiltViewModel
@@ -33,6 +39,20 @@ class MainViewModel @Inject constructor(
     /** `null` khi chưa biết (đang khôi phục phiên) ⇒ MainActivity giữ splash. */
     val destination: StateFlow<StartDestination?> =
         getStartDestinationUseCase().stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private val _splashDone = MutableStateFlow(false)
+    /**
+     * `true` khi splash động đã chạy đủ [SplashTimeline.LEAVE_MS] — đếm trong ViewModel nên xoay máy không đếm lại.
+     * MainActivity chỉ rời splash khi [splashDone] VÀ đã biết [destination].
+     */
+    val splashDone: StateFlow<Boolean> = _splashDone.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            delay(SplashTimeline.LEAVE_MS)
+            _splashDone.value = true
+        }
+    }
 
     /**
      * Màn đã điều hướng tới gần nhất — sống qua xoay màn hình, để MainActivity không điều hướng lại

@@ -28,4 +28,7 @@ interface ISyncRepository {
      * 403 `ACCOUNT_LOCKED` ⇒ trả lỗi để UseCase đăng xuất + báo "Tài khoản đã bị khóa".
      */
     suspend fun sendPendingFcmToken(): AppResult<Unit>
+
+    /** Hẹn 1 lượt đồng bộ ngay (nút "Đồng bộ ngay" ở Hồ sơ); chưa có mạng ⇒ WorkManager tự chạy khi có mạng. */
+    fun requestSync()
 }

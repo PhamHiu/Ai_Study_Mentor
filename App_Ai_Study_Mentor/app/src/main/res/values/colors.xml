@@ -34,5 +34,5 @@
     <color name="history_info_soft">#E0F2FE</color>
     <color name="history_info">#0369A1</color>
 
-    <color name="splash_background">#0D9488</color>
+    <color name="splash_background">#F8FDFC</color> <!-- A: trùng màu nền splash động -->
 </resources>

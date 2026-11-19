@@ -16,21 +16,6 @@
     <string name="state_retry">Thử lại</string>
     <string name="action_back">Quay lại</string>
 
-    <!-- ── A: chào mừng (prototype m-welcome) ── -->
-    <string name="welcome_title">Chào mừng</string>
-    <string name="welcome_card_question_label">Câu hỏi của bạn</string>
-    <string name="welcome_card_question">x² − 5x + 6 = 0</string>
-    <string name="welcome_card_answer_title">Giải từng bước</string>
-    <string name="welcome_card_answer">Δ = 25 − 24 = 1 → x₁ = 3, x₂ = 2</string>
-    <string name="welcome_tag_xp">+5 XP</string>
-    <string name="welcome_tag_streak">7 ngày</string>
-    <string name="welcome_levels">THCS · THPT · Đại học</string>
-    <string name="welcome_headline">Gia sư AI luôn sẵn sàng giải đáp bài tập của bạn</string>
-    <string name="welcome_body">Chụp đề, nhận lời giải từng bước, luyện tập bằng game và theo dõi tiến bộ mỗi ngày.</string>
-    <string name="welcome_register">Tạo tài khoản miễn phí</string>
-    <string name="welcome_login">Tôi đã có tài khoản</string>
-    <string name="welcome_terms">Tiếp tục nghĩa là bạn đồng ý Điều khoản và Chính sách quyền riêng tư. Người dùng dưới 16 tuổi cần phụ huynh đồng ý.</string>
-
     <!-- ── A: đăng nhập (prototype m-login) ── -->
     <string name="login_title">Chào mừng trở lại</string>
     <string name="login_subtitle">Đăng nhập để xem lịch sử câu hỏi, câu trả lời đã lưu và thống kê học tập.</string>
@@ -50,10 +35,8 @@
     <string name="register_display_name">Tên hiển thị</string>
     <string name="register_confirm_password">Nhập lại mật khẩu</string>
     <string name="register_terms">Tôi đồng ý Điều khoản sử dụng. Nếu dưới 16 tuổi, tôi đã có sự đồng ý của phụ huynh.</string>
-    <string name="register_button">Tạo tài khoản</string>
     <string name="register_check_email_title">Xác nhận email</string>
     <string name="register_check_email_body">Chúng tôi đã gửi liên kết xác nhận tới %1$s. Mở liên kết trên điện thoại này để bắt đầu học.</string>
-    <string name="register_back_to_login">Quay lại đăng nhập</string>
 
     <!-- ── A: độ mạnh mật khẩu (F42) ── -->
     <string name="password_strength_label">Độ mạnh mật khẩu</string>
@@ -69,19 +52,14 @@
 
     <!-- ── A: quên mật khẩu (prototype m-forgot) ── -->
     <string name="forgot_title">Quên mật khẩu?</string>
-    <string name="forgot_subtitle">Nhập email đã đăng ký, chúng tôi sẽ gửi liên kết và mã xác nhận để bạn đặt mật khẩu mới.</string>
-    <string name="forgot_send">Gửi email đặt lại</string>
-    <string name="forgot_sent_title">Kiểm tra hộp thư</string>
-    <string name="forgot_sent_body">Nếu &lt;b&gt;%1$s&lt;/b&gt; đã đăng ký, bạn sẽ nhận được email trong vài phút. Bấm liên kết trong email (trên máy đã cài app) &lt;b&gt;hoặc&lt;/b&gt; nhập mã 6 số bên dưới. Hết hạn sau 60 phút.</string>
+    <string name="forgot_subtitle">Nhập email đã đăng ký, chúng tôi sẽ gửi mã OTP 6 số và liên kết để bạn lấy lại mật khẩu.</string>
+    <string name="forgot_sent_body">Chúng tôi đã gửi email tới &lt;b&gt;%1$s&lt;/b&gt;. Bạn có thể nhập mã OTP 6 số bên dưới, hoặc bấm vào liên kết trong email để lấy lại mật khẩu.</string>
     <string name="forgot_code">Mã xác nhận</string>
-    <string name="forgot_verify">Xác nhận</string>
     <string name="forgot_resend">Gửi lại mã</string>
 
     <!-- ── A: đặt mật khẩu mới (mở từ liên kết trong email) ── -->
     <string name="update_password_title">Đặt mật khẩu mới</string>
-    <string name="update_password_subtitle">Chọn mật khẩu mới cho tài khoản của bạn.</string>
     <string name="update_password_new">Mật khẩu mới</string>
-    <string name="update_password_save">Lưu mật khẩu mới</string>
     <string name="update_password_done">Đã đổi mật khẩu</string>
 
     <!-- ── A: đăng xuất ── -->
@@ -94,12 +72,11 @@
     <!-- ── A: hồ sơ ── -->
     <string name="profile_open_feedback">Gửi phản hồi</string>
     <string name="profile_edit">Sửa hồ sơ học tập</string>
+    <string name="profile_sync_section">Đồng bộ và ngoại tuyến</string>
+    <string name="profile_sync_now">Đồng bộ ngay</string>
+    <string name="profile_sync_requested">Đã yêu cầu đồng bộ. Nếu chưa có mạng, ứng dụng sẽ tự đồng bộ khi có mạng.</string>
     <string name="profile_setup_title">Hồ sơ học tập</string>
     <string name="profile_setup_display_name">Tên hiển thị</string>
-    <string name="profile_setup_level">Cấp học (bắt buộc)</string>
-    <string name="profile_setup_subjects">Môn quan tâm</string>
-    <string name="profile_setup_style">Phong cách giải thích</string>
-    <string name="profile_setup_save">Lưu</string>
     <string name="level_thcs">THCS</string>
     <string name="level_thpt">THPT</string>
     <string name="level_daihoc">Đại học</string>
@@ -117,7 +94,7 @@
     <string name="subject_other">Môn khác (đại học, chuyên ngành…)</string>
     <string name="style_concise">Ngắn gọn</string>
     <string name="style_step_by_step">Từng bước</string>
-    <string name="style_example">Nhiều ví dụ</string>
+    <string name="style_example">Chi tiết</string>
 
     <!-- ── A: phản hồi (F59) ── -->
     <string name="feedback_title">Gửi phản hồi</string>

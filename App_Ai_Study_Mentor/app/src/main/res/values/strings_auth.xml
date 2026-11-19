@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A: chuỗi giao diện auth mới (prototype v4.3). Tách file riêng để không đụng khối của nhóm khác trong strings.xml. -->
+<resources>
+    <string name="au_brand_main">AI Study</string>
+    <string name="au_brand_accent">Mentor</string>
+    <string name="au_slogan">Learn Smarter &amp; Achieve More</string>
+
+    <!-- 01 Splash động -->
+    <string name="splash_title">Khởi động</string>
+    <string name="splash_door">LỚP</string>
+    <string name="splash_loading">Đang tải</string>
+    <string name="splash_status_run">Đang chuẩn bị…</string>
+    <string name="splash_status_fast">Tăng tốc nào!</string>
+    <string name="splash_status_walk">Sắp tới lớp rồi…</string>
+    <string name="splash_status_door">Vào lớp thôi!</string>
+
+    <!-- 02 Đăng nhập -->
+    <string name="au_login_button">Đăng nhập  →</string>
+
+    <!-- 03 Đăng ký -->
+    <string name="au_register_button">Tạo tài khoản  →</string>
+    <string name="au_have_account">Đã có tài khoản?</string>
+    <string name="au_back_to_login_button">Quay lại đăng nhập  →</string>
+
+    <!-- 04 Quên mật khẩu + 05 Xác nhận OTP -->
+    <string name="au_forgot_send">Gửi mã OTP  →</string>
+    <string name="au_otp_title">Xác nhận mã OTP</string>
+    <string name="au_otp_verify">Xác nhận  →</string>
+    <string name="au_resend_in">Gửi lại mã sau %1$d giây</string>
+
+    <!-- 05.1 Đặt mật khẩu mới -->
+    <string name="au_newpw_subtitle">Tạo mật khẩu mới cho %1$s. Nên khác với mật khẩu bạn đã dùng trước đây.</string>
+    <string name="au_newpw_your_account">tài khoản của bạn</string>
+    <string name="au_newpw_confirm">Nhập lại mật khẩu mới</string>
+    <string name="au_newpw_mismatch">Mật khẩu nhập lại chưa khớp.</string>
+    <string name="au_newpw_save">Cập nhật mật khẩu  →</string>
+
+    <!-- 06 Thiết lập hồ sơ (wizard 3 bước) -->
+    <string name="au_setup_step_no">Bước %1$d/3</string>
+    <string name="au_setup_step_dot_1">Bước 1: cấp học</string>
+    <string name="au_setup_step_dot_2">Bước 2: môn quan tâm</string>
+    <string name="au_setup_step_dot_3">Bước 3: phong cách giải thích</string>
+    <string name="au_setup_next">Tiếp tục  →</string>
+    <string name="au_setup_done">Bắt đầu học  →</string>
+    <string name="au_setup_level_title">Bạn đang học cấp nào?</string>
+    <string name="au_setup_level_sub">AI sẽ điều chỉnh cách giải thích cho phù hợp.</string>
+    <string name="au_level_thcs_title">THCS · Lớp 6 – 9</string>
+    <string name="au_level_thcs_desc">Giải thích gần gũi, nhiều ví dụ</string>
+    <string name="au_level_thpt_title">THPT · Lớp 10 – 12</string>
+    <string name="au_level_thpt_desc">Bám sát chương trình, luyện thi</string>
+    <string name="au_level_daihoc_title">Đại học · Sinh viên</string>
+    <string name="au_level_daihoc_desc">Chuyên sâu, thuật ngữ học thuật</string>
+    <string name="au_setup_subjects_title">Bạn quan tâm môn nào?</string>
+    <string name="au_setup_subjects_sub">Chọn ít nhất 1 môn. Bạn vẫn hỏi được mọi môn khác.</string>
+    <string name="au_setup_subject_count">Đã chọn %1$d môn</string>
+    <string name="au_setup_style_title">Chọn phong cách yêu thích?</string>
+    <string name="au_setup_style_sub">Đây là phong cách mặc định cho mọi câu trả lời. Bạn có thể đổi lại trong Cài đặt hoặc đổi nhanh trong từng câu hỏi.</string>
+    <string name="au_style_concise_desc">Đáp án và ý chính, đọc trong 30 giây</string>
+    <string name="au_style_detail_desc">Tổng quan, phương pháp và lời giải đầy đủ mọi bước</string>
+    <string name="au_style_step_desc">Giải lần lượt từng bước, hỏi bạn đã hiểu chưa rồi mới sang bước tiếp</string>
+    <string name="au_style_none_desc">Chọn 1 phong cách để xem trước cách AI trả lời.</string>
+    <string name="au_setup_preview_label">XEM TRƯỚC · x² − 5x + 6 = 0</string>
+    <string name="au_preview_concise"><![CDATA[x² − 5x + 6 = 0 có hai nghiệm x = 2 và x = 3 (vì Δ = 1 > 0).]]></string>
+    <string name="au_preview_detail"><![CDATA[<b>1 · Tổng quan</b><br/>Đây là dạng phương trình bậc hai một ẩn. Cách dễ hiểu nhất là giải bằng công thức nghiệm (biệt thức Δ).<br/><br/><b>2 · Phương pháp</b><br/>Bài này chúng ta dùng phương pháp công thức nghiệm, gồm 4 bước:<br/>1. Tính Δ = b² − 4ac<br/>2. Xét dấu Δ để biết số nghiệm<br/>3. Tính nghiệm x = (−b ± √Δ) / 2a<br/>4. Kết luận nghiệm<br/><br/><b>3 · Giải chi tiết</b><br/><b>Bước 1:</b> Δ = (−5)² − 4·1·6 = 25 − 24 = 1<br/><b>Bước 2:</b> Δ = 1 &gt; 0 ⇒ phương trình có 2 nghiệm phân biệt<br/><b>Bước 3:</b> x₁ = (5 + 1) / 2 = 3; x₂ = (5 − 1) / 2 = 2<br/><b>Kết luận: phương trình có hai nghiệm x = 2 và x = 3.</b>]]></string>
+    <string name="au_preview_step"><![CDATA[<b>1 · Tổng quan</b><br/>Đây là dạng phương trình bậc hai một ẩn. Cách dễ hiểu nhất là giải bằng công thức nghiệm (biệt thức Δ).<br/><br/><b>2 · Phương pháp</b><br/>Bài này chúng ta dùng phương pháp công thức nghiệm, gồm 4 bước:<br/>1. Tính Δ = b² − 4ac<br/>2. Xét dấu Δ để biết số nghiệm<br/>3. Tính nghiệm x = (−b ± √Δ) / 2a<br/>4. Kết luận nghiệm<br/><br/><b>3 · Áp dụng</b><br/><b>Bước 1 · Tính biệt thức:</b> Δ = (−5)² − 4·1·6 = 25 − 24 = 1<br/><br/>✦ Bạn đã hiểu bước 1 chưa? Nếu rồi, chúng ta sẽ sang bước 2 nhé!<br/>[ Đã hiểu, sang bước 2 ]   [ Giải thích lại ]]]></string>
+</resources>

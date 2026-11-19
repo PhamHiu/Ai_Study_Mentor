@@ -20,12 +20,15 @@ import androidx.navigation.ui.setupWithNavController
 import com.aistudymentor.databinding.ActivityMainBinding
 import com.aistudymentor.usecase.auth.StartDestination
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 
 /**
  * Single Activity: NavHost + BottomNav (06, Mục 7.2).
- * - Màn đầu do [MainViewModel] quyết định (Chào mừng / ProfileSetup / Home); giữ splash tới khi biết.
+ * - Mở app luôn vào splash động ([R.id.welcomeFragment]); hết splash VÀ biết màn đích thì chuyển
+ *   (Đăng nhập / ProfileSetup / Home do [MainViewModel] quyết định), xóa splash khỏi back stack.
  * - BottomNav chỉ hiện ở 5 tab chính, ẩn ở các màn tài khoản, ProfileSetup và các màn con.
  * - Nhận deep link `aistudymentor://login-callback` (launchMode singleTask ⇒ về [onNewIntent]).
  */
@@ -45,8 +48,8 @@ class MainActivity : AppCompatActivity() {
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Giữ splash tới khi biết phải mở màn nào
-        installSplashScreen().setKeepOnScreenCondition { viewModel.destination.value == null }
+        // Splash hệ thống chỉ hiện chớp nhoáng; splash động là welcomeFragment
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         binding = ActivityMainBinding.inflate(layoutInflater)
@@ -60,10 +63,13 @@ class MainActivity : AppCompatActivity() {
         }
 
         navController = (supportFragmentManager.findFragmentById(R.id.navHostFragment) as NavHostFragment).navController
+        // Điểm bắt đầu: splash; Activity tạo lại (xoay máy) sau khi đã rời splash ⇒ màn đã điều hướng trước đó
+        setUpGraph(viewModel.handledDestination?.let { idOf(it) } ?: R.id.welcomeFragment)
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.destination.filterNotNull().collect { open(it) }
+                combine(viewModel.destination.filterNotNull(), viewModel.splashDone.filter { it }) { dest, _ -> dest }
+                    .collect { open(it) }
             }
         }
         lifecycleScope.launch {
@@ -95,24 +101,20 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** Mở màn [destination]: lần đầu thì gắn nav graph với màn đó làm điểm bắt đầu; sau đó thì xóa back stack rồi chuyển. */
-    private fun open(destination: StartDestination) {
-        val targetId = idOf(destination)
-
-        if (!graphReady) {
-            // Điểm bắt đầu = màn đã điều hướng trước đó (nếu Activity tạo lại do xoay máy) ⇒ NavController khôi phục đúng back stack
-            val startId = viewModel.handledDestination?.let { idOf(it) } ?: targetId
-            navController.setGraph(navController.navInflater.inflate(R.navigation.nav_main).apply { setStartDestination(startId) }, null)
-            binding.bottomNav.setupWithNavController(navController)
-            navController.addOnDestinationChangedListener { _, dest, _ ->
-                binding.bottomNav.isVisible = dest.id in topLevelDestinations
-            }
-            graphReady = true
-            if (viewModel.handledDestination == null) viewModel.handledDestination = destination
+    /** Gắn nav graph với [startId] làm điểm bắt đầu (NavController tự khôi phục back stack khi Activity tạo lại). */
+    private fun setUpGraph(startId: Int) {
+        navController.setGraph(navController.navInflater.inflate(R.navigation.nav_main).apply { setStartDestination(startId) }, null)
+        binding.bottomNav.setupWithNavController(navController)
+        navController.addOnDestinationChangedListener { _, dest, _ ->
+            binding.bottomNav.isVisible = dest.id in topLevelDestinations
         }
+        graphReady = true
+    }
 
+    /** Chuyển sang màn [destination] (lần đầu: rời splash), xóa back stack. Màn đó đang mở rồi thì thôi. */
+    private fun open(destination: StartDestination) {
         if (destination != viewModel.handledDestination) {
-            navController.navigate(targetId, null, navOptions { popUpTo(navController.graph.id) { inclusive = true } })
+            navController.navigate(idOf(destination), null, navOptions { popUpTo(navController.graph.id) { inclusive = true } })
             viewModel.handledDestination = destination
         }
         openPasswordRecoveryIfReady()
@@ -120,7 +122,7 @@ class MainActivity : AppCompatActivity() {
 
     /** Màn [StartDestination] ⇒ id destination trong `nav_main.xml`. */
     private fun idOf(destination: StartDestination) = when (destination) {
-        StartDestination.LOGIN -> R.id.welcomeFragment
+        StartDestination.LOGIN -> R.id.loginFragment
         StartDestination.PROFILE_SETUP -> R.id.profileSetupFragment
         StartDestination.HOME -> R.id.homeFragment
     }
