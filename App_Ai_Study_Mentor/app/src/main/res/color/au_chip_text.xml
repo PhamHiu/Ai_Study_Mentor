@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A: chữ chip môn / nút phong cách (prototype .au-chip, .au-seg-b): chọn ⇒ teal; chưa chọn ⇒ au_label. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/au_teal" android:state_selected="true" />
+    <item android:color="@color/au_teal" android:state_checked="true" />
+    <item android:color="@color/au_label" />
+</selector>

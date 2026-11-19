@@ -48,7 +48,7 @@
                     android:letterSpacing="-0.03"
                     android:text="@string/au_brand_main"
                     android:textColor="@color/au_ink"
-                    android:textSize="30sp"
+                    android:textSize="32sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -58,7 +58,7 @@
                     android:letterSpacing="-0.03"
                     android:text="@string/au_brand_accent"
                     android:textColor="@color/au_teal_2"
-                    android:textSize="30sp"
+                    android:textSize="32sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -68,7 +68,7 @@
                 android:layout_marginTop="8dp"
                 android:text="@string/au_slogan"
                 android:textColor="@color/au_muted"
-                android:textSize="15sp" />
+                android:textSize="18sp" />
         </LinearLayout>
 
         <!-- Đường chạy: bò + cửa lớp; thanh tải; dòng trạng thái. Chừa 30dp bên phải cho cửa lớp. -->
@@ -102,7 +102,7 @@
                         android:letterSpacing="0.06"
                         android:text="@string/splash_door"
                         android:textColor="@color/au_teal"
-                        android:textSize="8sp"
+                        android:textSize="12sp"
                         android:textStyle="bold" />
 
                     <View
@@ -236,7 +236,7 @@
                 android:gravity="center"
                 android:text="@string/splash_status_run"
                 android:textColor="@color/au_muted"
-                android:textSize="12sp"
+                android:textSize="14sp"
                 android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>

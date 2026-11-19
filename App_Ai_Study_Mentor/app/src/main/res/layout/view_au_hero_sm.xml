@@ -19,7 +19,7 @@
         android:letterSpacing="-0.03"
         android:text="@string/au_brand_main"
         android:textColor="@color/au_ink"
-        android:textSize="18sp"
+        android:textSize="20sp"
         android:textStyle="bold" />
 
     <TextView
@@ -29,6 +29,6 @@
         android:letterSpacing="-0.03"
         android:text="@string/au_brand_accent"
         android:textColor="@color/au_teal_2"
-        android:textSize="18sp"
+        android:textSize="20sp"
         android:textStyle="bold" />
 </LinearLayout>

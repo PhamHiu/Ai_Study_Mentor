@@ -30,4 +30,6 @@
     <color name="au_door">#087F78</color>
     <color name="au_door_in_top">#FFF3C4</color>
     <color name="au_door_in_bottom">#FFD66B</color>
+    <!-- Viền lựa chọn bấm được (thẻ cấp học, chip môn, nút phong cách) — đậm hơn au_line để rõ là nút -->
+    <color name="au_line_strong">#A9C2C9</color>
 </resources>

@@ -33,7 +33,7 @@ class OtpBoxesView @JvmOverloads constructor(
     }
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.au_ink)
-        textSize = 21 * resources.displayMetrics.scaledDensity
+        textSize = 24 * resources.displayMetrics.scaledDensity
         typeface = Typeface.DEFAULT_BOLD
         textAlign = Paint.Align.CENTER
     }

@@ -9,13 +9,11 @@ import androidx.test.espresso.action.ViewActions.replaceText
 import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.RootMatchers.isDialog
-import androidx.test.espresso.matcher.ViewMatchers.isDescendantOfA
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import com.aistudymentor.MainActivity
 import com.aistudymentor.R
-import org.hamcrest.Matchers.allOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 
@@ -55,13 +53,23 @@ object UiFlows {
     }
 
     /**
-     * Hoàn tất Thiết lập hồ sơ lần đầu (chọn cấp học THCS — bắt buộc) ⇒ app tự vào Home.
-     * (Module 06 đổi màn này thành 3 bước — cập nhật hàm này theo giao diện mới.)
+     * Hoàn tất Thiết lập hồ sơ (wizard 3 bước — Module 06): THCS ⇒ Tiếp tục ⇒ Toán ⇒ Tiếp tục ⇒ Bắt đầu học
+     * ⇒ app tự vào Home. Hồ sơ đã điền sẵn (lựa chọn đã có) thì chỉ bấm tiếp.
      */
     fun completeProfileSetup(s: ActivityScenario<MainActivity>) {
-        onView(allOf(withText(R.string.level_thcs), isDescendantOfA(withId(R.id.chipGroupLevel)))).perform(scrollTo(), click())
+        onView(withText(R.string.au_level_thcs_title)).perform(scrollTo(), click())
         closeSoftKeyboard()
-        onView(withId(R.id.btnSave)).perform(scrollTo(), click())
+        onView(withId(R.id.btnSave)).perform(click())                                   // Tiếp tục ⇒ bước 2
+        waitUntil(5_000) { onView(withId(R.id.chipGroupSubjects)).check(matches(isDisplayed())) }
+        var mathChecked = false
+        s.onActivity { a ->
+            val group = a.findViewById<com.google.android.material.chip.ChipGroup>(R.id.chipGroupSubjects)
+            mathChecked = (0 until group.childCount).any { (group.getChildAt(it) as com.google.android.material.chip.Chip).let { c -> c.tag == "MATH" && c.isChecked } }
+        }
+        if (!mathChecked) onView(withText(R.string.subject_math)).perform(scrollTo(), click())
+        onView(withId(R.id.btnSave)).perform(click())                                   // Tiếp tục ⇒ bước 3
+        waitUntil(5_000) { onView(withId(R.id.segConcise)).check(matches(isDisplayed())) }
+        onView(withId(R.id.btnSave)).perform(click())                                   // Bắt đầu học
         waitUntil(15_000) { assertEquals(R.id.homeFragment, destination(s)) }
     }
 

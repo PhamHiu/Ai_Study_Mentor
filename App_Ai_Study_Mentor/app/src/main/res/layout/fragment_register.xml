@@ -47,7 +47,7 @@
                     android:layout_marginBottom="3dp"
                     android:text="@string/register_title"
                     android:textAppearance="@style/TextAppearance.App.Auth.Title"
-                    android:textSize="20sp" />
+                    android:textSize="24sp" />
 
                 <TextView
                     android:layout_width="match_parent"
@@ -55,7 +55,7 @@
                     android:layout_marginBottom="14dp"
                     android:text="@string/register_subtitle"
                     android:textAppearance="@style/TextAppearance.App.Auth.Sub"
-                    android:textSize="12.5sp" />
+                    android:textSize="16sp" />
 
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/tilName"
@@ -150,7 +150,7 @@
                     android:layout_marginBottom="10dp"
                     android:text="@string/register_terms"
                     android:textColor="@color/au_label"
-                    android:textSize="11.5sp"
+                    android:textSize="14sp"
                     app:buttonTint="@color/au_teal" />
 
                 <com.google.android.material.button.MaterialButton
@@ -194,7 +194,7 @@
                         android:layout_height="wrap_content"
                         android:text="@string/au_have_account"
                         android:textColor="@color/au_label"
-                        android:textSize="13sp" />
+                        android:textSize="16sp" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnLoginLink"
@@ -202,7 +202,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/login_button"
-                        android:textSize="13sp" />
+                        android:textSize="16sp" />
                 </LinearLayout>
             </LinearLayout>
 

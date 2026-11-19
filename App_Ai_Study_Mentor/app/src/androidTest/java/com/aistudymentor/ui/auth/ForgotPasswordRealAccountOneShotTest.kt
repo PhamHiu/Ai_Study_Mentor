@@ -52,6 +52,31 @@ class ForgotPasswordRealAccountOneShotTest {
 
     @Test fun accountB_forgot_otpFromGmail_opensUpdatePassword() {
         assumeOneShotRun()
+        forgotUntilUpdatePassword().close()
+    }
+
+    /**
+     * Module 05.1 — chạy 1 lần: đổi mật khẩu B thành [RealAccounts.B_NEW_PASSWORD] qua giao diện,
+     * rồi kiểm mật khẩu mới đăng nhập được (gọi Supabase thật).
+     */
+    @Test fun accountB_changePasswordTo123a123() {
+        assumeOneShotRun()
+        val s = forgotUntilUpdatePassword()
+        onView(withId(R.id.edtPassword)).perform(replaceText(RealAccounts.B_NEW_PASSWORD))
+        onView(withId(R.id.edtConfirm)).perform(replaceText(RealAccounts.B_NEW_PASSWORD))
+        closeSoftKeyboard()
+        onView(withId(R.id.btnSave)).perform(scrollTo(), click())
+        waitUntil(30_000) { org.junit.Assert.assertTrue(destination(s) != R.id.updatePasswordFragment) }
+        s.close()
+        val result = kotlinx.coroutines.runBlocking { auth.signIn(RealAccounts.B_EMAIL, RealAccounts.B_NEW_PASSWORD) }
+        org.junit.Assert.assertTrue("đăng nhập bằng mật khẩu mới thất bại: $result", result is com.aistudymentor.utils.AppResult.Success)
+    }
+
+    @javax.inject.Inject lateinit var auth: IAuthRepository
+
+    /** Đăng nhập ⇒ Quên mật khẩu ⇒ gửi mã cho B ⇒ đọc OTP trong Gmail ⇒ nhập ⇒ màn Đặt mật khẩu mới. */
+    private fun forgotUntilUpdatePassword(): ActivityScenario<MainActivity> {
+        hilt.inject()
         val s: ActivityScenario<MainActivity> = UiFlows.launchLoggedOut()
         onView(withId(R.id.btnForgot)).perform(scrollTo(), click())
         waitUntil(5_000) { assertEquals(R.id.forgotPasswordFragment, destination(s)) }
@@ -70,6 +95,6 @@ class ForgotPasswordRealAccountOneShotTest {
         closeSoftKeyboard()
         onView(withId(R.id.btnVerify)).perform(scrollTo(), click())
         waitUntil(30_000) { assertEquals(R.id.updatePasswordFragment, destination(s)) }
-        s.close()
+        return s
     }
 }

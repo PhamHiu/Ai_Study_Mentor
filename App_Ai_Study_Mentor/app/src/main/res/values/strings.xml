@@ -59,9 +59,7 @@
 
     <!-- ── A: đặt mật khẩu mới (mở từ liên kết trong email) ── -->
     <string name="update_password_title">Đặt mật khẩu mới</string>
-    <string name="update_password_subtitle">Chọn mật khẩu mới cho tài khoản của bạn.</string>
     <string name="update_password_new">Mật khẩu mới</string>
-    <string name="update_password_save">Lưu mật khẩu mới</string>
     <string name="update_password_done">Đã đổi mật khẩu</string>
 
     <!-- ── A: đăng xuất ── -->
@@ -79,10 +77,6 @@
     <string name="profile_sync_requested">Đã yêu cầu đồng bộ. Nếu chưa có mạng, ứng dụng sẽ tự đồng bộ khi có mạng.</string>
     <string name="profile_setup_title">Hồ sơ học tập</string>
     <string name="profile_setup_display_name">Tên hiển thị</string>
-    <string name="profile_setup_level">Cấp học (bắt buộc)</string>
-    <string name="profile_setup_subjects">Môn quan tâm</string>
-    <string name="profile_setup_style">Phong cách giải thích</string>
-    <string name="profile_setup_save">Lưu</string>
     <string name="level_thcs">THCS</string>
     <string name="level_thpt">THPT</string>
     <string name="level_daihoc">Đại học</string>
@@ -100,7 +94,7 @@
     <string name="subject_other">Môn khác (đại học, chuyên ngành…)</string>
     <string name="style_concise">Ngắn gọn</string>
     <string name="style_step_by_step">Từng bước</string>
-    <string name="style_example">Nhiều ví dụ</string>
+    <string name="style_example">Chi tiết</string>
 
     <!-- ── A: phản hồi (F59) ── -->
     <string name="feedback_title">Gửi phản hồi</string>

@@ -45,7 +45,7 @@
                     android:layout_marginBottom="3dp"
                     android:text="@string/login_title"
                     android:textAppearance="@style/TextAppearance.App.Auth.Title"
-                    android:textSize="20sp" />
+                    android:textSize="24sp" />
 
                 <TextView
                     android:layout_width="match_parent"
@@ -53,7 +53,7 @@
                     android:layout_marginBottom="14dp"
                     android:text="@string/login_subtitle"
                     android:textAppearance="@style/TextAppearance.App.Auth.Sub"
-                    android:textSize="12.5sp" />
+                    android:textSize="16sp" />
 
                 <!-- Lỗi theo ô (trống / sai định dạng) hiện ngay dưới ô đó, ô viền đỏ -->
                 <com.google.android.material.textfield.TextInputLayout
@@ -147,7 +147,7 @@
                         android:layout_marginEnd="12dp"
                         android:text="@string/login_or"
                         android:textColor="@color/au_muted"
-                        android:textSize="12sp" />
+                        android:textSize="14sp" />
 
                     <View
                         android:layout_width="0dp"
@@ -189,7 +189,7 @@
                         android:layout_height="wrap_content"
                         android:text="@string/login_no_account"
                         android:textColor="@color/au_label"
-                        android:textSize="13sp" />
+                        android:textSize="16sp" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnRegister"
@@ -197,7 +197,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/login_register"
-                        android:textSize="13sp" />
+                        android:textSize="16sp" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>
