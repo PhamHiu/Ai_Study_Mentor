@@ -16,21 +16,6 @@
     <string name="state_retry">Thử lại</string>
     <string name="action_back">Quay lại</string>
 
-    <!-- ── A: chào mừng (prototype m-welcome) ── -->
-    <string name="welcome_title">Chào mừng</string>
-    <string name="welcome_card_question_label">Câu hỏi của bạn</string>
-    <string name="welcome_card_question">x² − 5x + 6 = 0</string>
-    <string name="welcome_card_answer_title">Giải từng bước</string>
-    <string name="welcome_card_answer">Δ = 25 − 24 = 1 → x₁ = 3, x₂ = 2</string>
-    <string name="welcome_tag_xp">+5 XP</string>
-    <string name="welcome_tag_streak">7 ngày</string>
-    <string name="welcome_levels">THCS · THPT · Đại học</string>
-    <string name="welcome_headline">Gia sư AI luôn sẵn sàng giải đáp bài tập của bạn</string>
-    <string name="welcome_body">Chụp đề, nhận lời giải từng bước, luyện tập bằng game và theo dõi tiến bộ mỗi ngày.</string>
-    <string name="welcome_register">Tạo tài khoản miễn phí</string>
-    <string name="welcome_login">Tôi đã có tài khoản</string>
-    <string name="welcome_terms">Tiếp tục nghĩa là bạn đồng ý Điều khoản và Chính sách quyền riêng tư. Người dùng dưới 16 tuổi cần phụ huynh đồng ý.</string>
-
     <!-- ── A: đăng nhập (prototype m-login) ── -->
     <string name="login_title">Chào mừng trở lại</string>
     <string name="login_subtitle">Đăng nhập để xem lịch sử câu hỏi, câu trả lời đã lưu và thống kê học tập.</string>
