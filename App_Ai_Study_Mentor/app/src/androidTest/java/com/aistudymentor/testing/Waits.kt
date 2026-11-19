@@ -13,10 +13,11 @@ fun waitUntil(timeoutMs: Long = 10_000, intervalMs: Long = 200, check: () -> Uni
             check(); return
         } catch (e: Throwable) {
             if (SystemClock.uptimeMillis() > end) {
-                // Lưu ảnh màn hình lúc hết giờ chờ để biết đang hiện gì (adb pull /sdcard/Download/wait_fail.png)
+                // Lưu ảnh màn hình lúc hết giờ chờ vào additionalTestOutputDir — Gradle kéo về
+                // app/build/outputs/connected_android_test_additional_output/ (còn lại kể cả khi app bị gỡ)
                 runCatching {
                     androidx.test.uiautomator.UiDevice.getInstance(androidx.test.platform.app.InstrumentationRegistry.getInstrumentation())
-                        .takeScreenshot(java.io.File("/sdcard/Download/wait_fail.png"))
+                        .takeScreenshot(java.io.File(androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("additionalTestOutputDir") ?: "/sdcard", "wait_fail_${System.currentTimeMillis()}.png"))
                 }
                 throw e
             }

@@ -32,9 +32,9 @@ import javax.inject.Singleton
  * Module 02 — E2E bằng Supabase THẬT, tài khoản A (cần mạng), đi hoàn toàn bằng giao diện.
  * Gồm cả luồng chuyển từ Module 01: đã đăng nhập ⇒ mở lại app ⇒ splash ⇒ màn đích.
  *
- * Lần đăng nhập đầu của lượt chạy ⇒ Thiết lập hồ sơ: `connectedAndroidTest` gỡ app sau mỗi lượt nên Room trống, và
- * đồng bộ / server chưa làm nên không kéo hồ sơ về. Đăng xuất GIỮ Room (LogoutUseCase) ⇒ đăng nhập lại cùng tài khoản
- * sau khi đã thiết lập ⇒ vào thẳng Home.
+ * Đăng nhập lần đầu ⇒ Thiết lập hồ sơ nếu máy chưa có hồ sơ của A (máy mới cài; đồng bộ / server chưa làm nên không
+ * kéo hồ sơ về), hoặc Home nếu Room còn hồ sơ của A (đăng xuất GIỮ Room — LogoutUseCase). Test chấp nhận cả 2.
+ * Sau khi đã thiết lập, đăng xuất rồi đăng nhập lại cùng tài khoản ⇒ vào thẳng Home.
  * Màn Thiết lập hồ sơ không có nút đăng xuất ⇒ muốn đăng xuất phải hoàn tất thiết lập ⇒ Home ⇒ Cá nhân ⇒ Đăng xuất.
  */
 @HiltAndroidTest
@@ -54,16 +54,21 @@ class LoginRealAccountE2ETest {
     @Test fun accountA_login_setup_reopen_logout_allThroughTheUi() {
         val first = UiFlows.launchLoggedOut()
         UiFlows.login(RealAccounts.A_EMAIL, RealAccounts.A_PASSWORD)
-        waitUntil(30_000) { assertEquals(R.id.profileSetupFragment, destination(first)) }
+        // Máy chưa có hồ sơ của A ⇒ Thiết lập hồ sơ; còn hồ sơ (đăng xuất giữ Room) ⇒ Home
+        var target: Int? = null
+        waitUntil(30_000) {
+            target = destination(first)
+            assertTrue("đang ở $target", target == R.id.profileSetupFragment || target == R.id.homeFragment)
+        }
         first.close()
 
-        // Mở lại app: phiên còn ⇒ splash chạy trước rồi mới vào màn đích
+        // Mở lại app: phiên còn ⇒ splash chạy trước rồi mới vào đúng màn đó
         val second = ActivityScenario.launch(MainActivity::class.java)
         assertEquals(R.id.welcomeFragment, destination(second))
-        waitUntil(30_000) { assertEquals(R.id.profileSetupFragment, destination(second)) }
+        waitUntil(30_000) { assertEquals(target, destination(second)) }
 
-        // Hoàn tất thiết lập ⇒ Home ⇒ Cá nhân ⇒ Đăng xuất (đồng ý) ⇒ về Đăng nhập
-        UiFlows.completeProfileSetup(second)
+        // (Nếu cần) hoàn tất thiết lập ⇒ Home ⇒ Cá nhân ⇒ Đăng xuất (đồng ý) ⇒ về Đăng nhập
+        if (target == R.id.profileSetupFragment) UiFlows.completeProfileSetup(second)
         UiFlows.logoutFromProfile(second)
         assertEquals(R.id.loginFragment, destination(second))
 
