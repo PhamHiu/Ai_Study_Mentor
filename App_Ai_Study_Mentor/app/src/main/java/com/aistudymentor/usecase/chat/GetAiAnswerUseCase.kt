@@ -36,7 +36,8 @@ class GetAiAnswerUseCase @Inject constructor(
     private val conversationDao: com.aistudymentor.data.local.dao.ConversationDao,
     private val questionTypeRouter: com.aistudymentor.usecase.chat.understanding.QuestionTypeRouter,
     private val answerStylePolicy: com.aistudymentor.usecase.chat.understanding.AnswerStylePolicy,
-    private val imageGenClient: com.aistudymentor.data.remote.integration.ai.ImageGenClient
+    private val imageGenClient: com.aistudymentor.data.remote.integration.ai.ImageGenClient,
+    private val photoResolver: AnswerPhotoResolver
 ) {
     suspend operator fun invoke(
         userMessageLocalId: Long,
@@ -161,9 +162,13 @@ class GetAiAnswerUseCase @Inject constructor(
             is AppResult.Success -> {
                 saveAnswer(
                     userMessageLocalId = userMsg.localId,
-                    aiAnswer = aiResult.data
+                    // Đánh dấu phong cách Từng bước ⇒ giao diện lộ dần từng bước (không phụ thuộc AI ghi nhớ).
+                    aiAnswer = aiResult.data.copy(
+                        // AI xin ảnh minh họa thật ⇒ tìm trên Wikimedia Commons rồi lưu kèm nguồn.
+                        answer = photoResolver.resolve(aiResult.data.answer),
+                        stepMode = policy.explanationStyle == AppConstants.ExplanationStyle.STEP_BY_STEP
+                    )
                 ).also { res ->
-                    memoryManager.onTurnCompleted(userMsg.conversationLocalId)
                     if (res is AppResult.Error) streamBus.end()
                 }
             }

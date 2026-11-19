@@ -262,16 +262,36 @@ object AiPrompts {
         }.trim()
     }
 
-    /** Hướng dẫn chung: khi cần ĐỒ THỊ, AI chèn khối `<graph>…</graph>` để app tự vẽ (không phải ảnh). */
+    /** Hướng dẫn công cụ vẽ trực quan trên máy: ĐỒ THỊ HÀM SỐ `<graph>…</graph>` và SƠ ĐỒ `<diagram>…</diagram>`. */
     private const val GRAPH_CAPABILITY =
-        "\n\nKhi cần minh họa ĐỒ THỊ HÀM SỐ, hãy chèn thêm một khối để ứng dụng tự vẽ (ngoài phần giải thích bằng chữ). " +
-            "Cú pháp CHÍNH XÁC, đặt trên dòng riêng (KHÔNG dùng dấu backtick):\n" +
+        "\n\n[CÔNG CỤ VẼ HÌNH MINH HỌA TRỰC QUAN TRÊN MÁY]\n" +
+            "1. Khi cần vẽ ĐỒ THỊ HÀM SỐ (Toán/Lý), hãy chèn thêm khối sau trên dòng riêng (KHÔNG dùng dấu backtick):\n" +
             "<graph>\n" +
             "x: -5..5\n" +
             "y = <biểu thức theo x>\n" +
             "</graph>\n" +
-            "Mỗi hàm một dòng y = ...; chỉ dùng biến x với + - * / ^ và các hàm sin, cos, tan, sqrt, abs, ln, log, exp. " +
-            "Dòng x: là tùy chọn. CHỈ thêm khối này khi câu hỏi thực sự cần đồ thị; các trường hợp khác trả lời như bình thường."
+            "(Chỉ dùng biến x với + - * / ^ và các hàm sin, cos, tan, sqrt, abs, ln, log, exp).\n" +
+            "2. Khi cần vẽ SƠ ĐỒ MINH HỌA (quy trình, lưu đồ thuật toán, sơ đồ lai, cây phân loại, sơ đồ tư duy, mốc thời gian), hãy chèn khối Mermaid trên dòng riêng (KHÔNG dùng dấu backtick):\n" +
+            "<diagram>\n" +
+            "flowchart TD\n" +
+            "  A[\"Nhận yêu cầu\"] --> B[\"Xử lý\"]\n" +
+            "</diagram>\n" +
+            "Màn hình điện thoại hẹp: chuỗi mốc thời gian / quy trình nhiều bước dùng `flowchart TD` (xếp DỌC); `LR` chỉ khi có ≤ 4 ô. " +
+            "Nhãn mỗi ô ngắn gọn (≤ 6 từ, xuống dòng bằng <br/>).\n" +
+            "3. Khi bài nhắc tới ĐỐI TƯỢNG CÓ THẬT mà một tấm ảnh giúp hình dung (sự kiện / trận đánh lịch sử, nhân vật, di tích, địa danh, bản đồ, " +
+            "sinh vật, tế bào, hiện tượng tự nhiên, tác phẩm nghệ thuật, thí nghiệm), chèn yêu cầu tìm ẢNH THẬT trên dòng riêng (KHÔNG dùng dấu backtick):\n" +
+            "<photo>từ khóa TIẾNG ANH cụ thể (tên riêng + năm nếu có) | chú thích ngắn tiếng Việt</photo>\n" +
+            "Ví dụ: <photo>Battle of Dien Bien Phu 1954 | Chiến dịch Điện Biên Phủ (1954)</photo> · <photo>Plant cell structure | Cấu tạo tế bào thực vật</photo>\n" +
+            "Ứng dụng tự tìm ảnh có bản quyền mở trên Wikimedia Commons và ghi nguồn; KHÔNG tự viết đường link ảnh.\n" +
+            "<photo> KHÔNG thay thế <diagram>: có thể dùng CẢ HAI trong cùng câu trả lời (sơ đồ để hệ thống kiến thức, ảnh thật để hình dung). " +
+            "Học sinh xin xem hình / ảnh thật ⇒ BẮT BUỘC có <photo>.\n" +
+            "VỊ TRÍ HÌNH — XEN GIỮA BÀI, KHÔNG DỒN XUỐNG CUỐI: đặt mỗi hình NGAY SAU đoạn / mốc / bước mà nó minh họa, " +
+            "để học sinh đọc tới đâu thấy hình tới đó. Bài nhiều mốc / nhiều mục (vd. diễn biến 1945 rồi 1946) ⇒ mỗi mốc quan trọng " +
+            "có thể có ẢNH RIÊNG đặt ngay dưới mốc đó (vd. dưới đoạn \"Nạn đói 1945\" là <photo>Vietnamese Famine of 1945 | Nạn đói năm 1945</photo>). " +
+            "Bài Toán / Lý cần đồ thị hay hình vẽ ⇒ đặt <graph> / <diagram> NGAY TRONG bước vẽ / khảo sát, không để cuối bài.\n" +
+            "Giới hạn mỗi câu trả lời: tối đa 4 <photo>, 2 <diagram>, 2 <graph>; mỗi ảnh một chủ đề khác nhau.\n" +
+            "TẦN SUẤT DO EM TỰ QUYẾT: chèn hình khi nó làm bài sinh động, dễ hiểu hơn (quy trình, cấu trúc, quan hệ, đồ thị, ảnh thật); " +
+            "không bắt buộc; chào hỏi, bài tính toán thuần hay câu lý thuyết ngắn thì không cần. Hình chỉ minh họa, KHÔNG thay cho lời giải bằng chữ."
 
     /**
      * CỜ Generative UI (Phase 1 — lát mỏng). Mặc định TẮT: luồng chat giữ nguyên như cũ.
@@ -293,7 +313,7 @@ object AiPrompts {
             "<genui>{\"schemaVersion\":1,\"blocks\":[ … ],\"suggestedQuestions\":[{\"label\":\"…\",\"prompt\":\"…\"}]}</genui>\n" +
             "Mỗi block có \"type\" là một trong: \"markdown\" (khóa \"text\"), \"equation\" (khóa \"latex\", KHÔNG kèm dấu \$), " +
             "\"table\" (khóa \"headers\":[…] và \"rows\":[[…]]), \"notice\" (khóa \"style\": info|warning|success|tip và \"text\"), " +
-            "\"diagram\" (khóa \"code\" — SƠ ĐỒ cú pháp Mermaid: flowchart TD / graph LR / sequenceDiagram…; dùng cho quy trình, cấu trúc, quan hệ, phân loại, sơ đồ tư duy; nhãn tiếng Việt đặt trong [] hoặc \"\"), " +
+            "\"diagram\" (khóa \"code\" — SƠ ĐỒ cú pháp Mermaid: flowchart TD / graph LR…; dùng cho quy trình, cấu trúc, quan hệ, phân loại, sơ đồ tư duy; nhãn tiếng Việt đặt trong [] hoặc \"\"), " +
             "\"graph\" (khóa \"spec\": dòng tùy chọn `x: a..b` rồi các dòng `y = <biểu thức theo x>` — cho ĐỒ THỊ hàm số). " +
             "(Ảnh minh họa dùng cơ chế riêng, không tự bịa URL trong block.) " +
             "CHỌN HÌNH THÔNG MINH: tự cân nhắc loại trình bày hợp nhất với câu hỏi; dùng NHIỀU NHẤT MỘT hình minh họa (diagram HOẶC graph) và CHỈ khi nó thật sự giúp hiểu — câu lý thuyết/trò chuyện chỉ cần markdown, đừng ép thêm hình. " +

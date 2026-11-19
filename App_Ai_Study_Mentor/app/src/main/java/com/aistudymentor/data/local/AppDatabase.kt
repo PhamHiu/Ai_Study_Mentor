@@ -1,6 +1,5 @@
 package com.aistudymentor.data.local
 
-import com.aistudymentor.data.local.entity.ConversationMemoryEntity
 import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
@@ -74,11 +73,8 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 
         // ── Giai đoạn sau: notifications ──
         NotificationEntity::class,
-
-        // ── B (v6): bộ nhớ hội thoại do AI2 tóm tắt ──
-        ConversationMemoryEntity::class,
     ],
-    version = 6,
+    version = 5,
     exportSchema = true   // lưu schema JSON ở app/schemas/ để viết Migration sau này
 )
 @TypeConverters(Converters::class)
@@ -108,13 +104,6 @@ abstract class AppDatabase : RoomDatabase() {
         /** Tên file DB trong bộ nhớ app. */
         const val NAME = "ai_study_mentor.db"
 
-        /** v5 → v6: thêm bảng bộ nhớ hội thoại (AI2). Giữ nguyên dữ liệu cũ. */
-        val MIGRATION_5_6 = object : androidx.room.migration.Migration(5, 6) {
-            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
-                db.execSQL("CREATE TABLE IF NOT EXISTS `conversation_memories` (`conversation_local_id` INTEGER NOT NULL, `memory_text` TEXT NOT NULL, `memory_version` INTEGER NOT NULL, `covered_until` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, PRIMARY KEY(`conversation_local_id`), FOREIGN KEY(`conversation_local_id`) REFERENCES `conversations`(`local_id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
-            }
-        }
-
         /**
          * Mở DB mã hóa SQLCipher bằng [passphrase] (lấy từ `SecureStorage.getOrCreateDbPassphrase()`).
          * Chỉ `di/AppModule` gọi hàm này (và instrumented test kiểm tra mã hóa).
@@ -123,7 +112,6 @@ abstract class AppDatabase : RoomDatabase() {
             System.loadLibrary("sqlcipher")   // nạp thư viện native của SQLCipher trước khi mở DB
             return Room.databaseBuilder(context, AppDatabase::class.java, NAME)
                 .openHelperFactory(SupportOpenHelperFactory(passphrase))
-                .addMigrations(MIGRATION_5_6)
                 .fallbackToDestructiveMigration(dropAllTables = true)   // TODO trước phát hành: thay bằng Migration
                 .build()
         }

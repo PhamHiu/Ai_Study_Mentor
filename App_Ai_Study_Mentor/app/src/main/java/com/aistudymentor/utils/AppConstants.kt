@@ -102,7 +102,7 @@ object AppConstants {
         const val AI_DEEPSEEK_API_KEY = "ai.deepseek_api_key"
         const val AI_OPENAI_API_KEY = "ai.openai_api_key"
         // Prompt (mặc định nằm trong AiPrompts của B)
-        const val PROMPT_CHAT = "prompt.chat"   // dùng chung khi chưa có khóa riêng theo phong cách
+        const val PROMPT_CHAT = "prompt.chat"
         const val PROMPT_CHAT_STEP = "prompt.chat.step"          // phong cách Từng bước
         const val PROMPT_CHAT_DETAIL = "prompt.chat.detail"      // phong cách Chi tiết
         const val PROMPT_CHAT_CONCISE = "prompt.chat.concise"    // phong cách Ngắn gọn

@@ -43,16 +43,18 @@ interface IAiRepository {
         /** Các lượt hội thoại trước (thô) để agent Koog nén khi hội thoại dài; rỗng ⇒ không nén. */
         historyTurns: List<com.aistudymentor.data.remote.integration.ai.KoogChatClient.ChatTurn> = emptyList(),
         /** Ghi chú trình bày theo loại câu hỏi (AnswerStylePolicy); `null` ⇒ không thêm hướng dẫn. */
-        answerPolicyNote: String? = null
+        answerPolicyNote: String? = null,
+        /**
+         * `true` ⇒ gọi bằng "AI số 3" (khóa `DEEPSEEK_KEY_CONTENT`) thay cho khóa chat chính.
+         * Khóa này có hạn mức riêng, ít nghẽn hơn nên phản hồi nhanh hơn — dùng cho phần giải thích Luyện tập.
+         */
+        useContentModel: Boolean = false
     ): AppResult<AiAnswerDto>
 
     /**
      * Trích xuất văn bản đề bài từ ảnh / PDF đính kèm (phục vụ kiểm tra câu hỏi trùng — 06, Mục 4.1).
      */
     suspend fun extractText(attachmentPath: String): AppResult<String>
-
-    /** AI2: gộp các lượt hội thoại cũ [newTurns] vào bộ nhớ [previousMemory]; trả bộ nhớ mới (≤ ~900 ký tự). Không tính hạn mức. */
-    suspend fun summarizeMemory(previousMemory: String?, newTurns: String): AppResult<String>
 
     /** Gợi ý tên chủ đề ngắn (3–6 từ) từ [transcript] cả hội thoại. Không tính vào hạn mức hỏi AI. */
     suspend fun suggestTitle(transcript: String): AppResult<String>

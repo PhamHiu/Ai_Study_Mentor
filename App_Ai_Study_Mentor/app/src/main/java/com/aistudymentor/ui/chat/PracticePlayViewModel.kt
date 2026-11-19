@@ -191,6 +191,11 @@ class PracticePlayViewModel @Inject constructor(
         return result
     }
 
-    suspend fun explainPracticeQuestionWithAi(questionText: String, correctAnswer: String, userAnswer: String) =
-        chatActions.explainPracticeQuestionWithAi(questionText, correctAnswer, userAnswer)
+    suspend fun explainPracticeQuestionWithAi(
+        questionText: String,
+        correctAnswer: String,
+        userAnswer: String,
+        topic: String? = null,
+        pregenExplanation: String? = null
+    ) = chatActions.explainPracticeQuestionWithAi(questionText, correctAnswer, userAnswer, topic, pregenExplanation)
 }

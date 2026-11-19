@@ -29,8 +29,8 @@ class DeepSeekProvider @Inject constructor(
             return transport.generate(request.copy(disableThinking = true), apiKey, targetModel, onDelta)
                 .let { if (it is AppResult.Success) AppResult.Success(it.data.copy(provider = providerName)) else it }
         }
-        // Luôn dùng streaming trực tiếp (1 lượt gọi) để chữ chảy ra ngay tức thì; bối cảnh hội thoại dài đã được
-        // ConversationMemoryManager tóm tắt nền và ghép sẵn vào userPrompt.
+        // Luôn dùng streaming trực tiếp (1 lượt gọi) để chữ chảy ra ngay tức thì; các lượt gần nhất của hội thoại
+        // đã được ConversationMemoryManager ghép sẵn vào userPrompt.
         return when (val res = koog.stream(
             apiKey = apiKey.ifBlank { MAIN_KEY },
             systemPrompt = request.systemPrompt,
@@ -50,8 +50,6 @@ class DeepSeekProvider @Inject constructor(
     companion object {
         /** AI3 — trả lời chính (nhanh, rẻ). */
         const val DEFAULT_MAIN_MODEL = "deepseek-v4.1-flash"
-        /** AI2 — tóm tắt / bộ nhớ hội thoại. */
-        const val DEFAULT_MEMORY_MODEL = "deepseek-v4.1-flash-req"
         /** AI1 — xử lý nội dung tệp (văn bản sau OCR). */
         const val DEFAULT_CONTENT_MODEL = "deepseek-v4.1-flash"
 

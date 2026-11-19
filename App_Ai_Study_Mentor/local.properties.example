@@ -13,7 +13,6 @@ GOOGLE_WEB_CLIENT_ID=<xxxx.apps.googleusercontent.com>
 
 # Chỉ bản debug — để gọi AI khi chưa có server (tùy chọn)
 DEEPSEEK_KEY_MAIN=
-DEEPSEEK_KEY_MEMORY=
 DEEPSEEK_KEY_CONTENT=
 OPENAI_API_KEY=
 

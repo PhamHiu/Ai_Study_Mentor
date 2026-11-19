@@ -1,3 +1,4 @@
+import java.net.URI
 import java.util.Properties
 
 plugins {
@@ -48,7 +49,6 @@ android {
             buildConfigField("String", "API_BASE_URL", localProp("API_BASE_URL", "http://10.0.2.2:5231/"))
             // Chỉ bản debug được đọc khóa AI từ local.properties để chạy khi chưa có server (G5)
             buildConfigField("String", "DEEPSEEK_KEY_MAIN", localProp("DEEPSEEK_KEY_MAIN"))
-            buildConfigField("String", "DEEPSEEK_KEY_MEMORY", localProp("DEEPSEEK_KEY_MEMORY"))
             buildConfigField("String", "DEEPSEEK_KEY_CONTENT", localProp("DEEPSEEK_KEY_CONTENT"))
             buildConfigField("String", "OPENAI_API_KEY", localProp("OPENAI_API_KEY"))
             buildConfigField("String", "IMAGE_API_KEY", localProp("IMAGE_API_KEY"))
@@ -61,7 +61,6 @@ android {
             buildConfigField("String", "API_BASE_URL", localProp("API_BASE_URL_RELEASE", "https://api.aistudymentor.example/"))
             // Bản release KHÔNG chứa khóa AI — lấy từ cấu hình server (A6)
             buildConfigField("String", "DEEPSEEK_KEY_MAIN", "\"\"")
-            buildConfigField("String", "DEEPSEEK_KEY_MEMORY", "\"\"")
             buildConfigField("String", "DEEPSEEK_KEY_CONTENT", "\"\"")
             buildConfigField("String", "OPENAI_API_KEY", "\"\"")
             buildConfigField("String", "IMAGE_API_KEY", "\"\"")
@@ -188,3 +187,24 @@ dependencies {
     androidTestImplementation(libs.androidx.test.runner)
 
 }
+
+// Mermaid (vẽ sơ đồ trong khung chat) là thư viện bên thứ ba ⇒ chỉ KHAI BÁO phiên bản ở đây,
+// build tự tải về assets, không đẩy file lên git (README mục 5.2).
+abstract class DownloadMermaid : DefaultTask() {
+    @get:Input abstract val version: Property<String>
+    @get:OutputFile abstract val target: RegularFileProperty
+
+    @TaskAction
+    fun download() {
+        val file = target.get().asFile
+        file.parentFile.mkdirs()
+        URI("https://cdn.jsdelivr.net/npm/mermaid@${version.get()}/dist/mermaid.min.js").toURL()
+            .openStream().use { input -> file.outputStream().use { input.copyTo(it) } }
+    }
+}
+
+val downloadMermaid = tasks.register<DownloadMermaid>("downloadMermaid") {
+    version.set("10.9.1")
+    target.set(layout.projectDirectory.file("src/main/assets/mermaid/mermaid.min.js"))
+}
+tasks.named("preBuild") { dependsOn(downloadMermaid) }

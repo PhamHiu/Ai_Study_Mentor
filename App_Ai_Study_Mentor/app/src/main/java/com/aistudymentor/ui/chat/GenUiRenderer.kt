@@ -172,7 +172,7 @@ class GenUiRenderer(context: Context) {
      * Chỉ nạp trang asset cục bộ; mã Mermaid truyền vào như THAM SỐ chuỗi (JSONObject.quote), không nối HTML.
      */
     @Suppress("SetJavaScriptEnabled", "DEPRECATION")
-    private fun diagramView(ctx: Context, code: String): View {
+    fun diagramView(ctx: Context, code: String): View {
         val wv = WebView(ctx)
         wv.setBackgroundColor(Color.TRANSPARENT)
         wv.isHorizontalScrollBarEnabled = false
@@ -221,7 +221,7 @@ class GenUiRenderer(context: Context) {
     }
 
     /** ĐỒ THỊ hàm số: tính điểm trên máy (FunctionPlotter) rồi vẽ bằng MPAndroidChart. `null` ⇒ bỏ qua block. */
-    private fun graphView(ctx: Context, spec: String): View? {
+    fun graphView(ctx: Context, spec: String): View? {
         val g = FunctionPlotter.parse(spec) ?: return null
         if (g.series.isEmpty()) return null
         val colors = intArrayOf(

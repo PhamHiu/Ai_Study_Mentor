@@ -693,10 +693,14 @@ class ChatViewModel @Inject constructor(
     suspend fun explainPracticeQuestionWithAi(
         questionText: String,
         correctAnswer: String,
-        userAnswer: String
+        userAnswer: String,
+        topic: String? = null,
+        pregenExplanation: String? = null
     ): AppResult<String> = observeMessagesUseCase.explainPracticeQuestionWithAi(
         questionText = questionText,
         correctAnswer = correctAnswer,
-        userAnswer = userAnswer
+        userAnswer = userAnswer,
+        topic = topic,
+        pregenExplanation = pregenExplanation
     )
 }

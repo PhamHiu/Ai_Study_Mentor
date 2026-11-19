@@ -327,7 +327,7 @@
                         android:imeOptions="actionDone"
                         android:inputType="text"
                         android:padding="12dp"
-                        android:textColor="@color/on_teal"
+                        android:textColor="@color/ink"
                         android:textColorHint="@color/ink_3"
                         android:textSize="14sp" />
 

@@ -63,7 +63,9 @@ data class AiAnswerDto(
     /** Tiêu đề ngắn gọn cho hội thoại (dùng cho câu đầu tiên). */
     val suggestedTitle: String? = null,
     /** Tóm tắt ngắn hội thoại để lưu `conversation_summary`. */
-    val summary: String? = null
+    val summary: String? = null,
+    /** App tự gắn (không do AI trả): câu trả lời phong cách Từng bước ⇒ giao diện lộ dần từng bước. */
+    val stepMode: Boolean = false
 ) {
     /** Ghép toàn bộ nội dung giải thích thành Markdown chuẩn để lưu vào `MessageEntity.content` (06, Mục 6.1). */
     fun toMarkdown(): String = buildString {

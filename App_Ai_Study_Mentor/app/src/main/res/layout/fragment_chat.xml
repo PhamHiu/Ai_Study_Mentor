@@ -414,33 +414,25 @@
                     android:paddingTop="6dp"
                     android:paddingBottom="4dp" />
 
-                <!-- Thẻ trả lời TẠM: chữ AI đang chảy về (streaming); biến mất khi bản chính thức vào Room -->
+                <!-- Thẻ trả lời TẠM: chữ AI đang chảy về (streaming); biến mất khi bản chính thức vào Room.
+                     Lề và vị trí chữ trùng khít thẻ AI chính thức (item_message_ai: lề 14dp, chữ cách đầu thẻ 5+2+8dp,
+                     trừ 4dp đệm đáy của rvMessages) ⇒ lúc đổi sang bản chính thức chữ không nhảy, không dàn lại. -->
                 <LinearLayout
                     android:id="@+id/layoutStreamingCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="14dp"
-                    android:layout_marginTop="6dp"
-                    android:layout_marginEnd="14dp"
-                    android:layout_marginBottom="6dp"
-                    android:background="@drawable/bg_chat_card_ai"
                     android:orientation="vertical"
-                    android:padding="14dp"
+                    android:paddingStart="14dp"
+                    android:paddingTop="11dp"
+                    android:paddingEnd="14dp"
+                    android:paddingBottom="6dp"
                     android:visibility="gone">
 
                     <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/chat_ai_sender"
-                        android:textColor="@color/ink_2"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-
-                    <TextView
                         android:id="@+id/tvStreamingText"
+                        android:justificationMode="inter_word"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
                         android:lineSpacingExtra="6dp"
                         android:textColor="@color/ink"
                         android:textSize="16sp" />
@@ -701,29 +693,48 @@
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingStart="16dp"
-            android:paddingTop="6dp"
+            android:paddingTop="10dp"
             android:paddingEnd="16dp"
-            android:paddingBottom="6dp"
+            android:paddingBottom="10dp"
             android:visibility="gone">
+
+            <!-- Ảnh thu nhỏ bo góc + nút ✕ đè ở góc trên phải (PDF: biểu tượng tệp) -->
+            <FrameLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content">
+
+                <ImageView
+                    android:id="@+id/ivComposerAttachmentThumb"
+                    android:layout_width="96dp"
+                    android:layout_height="96dp"
+                    android:background="@drawable/bg_composer_attachment_thumb"
+                    android:contentDescription="Ảnh đính kèm"
+                    android:scaleType="centerCrop" />
+
+                <TextView
+                    android:id="@+id/btnRemoveComposerAttachment"
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:layout_gravity="top|end"
+                    android:layout_margin="5dp"
+                    android:background="@drawable/bg_composer_attachment_remove"
+                    android:contentDescription="Bỏ tệp đính kèm"
+                    android:gravity="center"
+                    android:text="✕"
+                    android:textColor="@color/bad"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </FrameLayout>
 
             <TextView
                 android:id="@+id/tvComposerAttachmentName"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
                 android:layout_weight="1"
                 android:ellipsize="middle"
                 android:singleLine="true"
                 android:textColor="@color/teal_strong"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/btnRemoveComposerAttachment"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:padding="4dp"
-                android:text="✕"
-                android:textColor="@color/bad"
                 android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>

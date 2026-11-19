@@ -106,19 +106,35 @@ class KoogChatClient @Inject constructor() {
             user(userPrompt)
         }
         val sb = StringBuilder()
+        var ended = false
         try {
             executorFor(apiKey).executeStreaming(builtPrompt, modelFor(modelId)).collect { frame ->
-                if (frame is StreamFrame.TextDelta) {
-                    sb.append(frame.text)
-                    onDelta?.invoke(frame.text)
+                when (frame) {
+                    is StreamFrame.TextDelta -> {
+                        sb.append(frame.text)
+                        onDelta?.invoke(frame.text)
+                    }
+                    is StreamFrame.End -> ended = true
+                    else -> Unit
                 }
             }
             AppResult.Success(sb.toString())
         } catch (ce: CancellationException) {
             throw ce
         } catch (e: Exception) {
-            AppResult.Error(AppConstants.ErrorCode.AI_UNAVAILABLE, "Koog/DeepSeek lỗi: ${e.message}")
+            // Cổng Vilao gửi thêm 1 gói thống kê token {"choices":[],"usage":…} SAU gói kết thúc, thiếu id/model/created
+            // ⇒ Koog đọc lỗi dù câu trả lời đã đủ. Đã nhận xong thì giữ câu trả lời, không bỏ đi gọi lại từ đầu.
+            if (sb.isNotBlank() && (ended || isTrailingUsageChunkError(e))) {
+                AppResult.Success(sb.toString())
+            } else {
+                AppResult.Error(AppConstants.ErrorCode.AI_UNAVAILABLE, "Koog/DeepSeek lỗi: ${e.message}")
+            }
         }
+    }
+
+    private fun isTrailingUsageChunkError(e: Exception): Boolean {
+        val msg = e.message.orEmpty()
+        return msg.contains("ChatCompletionStreamResponse") && msg.contains("missing")
     }
 
     private fun chatParams(maxTokens: Int?, temperature: Double = 0.2, disableThinking: Boolean = true) =

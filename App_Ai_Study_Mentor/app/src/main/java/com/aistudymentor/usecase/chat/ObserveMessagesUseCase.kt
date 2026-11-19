@@ -191,9 +191,19 @@ class ObserveMessagesUseCase @Inject constructor(
     suspend fun explainPracticeQuestionWithAi(
         questionText: String,
         correctAnswer: String,
-        userAnswer: String
+        userAnswer: String,
+        topic: String? = null,
+        pregenExplanation: String? = null
     ): AppResult<String> {
+        // Ghim MÔN theo chủ đề bộ đề: nếu không nói rõ, AI tự đoán môn từ câu hỏi ngắn và dễ giải nhầm
+        // kiểu môn khác (vd câu Toán bị giải theo lối Văn). Chủ đề + lời giải gốc neo đúng môn.
         val prompt = buildString {
+            if (!topic.isNullOrBlank()) {
+                appendLine("Đây là câu hỏi LUYỆN TẬP thuộc chủ đề: ${topic.trim()}.")
+                appendLine("Xác định đúng môn học của chủ đề này và giải thích theo đúng đặc thù môn đó: " +
+                    "môn tự nhiên (Toán/Lý/Hóa/Sinh) trình bày từng bước phép biến đổi và công thức; " +
+                    "môn xã hội (Văn/Sử/Địa/GDCD) trình bày theo đặc thù môn. TUYỆT ĐỐI không đổi sang môn khác.")
+            }
             appendLine("Giải thích ngắn gọn, rõ ràng từng bước cách giải đúng cho câu hỏi sau:")
             appendLine("Câu hỏi: $questionText")
             appendLine("Đáp án đúng: $correctAnswer")
@@ -201,14 +211,24 @@ class ObserveMessagesUseCase @Inject constructor(
                 appendLine("Câu trả lời của học sinh: $userAnswer")
                 appendLine("Hãy chỉ rõ vì sao '$correctAnswer' là đáp án đúng và các bước suy luận cụ thể.")
             }
+            if (!pregenExplanation.isNullOrBlank()) {
+                appendLine()
+                appendLine("Lời giải gốc để bám sát (mở rộng cho dễ hiểu, KHÔNG đổi môn): ${pregenExplanation.trim()}")
+            }
         }
+        // Chủ đề đưa vào ngữ cảnh để prompt chatbot neo đúng môn ngay từ đầu.
+        val summary = if (!topic.isNullOrBlank())
+            "Giải thích chi tiết câu hỏi luyện tập thuộc chủ đề: ${topic.trim()}"
+        else "Giải thích chi tiết câu hỏi luyện tập: $questionText"
         // 4,5s cũ quá ngắn ⇒ hầu như luôn rơi vào lời giải mẫu chung chung. Gemini 3.6 thường trả lời trong 1–5s.
         val res = kotlinx.coroutines.withTimeoutOrNull(EXPLAIN_TIMEOUT_MS) {
             aiRepository.ask(
                 question = prompt,
                 attachmentPath = null,
-                conversationSummary = "Giải thích chi tiết câu hỏi luyện tập: $questionText",
-                styleOverride = AppConstants.ExplanationStyle.STEP_BY_STEP
+                conversationSummary = summary,
+                styleOverride = AppConstants.ExplanationStyle.STEP_BY_STEP,
+                // Dùng "AI số 3" (khóa CONTENT, hạn mức riêng) cho giải thích Luyện tập ⇒ nhanh, ít nghẽn khóa chat chính.
+                useContentModel = true
             )
         }
         return when (res) {

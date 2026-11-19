@@ -717,14 +717,19 @@ class ChatRepositoryImpl internal constructor(
         // "Giải thích thêm": giữ nguyên lời giải gốc, phần mới vào mục riêng · "Ngắn gọn hơn": thay lời giải, bỏ phần thêm cũ
         val mergedContent = formatAiAnswerContent(
             AiAnswerDto(
-                answer = if (appendAsExtra) parsedOld.stepsMarkdown else improvedMarkdown.trim(),
+                // Giảng thêm: giữ nguyên lời giải kèm ảnh đúng chỗ · Rút gọn: lời giải mới, ảnh cũ xếp cuối bài.
+                answer = if (appendAsExtra) parsedOld.richSteps else
+                    (listOf(improvedMarkdown.trim()) + com.aistudymentor.utils.PhotoTag.resolvedTags(parsedOld.richSteps))
+                        .joinToString("\n\n"),
                 subject = parsedOld.subject,
                 difficulty = parsedOld.difficulty,
                 steps = emptyList(),
                 keyConcepts = if (parsedOld.keyConcept.isNotBlank()) listOf(parsedOld.keyConcept) else emptyList(),
                 commonMistakes = if (parsedOld.commonMistake.isNotBlank()) listOf(parsedOld.commonMistake) else emptyList(),
                 followUps = parsedOld.followUps,
-                summary = parsedOld.summary
+                summary = parsedOld.summary,
+                // Giảng thêm 1 bước vẫn giữ lộ dần; "Ngắn gọn hơn" thay cả lời giải ⇒ hiện thường.
+                stepMode = appendAsExtra && parsedOld.stepMode
             ),
             extraExplain = if (appendAsExtra) improvedMarkdown.trim() else null
         )
@@ -1132,6 +1137,8 @@ class ChatRepositoryImpl internal constructor(
         private const val SECTION_FOLLOWUP = "\n\n### ✨ Gợi ý luyện tiếp\n"
         /** Đánh dấu đầu mục "Giải thích thêm" (F11) — nằm giữa lời giải và các mục khái niệm / lỗi / gợi ý. */
         private const val EXTRA_MARKER = "<!--AISM_EXTRA-->"
+        /** Câu trả lời phong cách Từng bước (app gắn lúc lưu) ⇒ giao diện lộ dần từng bước. */
+        private const val STEP_MARKER = "<!--AISM_STEPS-->"
 
         /**
          * Đóng gói `AiAnswerDto` thành chuỗi Markdown chuẩn lưu trong `messages.content`,
@@ -1176,6 +1183,7 @@ class ChatRepositoryImpl internal constructor(
 
             return buildString {
                 append("$META_PREFIX$safeSubject|$safeDiff|$safeSummary$META_SUFFIX\n")
+                if (answer.stepMode) append(STEP_MARKER).append("\n")
                 append(stepsMarkdown)
                 if (!extraExplain.isNullOrBlank()) {
                     append("\n\n").append(EXTRA_MARKER).append("\n").append(extraExplain.trim())
@@ -1205,7 +1213,14 @@ class ChatRepositoryImpl internal constructor(
             val commonMistake: String,
             val followUps: List<String> = emptyList(),
             /** Phần "Giải thích thêm" AI viết khi học sinh bấm nút (rỗng nếu chưa có). */
-            val extraExplain: String = ""
+            val extraExplain: String = "",
+            /** Câu trả lời phong cách Từng bước ⇒ lộ dần từng bước với nút "Đã hiểu / Chưa hiểu". */
+            val stepMode: Boolean = false,
+            /**
+             * Lời giải GIỮ NGUYÊN thẻ ảnh thật `<photo>@…</photo>` ở đúng chỗ (để hiện xen giữa bài).
+             * [stepsMarkdown] đã bỏ thẻ ảnh ⇒ dùng cho ngữ cảnh gửi AI, xuất tệp, sao chép.
+             */
+            val richSteps: String = stepsMarkdown
         )
 
         fun parseStructuredAiMessage(rawContent: String): ParsedAiMessage {
@@ -1226,6 +1241,8 @@ class ChatRepositoryImpl internal constructor(
                     working = working.substring(endIdx + META_SUFFIX.length).trim()
                 }
             }
+            val stepMode = working.startsWith(STEP_MARKER)
+            if (stepMode) working = working.removePrefix(STEP_MARKER).trim()
 
             // Có mục "Giải thích thêm" ⇒ lời giải là phần TRƯỚC dấu đánh dấu; các mục cuối được tìm trong phần SAU
             // (tránh nhầm khi lời giải có dòng trùng tên mục như "Khái niệm chính").
@@ -1260,15 +1277,19 @@ class ChatRepositoryImpl internal constructor(
                 working = working.substring(0, m.range.first).trim()
             }
 
+            // stepsMarkdown: chữ thuần (ngữ cảnh gửi AI, xuất tệp) · richSteps: giữ thẻ ảnh, **từ khóa**, khối code để hiển thị.
+            val rawSteps = (mainSteps ?: working).trim()
             return ParsedAiMessage(
                 subject = subject,
                 difficulty = difficulty,
                 summary = summary,
-                stepsMarkdown = stripMarkdownTokens(mainSteps ?: working),
+                stepsMarkdown = com.aistudymentor.utils.PhotoTag.strip(stripMarkdownTokens(rawSteps)),
+                richSteps = rawSteps,
                 keyConcept = keyConcept,
                 commonMistake = commonMistake,
                 followUps = followUps,
-                extraExplain = if (mainSteps != null) stripMarkdownTokens(working) else ""
+                extraExplain = if (mainSteps != null) working.trim() else "",
+                stepMode = stepMode
             )
         }
 

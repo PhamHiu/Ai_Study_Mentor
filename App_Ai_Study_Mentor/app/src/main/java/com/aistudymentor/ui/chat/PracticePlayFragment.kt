@@ -66,6 +66,8 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
     )
 
     private var quizLocalId: Long = -1L
+    // Chủ đề bộ đề — truyền xuống phần giải thích để AI neo đúng môn (không đoán nhầm từ câu hỏi ngắn).
+    private var quizTitle: String? = null
     private var questions: List<QuestionEntity> = emptyList()
     private val attemptRecords = mutableListOf<QuestionAttemptRecord>()
     private var currentIndex = 0
@@ -74,6 +76,9 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
     private var hasAnsweredCurrentQuestion = false
     private var renderedAttemptId: Long? = null
     private var renderedResultAttemptId: Long? = null
+    // Khóa chống chạy lại hiệu ứng gõ chữ khi StateFlow phát lại nhiều lần cho CÙNG 1 câu + nội dung
+    // (trả lời ⇒ busy=true ⇒ refresh ⇒ busy=false ⇒ observeAttempt đều phát lại ⇒ gây giật/“load lại 2 lần”).
+    private var animatedExplanationKey: String? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -123,9 +128,12 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
     private fun renderSession(ui: PracticeSession) {
         val oldRecords = if (renderedAttemptId == ui.attempt.localId) attemptRecords.associateBy { it.question.localId }
             else emptyMap()
+        // Bài làm mới ⇒ cho phép hiệu ứng gõ chữ chạy lại từ đầu.
+        if (renderedAttemptId != ui.attempt.localId) animatedExplanationKey = null
         renderedAttemptId = ui.attempt.localId
         questions = ui.content.questions
         quizLocalId = ui.content.quiz.localId
+        quizTitle = ui.content.quiz.title
         quizStartTimeMillis = ui.attempt.startedAt
         currentScore = ui.score.toInt()
         currentIndex = ui.index
@@ -318,7 +326,16 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
         val expText = rec.customAiExplanation
             ?: q.explanation?.takeIf { it.isNotBlank() }?.let { cleanDisplayString(it) }
             ?: "Đáp án đúng là: $correctAnswerDisplay"
-        animateTypewriterText(binding.tvExplanationText, expText)
+        // Chỉ chạy hiệu ứng gõ chữ MỘT LẦN cho mỗi (câu + nội dung). Các lần StateFlow phát lại sau đó
+        // chỉ gán thẳng văn bản ⇒ hết giật/khựng, không “phát lại 2 lần”.
+        val animKey = "${q.localId}|${expText.hashCode()}"
+        if (animatedExplanationKey == animKey) {
+            typewriterHandler.removeCallbacksAndMessages(binding.tvExplanationText)
+            binding.tvExplanationText.text = expText
+        } else {
+            animatedExplanationKey = animKey
+            animateTypewriterText(binding.tvExplanationText, expText)
+        }
     }
 
     /**
@@ -530,7 +547,7 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
 
             val tvTitle = TextView(ctx).apply {
                 text = cleanDisplayString(rec.question.questionText)
-                setTextColor(Color.WHITE)
+                setTextColor(Pal.INK)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
                 setTypeface(typeface, Typeface.BOLD)
                 maxLines = 1
@@ -652,7 +669,7 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
 
         val tvQuestion = TextView(ctx).apply {
             text = cleanDisplayString(q.questionText)
-            setTextColor(Color.WHITE)
+            setTextColor(Pal.INK)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
             setTypeface(typeface, Typeface.BOLD)
             setPadding(0, dp(10), 0, dp(12))
@@ -750,7 +767,9 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
                 when (val res = viewModel.explainPracticeQuestionWithAi(
                     questionText = q.questionText,
                     correctAnswer = correctDisplay,
-                    userAnswer = rec.userAnswer
+                    userAnswer = rec.userAnswer,
+                    topic = quizTitle,
+                    pregenExplanation = q.explanation
                 )) {
                     is AppResult.Success -> {
                         val cleanedSolution = cleanDisplayString(res.data)
@@ -892,6 +911,8 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
 
     private fun cleanDisplayString(raw: String): String {
         return raw
+            // Khối hình minh họa của khung chat (ảnh, sơ đồ, đồ thị) không hiển thị được ở màn luyện tập ⇒ bỏ.
+            .replace(MEDIA_BLOCK, "")
             .replace(Regex("```[a-zA-Z]*"), "")
             .replace("```", "")
             .replace(Regex("(?m)^\\s*#+\\s*"), "")
@@ -952,5 +973,6 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
     private companion object {
         /** Đạt từ 60% điểm trở lên ⇒ pháo hoa chúc mừng; thấp hơn ⇒ hiệu ứng động viên. */
         const val PASS_PERCENT = 60
+        val MEDIA_BLOCK = Regex("<(photo|graph|diagram|image|genui)>.*?</\\1>", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
     }
 }

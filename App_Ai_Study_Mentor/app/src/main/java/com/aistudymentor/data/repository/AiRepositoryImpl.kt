@@ -64,21 +64,6 @@ class AiRepositoryImpl @Inject constructor(
     private val json: Json
 ) : IAiRepository {
 
-    override suspend fun summarizeMemory(previousMemory: String?, newTurns: String): AppResult<String> {
-        val request = AiRequestDto(
-            systemPrompt = "Bạn là bộ nhớ của gia sư. Gộp BỘ NHỚ CŨ và CÁC LƯỢT MỚI thành bộ nhớ ngắn gọn (tối đa 900 ký tự, tiếng Việt) gồm: " +
-                "chủ đề/môn đang học, đề bài và số liệu quan trọng, kết quả đã giải, điều học sinh còn vướng. Giữ NGUYÊN con số và công thức. " +
-                "Chỉ trả về nội dung bộ nhớ, không giải thích thêm.",
-            userPrompt = "BỘ NHỚ CŨ:\n" + (previousMemory?.takeIf { it.isNotBlank() } ?: "(chưa có)") + "\n\nCÁC LƯỢT MỚI:\n" + newTurns,
-            expectJson = false,
-            maxOutputTokens = 1200
-        )
-        return when (val o = callGateway(AppConstants.AiFeature.INSIGHT, request, memory = true) { raw -> raw.trim().take(1200) }) {
-            is AppResult.Success -> if (o.data.data.isBlank()) AppResult.Error(AppConstants.ErrorCode.AI_UNAVAILABLE, "Bộ nhớ rỗng.") else AppResult.Success(o.data.data)
-            is AppResult.Error -> o
-        }
-    }
-
     override suspend fun suggestTitle(transcript: String): AppResult<String> {
         val request = AiRequestDto(
             systemPrompt = "Bạn đặt tên chủ đề cho một cuộc trò chuyện học tập. Đọc nội dung rồi chỉ trả lời ĐÚNG MỘT tên chủ đề " +
@@ -207,7 +192,8 @@ class AiRepositoryImpl @Inject constructor(
         onDelta: (suspend (String) -> Unit)?,
         onRestart: (suspend () -> Unit)?,
         historyTurns: List<com.aistudymentor.data.remote.integration.ai.KoogChatClient.ChatTurn>,
-        answerPolicyNote: String?
+        answerPolicyNote: String?,
+        useContentModel: Boolean
     ): AppResult<AiAnswerDto> {
         // 1. Chặn từ khóa vi phạm (F45)
         checkBlockedKeywords(question)?.let { return it }
@@ -267,6 +253,7 @@ class AiRepositoryImpl @Inject constructor(
             request = request,
             onDelta = onDelta,
             onRestart = onRestart,
+            forceContentKey = useContentModel,
             parser = { raw ->
                 if (raw.contains("[[MODERATION_BLOCKED]]", ignoreCase = true)) {
                     throw IllegalStateException("MODERATION_BLOCKED")
@@ -722,9 +709,11 @@ class AiRepositoryImpl @Inject constructor(
         request: AiRequestDto,
         onDelta: (suspend (String) -> Unit)? = null,
         onRestart: (suspend () -> Unit)? = null,
+        /** `true` ⇒ ép dùng khóa/model "AI số 3" (DEEPSEEK_KEY_CONTENT) kể cả khi không có ảnh đính kèm. */
+        forceContentKey: Boolean = false,
         parser: (String) -> T
     ): AppResult<T> =
-        when (val outcome = callGateway(feature, request, onDelta, onRestart, vision = request.attachmentBytes != null, parser = parser)) {
+        when (val outcome = callGateway(feature, request, onDelta, onRestart, vision = request.attachmentBytes != null || forceContentKey, parser = parser)) {
             is AppResult.Success -> {
                 val raw: AiResultDto = outcome.data.rawResult
                 recordUsageLog(
@@ -751,7 +740,6 @@ class AiRepositoryImpl @Inject constructor(
         request: AiRequestDto,
         onDelta: (suspend (String) -> Unit)? = null,
         onRestart: (suspend () -> Unit)? = null,
-        memory: Boolean = false,
         vision: Boolean = false,
         parser: (String) -> T
     ): AppResult<AiParsedOutcome<T>> {
@@ -764,7 +752,6 @@ class AiRepositoryImpl @Inject constructor(
             ?: if (BuildConfig.DEBUG) BuildConfig.OPENAI_API_KEY else ""
 
         val finalGeminiKey = (when {
-            memory && BuildConfig.DEEPSEEK_KEY_MEMORY.isNotBlank() -> BuildConfig.DEEPSEEK_KEY_MEMORY
             vision && BuildConfig.DEEPSEEK_KEY_CONTENT.isNotBlank() -> BuildConfig.DEEPSEEK_KEY_CONTENT
             else -> deepSeekKey
         }).ifBlank {
@@ -778,7 +765,6 @@ class AiRepositoryImpl @Inject constructor(
             ?.takeIf { it.isNotBlank() && !it.startsWith("gemini") }
             ?: com.aistudymentor.data.remote.integration.ai.DeepSeekProvider.DEFAULT_MAIN_MODEL
         val roleModel = when {
-            memory -> com.aistudymentor.data.remote.integration.ai.DeepSeekProvider.DEFAULT_MEMORY_MODEL
             vision -> com.aistudymentor.data.remote.integration.ai.DeepSeekProvider.DEFAULT_CONTENT_MODEL
             else -> primaryModel
         }
@@ -959,7 +945,7 @@ class AiRepositoryImpl @Inject constructor(
             mainBody = mainBody.substring(0, m.range.first).trim()
         }
 
-        val cleanMainBody = cleanMarkdownText(mainBody)
+        val cleanMainBody = cleanAnswerBody(mainBody)
 
         val concepts = conceptBlock.lines()
             .map { cleanPlainLine(it) }
@@ -1009,6 +995,32 @@ class AiRepositoryImpl @Inject constructor(
             .removePrefix("•")
             .removePrefix("*")
             .replace(Regex("^\\d+[.)]\\s*"), "")
+            .trim()
+    }
+
+    /**
+     * Làm sạch thân câu trả lời chat nhưng GIỮ định dạng giao diện cần: `**từ khóa**` (in đậm), `` `mã` `` và khối
+     * ```` ``` ```` (thẻ code, giữ nguyên thụt lề bên trong). Tiêu đề `# …` đổi thành dòng `**…**` để tô màu tiêu đề;
+     * bỏ đường kẻ `---`.
+     */
+    private fun cleanAnswerBody(rawText: String): String {
+        var inCode = false
+        return rawText.lines()
+            .mapNotNull { line ->
+                if (line.trimStart().startsWith("```")) {
+                    inCode = !inCode
+                    return@mapNotNull line.trim()
+                }
+                if (inCode) return@mapNotNull line.trimEnd()
+                val t = line.trim()
+                when {
+                    t == "---" || t == "***" || t == "___" -> null
+                    t.startsWith("#") -> t.trimStart('#').trim().removeSurrounding("**").let { if (it.isBlank()) "" else "**$it**" }
+                    else -> t.replace("__", "")
+                }
+            }
+            .joinToString("\n")
+            .replace(Regex("\n{3,}"), "\n\n")
             .trim()
     }
 

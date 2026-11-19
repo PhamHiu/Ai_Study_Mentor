@@ -49,6 +49,8 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import io.noties.markwon.Markwon
 import java.io.File
+import coil3.load
+import coil3.request.crossfade
 
 /**
  * [Bước 10 — Fragment] Màn Hỏi AI & Hội thoại (`#m-ask`, `#m-dup`, `#m-chat`, `#m-practice-sheet`,
@@ -188,7 +190,9 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
     }
 
     private fun setupRecyclerView() {
-        val markwon = Markwon.create(requireContext())
+        val markwon = Markwon.builder(requireContext())
+            .usePlugin(io.noties.markwon.ext.tables.TablePlugin.create(requireContext()))
+            .build()
         val adapter = MessageAdapter(
             markwon = markwon,
             onBookmarkClick = { msgId -> viewModel.toggleMessageBookmark(msgId) },
@@ -315,7 +319,8 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
 
         // Chữ AI chảy về (streaming): chỉ hiện thẻ tạm khi đã có chữ hiển thị thật, ẩn chấm "đang phân tích".
         collectWhenStarted(viewModel.streamingText) { text ->
-            val cleaned = if (!text.isNullOrBlank()) MessageAdapter.cleanStreamingText(text) else ""
+            val stepMode = viewModel.selectedStyle.value == AppConstants.ExplanationStyle.STEP_BY_STEP
+            val cleaned = if (!text.isNullOrBlank()) MessageAdapter.cleanStreamingText(text, stepMode) else ""
             val hasVisibleText = cleaned.isNotBlank()
             if (text == null) {
                 binding.layoutStreamingCard.isVisible = false
@@ -601,9 +606,22 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
             return
         }
 
-        val sizeKb = (attached.sizeBytes / 1024L).coerceAtLeast(1L)
         binding.layoutComposerAttachment.isVisible = true
-        binding.tvComposerAttachmentName.text = "📎 ${attached.displayName} (${sizeKb} KB)"
+        val thumb = binding.ivComposerAttachmentThumb
+        thumb.clipToOutline = true   // bo góc theo nền
+        if (attached.mimeType.startsWith("image/")) {
+            // Ảnh chụp / ảnh chọn từ máy ⇒ hiện chính ảnh đó (bo góc, nút ✕ ở góc), không hiện tên tệp.
+            thumb.scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+            thumb.load(File(attached.localPath)) { crossfade(200) }
+            binding.tvComposerAttachmentName.isVisible = false
+        } else {
+            // PDF / tệp khác: không có ảnh xem trước ⇒ biểu tượng tệp + tên và dung lượng.
+            thumb.scaleType = android.widget.ImageView.ScaleType.CENTER
+            thumb.setImageResource(R.drawable.ic_chat_file)
+            val sizeKb = (attached.sizeBytes / 1024L).coerceAtLeast(1L)
+            binding.tvComposerAttachmentName.isVisible = true
+            binding.tvComposerAttachmentName.text = "${attached.displayName} (${sizeKb} KB)"
+        }
     }
 
     private fun renderOfflineState(isOffline: Boolean, messages: List<MessageEntity>) {
