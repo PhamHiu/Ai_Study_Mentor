@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chỉ bản debug: Activity rỗng cho integration test Fragment (HiltTestActivity). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity
+            android:name=".testing.HiltTestActivity"
+            android:exported="false"
+            android:theme="@style/Theme.App_Ai_Study_Mentor" />
+    </application>
+</manifest>

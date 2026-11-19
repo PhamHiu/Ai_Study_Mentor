@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A: chuỗi giao diện auth mới (prototype v4.3). Tách file riêng để không đụng khối của nhóm khác trong strings.xml. -->
+<resources>
+    <string name="au_brand_main">AI Study</string>
+    <string name="au_brand_accent">Mentor</string>
+    <string name="au_slogan">Learn Smarter &amp; Achieve More</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A: logo AI Study Mentor (prototype v4.3 — AU_MARK): mũ cử nhân + chữ A + tua coral. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="66dp"
+    android:height="66dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path android:fillColor="#0D9488" android:pathData="M20,28L50,12L80,28L50,44L20,28Z" />
+    <path android:fillColor="#087F78" android:pathData="M28,33L50,45L72,33L68,42L50,54L32,42L28,33Z" />
+    <path android:strokeColor="#075B61" android:strokeWidth="13" android:strokeLineCap="round" android:pathData="M50,49L29,87" />
+    <path android:strokeColor="#0D9488" android:strokeWidth="13" android:strokeLineCap="round" android:pathData="M50,49L71,87" />
+    <path android:strokeColor="#FB7185" android:strokeWidth="3" android:strokeLineCap="round" android:pathData="M78,29V55" />
+    <path android:fillColor="#FB7185" android:pathData="M73,59a5,5 0,1 0,10 0a5,5 0,1 0,-10 0" />
+</vector>

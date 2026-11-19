@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A: style giao diện auth mới (prototype v4.3 — các lớp .au-*). Màu lấy từ values/colors_auth.xml. -->
+<resources>
+
+    <!-- Tiêu đề thẻ (prototype .au-card h3) -->
+    <style name="TextAppearance.App.Auth.Title" parent="TextAppearance.Material3.HeadlineSmall">
+        <item name="android:textSize">22sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/au_ink</item>
+        <item name="android:letterSpacing">-0.025</item>
+    </style>
+    <!-- Lời giới thiệu dưới tiêu đề (prototype .au-sub) -->
+    <style name="TextAppearance.App.Auth.Sub" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/au_muted</item>
+        <item name="android:lineSpacingMultiplier">1.15</item>
+    </style>
+    <!-- Chữ nhỏ (prototype .au-row, .au-switch, .au-check) -->
+    <style name="TextAppearance.App.Auth.Small" parent="TextAppearance.Material3.BodySmall">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/au_label</item>
+    </style>
+    <!-- Lỗi dưới ô / dưới nút (prototype .au-hint) -->
+    <style name="TextAppearance.App.Auth.Error" parent="TextAppearance.Material3.BodySmall">
+        <item name="android:textSize">11.5sp</item>
+        <item name="android:textColor">@color/au_err</item>
+    </style>
+
+    <!-- Thẻ form (prototype .au-card) -->
+    <style name="Widget.App.Auth.Card" parent="">
+        <item name="android:background">@drawable/bg_au_card</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:paddingStart">20dp</item>
+        <item name="android:paddingEnd">20dp</item>
+        <item name="android:paddingTop">22dp</item>
+        <item name="android:paddingBottom">20dp</item>
+        <item name="android:elevation">2dp</item>
+    </style>
+
+    <!-- Ô nhập: cao ~51dp, bo 15dp, icon đầu dòng, chữ gợi ý trong ô (prototype .au-field) -->
+    <style name="Widget.App.Auth.TextInput" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="hintEnabled">false</item>
+        <item name="boxCornerRadiusTopStart">15dp</item>
+        <item name="boxCornerRadiusTopEnd">15dp</item>
+        <item name="boxCornerRadiusBottomStart">15dp</item>
+        <item name="boxCornerRadiusBottomEnd">15dp</item>
+        <item name="boxBackgroundColor">@color/au_field</item>
+        <item name="boxStrokeColor">@color/au_input_stroke</item>
+        <item name="boxStrokeErrorColor">@color/au_err</item>
+        <item name="boxStrokeWidth">1dp</item>
+        <item name="boxStrokeWidthFocused">1.5dp</item>
+        <item name="startIconTint">@color/au_icon</item>
+        <item name="endIconTint">@color/au_icon</item>
+        <item name="errorTextColor">@color/au_err</item>
+        <item name="errorIconDrawable">@null</item>
+        <item name="errorTextAppearance">@style/TextAppearance.App.Auth.Error</item>
+        <item name="android:layout_marginBottom">11dp</item>
+    </style>
+    <!-- Chữ trong ô nhập -->
+    <style name="Widget.App.Auth.EditText" parent="Widget.Material3.TextInputEditText.OutlinedBox">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/au_ink</item>
+        <item name="android:textColorHint">@color/au_ph</item>
+        <item name="android:minHeight">51dp</item>
+        <item name="android:paddingTop">0dp</item>
+        <item name="android:paddingBottom">0dp</item>
+        <item name="android:maxLines">1</item>
+    </style>
+
+    <!-- Nút chính: viên thuốc gradient teal, cao 52dp (prototype .au-btn) -->
+    <style name="Widget.App.Auth.Button" parent="Widget.Material3.Button">
+        <item name="android:layout_height">52dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:background">@drawable/bg_au_btn</item>
+        <item name="backgroundTint">@null</item>
+        <item name="android:textColor">@android:color/white</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:elevation">3dp</item>
+    </style>
+    <!-- Nút viền: Google / Facebook (prototype .au-ghost) -->
+    <style name="Widget.App.Auth.Ghost" parent="Widget.Material3.Button">
+        <item name="android:layout_height">49dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:background">@drawable/bg_au_ghost</item>
+        <item name="backgroundTint">@null</item>
+        <item name="android:textColor">@color/au_ink</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="iconGravity">textStart</item>
+        <item name="iconPadding">11dp</item>
+        <item name="iconSize">21dp</item>
+        <item name="iconTint">@null</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+    <!-- Liên kết chữ teal (prototype .au-link) -->
+    <style name="Widget.App.Auth.Link" parent="Widget.Material3.Button.TextButton">
+        <item name="android:minHeight">32dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingStart">4dp</item>
+        <item name="android:paddingEnd">4dp</item>
+        <item name="android:textSize">12.5sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@color/au_teal</item>
+    </style>
+
+    <!-- Nút tròn trên appbar (prototype .screen.auth .hbtn) -->
+    <style name="Widget.App.Auth.BackButton" parent="">
+        <item name="android:layout_width">40dp</item>
+        <item name="android:layout_height">40dp</item>
+        <item name="android:background">@drawable/bg_au_hbtn</item>
+        <item name="android:src">@drawable/ic_left</item>
+        <item name="android:padding">9dp</item>
+        <item name="tint">@color/au_icon</item>
+    </style>
+
+    <!-- Badge icon 54dp (prototype .au-badge) -->
+    <style name="Widget.App.Auth.Badge" parent="">
+        <item name="android:layout_width">54dp</item>
+        <item name="android:layout_height">54dp</item>
+        <item name="android:background">@drawable/bg_au_badge</item>
+        <item name="android:padding">15dp</item>
+        <item name="tint">@color/au_teal</item>
+        <item name="android:layout_marginBottom">14dp</item>
+    </style>
+
+    <!-- 1 tiêu chí của thanh độ mạnh mật khẩu (prototype .au-crit span) -->
+    <style name="Widget.App.Auth.MeterRule" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_columnWeight">1</item>
+        <item name="android:layout_marginTop">3dp</item>
+        <item name="android:drawablePadding">5dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:textColor">@color/au_ph</item>
+    </style>
+
+    <!-- Màn auth: nền gradient (prototype .screen.auth) -->
+    <style name="Widget.App.Auth.Screen" parent="">
+        <item name="android:background">@drawable/bg_au_screen</item>
+    </style>
+</resources>
