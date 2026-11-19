@@ -545,15 +545,15 @@ Các thành viên cần tuân thủ quy trình sau khi phát triển một chứ
 3. Xử lý xung đột (nếu có) — với file dùng chung giữ khối của người khác, chỉ thêm khối của mình.
 4. Kiểm tra sau merge: `./gradlew assembleDebug` phải thành công, chạy app (bản debug, dữ liệu giả) thử chức năng vừa làm.
 5. Push nhánh lên remote ⇒ tạo Pull Request vào `main`.
-6. **Điền COMMIT REPORT** (mẫu 5.4) vào mô tả Pull Request. Thiếu report ⇒ không merge.
+6. **Điền PULL REQUEST REPORT** (mẫu 5.4) vào mô tả Pull Request. Thiếu report ⇒ không merge.
 
-### 5.4 Mẫu COMMIT REPORT
+### 5.4 Mẫu PULL REQUEST REPORT
 
 Chép nguyên mẫu dưới đây vào mô tả Pull Request rồi điền. Mục 3 (Database) chỉ ghi khi có thay đổi bảng / cột —
 mọi thay đổi Database phải **báo Hieu** trước (để tăng `version` của `AppDatabase` một chỗ).
 
 ```markdown
-# COMMIT REPORT – FEATURE
+# PULL REQUEST REPORT – FEATURE
 
 ## 1. Thông tin chung
 - **Tên nhánh:**
