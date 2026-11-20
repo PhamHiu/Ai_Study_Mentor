@@ -81,9 +81,9 @@ internal object GameUi {
     /** Biến TextView thành nhãn bo tròn (tag) với màu nền / chữ và icon đầu (tùy chọn). */
     fun styleTag(view: TextView, @ColorRes background: Int, @ColorRes foreground: Int, @DrawableRes icon: Int? = null) {
         val context = view.context
-        val fg = ContextCompat.getColor(context, foreground)
+        val fg = com.aistudymentor.utils.ThemeColors.getColor(context, foreground)
         view.setBackgroundResource(R.drawable.bg_game_pill)
-        view.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(context, background))
+        view.backgroundTintList = ColorStateList.valueOf(com.aistudymentor.utils.ThemeColors.getColor(context, background))
         view.setTextColor(fg)
         val density = context.resources.displayMetrics.density
         val drawable = icon?.let { ContextCompat.getDrawable(context, it)?.mutate() }?.apply {
@@ -95,7 +95,7 @@ internal object GameUi {
         TextViewCompat.setCompoundDrawableTintList(view, ColorStateList.valueOf(fg))
     }
 
-    fun color(context: Context, @ColorRes id: Int): Int = ContextCompat.getColor(context, id)
+    fun color(context: Context, @ColorRes id: Int): Int = com.aistudymentor.utils.ThemeColors.getColor(context, id)
 
     /** Giây ⇒ "hh:mm:ss" nếu >= 1 giờ, hoặc "mm:ss" nếu < 1 giờ. */
     fun clock(seconds: Long): String {

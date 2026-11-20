@@ -33,7 +33,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
         android:text="Bạn đã từng hỏi câu này"
-        android:textColor="@color/ink"
+        android:textColor="?attr/mentor_ink"
         android:textAppearance="@style/TextAppearance.App.Chat.TitleSmall" />
 
     <TextView
@@ -42,7 +42,7 @@
         android:layout_marginTop="6dp"
         android:lineSpacingExtra="2dp"
         android:text="Đề bài giống với hội thoại bạn đã hỏi trước đó. Mở lại để xem lời giải, không tốn lượt hỏi AI."
-        android:textColor="@color/ink_2"
+        android:textColor="?attr/mentor_ink_2"
         android:textAppearance="@style/TextAppearance.App.Chat.Small" />
 
     <!-- Thẻ hội thoại trùng lặp (giống y hệt #m-dup trong prototype/index.html) -->
@@ -62,7 +62,7 @@
             android:background="@drawable/bg_chat_ico_teal"
             android:gravity="center"
             android:text="T"
-            android:textColor="@color/teal_strong"
+            android:textColor="?attr/mentor_teal_strong"
             android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
         <LinearLayout
@@ -79,7 +79,7 @@
                 android:ellipsize="end"
                 android:singleLine="true"
                 android:text="Giải phương trình x² − 5x + 6 = 0"
-                android:textColor="@color/ink"
+                android:textColor="?attr/mentor_ink"
                 android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
             <TextView
@@ -88,7 +88,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="Toán · 07/11 · 4 tin nhắn · đã đánh dấu"
-                android:textColor="@color/ink_2"
+                android:textColor="?attr/mentor_ink_2"
                 android:textAppearance="@style/TextAppearance.App.Chat.Caption" />
 
             <TextView
@@ -105,12 +105,12 @@
         android:layout_width="match_parent"
         android:layout_height="48dp"
         android:layout_marginTop="14dp"
-        android:backgroundTint="@color/teal"
+        android:backgroundTint="?attr/mentor_teal"
         android:insetTop="0dp"
         android:insetBottom="0dp"
         android:text="Mở hội thoại cũ"
         android:textAllCaps="false"
-        android:textColor="@color/on_teal"
+        android:textColor="?attr/mentor_on_teal"
         android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold"
         app:cornerRadius="14dp" />
 
@@ -120,15 +120,15 @@
         android:layout_width="match_parent"
         android:layout_height="48dp"
         android:layout_marginTop="8dp"
-        android:backgroundTint="@color/surface"
+        android:backgroundTint="?attr/mentor_surface"
         android:insetTop="0dp"
         android:insetBottom="0dp"
         android:text="Vẫn hỏi hội thoại mới"
         android:textAllCaps="false"
-        android:textColor="@color/ink"
+        android:textColor="?attr/mentor_ink"
         android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold"
         app:cornerRadius="14dp"
-        app:strokeColor="@color/line"
+        app:strokeColor="?attr/mentor_line"
         app:strokeWidth="1dp" />
 
 </LinearLayout>

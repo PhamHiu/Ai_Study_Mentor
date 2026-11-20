@@ -36,7 +36,8 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 
 /**
  * Database Room của app — BẢN CHÍNH dữ liệu của user (06, Mục 6). Mã hóa toàn bộ bằng SQLCipher.
- * Đủ 17 bảng = 16 bảng server (cùng tên) + `outbox` (chỉ có ở app).
+ * 17 bảng chung = 16 bảng server + outbox. F31/F32 dùng file JSON riêng trên app.
+ * V8 xuất dữ liệu thử v6/v7 sang JSON rồi gỡ hai bảng riêng; v5 lên thẳng v8.
  *
  * QUY TẮC KHI SỬA (file dùng chung — 09, Mục 2):
  * 1. Bảng đã có đủ: B, C, D chỉ THÊM hàm truy vấn vào Dao của mình (khối B / C / D).
@@ -74,7 +75,7 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
         // ── Giai đoạn sau: notifications ──
         NotificationEntity::class,
     ],
-    version = 5,
+    version = 8,
     exportSchema = true   // lưu schema JSON ở app/schemas/ để viết Migration sau này
 )
 @TypeConverters(Converters::class)
@@ -112,6 +113,7 @@ abstract class AppDatabase : RoomDatabase() {
             System.loadLibrary("sqlcipher")   // nạp thư viện native của SQLCipher trước khi mở DB
             return Room.databaseBuilder(context, AppDatabase::class.java, NAME)
                 .openHelperFactory(SupportOpenHelperFactory(passphrase))
+                .addMigrations(*progressJsonMigrations(com.aistudymentor.data.local.file.ProgressJsonStore(context)))
                 .fallbackToDestructiveMigration(dropAllTables = true)   // TODO trước phát hành: thay bằng Migration
                 .build()
         }

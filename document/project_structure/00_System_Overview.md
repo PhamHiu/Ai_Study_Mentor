@@ -18,7 +18,7 @@ Toàn bộ hệ thống chỉ có **2 project code**:
 
 | Project | Mở bằng IDE | Người dùng | Bên trong có gì |
 |---|---|---|---|
-| **Android App** | Android Studio | Student | Giao diện Student **+ toàn bộ nghiệp vụ của Student**: gọi AI (Gemini / OpenAI), chấm bài, cộng XP, kiểm tra quota · **Room là dữ liệu chính** · Outbox + `SyncWorker` backup lên server |
+| **Android App** | Android Studio | Student | Giao diện Student **+ toàn bộ nghiệp vụ của Student**: gọi AI (nhà cung cấp do Admin cấu hình qua `ai.*`, hiện DeepSeek / ChatGPT qua Vilao), chấm bài, cộng XP, kiểm tra quota · **Room là dữ liệu chính** · Outbox + `SyncWorker` backup lên server |
 | **ASP.NET Core Solution** (.NET 10) | Visual Studio / Rider | Admin (giao diện) · Android App (API) | **Web Admin MVC** (chỉ Admin) **+** **Web API** cho Android: **kho backup** + **cấp cấu hình** **+** job Hangfire gửi thông báo |
 
 - Student **không có** giao diện web — Student chỉ dùng Android App.
@@ -50,14 +50,14 @@ Toàn bộ hệ thống chỉ có **2 project code**:
    │ (D)    │ (F)    │ (G)                                    │
    ▼        ▼        ▼                                        ▼
 ┌────────┐┌────────┐┌────────┐               ┌──────────────────────────────────────┐
-│Supabase││Gemini /││Supabase│               │ PostgreSQL (Supabase) — bản sao lưu  │
-│Auth    ││OpenAI  ││Storage │               │ Supabase Auth (Admin đăng nhập)      │
+│Supabase││AI      ││Supabase│               │ PostgreSQL (Supabase) — bản sao lưu  │
+│Auth    ││provider││Storage │               │ Supabase Auth (Admin đăng nhập)      │
 └────────┘└────────┘└────────┘               │ FCM ──(E) push──► Android App        │
                                              └──────────────────────────────────────┘
 ```
 
 **Cách đọc:** mũi tên là chiều gửi yêu cầu. Các ký hiệu **(A)…(G)** là **điểm nối**, giải thích ở Mục 3.
-- App gọi **thẳng** Supabase Auth (D), Gemini / OpenAI (F), Supabase Storage (G) — không qua server.
+- App gọi **thẳng** Supabase Auth (D), nhà cung cấp AI (F), Supabase Storage (G) — không qua server.
 - **(C)** là job định kỳ **Hangfire chạy ngay trong backend** (nhắc ôn, tổng kết, gửi thông báo đã lên lịch…) — không đi qua HTTP.
 
 ---
@@ -71,7 +71,7 @@ Toàn bộ hệ thống chỉ có **2 project code**:
 | **(C)** | Hangfire → Service | Gọi hàm trong cùng process (không HTTP) | Không cần — chạy nội bộ; dashboard `/hangfire` mặc định chỉ mở trên máy local | Cấu hình Hangfire trong `Program.cs` | `Jobs/NotificationJob.cs` → `ReminderService` → `NotificationService` |
 | **(D)** | Android App → Supabase Auth | SDK `supabase-kt` (không qua Backend) | Email + mật khẩu, 2FA | `AuthRepositoryImpl` (`data/remote/integration/`: `AuthInterceptor`, `SecureSessionManager` lưu session mã hóa) | Supabase (Backend chỉ **xác minh** token: `AddJwtBearer` trong `Program.cs` + `Helpers/UserClaimsTransformation.cs`) |
 | **(E)** | Backend → FCM → Android App | Push notification — báo app **đồng bộ** để lấy thông báo / trả lời phản hồi mới | Service account Firebase (chỉ ở server) | `Integrations/FcmPushSender.cs` | `data/remote/integration/fcm/AppFirebaseMessagingService.kt` ⇒ hiển thị + `SyncScheduler.enqueue()` |
-| **(F)** | Android App → Gemini / OpenAI | REST, OkHttp riêng (không gắn token Supabase) | Khóa AI lấy từ cấu hình server (`GET /config`), lưu trong Room mã hóa | `data/remote/integration/ai/AiGateway.kt` — chỉ `AiRepositoryImpl` gọi | Google / OpenAI |
+| **(F)** | Android App → nhà cung cấp AI (chuẩn OpenAI) | REST, OkHttp riêng (không gắn token Supabase) | Provider, URL, model, khóa AI lấy từ cấu hình server (`GET /config`, khóa `ai.<vị trí>_*`), lưu trong Room mã hóa | `data/remote/integration/ai/AiGateway.kt` — chỉ `AiRepositoryImpl` gọi | Nhà cung cấp AI (hiện Vilao) |
 | **(G)** | Android App → Supabase Storage | SDK `storage-kt`, đường dẫn `<authUid>/<messageUid>.<đuôi>` | Token Supabase; quyền bucket: user chỉ ghi / đọc thư mục của mình | `data/remote/integration/storage/StorageClient.kt` — `SyncWorker` upload trước khi backup tin nhắn | Supabase Storage (server chỉ lưu đường dẫn) |
 
 **Ghi nhớ:** Android App **không bao giờ** gọi thẳng PostgreSQL. Dữ liệu của user lên / xuống server **chỉ qua 2 cổng** `POST /sync/push` và `GET /sync/pull` của **(A)**.
@@ -241,7 +241,7 @@ Gốc mã nguồn: `AIStudyMentor/` (1 project, mỗi tầng là 1 thư mục �
 |---|---|---|---|
 | 1 | Nhập câu hỏi → lưu Room (`RECEIVED`) | `ChatFragment` → `ChatViewModel` → `AskQuestionUseCase` → Room | — |
 | 2 | Câu đầu của hội thoại mới → kiểm tra trùng **trên máy** (so với `conversation_summary` trong Room); trùng ⇒ popup mở hội thoại cũ | `CheckDuplicateQuestionUseCase` → `IChatRepository` (ảnh/PDF: nhờ AI đọc chữ trước) | — (text chạy offline) |
-| 3 | Kiểm quota → dựng prompt → gọi AI **trực tiếp** (Gemini, lỗi ⇒ OpenAI) → ghi `ai_usage_logs` | `GetAiAnswerUseCase` → `IAiRepository` → `AiGateway` | **(F)** |
+| 3 | Kiểm quota → dựng prompt → gọi AI **trực tiếp** (vị trí `primary`, lỗi ⇒ `fallback`) → ghi `ai_usage_logs` | `GetAiAnswerUseCase` → `IAiRepository` → `AiGateway` | **(F)** |
 | 4 | 1 transaction Room: câu trả lời + summary + Outbox `message`, `conversation`; +5 XP → hiển thị ngay | `ChatRepositoryImpl`, `GamificationRepositoryImpl` → Room → UI | — |
 | 5 | Nền: upload ảnh (nếu có) rồi backup | `SyncWorker` → `StorageClient` → `SyncApi` | **(G)** · **(A)** `POST /sync/push` |
 
@@ -283,7 +283,7 @@ Khi nào chạy: mở app · có mạng lại · vừa ghi Outbox · kéo làm m
 | Muốn làm… | Android App | ASP.NET Core Solution |
 |---|---|---|
 | Sửa giao diện 1 màn hình | `ui/<nhóm>/` + `res/layout/` | `Views/<Trang>/` + `Models/` |
-| Thêm 1 loại dữ liệu cần backup (**không** cần API mới) | Entity + Dao (`data/local/`, có `uid`) · DTO `data/remote/dto/record/` · `data/repository/sync/<Loại>SyncHandler.kt` + 1 dòng `@IntoSet` · thêm vào `AppConstants.SyncEntity` | 4 cột `uid`, `row_version`, `sync_seq`, `is_deleted` + trigger · DTO `DTOs/Records/` · `Services/Sync/Handlers/<Loại>SyncHandler.cs` + 1 dòng `AddScoped` |
+| Thêm 1 loại dữ liệu cần backup (**không** cần API mới) | Entity + Dao (`data/local/`, có `uid`) · DTO `data/remote/dto/record/` · `data/repository/sync/<Loại>SyncHandler.kt` + 1 dòng `@IntoSet` · thêm vào `AppConstants.SyncEntity` | 5 cột `uid`, `row_version`, `sync_seq`, `is_deleted`, `deleted_at` + trigger · DTO `DTOs/Records/` · `Services/Sync/Handlers/<Loại>SyncHandler.cs` + 1 dòng `AddScoped` |
 | Thêm 1 API chỉ đọc online (hiếm) | `data/remote/api/<Việc>Api.kt` + DTO + hàm trong `I<Nhóm>Repository` + UseCase | `Controllers/Api/<Việc>ApiController.cs` + `DTOs/<Nhóm>/` + `Services/<Nhóm>Service.cs` |
 | Sửa luật chấm bài | `utils/QuizGrader.kt` — nơi chấm **duy nhất** | — (server không chấm lại) |
 | Sửa luật XP, quota | `usecase/` (`SubmitQuizUseCase`, `GetAiAnswerUseCase`…) · `IAiRepository` · `utils/LevelCalculator.kt` | Giá trị (quota, mốc level, XP) ở trang `Setting` (`app_settings`) |

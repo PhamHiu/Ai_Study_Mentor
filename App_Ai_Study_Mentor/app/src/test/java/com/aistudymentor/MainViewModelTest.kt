@@ -34,7 +34,13 @@ class MainViewModelTest {
     private fun viewModel() = MainViewModel(
         mockk<GetStartDestinationUseCase> { every { this@mockk.invoke() } returns destinations.filterNotNull() },
         mockk<HandleAuthDeeplinkUseCase>(relaxed = true),
-        mockk<ConsumePasswordRecoveryUseCase>(relaxed = true)
+        mockk<ConsumePasswordRecoveryUseCase>(relaxed = true),
+        mockk<com.aistudymentor.usecase.gamification.GetEquippedThemeUseCase> {
+            every { this@mockk.invoke() } returns kotlinx.coroutines.flow.flowOf(com.aistudymentor.utils.RewardTheme.DEFAULT)
+        },
+        mockk<com.aistudymentor.usecase.gamification.GetAchievementsUseCase> {
+            every { this@mockk.invoke() } returns kotlinx.coroutines.flow.emptyFlow()
+        }
     )
 
     @Before fun setUp() = Dispatchers.setMain(dispatcher)

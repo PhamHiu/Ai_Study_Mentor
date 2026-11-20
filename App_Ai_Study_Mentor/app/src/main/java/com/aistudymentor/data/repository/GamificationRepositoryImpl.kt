@@ -32,7 +32,7 @@ class GamificationRepositoryImpl internal constructor(
     private val outboxDao: OutboxDao,
     private val clock: Clock,
     private val scheduleSync: () -> Unit
-) : IGamificationRepository {
+) : IGamificationRepository, IRewardAvatarRepository, IChatXpRepository {
 
     @Inject constructor(
         db: AppDatabase, gamificationDao: GamificationDao, profileDao: ProfileDao,
@@ -117,11 +117,23 @@ class GamificationRepositoryImpl internal constructor(
             val profile = profileDao.get() ?: return@withTransaction null
             val total = gamificationDao.sumXp()
             val progress = LevelCalculator.calculate(total, xpTransactions.thresholds())
-            val (current, longest) = xpTransactions.streak(clock.millis())
+            val now = clock.millis()
+            val (current, longest) = xpTransactions.streak(now)
+            val monday = DateUtils.toVnDate(now).with(
+                java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
+            val weekly = gamificationDao.sumXpBetween(
+                monday.atStartOfDay(DateUtils.VN_ZONE).toInstant().toEpochMilli(),
+                monday.plusWeeks(1).atStartOfDay(DateUtils.VN_ZONE).toInstant().toEpochMilli())
             XpStatusDto(total, progress.level, progress.currentLevelMinXp, progress.nextLevelMinXp,
-                current, maxOf(longest, profile.longestStreak))
+                current, maxOf(longest, profile.longestStreak), weekly)
         }
     }.distinctUntilChanged()
+
+    override fun observeMessageXp(conversationLocalId: Long): Flow<Map<String, Long>> =
+        if (conversationLocalId <= 0) flowOf(emptyMap()) else
+            gamificationDao.observeChatMessageXp(conversationLocalId)
+                .map { rows -> rows.associate { it.messageUid to it.xpAmount } }
+                .distinctUntilChanged()
 
     private fun vietnamDayChanges() = flow {
         while (true) {
@@ -177,6 +189,9 @@ class GamificationRepositoryImpl internal constructor(
                 if (existing != null && existing.status != AppConstants.RewardStatus.UNCLAIMED) {
                     return@withTransaction error(AppConstants.ErrorCode.VALIDATION, "Trạng thái phần thưởng không hợp lệ.")
                 }
+                if (Achievement.isAchievement(reward.rewardType, reward.rewardValue)) {
+                    return@withTransaction error(AppConstants.ErrorCode.FORBIDDEN, "Huy hiệu được tự trao khi đủ thành tích.")
+                }
                 val level = LevelCalculator.calculate(gamificationDao.sumXp(), xpTransactions.thresholds()).level
                 if (existing == null && reward.levelRequired > level) {
                     return@withTransaction error(AppConstants.ErrorCode.FORBIDDEN, "Phần thưởng chưa mở khóa.")
@@ -191,6 +206,41 @@ class GamificationRepositoryImpl internal constructor(
                 outboxDao.enqueue(AppConstants.SyncEntity.USER_REWARD, claimed.uid, claimed.rowVersion, now)
                 changed = true
                 AppResult.Success(claimed.toDto())
+            }
+        }
+        if (result is AppResult.Success && changed) enqueueAfterCommit()
+        return result
+    }
+
+    override suspend fun equipAvatar(rewardId: Long?): AppResult<Unit> {
+        if (rewardId != null && rewardId <= 0) {
+            return error(AppConstants.ErrorCode.VALIDATION, "Phần thưởng không hợp lệ.")
+        }
+        var changed = false
+        val result = guarded {
+            db.withTransaction {
+                val profile = profileDao.get()
+                    ?: return@withTransaction error(AppConstants.ErrorCode.NO_DATA, "Chưa có hồ sơ học tập.")
+                val uri = if (rewardId == null) null else {
+                    val reward = gamificationDao.findReward(rewardId)
+                        ?: return@withTransaction error(AppConstants.ErrorCode.NO_DATA, "Không tìm thấy phần thưởng.")
+                    val avatar = RewardAvatar.fromValue(reward.rewardValue)
+                    if (reward.rewardType != "avatar" || avatar == null) {
+                        return@withTransaction error(AppConstants.ErrorCode.VALIDATION, "Avatar này chưa được hỗ trợ.")
+                    }
+                    if (gamificationDao.findUserReward(rewardId)?.status != AppConstants.RewardStatus.CLAIMED) {
+                        return@withTransaction error(AppConstants.ErrorCode.FORBIDDEN, "Hãy nhận avatar trước khi sử dụng.")
+                    }
+                    avatar.uri
+                }
+                if (profile.urlAvt == uri) return@withTransaction AppResult.Success(Unit)
+                val now = clock.millis()
+                val version = Math.addExact(profile.rowVersion, 1)
+                // Chỉ sửa avatar: giữ tên, môn học, XP, cấp và streak của A/B/C/D.
+                profileDao.updateAvatar(profile.userUid, uri, now, version)
+                outboxDao.enqueue(AppConstants.SyncEntity.PROFILE, profile.userUid, version, now)
+                changed = true
+                AppResult.Success(Unit)
             }
         }
         if (result is AppResult.Success && changed) enqueueAfterCommit()

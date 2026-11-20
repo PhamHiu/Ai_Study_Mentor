@@ -26,6 +26,7 @@ internal class RewardCatalogTransactions(
         check(db.inTransaction()) { "Mở thưởng phải nằm trong transaction Room." }
         var created = 0
         for (reward in dao.getRewardsThroughLevel(level)) {
+            if (com.aistudymentor.utils.Achievement.isAchievement(reward.rewardType, reward.rewardValue)) continue
             if (dao.findUserReward(reward.rewardId) == null) {
                 val unlocked = UserLevelRewardEntity(rewardId = reward.rewardId,
                     status = AppConstants.RewardStatus.UNCLAIMED, unlockedAt = now)

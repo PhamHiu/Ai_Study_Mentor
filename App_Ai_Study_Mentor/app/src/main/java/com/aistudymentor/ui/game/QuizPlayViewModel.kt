@@ -230,6 +230,7 @@ class QuizPlayViewModel @Inject constructor(
         viewModelScope.launch {
             if (!draftText.isNullOrBlank()) saveDraftInternal(draftText)
             val ui = current() ?: return@launch
+            if (submitted || ui.submitting) return@launch
             val unanswered = ui.questions.size - ui.answeredCount
             if (unanswered > 0) _events.send(QuizPlayEvent.ConfirmSubmit(unanswered, ui.remainingSeconds))
             else submit()

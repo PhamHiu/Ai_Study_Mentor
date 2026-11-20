@@ -414,9 +414,9 @@ UseCase ─► IAiRepository.ask() · extractText() · improve() · generateQues
 | # | Quy tắc |
 |---|---|
 | G1 | Chỉ `AiRepositoryImpl` dùng `AiGateway`; ViewModel, UseCase và Repository khác **không** gọi provider trực tiếp |
-| G2 | `integration/ai` dùng `OkHttpClient` **riêng**, không gắn `AuthInterceptor` ⇒ không gửi token Supabase cho Google / OpenAI |
+| G2 | `integration/ai` dùng `OkHttpClient` **riêng**, không gắn `AuthInterceptor` ⇒ không gửi token Supabase cho nhà cung cấp AI |
 | G3 | AI phải trả JSON đúng cấu trúc (`AiAnswerDto`, `AiQuestionDto`); sai cấu trúc ⇒ coi là lỗi, thử nhà cung cấp kế tiếp |
-| G4 | Khóa AI, model, prompt, quota đọc từ `app_settings` **mỗi lần gọi** ⇒ Admin đổi trên Web Admin, app áp dụng từ lần đồng bộ kế, không cần phát hành lại |
+| G4 | Provider, URL, model, khóa AI (`ai.<vị trí>_*`), prompt, quota đọc từ `app_settings` **mỗi lần gọi**; URL **không** ghi cứng trong code ⇒ Admin đổi trên Web Admin, app áp dụng từ lần đồng bộ kế, không cần phát hành lại |
 | G5 | Chưa tải được cấu hình ⇒ dùng `AppConstants.Defaults` và prompt mặc định trong `AiPrompts`; riêng bản **debug** được đọc khóa AI từ `local.properties` để chạy khi chưa có server |
 | G6 | Ảnh / PDF gửi thẳng cho AI từ tệp trong máy, không cần upload trước |
 | G7 | Offline không gọi AI: câu hỏi giữ `RECEIVED`, `SyncWorker` gọi `GetAiAnswerUseCase` khi có mạng |
@@ -490,6 +490,7 @@ UseCase ─► IAiRepository.ask() · extractText() · improve() · generateQues
 | | `GetAiAnswerUseCase` *(mới)* | Trả lời 1 câu hỏi `RECEIVED`: gọi AI ⇒ lưu câu trả lời ⇒ **+5 XP**. Mất mạng ⇒ giữ `RECEIVED` và hẹn đồng bộ. Dùng bởi `ChatViewModel` và `SyncWorker` | `IChatRepository`, `IAiRepository`, `IGamificationRepository` |
 | | `ImproveAnswerUseCase` · `ObserveMessagesUseCase` | Gọi AI cải thiện rồi lưu câu trả lời mới · trả `Flow` tin nhắn từ Room | `IChatRepository`, `IAiRepository` |
 | `history/` | `SearchHistoryUseCase` · `GetHistoryLibraryUseCase` · `GetBookmarksUseCase` · `ToggleBookmarkUseCase` · `ReviewConversationUseCase` | Tìm tiêu đề/nội dung, lọc môn từ Room; thư viện nhóm theo môn thực tế (gồm chuyên ngành/chưa xác định) · đánh dấu · ôn tập: **+2 XP** nếu hôm nay chưa nhận cho hội thoại đó | `IHistoryRepository`, `IGamificationRepository` |
+| `history/` | `ReadHistoryAttachmentUseCase` | Đọc ảnh/PDF cục bộ theo UID tin nhắn, kiểm đường dẫn trong files/attachments, thumbnail/downsample/EXIF, PDF từng trang; không tải Storage, không cộng XP. Xem [luồng tệp D](Part_D_Tep_Dinh_Kem_History.md) | `IHistoryAttachmentRepository` |
 | `game/` | `GetGameLibraryUseCase` · `GetGameStagesUseCase` · `GetQuizUseCase` | Đọc game, màn, câu hỏi từ Room | `IGameRepository` |
 | | `CreateGameUseCase` | Kiểm tra topic bắt buộc, số câu ≤ `game.max_questions` ⇒ dựng màn (STANDARD 3 màn × 10 câu · EXAM 1 màn có giờ; điểm 10/20/30; `xp_reward` theo cấu hình) ⇒ gọi AI sinh câu hỏi từng màn ⇒ lưu trọn gói | `IGameRepository`, `IAiRepository`, `IConfigRepository` |
 | | `CreatePracticeFromChatUseCase` | Lấy hội thoại làm nguồn rồi tạo Practice (1 màn, N câu, không giờ) | `IChatRepository`, `IGameRepository`, `IAiRepository`, `IConfigRepository` |
@@ -497,8 +498,11 @@ UseCase ─► IAiRepository.ask() · extractText() · improve() · generateQues
 | | `AnswerQuestionUseCase` | Chấm 1 câu bằng `QuizGrader` ⇒ đúng/sai + giải thích ngay (F27), rồi lưu câu trả lời | `IGameRepository` |
 | | `SubmitQuizUseCase` | Tính tổng điểm từ các câu đã chấm rồi nộp; **cộng XP**: lượt đầu ⇒ `xp_reward` của màn (Practice: 5 × số câu đúng); làm lại ⇒ 2 XP, tối đa 1 lần/quiz/ngày | `IGameRepository`, `IGamificationRepository` |
 | | `ObserveAttemptUseCase` | Trả `Flow` kết quả + trạng thái backup cho màn kết quả | `IGameRepository` |
-| `progress/` | `GetProgressSummaryUseCase` · `GetInsightsUseCase` | Số liệu Room offline; nhận xét theo yêu cầu cho cùng kỳ VN qua IAiRepository.insight, dùng chung quota.chat_per_day với chat/enhance. Gắn snapshot, đổi kỳ hủy yêu cầu cũ; số liệu thay đổi thì nhắc cập nhật. Giữ nhận xét gần nhất trong SavedStateHandle (không lưu bảng mới). CTA mở form game của C với suggestedGameTopic để user xác nhận. | `IProgressRepository`, `IAiRepository` |
+| `progress/` | `GetProgressSummaryUseCase` · `GetInsightsUseCase` | Số liệu Room offline; nhận xét theo yêu cầu cho cùng kỳ VN qua IAiRepository.insight, dùng chung quota.chat_per_day với chat/enhance. Gắn snapshot, đổi kỳ hủy yêu cầu cũ; số liệu thay đổi thì nhắc cập nhật. Cache cục bộ theo user/kỳ trong Room SQLCipher qua IProgressInsightRepository, ObserveSavedInsightsUseCase/SaveInsightsUseCase; version 7 + migration 6→7 cần A/Hieu review, xem Part_D_Nhan_Xet_AI_F32.md. Lỗi lưu có thể thử ghi lại không gọi AI. CTA mở form game của C với suggestedGameTopic để user xác nhận. | `IProgressRepository`, `IAiRepository` |
 | `gamification/` | `GetXpStatusUseCase` · `GetRewardsUseCase` · `ClaimRewardUseCase` · `GetLeaderboardUseCase` | XP/level, reward, nhận thưởng (Room, backup sau), bảng xếp hạng tuần (cần mạng) | `IGamificationRepository` |
+| | `EquipAvatarUseCase` · `GetEquippedAvatarUseCase` *(D/F35)* | Dùng avatar đã nhận hoặc trở về mặc định; kiểm quyền claimed/type/value trong transaction, chỉ sửa users.url_avt + version/Outbox profile. Home/Profile/Reward cùng đọc lựa chọn Room. URI tài nguyên đóng gói theo tên (RewardAvatar), không đổi schema. | `IRewardAvatarRepository` (điểm mở rộng do GamificationRepositoryImpl hiện thực), `IAccountRepository` (đọc) |
+| | `EquipThemeUseCase` · `GetEquippedThemeUseCase` *(D/F35)* | Dùng theme claimed được hỗ trợ hoặc mặc định. Preference mã hóa theo user_uid, IO ngoài main thread; không ghi app_settings/profile/XP/Outbox hay đổi schema. Kiểm lại rewardId/type/value/quyền từ Room; mặc định khi không hợp lệ. MainActivity áp dụng palette Material/XML/Kotlin và recreate để khôi phục UI. Tùy chọn này chưa backup server/khôi phục khi đổi máy (F46 giai đoạn sau). | `IRewardThemeRepository` (RewardThemeRepositoryImpl: Room kiểm quyền + SecureStorage lưu preference cục bộ) |
+| | `GetAchievementsUseCase` *(D/F36)* | Sáu thành tích theo [hợp đồng F36](Part_D_Huy_Hieu_Thanh_Tich.md). Đọc thống kê Room, tự ghi user_level_rewards claimed + Outbox một lần; không cộng XP/đổi schema. MainViewModel duy trì theo dõi, Reward hiển thị tiến độ và chi tiết. Giữ huy hiệu Chăm chỉ theo cấp cũ; các mã thành tích không được mở/claim theo level. | `IAchievementRepository` (AchievementRepositoryImpl) |
 | `notification/` | `ObserveNotificationsUseCase` · `RefreshNotificationsUseCase` · `MarkNotificationReadUseCase` | Hộp thư từ Room · tải mới = hẹn đồng bộ (`requestSync()`) · đánh dấu đã đọc | `INotificationRepository`, `ISyncRepository` |
 | `sync/` | `SyncAllUseCase` · `GetSyncStatusUseCase` | Kéo làm mới / "Đồng bộ ngay": hẹn đồng bộ (Mục 8.2) · trả `Flow` số mục đang chờ, số mục lỗi và "đã đồng bộ lúc …" từ Room | `ISyncRepository` |
 | `feedback/` | `SendFeedbackUseCase` · `GetMyFeedbackUseCase` | Cắt khoảng trắng nội dung rồi lưu Room (backup sau) · trả `Flow` phản hồi của tôi | `IFeedbackRepository` |
@@ -722,10 +726,18 @@ Tạo ngay khi **bắt đầu làm** (`IN_PROGRESS`), theo sơ đồ 05; nhờ v
   Chỉ đếm `selected_answer` không null/rỗng sau trim; dòng chỉ `need_remember` và câu bỏ trống không tính.
   Không dùng `is_xp_rewarded` hay `xp_earned` để quyết định thống kê; mẫu số 0 hiển thị chưa có dữ liệu.
 - **Thời gian ôn:** tổng `max(completed_at - started_at, 0)` của các lượt DONE sau lượt đầu.
-  Đây là thời gian **làm lại quiz**, chưa đo thời gian đọc câu trả lời AI mô tả ở F31.
-  Nhãn UI giai đoạn này cần ghi **Thời gian làm lại bài** để phản ánh đúng dữ liệu đo.
+  Đây là thời gian **làm lại quiz**, giữ ở reviewTimeMillis (D11).
+  F31 đo đọc lại bằng answerReviewTimeMillis riêng, lưu file JSON cục bộ theo owner/ngày.
+  DB v8 giữ 17 bảng chung, xuất dữ liệu thử v6/v7 sang JSON trước khi gỡ hai bảng riêng;
+  v5 nâng thẳng v8. Xem [hợp đồng F31](Part_D_Thoi_Gian_On_Tap_F31.md).
+  UI dùng Thời gian ôn tập / Đọc lại câu trả lời và dòng phụ Làm lại bài; không đổi nghĩa số cũ.
 - Chỉ dùng DONE có `completed_at`; lọc kỳ `[from, until)` theo thời điểm hoàn tất, nhóm ngày Việt Nam.
   Số lượt hoàn tất đếm mọi lượt DONE trong kỳ, không chỉ lượt đầu; lượt đang chờ XP vẫn được tính.
+
+**XP theo kỳ và so sánh (D):** `SUM(xp_ledger.xp_amount)` theo `[from, until)`;
+Home có XP tuần Việt Nam, Progress đọc kỳ hiện tại và kỳ lịch trước cùng transaction.
+Giữ quy tắc D5 ở cả hai kỳ; không so sánh F31 khi thiếu mốc phủ dữ liệu.
+Xem [hợp đồng XP/so sánh](Part_D_XP_Theo_Ky_Va_So_Sanh.md). Không đổi schema/version.
 
 #### `quiz_answers` — `QuizAnswerEntity`
 
@@ -787,7 +799,7 @@ danh mục; cần phân biệt chưa tải với danh mục rỗng có chủ đ�
 | Giới hạn request | `quota.chat_per_day` · `quota.game_per_day` | 30 · 10 |
 | Game | `game.max_questions` · `game.exam_minutes_per_question` | 20 · 1 |
 | XP | `xp.level_thresholds` · `xp.stage_reward` | Lv2 = 100, Lv3 = 250, Lv4 = 500, Lv5 = 1000, sau đó ×2 · 20 / 40 / 60 / 50 |
-| AI | `ai.primary_model` · `ai.fallback_model` · `ai.deepseek_api_key` · `ai.openai_api_key` · `ai.image_api_key` | Model chính `deepseek-v4.1-flash`, dự phòng `vgpt/gpt-6.1-sol`; khóa chốt ngày triển khai |
+| AI (3 vị trí `primary` · `fallback` · `image`, mỗi vị trí 4 khóa) | `ai.primary_provider` · `ai.primary_base_url` · `ai.primary_model` · `ai.primary_api_key` · `ai.fallback_provider` · `ai.fallback_base_url` · `ai.fallback_model` · `ai.fallback_api_key` · `ai.image_provider` · `ai.image_base_url` · `ai.image_model` · `ai.image_api_key` | Chính `deepseek` / `https://api.vilao.ai/v1` / `deepseek-v4.1-flash`; dự phòng `vilao` / `https://api.vilao.ai/v1` / `vgpt/gpt-6.1-sol`; khóa chốt ngày triển khai. Provider phải tương thích chuẩn OpenAI; `ai_usage_logs.provider` ghi giá trị `_provider` của vị trí đã trả lời |
 | Prompt | `prompt.chat` · `prompt.chat.step` · `prompt.chat.detail` · `prompt.chat.concise` · `prompt.image_extract` · `prompt.improve` · `prompt.questions` · `prompt.insight` | Bản mặc định trong `AiPrompts` / `ChatStylePrompts` (`prompt.chat.*` theo phong cách Từng bước / Chi tiết / Ngắn gọn; chưa có thì dùng `prompt.chat`) |
 | Chặn nội dung (F45) | `abuse.blocked_keywords` | Danh sách rỗng |
 
@@ -845,7 +857,7 @@ fun provideDatabase(@ApplicationContext context: Context, secureStorage: SecureS
 
 ### 6.4 Áp dụng dữ liệu tải về — không ghi đè dữ liệu chưa backup
 
-Handler áp dụng theo `uid` + `rowVersion`: còn dòng Outbox ⇒ giữ bản máy · `deleted = true` ⇒ xóa thắng sửa · **không** dùng `OnConflictStrategy.REPLACE` cho bảng cha · mỗi trang 1 transaction rồi mới lưu con trỏ. ⚠️ Bảng các trường hợp và lưu ý: **`11_Dong_Bo_Du_Lieu.md`** Mục 3.1, 3.7, 3.10.
+Handler áp dụng theo `uid` + `rowVersion`: còn dòng Outbox ⇒ giữ bản máy · `deleted = true` ⇒ xóa thắng sửa · **không** dùng `OnConflictStrategy.REPLACE` cho bảng cha · mỗi trang 1 transaction rồi mới lưu con trỏ · `last_sync_at` cũ hơn `TOMBSTONE_DAYS` ⇒ tải lại toàn bộ + đối chiếu. ⚠️ Bảng các trường hợp và lưu ý: **`11_Dong_Bo_Du_Lieu.md`** Mục 3.1, 3.7, 3.10.
 
 ### 6.5 Mẫu code Entity
 
@@ -995,11 +1007,13 @@ MainActivity (Single Activity, BottomNav ẩn ở auth/profileSetup)
 ├── profileSetupFragment                         (lần đầu: chưa có educationLevel)
 │
 └── BottomNav
-    ├── homeFragment ─► chatFragment (FAB "Hỏi AI") · rewardFragment · leaderboardFragment · notificationFragment (chuông)
+    ├── homeFragment ─► chatFragment (ô hỏi nhanh) · profileFragment (avatar) · rewardFragment · leaderboardFragment · notificationFragment (chuông)
     ├── historyFragment ─► chatFragment(conversationLocalId) · bookmarkFragment
+    ├── chatFragment (Hỏi AI, tab giữa theo prototype)
     ├── gameListFragment ─► stageListFragment(gameId) ─► quizPlayFragment(quizId) ─► quizResultFragment(attemptLocalId)
-    ├── progressFragment
-    └── profileFragment ─► profileSetupFragment · feedbackFragment
+    └── progressFragment
+
+profileFragment (mở từ avatar Home) ─► profileSetupFragment · feedbackFragment
 ```
 
 - Dùng **1 file** `nav_main.xml` cho cả app; truyền tham số bằng `bundleOf("quizId" to id)`, đọc bằng `requireArguments().getLong("quizId")` (tên key đặt trong `AppConstants.NavArgs`).
@@ -1090,7 +1104,7 @@ ChatFragment ──btnSend──► ChatViewModel.send(text, fileUri?)
        ⇒ tin nhắn chờ, câu trả lời AI tự hiện ra khi Room thay đổi
 ```
 
-Câu đầu kèm ảnh/PDF soạn lúc offline mà `SyncWorker` phát hiện trùng (`duplicate_of_local_id != null`) ⇒ khi mở `ChatFragment`, hiện ngay `DuplicateQuestionDialog`: "Mở hội thoại cũ" thì xóa bản nháp cục bộ; "Tiếp tục" thì xóa cờ trùng và gọi `getAiAnswerUseCase`.
+Câu đầu kèm ảnh/PDF soạn lúc offline mà `SyncWorker` phát hiện trùng (`duplicate_of_local_id != null`) ⇒ khi mở `ChatFragment`, hiện ngay `DuplicateQuestionDialog`: "Mở hội thoại cũ" thì xóa bản nháp (như mọi thao tác xóa: xóa Room + tombstone Outbox, `11` Mục 3.7); "Tiếp tục" thì xóa cờ trùng và gọi `getAiAnswerUseCase`.
 
 ### 9.3 Làm bài và đồng bộ (F21–F27)
 
@@ -1665,7 +1679,8 @@ object AppConstants {
                        const val GAME = "game"; const val PRACTICE = "practice"; const val INSIGHT = "insight" }
     object Xp       { const val CHAT = 5; const val PRACTICE_PER_CORRECT = 5; const val REVIEW = 2; const val RETAKE = 2 }
     object Defaults { const val CHAT_PER_DAY = 30; const val GAME_PER_DAY = 10; const val MAX_QUESTIONS = 20 }   // dùng khi chưa tải được cấu hình
-    object Sync     { const val MAX_RETRY = 5; const val PUSH_BATCH = 100; const val PULL_LIMIT = 200 }
+    object Sync     { const val MAX_RETRY = 5; const val PUSH_BATCH = 100; const val PULL_LIMIT = 200
+                      const val TOMBSTONE_DAYS = 30 }   // = server: dấu xóa giữ 30 ngày; quá hạn ⇒ tải lại toàn bộ + đối chiếu (11, Mục 3.7)
     object NavArgs { const val CONVERSATION_LOCAL_ID = "conversationLocalId"; const val GAME_ID = "gameId"; const val QUIZ_ID = "quizId"; const val ATTEMPT_LOCAL_ID = "attemptLocalId" }
 }
 ```
@@ -1829,7 +1844,7 @@ Giai đoạn 1 chỉ làm app (chưa cần server), chia 4 người — chi ti�
 | `00_System_Overview.md` | Sơ đồ và bảng điểm nối: thêm App → DeepSeek/ChatGPT, App → Storage; (A) chỉ còn cấu hình + backup; bỏ câu "Android không bao giờ gọi thẳng AI"; luồng 7.1, 7.2, 7.4 |
 | `07_De_Xuat_Bang_Room_Android.md` | 17 bảng theo Mục 6 (16 bảng server + `outbox`): R3/R4/R11 mới, `uid` thay `server_id`, `row_version`, Outbox mới (`entity`, `entity_uid`, `queued_version`), 7 bảng mới |
 | `ERD_UML/` (ngoài `class_diagram_2_drawio.mmd` đã sửa) | `class_diagram_2.puml`, `class_diagram_2_mermaid.md` chép lại theo bản `.mmd`; `00_README.md` (luật 6, 9); sequence / activity 04, 05, 06, 08, 10–12 còn vẽ server gọi AI, chấm lại, `POST /sync` cũ |
-| `base/AI_Study_Mentor_SDD.md` + `ERD_UML/` | Ghi quyết định mới (đề xuất mã **OD-18**) thay cho "không lưu secret AI trên client", "mọi lệnh AI qua AI Gateway của backend" và "server chấm xác minh" (OD-14); sửa Mục 2.1, 3.1–3.6 và sơ đồ 04, 05, 06, 08, 10–12. `ERD_UML/01_erd.puml`: bảng đồng bộ thêm `uid`, `row_version`, `sync_seq`, `is_deleted`; bỏ `sync_requests`, thêm `sync_logs` |
+| `base/AI_Study_Mentor_SDD.md` + `ERD_UML/` | Ghi quyết định mới (đề xuất mã **OD-18**) thay cho "không lưu secret AI trên client", "mọi lệnh AI qua AI Gateway của backend" và "server chấm xác minh" (OD-14); sửa Mục 2.1, 3.1–3.6 và sơ đồ 04, 05, 06, 08, 10–12. `ERD_UML/01_erd.puml`: bảng đồng bộ thêm `uid`, `row_version`, `sync_seq`, `is_deleted`, `deleted_at`; bỏ `sync_requests`, thêm `sync_logs` |
 
 | # | Điểm cần chốt | Đề xuất |
 |---|---|---|

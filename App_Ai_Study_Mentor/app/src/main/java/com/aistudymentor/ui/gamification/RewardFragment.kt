@@ -18,7 +18,7 @@ import com.aistudymentor.utils.renderState
 import com.aistudymentor.utils.showToast
 import dagger.hilt.android.AndroidEntryPoint
 
-/** F33–F36: xem cấp độ và nhận vào bộ sưu tập. Áp dụng avatar/theme là luồng riêng với A. */
+/** F33–F36: xem cấp độ, nhận thưởng và dùng avatar/theme đã nhận. */
 @AndroidEntryPoint
 class RewardFragment : Fragment(R.layout.fragment_reward) {
     private val viewModel: RewardViewModel by viewModels()
@@ -29,10 +29,12 @@ class RewardFragment : Fragment(R.layout.fragment_reward) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentRewardBinding.bind(view)
         binding.toolbar.setNavigationOnClickListener { findNavController().navigateUp() }
-        val header = RewardHeaderAdapter()
-        val rewards = RewardAdapter(viewModel::claim)
-        val columns = if (resources.configuration.fontScale > 1.3f ||
-            resources.configuration.screenWidthDp < 340) 2 else 3
+        val header = RewardHeaderAdapter({ viewModel.equip(null) }, { viewModel.useTheme(null) })
+        val rewards = RewardAdapter(viewModel::claim, viewModel::equip, viewModel::useTheme)
+        // Tên thưởng 18sp cần đủ chỗ; chữ hệ thống lớn tự giảm số cột.
+        val availableWidth = resources.configuration.screenWidthDp - 26
+        val minCardWidth = 150 * resources.configuration.fontScale.coerceAtLeast(1f)
+        val columns = (availableWidth / minCardWidth).toInt().coerceIn(1, 3)
         binding.rvRewards.layoutManager = GridLayoutManager(requireContext(), columns).apply {
             spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
                 override fun getSpanSize(position: Int) =
@@ -53,7 +55,17 @@ class RewardFragment : Fragment(R.layout.fragment_reward) {
                 emptyMessage = getString(R.string.home_missing_profile), onRetry = viewModel::retry)
             if (state is UiState.Success) {
                 header.submitContent(state.data)
-                rewards.submitRewards(state.data.rewards.map { RewardRow(it, it.reward.rewardId in state.data.claiming) })
+                rewards.submitRewards(state.data.rewards.map {
+                    val avatar = com.aistudymentor.utils.RewardAvatar.fromValue(it.reward.rewardValue)
+                    val theme = com.aistudymentor.utils.RewardTheme.fromRewardValue(it.reward.rewardValue)
+                    RewardRow(it, it.reward.rewardId in state.data.claiming,
+                        equipped = when (it.reward.rewardType) {
+                            "avatar" -> avatar != null && avatar == state.data.equipped.avatar
+                            "theme" -> theme != null && theme == state.data.theme
+                            else -> false
+                        },
+                        equipping = state.data.equipping || state.data.changingTheme)
+                }, state.data.achievements)
             }
         }
         collectWhenStarted(viewModel.message) { showToast(it) }

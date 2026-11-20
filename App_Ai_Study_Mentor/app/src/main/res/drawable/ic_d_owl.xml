@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="32dp" android:height="32dp" android:viewportWidth="32" android:viewportHeight="32">
-<path android:pathData="M5,7 L10,10 Q16,7 22,10 L27,7 L26,22 Q24,29 16,29 Q8,29 6,22 Z" android:fillColor="@android:color/transparent" android:strokeColor="#0B7A70" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"/>
-<path android:pathData="M8,16 a5,5 0,1 0,10 0 a5,5 0,1 0,-10 0 M14,16 a5,5 0,1 0,10 0 a5,5 0,1 0,-10 0" android:fillColor="@android:color/transparent" android:strokeColor="#0B7A70" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"/>
-<path android:pathData="M12,16 L12,17 M20,16 L20,17 M14,22 L16,24 L18,22" android:fillColor="@android:color/transparent" android:strokeColor="#0B7A70" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+<path android:pathData="M5,7 L10,10 Q16,7 22,10 L27,7 L26,22 Q24,29 16,29 Q8,29 6,22 Z" android:fillColor="@android:color/transparent" android:strokeColor="?attr/mentor_legacy_0b7a70" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+<path android:pathData="M8,16 a5,5 0,1 0,10 0 a5,5 0,1 0,-10 0 M14,16 a5,5 0,1 0,10 0 a5,5 0,1 0,-10 0" android:fillColor="@android:color/transparent" android:strokeColor="?attr/mentor_legacy_0b7a70" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+<path android:pathData="M12,16 L12,17 M20,16 L20,17 M14,22 L16,24 L18,22" android:fillColor="@android:color/transparent" android:strokeColor="?attr/mentor_legacy_0b7a70" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"/>
 </vector>

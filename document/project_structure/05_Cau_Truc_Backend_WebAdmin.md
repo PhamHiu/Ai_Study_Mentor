@@ -78,7 +78,7 @@ AIStudyMentor/
 │       ├── DashboardController.cs         # ADM01
 │       ├── UserController.cs              # ADM02
 │       ├── AiUsageController.cs           # ADM03.01–03.04
-│       ├── SettingController.cs           # ADM03.03, ADM03.05 (+ prompt, model và khóa AI)
+│       ├── SettingController.cs           # ADM03.03, ADM03.05 (+ prompt, model AI theo vị trí, bảng ai_models)
 │       ├── NotificationController.cs      # ADM04.01–04.05
 │       ├── FeedbackController.cs          # ADM04.06–04.11
 │       └── ReportController.cs            # ADM05
@@ -139,7 +139,9 @@ AIStudyMentor/
 │
 ├── Jobs/
 │   ├── NotificationJob.cs                 # Hangfire: gửi thông báo hẹn giờ, nhắc ôn, tổng kết
-│   └── SyncLogCleanupJob.cs               # MỚI — Hangfire: mỗi ngày xóa sync_logs cũ hơn 30 ngày
+│   ├── SyncLogCleanupJob.cs               # MỚI — Hangfire: mỗi ngày xóa sync_logs cũ hơn 30 ngày
+│   └── SyncPurgeJob.cs                    # MỚI — Hangfire: mỗi ngày xóa thật bản ghi có deleted_at cũ hơn
+│                                            30 ngày (TOMBSTONE_DAYS, `11` Mục 3.7)
 │
 ├── Helpers/                               # Dùng chung, KHÔNG chứa nghiệp vụ
 │   ├── AppConstants.cs                    # role, status, policy, sync type, setting key…
@@ -150,9 +152,9 @@ AIStudyMentor/
 │
 ├── MentorDB/
 │   ├── MentorDbContext.cs                 # DbSet + OnModelCreating (Fluent API)
-│   ├── Entities/                          # 1 class = 1 bảng: 16 bảng nghiệp vụ + SyncLog.cs (nhật ký,
-│   │                                        MỚI); bảng đồng bộ có thêm 4 cột
-│   │                                        uid · row_version · sync_seq · is_deleted (Mục 5.1)
+│   ├── Entities/                          # 1 class = 1 bảng: 16 bảng nghiệp vụ + AiModel.cs (model + nhà
+│   │                                        cung cấp AI, MỚI) + SyncLog.cs (nhật ký, MỚI); bảng đồng bộ có thêm 5 cột
+│   │                                        uid · row_version · sync_seq · is_deleted · deleted_at (Mục 5.1)
 │   ├── Migrations/                        # Sinh bởi `dotnet ef migrations add`
 │   └── Scripts/
 │       ├── 01_auth_user_trigger.sql       # Tạo dòng users khi có tài khoản Supabase Auth mới
@@ -201,14 +203,14 @@ AIStudyMentor/
 | `EFCore.NamingConventions` | Tự đổi tên cột sang `snake_case` |
 | `Microsoft.EntityFrameworkCore.Design` + `.Tools` | Lệnh `dotnet ef migrations` |
 | `Microsoft.AspNetCore.Authentication.JwtBearer` | Kiểm tra JWT Supabase mà app gửi lên |
-| `Hangfire.AspNetCore` + `Hangfire.PostgreSql` | Job định kỳ: thông báo hẹn giờ, nhắc ôn |
+| `Hangfire.AspNetCore` + `Hangfire.PostgreSql` | Job định kỳ: thông báo hẹn giờ, nhắc ôn, dọn `sync_logs`, dọn dấu xóa |
 | `FirebaseAdmin` | Gửi push FCM |
 
 - Có sẵn trong ASP.NET Core, không cần cài: Cookie Authentication (Admin), `HttpClient` (gọi Supabase Auth), `System.Text.Json`.
 - Giao diện Admin: CoreUI (Bootstrap 5) + Chart.js, đặt trong `wwwroot/mentor`.
 - **Không còn** gọi DeepSeek, ChatGPT, Supabase Storage.
 
-`appsettings.json` chỉ còn: `ConnectionStrings:SupabaseDb` · `Supabase:Url`, `Supabase:AnonKey` · `Firebase:CredentialPath`. Secret đặt bằng User Secrets, không commit. Khóa và model AI **không** nằm ở đây: Admin nhập ở trang Setting, lưu trong `app_settings`.
+`appsettings.json` chỉ còn: `ConnectionStrings:SupabaseDb` · `Supabase:Url`, `Supabase:AnonKey` · `Firebase:CredentialPath`. Secret đặt bằng User Secrets, không commit. Cấu hình AI (provider, URL, model, khóa) **không** nằm ở đây: Admin nhập ở trang Setting, lưu trong `app_settings` (khóa `ai.*`, Mục 5.7).
 
 ---
 
@@ -219,9 +221,9 @@ AIStudyMentor/
 App ghi Room trước; server chỉ **nhận backup**, **trả lại khi app khôi phục** và **cấp cấu hình**. Tóm tắt — ⚠️ chi tiết và cách làm ở **`11_Dong_Bo_Du_Lieu.md`** (Mục 2.1, 2.2, 3.5–3.7):
 
 - **S1** bản ghi định danh bằng `uid` (app sinh; server sinh cho thông báo) · **S2** push gửi snapshot + `rowVersion` · **S3** server chỉ ghi khi `rowVersion` lớn hơn.
-- **S4** `sync_seq` (trigger) để pull theo con trỏ · **S5** mỗi field một bên sở hữu · **S6** xóa mềm `is_deleted`.
+- **S4** `sync_seq` (trigger) để pull theo con trỏ · **S5** mỗi field một bên sở hữu · **S6** xóa mềm `is_deleted` + `deleted_at`, `SyncPurgeJob` xóa thật sau 30 ngày.
 - **S7** server tin dữ liệu app: không gọi AI, không chấm lại, không tính lại XP; chỉ tính `cost_usd` và `users.total_xp = SUM(xp_ledger)`.
-- Bảng đồng bộ có thêm 4 cột `uid`, `row_version`, `sync_seq`, `is_deleted`.
+- Bảng đồng bộ có thêm 5 cột `uid`, `row_version`, `sync_seq`, `is_deleted`, `deleted_at` (`deleted_at` chỉ server dùng, không có trong DTO).
 
 **Khung chung:** tiền tố `/api/v1`, header `Authorization: Bearer <JWT Supabase>`, mọi response bọc trong `ApiResponse`, tên field camelCase, thời gian ISO 8601 UTC.
 
@@ -255,16 +257,18 @@ Mọi dữ liệu của user đi qua đúng 2 cổng `push` / `pull`. Thêm ch�
 
 | `entity` | Bảng server | `data` (DTO) | Sửa được sau khi tạo | Field **server** sở hữu |
 |---|---|---|---|---|
-| `profile` | `users` | `ProfileDto`: displayName, educationLevel, subjects, explanationStyle, urlAvt, level, currentStreak, longestStreak | Có | email, role, status, total_xp |
-| `conversation` | `conversations` + `conversation_summary` | `ConversationDto` (+ `summary`) | Có: title, subject, isFavorite, summary | — |
+| `profile` | `users` | `ProfileDto` (displayName, educationLevel, explanationStyle, subjects[], urlAvt, level, currentStreak, longestStreak, updatedAt; pull trả thêm email, totalXp) | Có | email, role, status, total_xp |
+| `conversation` | `conversations` + `conversation_summary` | `ConversationDto` (title, subject, isFavorite, summary, createdAt, updatedAt) | Có: title, subject, isFavorite, summary | — |
 | `message` | `messages` | `MessageDto` (`conversationUid`, sender, content, imageUrl, bookmark, requestId, createdAt) | Có: bookmark | — |
-| `game` | `games` + `quizzes` + `questions` | `GameBundleDto` trọn gói; mỗi quiz, câu hỏi có `uid` riêng | Không | — |
-| `attempt` | `quiz_attempts` + `quiz_answers` | `AttemptDto` (`quizUid`, score, …, `answers[]` theo `questionUid`). App chỉ gửi khi bài đã `DONE` | Có: needRemember của câu trả lời | — |
-| `xp` | `xp_ledger` | `XpEntryDto` (sourceType, sourceRefUid, xpAmount) | Không | — |
-| `ai_usage` | `ai_usage_logs` | `AiUsageLogDto` | Không | cost_usd |
-| `user_reward` | `user_level_rewards` | `UserRewardDto` (rewardId, status, unlockedAt, claimedAt) | Có: claimed | — |
-| `notification` | `notifications` | `NotificationDto`. Server tạo; app chỉ gửi lên `isRead` | Có: isRead | mọi field trừ `isRead` |
-| `feedback` | `feedback` | `FeedbackDto` (category, content, status, adminNote) | Không (phía app) | status, adminNote |
+| `game` | `games` + `quizzes` + `questions` | `GameBundleDto` trọn gói (conversationUid, gameMode, topic, createdAt, `quizzes[]`: uid, title, totalPoints, timeLimitMinutes, difficultyQuizzes, xpReward, createdAt, `questions[]`: uid, questionText, questionType, optionA–D, correctAnswer, acceptedAnswers[], explanation, difficultyQuestions, points, position) | Không (chỉ xóa) | — |
+| `attempt` | `quiz_attempts` + `quiz_answers` | `AttemptDto` (quizUid, status, score, isXpRewarded, requestId, startedAt, completedAt, `answers[]`: questionUid, selectedAnswer, isCorrect, pointsEarned, needRemember). App chỉ gửi khi bài đã `DONE`; `xp_earned` chỉ ở app, không gửi | Có: needRemember của câu trả lời | — |
+| `xp` | `xp_ledger` | `XpEntryDto` (sourceType, sourceRefUid, xpAmount, createdAt) | Không | — |
+| `ai_usage` | `ai_usage_logs` | `AiUsageLogDto` (feature, provider, model, inputTokens, outputTokens, status, errorMessage, createdAt). `provider`, `model` là chuỗi = `ai.<vị trí>_provider` / `_model` đang dùng; server **không** kiểm theo danh sách cố định, tra cặp này trong `ai_models` ⇒ `model_id` (không có ⇒ NULL) | Không | cost_usd, model_id |
+| `user_reward` | `user_level_rewards` | `UserRewardDto` (rewardId, status `unclaimed` \| `claimed`, unlockedAt, claimedAt) | Có: claimed | — |
+| `notification` | `notifications` | `NotificationDto` (type, title, body, isRead, sentAt, createdAt). Server tạo; app chỉ gửi lên `isRead` | Có: isRead | mọi field trừ `isRead` |
+| `feedback` | `feedback` | `FeedbackDto` (category, content, status, adminNote, createdAt) | Không (phía app) | status, adminNote |
+
+Thời gian trong `data` là chuỗi ISO 8601 UTC; server lưu vào cột `created_at` / `updated_at` sẵn có của bảng.
 
 **Thứ tự cha → con** (app gửi và pull theo đúng thứ tự này): `profile → conversation → message → game → attempt → xp → ai_usage → user_reward → notification → feedback`.
 
@@ -290,7 +294,12 @@ App gọi ở đầu **mỗi** lượt đồng bộ, nên endpoint này trả lu
 // GET /api/v1/config?version=12
 { "changed": true, "version": 13,
   "settings": { "quota.chat_per_day": 30, "game.max_questions": 20, "prompt.chat": "…",
-                "ai.primary_model": "…", "ai.deepseek_api_key": "…", "ai.openai_api_key": "…", "ai.image_api_key": "…" },
+                "ai.primary_provider": "deepseek", "ai.primary_base_url": "https://api.vilao.ai/v1",
+                "ai.primary_model": "deepseek-v4.1-flash", "ai.primary_api_key": "…",
+                "ai.fallback_provider": "vilao", "ai.fallback_base_url": "https://api.vilao.ai/v1",
+                "ai.fallback_model": "vgpt/gpt-6.1-sol", "ai.fallback_api_key": "…",
+                "ai.image_provider": "vilao", "ai.image_base_url": "https://api.vilao.ai/v1",
+                "ai.image_model": "…", "ai.image_api_key": "…" },
   "rewards":  [ { "rewardId": 1, "levelRequired": 2, "rewardName": "Avatar Cú mèo",
                   "rewardType": "avatar", "rewardValue": "owl" } ],
   "latestSeq": { "profile": 120, "conversation": 1490, "message": 1533, "game": 0, "attempt": 0,
@@ -299,7 +308,7 @@ App gọi ở đầu **mỗi** lượt đồng bộ, nên endpoint này trả lu
 // App đã có bản 13 ⇒ { "changed": false, "version": 13, "latestSeq": { … } }
 ```
 
-**`version` — tự tăng bằng trigger.** `version` là setting `config.version`. Trigger trong `Scripts/03_sync_seq.sql` tăng nó mỗi khi `app_settings` hoặc `level_rewards` thay đổi, dù sửa từ Web Admin, Supabase Dashboard hay script SQL. `SettingService` **không** tự cộng.
+**`version` — tự tăng bằng trigger.** `version` là setting `config.version`. Trigger trong `Scripts/03_sync_seq.sql` tăng nó mỗi khi `app_settings`, `level_rewards` hoặc `ai_models` thay đổi, dù sửa từ Web Admin, Supabase Dashboard hay script SQL. `SettingService` **không** tự cộng.
 
 ```sql
 CREATE SEQUENCE config_version_seq;
@@ -316,12 +325,18 @@ CREATE TRIGGER trg_settings_version AFTER INSERT OR UPDATE OR DELETE ON app_sett
   FOR EACH STATEMENT WHEN (pg_trigger_depth() = 0) EXECUTE FUNCTION bump_config_version();
 CREATE TRIGGER trg_rewards_version AFTER INSERT OR UPDATE OR DELETE ON level_rewards
   FOR EACH STATEMENT WHEN (pg_trigger_depth() = 0) EXECUTE FUNCTION bump_config_version();
+CREATE TRIGGER trg_ai_models_version AFTER INSERT OR UPDATE OR DELETE ON ai_models
+  FOR EACH STATEMENT WHEN (pg_trigger_depth() = 0) EXECUTE FUNCTION bump_config_version();
 ```
 
 **`latestSeq`** — `MAX(sync_seq)` từng loại của user (chưa có ⇒ `0`); app bỏ qua pull loại không có gì mới. Chỉ là gợi ý, lệch thì cùng lắm pull thừa 1 lần. ⚠️ Chi tiết: **`11_Dong_Bo_Du_Lieu.md`** Mục 3.10.
 
 **Phạm vi:**
 - Chỉ trả các khóa app được đọc: `quota.*`, `game.*`, `xp.*`, `ai.*`, `prompt.*`, `abuse.*` (danh sách khóa ở `06`, Mục 6.1).
+- **Cấu hình AI theo 3 vị trí** `primary` (chính) · `fallback` (dự phòng) · `image` (tạo ảnh), mỗi vị trí 4 khóa `ai.<vị trí>_provider`, `_base_url`, `_model`, `_api_key`. Provider phải tương thích chuẩn OpenAI (`/chat/completions`, `/images/generations`).
+  - `app_settings` chỉ lưu `ai.<vị trí>_provider` + `ai.<vị trí>_model`. `SettingService` tra cặp này trong bảng **`ai_models`** (chỉ server: provider, model, base_url, api_key, giá token) rồi **ghép** thêm `ai.<vị trí>_base_url`, `ai.<vị trí>_api_key` vào `settings` ⇒ app vẫn nhận đủ 12 khóa, không biết tới `ai_models`. Không tìm thấy ⇒ 2 khóa ghép là chuỗi rỗng (app dùng mặc định / `BuildConfig` bản debug).
+  - `ai_models` còn dùng để tính `cost_usd = input_tokens × input_price_per_1m / 10⁶ + output_tokens × output_price_per_1m / 10⁶` khi nhận `ai_usage`.
+  - Admin đổi ở trang Setting ⇒ `config.version` tăng ⇒ lượt đồng bộ kế app dùng provider / URL / model / khóa mới, không cần ra bản app mới.
 - Danh mục reward (`level_rewards`) đi kèm cấu hình vì là dữ liệu chung do Admin quản lý, không thuộc riêng user nào.
 - Admin đổi cấu hình thì server **không** gửi FCM; mọi máy áp dụng từ lượt đồng bộ kế (mở app, có dữ liệu mới, kéo làm mới).
 
@@ -363,7 +378,7 @@ Route mặc định `{controller=Login}/{action=Index}/{id?}`. Số liệu lấy
 | `DashboardController` | `Index` · `ChartData` | ADM01 | `DashboardService` |
 | `UserController` | `Index` · `Details` · `ChangeStatus` | ADM02 (khóa / mở khóa); `Details` có thêm mục "Lịch sử đồng bộ" (đọc `sync_logs`) | `UserManagementService` |
 | `AiUsageController` | `Index` · `Errors` · `Quota` | ADM03.01–03.04 | `AiUsageService` |
-| `SettingController` | `Index` · `Save` | ADM03.03, ADM03.05: quota, prompt, model và khóa AI | `SettingService` |
+| `SettingController` | `Index` · `Save` | ADM03.03, ADM03.05: quota, prompt, chọn provider + model cho 3 vị trí AI; thêm / sửa / xóa dòng `ai_models` (base_url, khóa, giá token) | `SettingService` |
 | `NotificationController` | `Index` · `Create` · `Edit` · `Delete` · `Details` | ADM04.01–04.05 | `NotificationService` |
 | `FeedbackController` | `Index` · `Details` · `Update` | ADM04.06–04.11 | `FeedbackService` |
 | `ReportController` | `Index` · `Export` (CSV) | ADM05 | `ReportService` |
@@ -375,9 +390,9 @@ Route mặc định `{controller=Login}/{action=Index}/{id?}`. Số liệu lấy
 | Service | Việc | Gọi từ |
 |---|---|---|
 | `AuthService` | Admin đăng nhập qua Supabase Auth; tra `auth_user_id` ⇒ user cho JWT của app | `LoginController`, `UserClaimsTransformation` |
-| `SettingService` | Đọc / sửa `app_settings` và danh mục reward (`config.version` do trigger tự tăng); gom dữ liệu cho `GET /config`: cấu hình khi `version` khác + `latestSeq` của user | `ConfigApiController`, `SettingController` |
+| `SettingService` | Đọc / sửa `app_settings`, danh mục reward và `ai_models` (`config.version` do trigger tự tăng); gom dữ liệu cho `GET /config`: cấu hình khi `version` khác (ghép `ai.<vị trí>_base_url` / `_api_key` từ `ai_models`) + `latestSeq` của user | `ConfigApiController`, `SettingController` |
 | `AccountService` | Lưu FCM token | `AccountApiController` |
-| **`SyncService`** | **Điều phối push / pull**: kiểm khung request, chọn `ISyncHandler` theo `entity`, chạy mỗi mục trong `ExecuteForUserAsync`; xong push thì ghi 1 dòng `sync_logs` · dọn log cũ | `SyncApiController`, `SyncLogCleanupJob` |
+| **`SyncService`** | **Điều phối push / pull**: kiểm khung request, chọn `ISyncHandler` theo `entity`, chạy mỗi mục trong `ExecuteForUserAsync`; xong push thì ghi 1 dòng `sync_logs` · dọn log cũ · xóa thật dấu xóa quá 30 ngày | `SyncApiController`, `SyncLogCleanupJob`, `SyncPurgeJob` |
 | `Sync/Handlers/*SyncHandler` (10 lớp) | 1 lớp / 1 `entity`: `ApplyAsync` (thêm / cập nhật theo `uid` + `rowVersion`, kiểm tra cha), `PullAsync` (đọc theo `sync_seq`), chuyển DTO ⇄ Entity | `SyncService` |
 | `GamificationService` | Bảng xếp hạng tuần (tính từ `xp_ledger` đã backup) | `LeaderboardApiController` |
 | `NotificationService` | Admin tạo / sửa / xóa thông báo; khi gửi: tạo dòng cho từng user (server sinh `uid`) qua `ExecuteForUserAsync` ⇒ FCM báo app đồng bộ | `NotificationController`, Job |
@@ -431,7 +446,7 @@ Admin: POST /Login ─► AuthService ─► SupabaseAuthClient kiểm tra mật
 
 ### 9.2 `SyncService` — phần lõi của kho backup
 
-`SyncApiController` → `SyncService` → `handlers[entity]`: mỗi loại dữ liệu 1 lớp `ISyncHandler` (`ApplyAsync` cho push, `PullAsync` cho pull) trong `Services/Sync/Handlers/`, đăng ký `AddScoped<ISyncHandler, …>` trong `Program.cs`. Thêm loại mới: 4 cột + trigger ⇒ DTO `Records/` ⇒ 1 handler ⇒ 1 dòng `AddScoped`; **không** sửa `SyncService`, không thêm endpoint.
+`SyncApiController` → `SyncService` → `handlers[entity]`: mỗi loại dữ liệu 1 lớp `ISyncHandler` (`ApplyAsync` cho push, `PullAsync` cho pull) trong `Services/Sync/Handlers/`, đăng ký `AddScoped<ISyncHandler, …>` trong `Program.cs`. Thêm loại mới: 5 cột + trigger ⇒ DTO `Records/` ⇒ 1 handler ⇒ 1 dòng `AddScoped`; **không** sửa `SyncService`, không thêm endpoint.
 
 ⚠️ Luồng push / pull từng bước, interface, DTO, quy tắc `ApplyAsync` / `PullAsync`: **`11_Dong_Bo_Du_Lieu.md`** Mục 2.4, 2.6, 2.7 và Phần 3.
 
@@ -440,14 +455,14 @@ Admin: POST /Login ─► AuthService ─► SupabaseAuthClient kiểm tra mật
 | Giai đoạn | Làm theo thứ tự | Kiểm tra được |
 |---|---|---|
 | **0. Khung** | Tạo project MVC .NET 10 ⇒ tạo đủ thư mục Mục 3 ⇒ đưa CoreUI vào `wwwroot/mentor` ⇒ `_LayoutAdmin` + Partials | Trang trắng có sidebar |
-| **1. Database** | 16 Entity (bảng đồng bộ có `uid`, `row_version`, `sync_seq`, `is_deleted`) ⇒ `MentorDbContext` ⇒ migration ⇒ chạy `Scripts/01`, `02`, `03` trên Supabase | Thấy các bảng, dữ liệu `app_settings` mặc định; sửa 1 dòng thì `sync_seq` tăng; sửa `app_settings` trong Supabase Dashboard thì `config.version` tăng |
+| **1. Database** | 16 Entity nghiệp vụ + `AiModel` + `SyncLog` (bảng đồng bộ có `uid`, `row_version`, `sync_seq`, `is_deleted`, `deleted_at`) ⇒ `MentorDbContext` ⇒ migration ⇒ chạy `Scripts/01`, `02`, `03` trên Supabase · test tích hợp `Server_Web_Ai_Study_Mentor.Tests/` (xUnit + PostgreSQL cài trên máy, DB tạm mỗi lần chạy; chuỗi kết nối `ConnectionStrings:TestPostgresAdmin` trong User Secrets của project test) — `dotnet test` | Thấy các bảng, dữ liệu `app_settings` mặc định; sửa 1 dòng thì `sync_seq` tăng; sửa `app_settings` trong Supabase Dashboard thì `config.version` tăng |
 | **2. Nền tảng** | `AppConstants` ⇒ `AppException` ⇒ `ApiResponse` ⇒ `UnitOfWork` (+ `ExecuteForUserAsync`) ⇒ `ApiExceptionHandler` | Lỗi ở `/api/*` trả đúng khung JSON |
 | **3. Xác thực** | JwtBearer + Cookie trong `Program.cs` ⇒ `UserClaimsTransformation` ⇒ 2 policy ⇒ `ApiBaseController`, `AdminBaseController` ⇒ `SupabaseAuthClient` + `AuthService` + `LoginController` | Không token ⇒ 401; Admin đăng nhập được |
 | **4. Cấu hình + tài khoản** | `SettingService` + `ConfigApiController` + `SettingController` ⇒ `AccountService` + `AccountApiController` | Admin đổi quota ⇒ `GET /config?version=<cũ>` trả `changed: true` và giá trị mới; `latestSeq` có đủ 10 loại |
 | **5. Nhận backup** | DTO `Sync/`, `Records/` ⇒ `ISyncHandler` + `SyncService.PushAsync` + `SyncApiController` ⇒ `ApplyAsync` của 10 handler theo thứ tự `profile` → `feedback` | Gửi 2 lần cùng mục ⇒ lần 2 `IGNORED`, chỉ 1 bản ghi; gửi `message` khi chưa có `conversation` ⇒ `RETRY`; mỗi lần push có 1 dòng `sync_logs` |
 | **6. Trả dữ liệu** | `PullAsync` của 10 handler ⇒ `GET /sync/pull` ⇒ `GamificationService` + `LeaderboardApiController` | Đăng nhập máy khác thấy lại dữ liệu; pull 2 lần liền, lần 2 không còn mục nào |
 | **7. Quản trị** | `UserManagementService` (khóa user) ⇒ `FeedbackService` ⇒ `AiUsageService` ⇒ `DashboardService`, `ReportService` + Chart.js | Khóa user ⇒ API của user đó trả 403; Admin trả lời phản hồi ⇒ pull `feedback` thấy |
-| **8. Thông báo** | `FcmPushSender` ⇒ `NotificationService` + `NotificationController` ⇒ `ReminderService` + `NotificationJob` + Hangfire ⇒ `SyncLogCleanupJob` | Admin hẹn giờ ⇒ đến giờ máy nhận push, pull `notification` có thông báo |
+| **8. Thông báo** | `FcmPushSender` ⇒ `NotificationService` + `NotificationController` ⇒ `ReminderService` + `NotificationJob` + Hangfire ⇒ `SyncLogCleanupJob`, `SyncPurgeJob` | Admin hẹn giờ ⇒ đến giờ máy nhận push, pull `notification` có thông báo |
 
 > File dùng chung (`Program.cs`, `MentorDbContext.cs`, `AppConstants.cs`): mỗi người chỉ **thêm dòng** vào khối của mình.
 
@@ -455,7 +470,7 @@ Admin: POST /Login ─► AuthService ─► SupabaseAuthClient kiểm tra mật
 
 ## 10. Quyết định và điểm cần chốt
 
-**Đã chốt (v3):** bỏ bảng `sync_requests` và `SyncCleanupJob`. Chặn ghi trùng và mất cập nhật bằng `uid` + `row_version` (S1–S3), pull không sót bằng `sync_seq` + khóa theo user (S4, Mục 5.6). Server có 16 bảng nghiệp vụ + 1 bảng nhật ký `sync_logs` (chỉ để Admin xem, không chặn trùng); bảng đồng bộ thêm 4 cột ⇒ cần cập nhật `ERD_UML/01_erd.puml`.
+**Đã chốt (v3):** bỏ bảng `sync_requests` và `SyncCleanupJob`. Chặn ghi trùng và mất cập nhật bằng `uid` + `row_version` (S1–S3), pull không sót bằng `sync_seq` + khóa theo user (S4, Mục 5.6). Server có 16 bảng nghiệp vụ + 1 bảng cấu hình AI `ai_models` (model + nhà cung cấp + giá token, chỉ server) + 1 bảng nhật ký `sync_logs` (chỉ để Admin xem, không chặn trùng); bảng đồng bộ thêm 5 cột (gồm `deleted_at`), `ai_usage_logs` thêm `model_id` ⇒ cần cập nhật `ERD_UML/01_erd.puml`.
 
 | # | Điểm còn mở | Đang đề xuất |
 |---|---|---|
@@ -464,4 +479,4 @@ Admin: POST /Login ─► AuthService ─► SupabaseAuthClient kiểm tra mật
 | 3 | Server tin điểm, XP, quota do app gửi | Chấp nhận ở MVP; Admin theo dõi qua trang AI Usage, User và khóa tài khoản bất thường |
 | 4 | Nhắc ôn, tổng kết (F38–F41) | Giữ ở server (Hangfire + FCM), tính từ dữ liệu đã backup |
 | 5 | Tệp ảnh / PDF | App upload thẳng lên Supabase Storage theo đường dẫn cố định `<authUid>/<messageUid>.<đuôi>` (upload lại không tạo tệp thừa); server chỉ lưu đường dẫn. Quyền bucket: user chỉ đọc / ghi thư mục của mình (`11` Mục 3.8, D7b) |
-| 6 | Bản ghi đánh dấu xóa (`is_deleted`) giữ bao lâu? | **Đã chốt (`11` Mục 3.7, D5):** giữ dấu xóa vĩnh viễn ở MVP (mỗi dòng nhỏ, không phải xử lý máy lâu không đồng bộ) |
+| 6 | Bản ghi đánh dấu xóa (`is_deleted`) giữ bao lâu? | **Đã chốt (`11` Mục 3.7, D5):** giữ 30 ngày (`TOMBSTONE_DAYS`) tính từ `deleted_at`, sau đó `SyncPurgeJob` xóa thật; máy không đồng bộ quá 30 ngày thì app tải lại toàn bộ + đối chiếu |

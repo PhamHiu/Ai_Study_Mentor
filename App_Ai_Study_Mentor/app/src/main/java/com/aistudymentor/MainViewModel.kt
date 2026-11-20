@@ -20,6 +20,14 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
+import com.aistudymentor.usecase.gamification.GetEquippedThemeUseCase
+import com.aistudymentor.usecase.gamification.GetAchievementsUseCase
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.retryWhen
+import com.aistudymentor.utils.RewardTheme
 import javax.inject.Inject
 
 /**
@@ -33,7 +41,9 @@ import javax.inject.Inject
 class MainViewModel @Inject constructor(
     getStartDestinationUseCase: GetStartDestinationUseCase,
     private val handleAuthDeeplinkUseCase: HandleAuthDeeplinkUseCase,
-    private val consumePasswordRecoveryUseCase: ConsumePasswordRecoveryUseCase
+    private val consumePasswordRecoveryUseCase: ConsumePasswordRecoveryUseCase,
+    getEquippedTheme: GetEquippedThemeUseCase,
+    getAchievements: GetAchievementsUseCase
 ) : ViewModel() {
 
     /** `null` khi chưa biết (đang khôi phục phiên) ⇒ MainActivity giữ splash. */
@@ -53,6 +63,18 @@ class MainViewModel @Inject constructor(
             _splashDone.value = true
         }
     }
+
+    /** D/F35: preference theo tài khoản, được đọc ngoài main thread. null giữ splash khi chưa sẵn sàng. */
+    val theme: StateFlow<RewardTheme?> = getEquippedTheme().map { it as RewardTheme? }
+        .catch { emit(RewardTheme.DEFAULT) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    // D/F36: theo dõi các sự kiện học trên Room suốt phiên Activity, kể cả khi chưa mở Reward.
+    // Chỉ trao sau khi đủ điều kiện; lỗi DB/Outbox chờ thử lại, không ảnh hưởng Auth/Chat/Game.
+    private val achievementMaintenance = getAchievements().retryWhen { cause, _ ->
+        if (cause is CancellationException) false else { delay(5_000); true }
+    }.launchIn(viewModelScope)
+
 
     /**
      * Màn đã điều hướng tới gần nhất — sống qua xoay màn hình, để MainActivity không điều hướng lại

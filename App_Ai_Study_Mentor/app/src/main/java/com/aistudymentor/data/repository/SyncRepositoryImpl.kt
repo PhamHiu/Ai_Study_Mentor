@@ -25,7 +25,8 @@ class SyncRepositoryImpl @Inject constructor(
     private val profileDao: ProfileDao,
     private val secureStorage: SecureStorage,
     private val accountApi: AccountApi,
-    private val syncScheduler: SyncScheduler
+    private val syncScheduler: SyncScheduler,
+    private val progressFiles: com.aistudymentor.data.local.file.ProgressJsonStore
 ) : ISyncRepository {
 
     /** Chặn 2 lần gọi chồng nhau (vd phiên phát lại khi xoay máy). */
@@ -38,7 +39,10 @@ class SyncRepositoryImpl @Inject constructor(
             // 11, Mục 3.3: xóa con trỏ pull TRƯỚC, clearAllTables() SAU
             AppConstants.SyncEntity.ORDER.forEach { secureStorage.remove(SecureStorage.KEY_PULL_CURSOR_PREFIX + it) }
             secureStorage.remove(SecureStorage.KEY_LAST_SYNC_AT)
-            withContext(Dispatchers.IO) { db.clearAllTables() }
+            withContext(Dispatchers.IO) {
+                db.clearAllTables()
+                progressFiles.clearOwner(owner)
+            }
         }
         if (owner != userUid) secureStorage.putString(SecureStorage.KEY_OWNER_UID, userUid)
     }

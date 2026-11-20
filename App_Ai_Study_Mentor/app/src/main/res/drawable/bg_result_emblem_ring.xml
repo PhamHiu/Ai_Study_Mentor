@@ -6,7 +6,7 @@
     android:thickness="1.5dp"
     android:useLevel="false">
     <gradient
-        android:centerColor="@color/teal"
+        android:centerColor="?attr/mentor_teal"
         android:endColor="#002DD4BF"
         android:startColor="#002DD4BF"
         android:type="sweep" />

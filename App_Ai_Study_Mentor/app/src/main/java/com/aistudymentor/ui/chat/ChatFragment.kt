@@ -65,6 +65,7 @@ import coil3.request.crossfade
 class ChatFragment : Fragment(R.layout.fragment_chat) {
 
     private val viewModel: ChatViewModel by viewModels()
+    private val reviewTime: com.aistudymentor.ui.progress.AnswerReviewViewModel by viewModels()
     private var _binding: FragmentChatBinding? = null
     private val binding get() = _binding!!
 
@@ -137,6 +138,15 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
         setupRecyclerView()
         setupClickListeners()
         observeViewModel()
+        collectWhenStarted(viewModel.conversationLocalId) { reviewTime.open(it) }
+        collectWhenStarted(reviewTime.saveFailed) { failed ->
+            if (failed) showToast(getString(R.string.d_review_time_save_error))
+        }
+        com.aistudymentor.ui.progress.AnswerReviewObserver(this, reviewTime, view,
+            binding.scrollActiveChat, binding.rvMessages, messageAdapter!!, intArrayOf(
+                R.id.tvAiIntro, R.id.layoutStepsList, R.id.tvAiStepsMarkdown,
+                R.id.tvConceptContent, R.id.tvMistakeContent, R.id.tvExtraExplainContent, R.id.layoutGenUi
+            ))
     }
 
     /**
@@ -201,7 +211,10 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
             onRetryClick = { msgId -> viewModel.retryMessage(msgId) },
             onOpenSavedClick = { runCatching { findNavController().navigate(R.id.historyFragment) } },
             onOpenGameClick = { runCatching { findNavController().navigate(R.id.gameListFragment) } },
-            onSuggestedClick = { prompt -> viewModel.submitQuestion(prompt) }
+            onSuggestedClick = { prompt -> viewModel.submitQuestion(prompt) },
+            onAttachmentClick = { item ->
+                com.aistudymentor.ui.history.HistoryAttachmentDialog.open(childFragmentManager, item.uid)
+            }
         )
         adapter.wasStreamed = { convId, createdAt -> viewModel.wasAnswerStreamed(convId, createdAt) }
         messageAdapter = adapter
@@ -311,6 +324,10 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
         collectWhenStarted(viewModel.messages) { list ->
             renderMessages(list, viewModel.isOffline.value)
             renderConversationHeader(viewModel.conversation.value, list, viewModel.isOffline.value)
+        }
+
+        collectWhenStarted(viewModel.messageXp) { xp ->
+            messageAdapter?.submitXp(xp)
         }
 
         collectWhenStarted(viewModel.attachedFile) { attached ->

@@ -53,7 +53,7 @@
                 android:checkable="true"
                 android:clickable="true"
                 android:focusable="true"
-                app:checkedIconTint="@color/game_teal"
+                app:checkedIconTint="?attr/mentor_teal"
                 app:contentPadding="12dp">
 
                 <LinearLayout
@@ -90,7 +90,7 @@
                 android:checkable="true"
                 android:clickable="true"
                 android:focusable="true"
-                app:checkedIconTint="@color/game_teal"
+                app:checkedIconTint="?attr/mentor_teal"
                 app:contentPadding="12dp">
 
                 <LinearLayout
@@ -312,7 +312,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                app:cardBackgroundColor="@color/game_surface_2"
+                app:cardBackgroundColor="?attr/mentor_surface_2"
                 app:contentPadding="12dp"
                 app:strokeWidth="0dp">
 
@@ -360,7 +360,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            app:cardBackgroundColor="@color/game_surface_2"
+            app:cardBackgroundColor="?attr/mentor_surface_2"
             app:contentPadding="12dp"
             app:strokeWidth="0dp">
 

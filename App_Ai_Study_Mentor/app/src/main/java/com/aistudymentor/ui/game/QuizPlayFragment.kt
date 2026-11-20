@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import androidx.activity.addCallback
+import androidx.appcompat.app.AlertDialog
 import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
@@ -38,6 +39,7 @@ class QuizPlayFragment : Fragment(R.layout.fragment_quiz_play) {
     private var _binding: FragmentQuizPlayBinding? = null
     private val binding get() = _binding!!
 
+    private var submitConfirmation: AlertDialog? = null
 
     /** Câu đang hiện trong ô nhập — chỉ đặt lại chữ khi đổi câu (tránh nhảy con trỏ khi đang gõ). */
     private var shownQuestionId: Long? = null
@@ -91,16 +93,20 @@ class QuizPlayFragment : Fragment(R.layout.fragment_quiz_play) {
             when (event) {
                 is QuizPlayEvent.Message -> showToast(event.text)
                 is QuizPlayEvent.ConfirmSubmit -> confirmSubmit(event)
-                is QuizPlayEvent.ShowResult -> findNavController().navigate(
-                    R.id.quizResultFragment,
-                    bundleOf(AppConstants.NavArgs.ATTEMPT_LOCAL_ID to event.attemptLocalId),
-                    navOptions { popUpTo(R.id.quizPlayFragment) { inclusive = true } }   // Back từ Kết quả không quay lại bài đã nộp
-                )
+                is QuizPlayEvent.ShowResult -> {
+                    dismissSubmitConfirmation()
+                    findNavController().navigate(
+                        R.id.quizResultFragment,
+                        bundleOf(AppConstants.NavArgs.ATTEMPT_LOCAL_ID to event.attemptLocalId),
+                        navOptions { popUpTo(R.id.quizPlayFragment) { inclusive = true } }
+                    )
+                }
             }
         }
     }
 
     private fun render(ui: QuizPlayUi) {
+        if (ui.submitting) dismissSubmitConfirmation()
         val context = requireContext()
         val question = ui.question
         val total = ui.questions.size
@@ -249,8 +255,11 @@ class QuizPlayFragment : Fragment(R.layout.fragment_quiz_play) {
     }
 
     private fun confirmSubmit(event: QuizPlayEvent.ConfirmSubmit) {
-        val draft = if (_binding?.layoutTextAnswer?.isVisible == true) _binding?.edtAnswer?.text?.toString() else null
-        MaterialAlertDialogBuilder(requireContext())
+        val ui = (viewModel.uiState.value as? UiState.Success)?.data ?: return
+        // Sự kiện có thể còn trong Channel khi bộ đếm đã bắt đầu tự nộp.
+        if (_binding == null || ui.submitting || submitConfirmation?.isShowing == true) return
+        val draft = if (binding.layoutTextAnswer.isVisible) binding.edtAnswer.text?.toString() else null
+        val dialog = MaterialAlertDialogBuilder(requireContext())
             .setTitle(getString(R.string.quiz_submit_confirm_title, event.unanswered))
             .setMessage(
                 event.remainingSeconds?.let { getString(R.string.quiz_submit_confirm_desc, GameUi.clock(it)) }
@@ -258,7 +267,19 @@ class QuizPlayFragment : Fragment(R.layout.fragment_quiz_play) {
             )
             .setPositiveButton(R.string.quiz_submit) { _, _ -> viewModel.submit(draftText = draft) }
             .setNegativeButton(R.string.quiz_keep_going, null)
-            .show()
+            .create()
+        submitConfirmation = dialog
+        dialog.setOnDismissListener {
+            if (submitConfirmation === dialog) submitConfirmation = null
+        }
+        dialog.show()
+    }
+
+    private fun dismissSubmitConfirmation() {
+        val dialog = submitConfirmation
+        submitConfirmation = null
+        dialog?.setOnDismissListener(null)
+        dialog?.dismiss()
     }
 
     /** Bấm 1 số trong popup [ExamNavSheet]: lưu câu đang gõ rồi chuyển câu. */
@@ -285,6 +306,7 @@ class QuizPlayFragment : Fragment(R.layout.fragment_quiz_play) {
     }
 
     override fun onDestroyView() {
+        dismissSubmitConfirmation()
         super.onDestroyView()
         _binding = null
     }

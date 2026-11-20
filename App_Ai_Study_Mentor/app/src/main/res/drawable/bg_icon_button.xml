@@ -2,6 +2,6 @@
 <!-- Nút vuông bo góc trên app bar (prototype .hbtn) -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <corners android:radius="12dp" />
-    <solid android:color="@color/surface" />
-    <stroke android:width="1dp" android:color="@color/line" />
+    <solid android:color="?attr/mentor_surface" />
+    <stroke android:width="1dp" android:color="?attr/mentor_line" />
 </shape>

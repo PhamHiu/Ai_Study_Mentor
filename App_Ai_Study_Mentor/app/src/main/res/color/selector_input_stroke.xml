@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Viền ô nhập: teal khi focus, đỏ khi lỗi, viền mảnh khi bình thường (prototype .input) -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:color="@color/teal" android:state_focused="true" />
-    <item android:color="@color/teal" android:state_hovered="true" />
-    <item android:color="@color/line" />
+    <item android:color="?attr/mentor_teal" android:state_focused="true" />
+    <item android:color="?attr/mentor_teal" android:state_hovered="true" />
+    <item android:color="?attr/mentor_line" />
 </selector>

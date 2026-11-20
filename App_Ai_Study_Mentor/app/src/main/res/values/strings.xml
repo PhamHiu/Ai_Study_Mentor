@@ -5,6 +5,7 @@
     <!-- ── Điều hướng (BottomNav) ── -->
     <string name="nav_home">Trang chủ</string>
     <string name="nav_history">Lịch sử</string>
+    <string name="nav_chat">Hỏi AI</string>
     <string name="nav_game">Game</string>
     <string name="nav_progress">Tiến độ</string>
     <string name="nav_profile">Hồ sơ</string>
@@ -347,7 +348,12 @@
     <string name="reward_short_title">Phần thưởng</string>
     <string name="reward_collection">Bộ sưu tập của bạn</string>
     <string name="reward_counts">%1$d được nhận · %2$d đã nhận</string>
-    <string name="reward_collection_note">Nhận thưởng để lưu vào bộ sưu tập. Tùy chỉnh avatar và giao diện sẽ có trong bản cập nhật sau.</string>
+    <string name="reward_collection_note">Nhận avatar hoặc giao diện rồi chọn Dùng để áp dụng.</string>
+    <string name="d_theme_default">Dùng giao diện mặc định</string>
+    <string name="d_avatar_use">Dùng</string>
+    <string name="d_avatar_equipped">Đang dùng</string>
+    <string name="d_avatar_equipping">Đang đổi…</string>
+    <string name="d_avatar_default">Dùng avatar mặc định</string>
     <string name="reward_catalog_empty">Chưa có phần thưởng. Hãy quay lại sau.</string>
     <string name="reward_type_avatar">Ảnh đại diện</string>
     <string name="reward_type_theme">Giao diện</string>
@@ -405,6 +411,9 @@
     <string name="history_remove_bookmark">Bỏ đánh dấu</string>
     <string name="history_open_conversation">Mở hội thoại</string>
     <string name="history_review_complete">Hoàn tất ôn tập · +2 XP</string>
+    <string name="history_review_complete_neutral">Hoàn tất ôn tập</string>
+    <string name="history_review_continue">Tiếp tục ôn tập</string>
+    <string name="history_review_note_neutral">Bạn có thể đọc lại nội dung và xác nhận hoàn tất ôn tập.</string>
     <string name="history_review_note">Đọc lại nội dung rồi xác nhận để nhận XP ôn tập.</string>
     <string name="history_review_earned">Bạn đã nhận +%1$d XP cho lần ôn tập này.</string>
     <string name="history_review_already_rewarded">Hôm nay bạn đã nhận XP cho hội thoại này. Bạn vẫn có thể tiếp tục ôn.</string>

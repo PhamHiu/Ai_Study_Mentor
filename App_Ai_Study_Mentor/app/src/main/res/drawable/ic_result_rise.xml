@@ -9,7 +9,7 @@
         android:fillColor="#00000000"
         android:pathData="M22,7l-8.5,8.5 -5,-5L2,17M16,7h6v6"
         android:strokeWidth="1.9"
-        android:strokeColor="@color/teal_strong"
+        android:strokeColor="?attr/mentor_teal_strong"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
 </vector>

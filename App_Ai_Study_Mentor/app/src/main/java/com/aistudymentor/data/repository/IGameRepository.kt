@@ -74,8 +74,9 @@ interface IGameRepository {
     suspend fun countRetakeXpSince(quizLocalId: Long, fromMillis: Long): Int
 
     /**
-     * Nộp bài: lưu DONE (điểm, giờ nộp, xpEarned = null) + Outbox attempt trong 1 transaction.
-     * null = XP chưa chốt; IGamificationRepository.settleAttemptXp sẽ ghi XP thực cùng ledger.
+     * Nộp bài: lưu DONE (điểm, giờ nộp) + Outbox attempt trong 1 transaction.
+     * Bài có đáp án dùng xpEarned = null để settleAttemptXp ghi XP thực cùng ledger; nộp trắng chốt 0 ngay.
+     * Lượt đầu tính theo hasRewardedAttempt: lượt nộp trắng không chiếm suất thưởng.
      * Kiểm tra lượt đầu lại trong transaction để hai lượt nộp đồng thời không cùng được đánh dấu đầu.
      * Nộp lại lượt đã `DONE` ⇒ trả lượt cũ, không làm gì thêm.
      */

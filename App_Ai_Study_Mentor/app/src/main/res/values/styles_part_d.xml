@@ -1,45 +1,112 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Phần D: Quy_Chuan_Font_Size.md. Font dùng chung với A; màu theo palette đang chọn. -->
 <resources>
-    <style name="TextAppearance.PartD.Heading" parent="TextAppearance.App.Body">
-        <item name="android:textSize">17sp</item>
-        <item name="android:textColor">@color/ink</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:fontFamily">sans-serif-medium</item>
-    </style>
     <style name="TextAppearance.PartD.Body" parent="TextAppearance.App.Body">
-        <item name="android:textSize">13sp</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro_regular</item>
+        <item name="fontFamily">@font/be_vietnam_pro_regular</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:textColor">?attr/mentor_ink</item>
     </style>
-    <style name="TextAppearance.PartD.Small" parent="TextAppearance.App.Small">
-        <item name="android:textSize">11.5sp</item>
+    <style name="TextAppearance.PartD.Body.Bold" parent="TextAppearance.PartD.Body">
+        <item name="android:fontFamily">@font/be_vietnam_pro_bold</item>
+        <item name="fontFamily">@font/be_vietnam_pro_bold</item>
     </style>
-    <style name="TextAppearance.PartD.Section" parent="TextAppearance.PartD.Heading">
+    <style name="TextAppearance.PartD.Small" parent="TextAppearance.PartD.Body">
         <item name="android:textSize">14sp</item>
+        <item name="android:textColor">?attr/mentor_ink_2</item>
+    </style>
+    <style name="TextAppearance.PartD.Small.Bold" parent="TextAppearance.PartD.Small">
+        <item name="android:fontFamily">@font/be_vietnam_pro_bold</item>
+        <item name="fontFamily">@font/be_vietnam_pro_bold</item>
+    </style>
+    <style name="TextAppearance.PartD.Caption" parent="TextAppearance.PartD.Small">
+        <item name="android:textSize">12sp</item>
+    </style>
+    <style name="TextAppearance.PartD.Caption.Bold" parent="TextAppearance.PartD.Caption">
+        <item name="android:fontFamily">@font/be_vietnam_pro_bold</item>
+        <item name="fontFamily">@font/be_vietnam_pro_bold</item>
+    </style>
+    <!-- Tên thẻ / phần thưởng; khác với tiêu đề mục Lexend ở dưới. -->
+    <style name="TextAppearance.PartD.Section" parent="TextAppearance.PartD.Body.Bold">
+        <item name="android:textSize">18sp</item>
+    </style>
+    <style name="TextAppearance.PartD.SectionTitle" parent="TextAppearance.PartD.Body">
+        <item name="android:textSize">20sp</item>
+        <item name="android:fontFamily">@font/lexend_extrabold</item>
+        <item name="fontFamily">@font/lexend_extrabold</item>
+    </style>
+    <style name="TextAppearance.PartD.Heading" parent="TextAppearance.PartD.SectionTitle">
+        <item name="android:textSize">24sp</item>
     </style>
     <style name="TextAppearance.PartD.Value" parent="TextAppearance.PartD.Heading">
-        <item name="android:textSize">22sp</item>
+        <item name="android:textSize">28sp</item>
+    </style>
+    <style name="TextAppearance.PartD.Display" parent="TextAppearance.PartD.Value">
+        <item name="android:textSize">32sp</item>
+    </style>
+    <!-- Ba cột số liệu trên màn hẹp: vẫn dùng bậc 18sp trong quy chuẩn. -->
+    <style name="TextAppearance.PartD.CompactValue" parent="TextAppearance.PartD.Section" />
+    <style name="TextAppearance.PartD.Filter" parent="TextAppearance.PartD.Small">
+        <item name="android:fontFamily">@font/be_vietnam_pro_semibold</item>
+        <item name="fontFamily">@font/be_vietnam_pro_semibold</item>
+    </style>
+    <style name="TextAppearance.PartD.Button" parent="TextAppearance.PartD.Section" />
+    <style name="TextAppearance.PartD.Link" parent="TextAppearance.PartD.Body">
+        <item name="android:fontFamily">@font/be_vietnam_pro_semibold</item>
+        <item name="fontFamily">@font/be_vietnam_pro_semibold</item>
+    </style>
+    <style name="ThemeOverlay.PartD.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="materialAlertDialogTitleTextStyle">@style/TextAppearance.PartD.SectionTitle</item>
+        <item name="materialAlertDialogBodyTextStyle">@style/TextAppearance.PartD.Body</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.PartD.TextLink</item>
     </style>
     <style name="Widget.PartD.Card" parent="">
-        <item name="cardBackgroundColor">@color/surface</item>
+        <item name="cardBackgroundColor">?attr/mentor_surface</item>
         <item name="cardCornerRadius">16dp</item>
         <item name="cardElevation">0dp</item>
         <item name="strokeWidth">1dp</item>
-        <item name="strokeColor">@color/line</item>
+        <item name="strokeColor">?attr/mentor_line</item>
     </style>
     <style name="Widget.PartD.Button" parent="Widget.App.Button">
-        <item name="android:textSize">13sp</item>
+        <item name="android:textAppearance">@style/TextAppearance.PartD.Button</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro_bold</item>
+        <item name="fontFamily">@font/be_vietnam_pro_bold</item>
+        <item name="android:textStyle">normal</item>
         <item name="cornerRadius">12dp</item>
+    </style>
+    <style name="Widget.PartD.Button.Ghost" parent="Widget.App.Button.Ghost">
+        <item name="android:textAppearance">@style/TextAppearance.PartD.Link</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro_semibold</item>
+        <item name="fontFamily">@font/be_vietnam_pro_semibold</item>
+        <item name="android:textStyle">normal</item>
+    </style>
+    <style name="Widget.PartD.TextLink" parent="Widget.App.TextLink">
+        <item name="android:textAppearance">@style/TextAppearance.PartD.Link</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro_semibold</item>
+        <item name="fontFamily">@font/be_vietnam_pro_semibold</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:minHeight">48dp</item>
+    </style>
+    <style name="Widget.PartD.Close" parent="Widget.PartD.TextLink">
+        <item name="android:textSize">28sp</item>
     </style>
     <style name="Widget.PartD.Toolbar" parent="Widget.Material3.Toolbar">
         <item name="titleTextAppearance">@style/TextAppearance.PartD.Heading</item>
         <item name="subtitleTextAppearance">@style/TextAppearance.PartD.Small</item>
-        <item name="navigationIconTint">@color/ink</item>
-        <item name="android:background">@color/bg</item>
+        <item name="navigationIconTint">?attr/mentor_ink</item>
+        <item name="android:background">?attr/mentor_bg</item>
     </style>
     <style name="Widget.PartD.Period" parent="Widget.Material3.Button.OutlinedButton">
         <item name="android:minHeight">48dp</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
-        <item name="android:textSize">12.5sp</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro_semibold</item>
+        <item name="fontFamily">@font/be_vietnam_pro_semibold</item>
         <item name="android:textAllCaps">false</item>
         <item name="android:textColor">@color/history_tab_text</item>
         <item name="backgroundTint">@color/d_period_background</item>

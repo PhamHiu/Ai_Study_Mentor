@@ -25,7 +25,7 @@ class ProgressRepositoryTest {
     @Before fun setUp() {
         db = Room.inMemoryDatabaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext,
             AppDatabase::class.java).build()
-        repository = ProgressRepositoryImpl(db)
+        repository = ProgressRepositoryImpl(db, progressFiles(db))
     }
     @After fun tearDown() { db.close() }
 

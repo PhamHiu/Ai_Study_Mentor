@@ -12,6 +12,7 @@ import androidx.room.PrimaryKey
  * - A (`IAccountRepository`): field hồ sơ — cấp học, môn, phong cách giải thích.
  * - B (`IAiRepository`): ĐỌC cấp học + phong cách để dựng prompt.
  * - D (`IGamificationRepository`): GHI `total_xp`, `level`, streak.
+ * - D (`IRewardAvatarRepository`): chỉ GHI `url_avt` khi dùng avatar đã nhận / trở về mặc định.
  *
  * Mỗi lần sửa: tăng [rowVersion] + `outboxDao.enqueue(PROFILE, userUid, rowVersion)` trong cùng transaction.
  */
@@ -33,7 +34,7 @@ data class ProfileEntity(
     /** Môn quan tâm (F04), vd `["MATH","PHYSICS"]` — lưu JSON qua `Converters`. */
     val subjects: List<String> = emptyList(),
 
-    /** Ảnh đại diện (F35). */
+    /** Ảnh đại diện (F35); avatar đóng gói lưu URI android.resource theo RewardAvatar, mặc định null. */
     @ColumnInfo(name = "url_avt") val urlAvt: String? = null,
 
     /** Tổng XP (F33) = SUM(xp_ledger.xp_amount) — D tính lại mỗi lần cộng XP. */

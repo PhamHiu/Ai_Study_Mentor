@@ -11,6 +11,7 @@ import androidx.navigation.navOptions
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.aistudymentor.R
 import com.aistudymentor.databinding.FragmentHomeBinding
+import com.aistudymentor.ui.gamification.drawableRes
 import com.aistudymentor.ui.history.HistoryAdapter
 import com.aistudymentor.ui.history.openHistoryConversation
 import com.aistudymentor.usecase.home.HomeSummary
@@ -33,27 +34,30 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         super.onViewCreated(view, savedInstanceState)
         val views = FragmentHomeBinding.bind(view)
         _binding = views
-        val adapter = HistoryAdapter { item ->
+        val adapter = HistoryAdapter(compact = true) { item ->
             findNavController().navigate(R.id.action_home_to_chat, Bundle().apply {
                 putLong(com.aistudymentor.utils.AppConstants.NavArgs.CONVERSATION_LOCAL_ID, item.localId)
             })
         }
         views.rvRecent.layoutManager = LinearLayoutManager(requireContext())
         views.rvRecent.adapter = adapter
-        views.btnHistory.setOnClickListener { openTab(R.id.historyFragment) }
         views.btnAllHistory.setOnClickListener { openTab(R.id.historyFragment) }
         collectWhenStarted(viewModel.displayName) { name ->
             views.tvDisplayName.text = name ?: getString(R.string.nav_home)
-            views.btnProfile.text = name?.split(Regex("\\s+"))?.takeLast(2)
+            views.tvAvatarInitials.text = name?.split(Regex("\\s+"))?.takeLast(2)
                 ?.mapNotNull { it.firstOrNull()?.uppercaseChar() }?.joinToString("").orEmpty().ifBlank { "AI" }
+        }
+        collectWhenStarted(viewModel.avatar) { equipped ->
+            val avatar = equipped.avatar
+            views.imgAvatar.isVisible = avatar != null
+            views.tvAvatarInitials.isVisible = avatar == null
+            if (avatar != null) views.imgAvatar.setImageResource(avatar.drawableRes)
         }
         collectWhenStarted(viewModel.recent) { rows ->
             adapter.submitList(rows)
             views.tvRecentEmpty.isVisible = rows.isEmpty()
         }
-        views.btnGame.setOnClickListener { openTab(R.id.gameListFragment) }
         views.btnProfile.setOnClickListener { openTab(R.id.profileFragment) }
-        views.btnBookmarks.setOnClickListener { findNavController().navigate(R.id.bookmarkFragment) }
         views.btnRewards.setOnClickListener { findNavController().navigate(R.id.rewardFragment) }
         views.btnOpenChat.setOnClickListener { findNavController().navigate(R.id.action_home_to_chat) }
 
@@ -62,30 +66,20 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 putBoolean(com.aistudymentor.utils.AppConstants.NavArgs.OPEN_CAMERA, true)
             })
         }
-        views.btnCapture.setOnClickListener(openCamera)
         views.btnAskCamera.setOnClickListener(openCamera)
         views.usagePanel.tvUsageError.setOnClickListener { viewModel.retry() }
         collectWhenStarted(viewModel.usage) { usage ->
             with(views.usagePanel) {
                 usageContent.isVisible = usage != null
-                tvUsageHint.isVisible = usage != null
                 tvUsageError.isVisible = usage == null
                 if (usage != null) {
-                    fun show(used: Int, limit: Int, text: android.widget.TextView,
-                        bar: com.google.android.material.progressindicator.LinearProgressIndicator) {
-                        text.text = getString(R.string.d_usage, used, limit)
-                        bar.setProgressCompat(if (limit <= 0) 0 else
-                            (used.toDouble() / limit * 100).toInt().coerceIn(0, 100), false)
-                        bar.contentDescription = text.text
-                    }
-                    show(usage.chatUsed, usage.chatLimit, tvChatUsage, progressChatUsage)
-                    show(usage.gameUsed, usage.gameLimit, tvGameUsage, progressGameUsage)
+                    tvChatRemaining.text = numbers.format((usage.chatLimit.toLong() - usage.chatUsed).coerceAtLeast(0))
+                    tvGameRemaining.text = numbers.format((usage.gameLimit.toLong() - usage.gameUsed).coerceAtLeast(0))
+                    tvChatUsage.text = getString(R.string.d_v5_used, usage.chatUsed, usage.chatLimit)
+                    tvGameUsage.text = getString(R.string.d_v5_used, usage.gameUsed, usage.gameLimit)
                 }
             }
         }
-        views.btnOpenTranslate.setOnClickListener { findNavController().navigate(R.id.action_home_to_translate) }
-        views.btnOpenCalculator.setOnClickListener { findNavController().navigate(R.id.action_home_to_calculator) }
-
         val savedScrollY = viewModel.scrollY
         var restoreScroll = true
         views.scrollContent.setOnScrollChangeListener(NestedScrollView.OnScrollChangeListener { _, _, y, _, _ ->
@@ -116,18 +110,19 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         tvTotalXp.text = getString(R.string.home_total_xp, numbers.format(xp.totalXp))
         val span = summary.levelSpan
         tvLevelProgress.text = if (span == null) getString(R.string.home_max_level)
-            else getString(R.string.home_level_progress, numbers.format(summary.earnedInLevel), numbers.format(span))
+            else getString(R.string.d_v5_xp_caption, numbers.format(summary.earnedInLevel), numbers.format(span))
         tvNextLevel.text = summary.remainingToNext?.let {
-            getString(R.string.home_next_level, numbers.format(it), numbers.format(xp.level + 1))
+            getString(R.string.d_v5_next_caption, numbers.format(it), numbers.format(xp.level + 1))
         }.orEmpty()
         tvNextLevel.isVisible = span != null
         progressXp.setProgressCompat(summary.progressPercent, false)
         progressXp.contentDescription = tvLevelProgress.text
-        tvCurrentStreak.text = getString(R.string.d_streak_current, numbers.format(xp.currentStreak))
-        tvLongestStreak.text = getString(R.string.d_streak_best, numbers.format(xp.longestStreak))
+        tvWeeklyXp.text = getString(R.string.d_v5_xp_value, numbers.format(xp.weeklyXp))
+        tvCurrentStreak.text = getString(R.string.d_v5_day_value, numbers.format(xp.currentStreak))
+        tvLongestStreak.text = getString(R.string.d_v5_day_value, numbers.format(xp.longestStreak))
         tvTopicsEmpty.isVisible = summary.topics.isEmpty()
         val topic = summary.topics.firstOrNull()
-        tvSuggestedTopic.text = topic?.title
+        tvSuggestedTopic.text = topic?.let { getString(R.string.d_v5_topic, it.title) }
         tvSuggestedTopic.isVisible = topic != null
         topicActions.isVisible = topic != null
         btnTopicOpen.setOnClickListener { topic?.let { openHistoryConversation(it.localId) } }

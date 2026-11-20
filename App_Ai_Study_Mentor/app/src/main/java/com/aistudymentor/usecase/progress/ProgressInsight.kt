@@ -13,8 +13,13 @@ data class ProgressInsight(
     val window: ProgressWindow,
     val statisticsFingerprint: String,
     val content: InsightDto,
-    val generatedAt: Long
+    val generatedAt: Long,
+    val ownerUid: String? = null,
+    val savedLocally: Boolean = false
 ) {
+    fun toStored() = ownerUid?.let { com.aistudymentor.data.remote.dto.progress.StoredProgressInsightDto(
+        it, period.name, window.fromMillis, window.untilMillis, statisticsFingerprint, content, generatedAt) }
+
     fun isFor(summary: ProgressSummary) = period == summary.period && window == summary.window
     fun isStale(summary: ProgressSummary) = statisticsFingerprint != fingerprint(summary)
 

@@ -33,14 +33,14 @@ class ProgressSampleSeederTest {
         db.profileDao().insert(profile)
         val seed = ProgressSampleSeeder(db)
         assertTrue(seed.seedIfMissing(now))
-        val summary = ProgressRepositoryImpl(db).observeSummary().first()
+        val summary = ProgressRepositoryImpl(db, progressFiles(db)).observeSummary().first()
         assertEquals(10L, summary.totalQuestions)
         assertEquals(6L, summary.completedAttempts)
         assertEquals(12L, summary.totalAnswers)
         assertEquals(6L, summary.correctAnswers)
         assertEquals(18 * 60000L, summary.reviewTimeMillis)
         assertFalse(seed.seedIfMissing(now + 86400000))
-        assertEquals(summary, ProgressRepositoryImpl(db).observeSummary().first())
+        assertEquals(summary, ProgressRepositoryImpl(db, progressFiles(db)).observeSummary().first())
         assertEquals(profile, db.profileDao().get())
         assertEquals(0L, db.gamificationDao().sumXp())
         db.openHelper.readableDatabase.query("SELECT COUNT(*) FROM outbox").use {
@@ -73,12 +73,12 @@ class ProgressSampleSeederTest {
         val pending = MessageEntity(conversationLocalId = realConversation, sender = "user",
             content = "Câu hỏi ôn tập mẫu 1", requestState = AppConstants.RequestState.RECEIVED, createdAt = now)
         db.conversationDao().insertMessage(pending)
-        val before = ProgressRepositoryImpl(db).observeSummary().first()
+        val before = ProgressRepositoryImpl(db, progressFiles(db)).observeSummary().first()
         assertFalse(seed.seedIfMissing(now + 86400000))
         assertEquals(AppConstants.RequestState.COMPLETED, db.conversationDao().getMessage(user.localId)!!.requestState)
         assertEquals(listOf(pending.uid), db.conversationDao().getPendingUserMessages().map { it.uid })
         assertFalse(seed.seedIfMissing(now + 2 * 86400000))
-        assertEquals(before, ProgressRepositoryImpl(db).observeSummary().first())
+        assertEquals(before, ProgressRepositoryImpl(db, progressFiles(db)).observeSummary().first())
         assertEquals(profile, db.profileDao().get())
         assertEquals(0L, db.gamificationDao().sumXp())
         assertEquals(0, db.outboxDao().countPending())
@@ -87,7 +87,7 @@ class ProgressSampleSeederTest {
     @Test fun skipsNonDemoAccount() = runBlocking {
         db.profileDao().insert(ProfileEntity(userUid = "real-user", email = "real@example.com", updatedAt = now))
         assertFalse(ProgressSampleSeeder(db).seedIfMissing(now))
-        assertEquals(0L, ProgressRepositoryImpl(db).observeSummary().first().completedAttempts)
+        assertEquals(0L, ProgressRepositoryImpl(db, progressFiles(db)).observeSummary().first().completedAttempts)
     }
 
     @Test fun startupSeedsBaseAndProgressOnceAndPreservesClaimedRewardOnRerun() = runBlocking {
@@ -95,10 +95,10 @@ class ProgressSampleSeederTest {
         assertTrue(seed.seedIfEmpty())
         val reward = db.gamificationDao().findUserReward(1)!!
         db.gamificationDao().updateUserReward(reward.copy(status = "claimed", claimedAt = now, rowVersion = 2))
-        val before = ProgressRepositoryImpl(db).observeSummary().first()
+        val before = ProgressRepositoryImpl(db, progressFiles(db)).observeSummary().first()
         val profile = db.profileDao().get()
         assertFalse(seed.seedIfEmpty())
-        assertEquals(before, ProgressRepositoryImpl(db).observeSummary().first())
+        assertEquals(before, ProgressRepositoryImpl(db, progressFiles(db)).observeSummary().first())
         assertEquals(profile, db.profileDao().get())
         assertEquals("claimed", db.gamificationDao().findUserReward(1)!!.status)
         assertEquals(117L, db.gamificationDao().sumXp())

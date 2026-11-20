@@ -16,7 +16,7 @@
         android:layout_height="5dp"
         android:layout_gravity="center_horizontal"
         android:layout_marginBottom="12dp"
-        android:background="@color/surface_3" />
+        android:background="?attr/mentor_surface_3" />
 
     <!-- Header: Thêm đề bài + Close -->
     <LinearLayout
@@ -31,7 +31,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="Thêm đề bài"
-            android:textColor="@color/ink"
+            android:textColor="?attr/mentor_ink"
             android:textAppearance="@style/TextAppearance.App.Chat.TitleSmall" />
 
         <ImageButton
@@ -42,7 +42,7 @@
             android:contentDescription="Đóng"
             android:padding="9dp"
             android:src="@drawable/ic_chat_close"
-            app:tint="@color/ink" />
+            app:tint="?attr/mentor_ink" />
     </LinearLayout>
 
     <!-- Option 1: Chụp ảnh đề bài -->
@@ -80,7 +80,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Chụp ảnh đề bài"
-                android:textColor="@color/ink"
+                android:textColor="?attr/mentor_ink"
                 android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
             <TextView
@@ -88,7 +88,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="Căn khung để AI đọc rõ chữ và công thức"
-                android:textColor="@color/ink_2"
+                android:textColor="?attr/mentor_ink_2"
                 android:textAppearance="@style/TextAppearance.App.Chat.Caption" />
         </LinearLayout>
     </LinearLayout>
@@ -129,7 +129,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Chọn từ thư viện ảnh"
-                android:textColor="@color/ink"
+                android:textColor="?attr/mentor_ink"
                 android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
             <TextView
@@ -137,7 +137,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="JPG, PNG"
-                android:textColor="@color/ink_2"
+                android:textColor="?attr/mentor_ink_2"
                 android:textAppearance="@style/TextAppearance.App.Chat.Caption" />
         </LinearLayout>
     </LinearLayout>
@@ -177,7 +177,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Tải tệp PDF"
-                android:textColor="@color/ink"
+                android:textColor="?attr/mentor_ink"
                 android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
             <TextView
@@ -185,7 +185,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="Trang đầu tiên được dùng làm đề bài"
-                android:textColor="@color/ink_2"
+                android:textColor="?attr/mentor_ink_2"
                 android:textAppearance="@style/TextAppearance.App.Chat.Caption" />
         </LinearLayout>
     </LinearLayout>
