@@ -39,15 +39,15 @@
             android:layout_height="wrap_content"
             android:duplicateParentState="true"
             android:textColor="@color/au_option_title"
-            android:textSize="18sp"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            android:textAppearance="@style/TextAppearance.App.Auth.Highlight" />
 
         <TextView
             android:id="@+id/tvDesc"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textColor="@color/au_muted"
-            android:textSize="14sp" />
+            android:textAppearance="@style/TextAppearance.App.Auth.Small" />
     </LinearLayout>
 
     <ImageView

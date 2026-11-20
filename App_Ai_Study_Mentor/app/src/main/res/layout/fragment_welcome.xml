@@ -48,8 +48,8 @@
                     android:letterSpacing="-0.03"
                     android:text="@string/au_brand_main"
                     android:textColor="@color/au_ink"
-                    android:textSize="32sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:textAppearance="@style/TextAppearance.App.Auth.Display" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -58,8 +58,8 @@
                     android:letterSpacing="-0.03"
                     android:text="@string/au_brand_accent"
                     android:textColor="@color/au_teal_2"
-                    android:textSize="32sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:textAppearance="@style/TextAppearance.App.Auth.Display" />
             </LinearLayout>
 
             <TextView
@@ -68,7 +68,7 @@
                 android:layout_marginTop="8dp"
                 android:text="@string/au_slogan"
                 android:textColor="@color/au_muted"
-                android:textSize="18sp" />
+                android:textAppearance="@style/TextAppearance.App.Auth.Highlight.Regular" />
         </LinearLayout>
 
         <!-- Đường chạy: bò + cửa lớp; thanh tải; dòng trạng thái. Chừa 30dp bên phải cho cửa lớp. -->
@@ -102,8 +102,8 @@
                         android:letterSpacing="0.06"
                         android:text="@string/splash_door"
                         android:textColor="@color/au_teal"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        android:textAppearance="@style/TextAppearance.App.Auth.Caption" />
 
                     <View
                         android:layout_width="34dp"
@@ -236,8 +236,8 @@
                 android:gravity="center"
                 android:text="@string/splash_status_run"
                 android:textColor="@color/au_muted"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:textAppearance="@style/TextAppearance.App.Auth.Small.Bold" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

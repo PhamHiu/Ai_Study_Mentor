@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A: font tải sẵn khi mở app (khai báo trong AndroidManifest) để màn đầu ít bị hiện font hệ thống trước. -->
+<resources>
+    <array name="preloaded_fonts" translatable="false">
+        <item>@font/lexend_extrabold</item>
+        <item>@font/be_vietnam_pro_regular</item>
+        <item>@font/be_vietnam_pro_semibold</item>
+        <item>@font/be_vietnam_pro_bold</item>
+    </array>
+</resources>
