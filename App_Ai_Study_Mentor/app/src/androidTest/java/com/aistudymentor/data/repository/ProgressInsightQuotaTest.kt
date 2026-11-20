@@ -83,7 +83,7 @@ class ProgressInsightQuotaTest {
 
     @Test fun insightsReadActualRoomStatsWithoutChangingXpOrSampleData(): Unit = runBlocking {
         FakeDataSeeder(db).seedIfEmpty()
-        val stats = ProgressRepositoryImpl(db).observeSummary().first()
+        val stats = ProgressRepositoryImpl(db, progressFiles(db)).observeSummary().first()
         val profile = db.profileDao().get()
         val ledger = db.gamificationDao().sumXp()
         val outbox = db.outboxDao().countPending()
@@ -94,7 +94,7 @@ class ProgressInsightQuotaTest {
             input = args!![0] as String
             AppResult.Success(InsightDto("Nhận xét từ số liệu Room"))
         } as IAiRepository
-        val report = (GetInsightsUseCase(ProgressRepositoryImpl(db), fakeAi, Clock.systemUTC()) { true }
+        val report = (GetInsightsUseCase(ProgressRepositoryImpl(db, progressFiles(db)), fakeAi, Clock.systemUTC()) { true }
             (ProgressPeriod.ALL) as AppResult.Success).data
         assertEquals(13L, stats.totalQuestions)
         assertEquals(7L, stats.completedAttempts)

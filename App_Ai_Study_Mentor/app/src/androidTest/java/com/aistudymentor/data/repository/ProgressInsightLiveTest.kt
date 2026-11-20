@@ -48,8 +48,8 @@ class ProgressInsightLiveTest {
                 db.aiUsageDao(), db.profileDao(), db.conversationDao(), ocr, pdf,
                 AttachmentContentExtractor(context, ocr, pdf), OnDeviceTranslator(), ImageGenClient(),
                 db.outboxDao(), ConfigRepositoryImpl(db.configDao()), SyncScheduler(context), AppJson)
-            val cache = ProgressInsightRepositoryImpl(db)
-            val result = GetInsightsUseCase(ProgressRepositoryImpl(db), ai, Clock.systemUTC(), cache) { true }(ProgressPeriod.ALL)
+            val cache = ProgressInsightRepositoryImpl(db, progressFiles(db))
+            val result = GetInsightsUseCase(ProgressRepositoryImpl(db, progressFiles(db)), ai, Clock.systemUTC(), cache) { true }(ProgressPeriod.ALL)
             if (result is AppResult.Error) {
                 println("F32_LIVE_FAILED code=" + result.code + " http=" + result.httpStatus)
                 fail("Gateway thật chưa trả nhận xét hợp lệ; xem mã lỗi ở dòng F32_LIVE_FAILED.")

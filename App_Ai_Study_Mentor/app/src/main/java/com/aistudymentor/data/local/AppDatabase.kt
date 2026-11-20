@@ -36,8 +36,8 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 
 /**
  * Database Room của app — BẢN CHÍNH dữ liệu của user (06, Mục 6). Mã hóa toàn bộ bằng SQLCipher.
- * 17 bảng gốc = 16 bảng server + outbox; v6 thêm khoảng đọc F31, v7 thêm cache F32 chỉ ở app.
- * Chuỗi migration 5→6→7 cộng thêm bảng, giữ dữ liệu cũ; xem tài liệu Part_D F31/F32.
+ * 17 bảng chung = 16 bảng server + outbox. F31/F32 dùng file JSON riêng trên app.
+ * V8 xuất dữ liệu thử v6/v7 sang JSON rồi gỡ hai bảng riêng; v5 lên thẳng v8.
  *
  * QUY TẮC KHI SỬA (file dùng chung — 09, Mục 2):
  * 1. Bảng đã có đủ: B, C, D chỉ THÊM hàm truy vấn vào Dao của mình (khối B / C / D).
@@ -71,13 +71,11 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
         XpLedgerEntity::class,
         LevelRewardEntity::class,
         UserLevelRewardEntity::class,
-        com.aistudymentor.data.local.entity.AnswerReviewIntervalEntity::class, // D/F31, chỉ app
-        com.aistudymentor.data.local.entity.ProgressInsightEntity::class, // D/F32, cache chỉ app
 
         // ── Giai đoạn sau: notifications ──
         NotificationEntity::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = true   // lưu schema JSON ở app/schemas/ để viết Migration sau này
 )
 @TypeConverters(Converters::class)
@@ -99,8 +97,6 @@ abstract class AppDatabase : RoomDatabase() {
 
     // ── D ──
     abstract fun gamificationDao(): GamificationDao
-    abstract fun answerReviewDao(): com.aistudymentor.data.local.dao.AnswerReviewDao
-    abstract fun progressInsightDao(): com.aistudymentor.data.local.dao.ProgressInsightDao
 
     // ── Giai đoạn sau ──
     abstract fun notificationDao(): NotificationDao
@@ -117,7 +113,7 @@ abstract class AppDatabase : RoomDatabase() {
             System.loadLibrary("sqlcipher")   // nạp thư viện native của SQLCipher trước khi mở DB
             return Room.databaseBuilder(context, AppDatabase::class.java, NAME)
                 .openHelperFactory(SupportOpenHelperFactory(passphrase))
-                .addMigrations(MIGRATION_5_6, MIGRATION_6_7) // F31: giữ dữ liệu bản 5; không dùng fallback cho bước này.
+                .addMigrations(*progressJsonMigrations(com.aistudymentor.data.local.file.ProgressJsonStore(context)))
                 .fallbackToDestructiveMigration(dropAllTables = true)   // TODO trước phát hành: thay bằng Migration
                 .build()
         }

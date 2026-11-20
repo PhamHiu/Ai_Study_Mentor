@@ -50,7 +50,7 @@ class OverviewStatisticsTest {
         answer(first, questions[3], "42", true)
         val retake = attempt(quiz, start + 1)
         questions.forEach { answer(retake, it, "A", true) }
-        val all = ProgressRepositoryImpl(db).observeSummary().first()
+        val all = ProgressRepositoryImpl(db, progressFiles(db)).observeSummary().first()
         val byType = all.questionTypeAccuracy.associateBy { it.questionType }
         assertEquals(2L, byType.getValue("MULTIPLE_CHOICE").totalAnswers)
         assertEquals(1L, byType.getValue("MULTIPLE_CHOICE").correctAnswers)
@@ -58,7 +58,7 @@ class OverviewStatisticsTest {
         assertFalse(byType.containsKey("FILL_BLANK"))
         assertEquals(all.totalAnswers, byType.values.sumOf { it.totalAnswers })
         assertEquals(all.correctAnswers, byType.values.sumOf { it.correctAnswers })
-        assertTrue(ProgressRepositoryImpl(db).observeSummary(start, start + 86400000)
+        assertTrue(ProgressRepositoryImpl(db, progressFiles(db)).observeSummary(start, start + 86400000)
             .first().questionTypeAccuracy.isEmpty())
     }
 

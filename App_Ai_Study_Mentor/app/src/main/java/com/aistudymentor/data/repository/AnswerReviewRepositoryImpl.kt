@@ -3,7 +3,7 @@ package com.aistudymentor.data.repository
 import android.util.Log
 import androidx.room.withTransaction
 import com.aistudymentor.data.local.AppDatabase
-import com.aistudymentor.data.local.entity.AnswerReviewIntervalEntity
+import com.aistudymentor.data.local.file.ProgressJsonStore
 import com.aistudymentor.utils.AnswerReviewSlice
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
@@ -15,9 +15,11 @@ import javax.inject.Singleton
 @Singleton
 class AnswerReviewRepositoryImpl internal constructor(
     private val db: AppDatabase,
+    private val files: ProgressJsonStore,
     scope: CoroutineScope
 ) : IAnswerReviewRepository {
-    @Inject constructor(db: AppDatabase) : this(db, CoroutineScope(SupervisorJob() + Dispatchers.IO))
+    @Inject constructor(db: AppDatabase, files: ProgressJsonStore) :
+        this(db, files, CoroutineScope(SupervisorJob() + Dispatchers.IO))
     private val failed = MutableStateFlow(false)
     override val saveFailed = failed.asStateFlow()
     private val pending = Channel<Pair<String, AnswerReviewSlice>>(Channel.UNLIMITED)
@@ -44,7 +46,7 @@ class AnswerReviewRepositoryImpl internal constructor(
     override suspend fun open(conversationId: Long, openedAt: Long): AnswerReviewContext? =
         db.withTransaction {
             val profile = db.profileDao().get() ?: return@withTransaction null
-            val answers = db.answerReviewDao().savedAnswers(conversationId, openedAt)
+            val answers = db.conversationDao().savedAnswersForReview(conversationId, openedAt)
                 .filter { it.content.isNotBlank() && !ChatRepositoryImpl.isGuardMessage(it.content) }
             AnswerReviewContext(profile.userUid, answers.map { it.uid }.toSet())
         }
@@ -64,9 +66,7 @@ class AnswerReviewRepositoryImpl internal constructor(
             val answer = db.conversationDao().findMessageByUid(slice.messageUid) ?: return@withTransaction
             if (answer.sender != "ai" || answer.createdAt >= slice.startedAt || answer.content.isBlank() ||
                 ChatRepositoryImpl.isGuardMessage(answer.content)) return@withTransaction
-            db.answerReviewDao().insert(AnswerReviewIntervalEntity(
-                slice.uid, ownerUid, slice.messageUid, slice.startedAt, slice.endedAt
-            ))
+            files.appendReview(ownerUid, slice)
         }
     }
 }

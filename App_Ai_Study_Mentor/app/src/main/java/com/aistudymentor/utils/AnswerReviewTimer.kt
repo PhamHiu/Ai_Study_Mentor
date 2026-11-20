@@ -4,8 +4,9 @@ import java.util.UUID
 import kotlin.math.abs
 
 /** Một khoảng đọc nhìn thấy, không chứa nội dung câu trả lời. UTC, [startedAt, endedAt). */
+@kotlinx.serialization.Serializable
 data class AnswerReviewSlice(
-    val uid: String = UUID.randomUUID().toString(),
+    @kotlinx.serialization.Required val uid: String = UUID.randomUUID().toString(),
     val messageUid: String,
     val startedAt: Long,
     val endedAt: Long

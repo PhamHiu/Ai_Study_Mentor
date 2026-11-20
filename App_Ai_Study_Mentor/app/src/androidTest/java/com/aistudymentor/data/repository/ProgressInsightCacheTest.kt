@@ -16,13 +16,18 @@ import org.junit.Assert.*
 class ProgressInsightCacheTest {
     private lateinit var db: AppDatabase
     private lateinit var cache: ProgressInsightRepositoryImpl
+    private lateinit var files: com.aistudymentor.data.local.file.ProgressJsonStore
+    private var failWrites = false
     @Before fun setup(): Unit = runBlocking {
         db = Room.inMemoryDatabaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext,
             AppDatabase::class.java).build()
-        cache = ProgressInsightRepositoryImpl(db)
+        files = com.aistudymentor.data.local.file.ProgressJsonStore(progressFiles(db).directory) {
+            if (failWrites) throw java.io.IOException("write failure")
+        }
+        cache = ProgressInsightRepositoryImpl(db, files)
         db.profileDao().insert(ProfileEntity(userUid = "owner", email = "cache@example.test", updatedAt = 1))
     }
-    @After fun close() = db.close()
+    @After fun close() { db.close(); files.directory.deleteRecursively() }
     private fun report(period: String = "WEEK", time: Long = 10) = StoredProgressInsightDto(
         "owner", period, if (period == "ALL") null else 1, if (period == "ALL") null else 2,
         "a".repeat(64), InsightDto("Nhận xét", listOf("Điểm mạnh"), recommendations = listOf("Ôn tập")), time)
@@ -37,7 +42,7 @@ class ProgressInsightCacheTest {
     @Test fun reportSurvivesRepositoryRecreationAndIsWindowScoped(): Unit = runBlocking {
         val original = report()
         assertTrue(cache.save(original) is AppResult.Success)
-        cache = ProgressInsightRepositoryImpl(db)
+        cache = ProgressInsightRepositoryImpl(db, com.aistudymentor.data.local.file.ProgressJsonStore(files.directory))
         assertEquals(original, read().report)
         assertNull(cache.observe("WEEK", 2, 3).first().report)
         assertEquals(0, db.outboxDao().countPending())
@@ -49,14 +54,12 @@ class ProgressInsightCacheTest {
         cache.save(report(time = 20).copy(content = InsightDto("Mới")))
         cache.save(report(time = 5).copy(content = InsightDto("Cũ")))
         assertEquals("Mới", read().report!!.content.summary)
-        db.openHelper.readableDatabase.query("SELECT COUNT(*) FROM progress_insight_cache").use {
-            assertTrue(it.moveToFirst()); assertEquals(3, it.getInt(0))
-        }
+        assertEquals(3, files.ownerDirectory("owner").listFiles()!!.count { it.name.startsWith("insight-") })
         assertNotNull(read("MONTH").report)
         assertNotNull(read("ALL").report)
     }
 
-    @Test fun ownerChangeCannotReadOrWriteOtherAccountsAndDeleteCascades(): Unit = runBlocking {
+    @Test fun ownerChangeCannotReadOrWriteOtherAccountsAndCleanupIsExplicit(): Unit = runBlocking {
         cache.save(report())
         assertTrue(cache.save(report().copy(ownerUid = "other")) is AppResult.Error)
         db.openHelper.writableDatabase.execSQL("DELETE FROM users")
@@ -64,9 +67,8 @@ class ProgressInsightCacheTest {
         assertNull(read().report)
         assertEquals("other", read().ownerUid)
         assertTrue(cache.save(report()) is AppResult.Error)
-        db.openHelper.readableDatabase.query("SELECT COUNT(*) FROM progress_insight_cache").use {
-            assertTrue(it.moveToFirst()); assertEquals(0, it.getInt(0))
-        }
+        files.clearOwner("owner")
+        assertFalse(files.ownerDirectory("owner").exists())
     }
 
     @Test fun badInputIsRejectedAndCorruptStoredJsonDoesNotCrashRead(): Unit = runBlocking {
@@ -76,18 +78,21 @@ class ProgressInsightCacheTest {
             assertTrue(cache.save(bad) is AppResult.Error)
         }
         cache.save(report())
-        db.openHelper.writableDatabase.execSQL("UPDATE progress_insight_cache SET content_json = '{bad'")
-        assertNull(read().report)
+        java.io.File(files.ownerDirectory("owner"), "insight-WEEK.json").writeText("{bad")
+        try { read(); fail("Corrupt file must surface a recoverable read error") }
+        catch (_: kotlinx.serialization.SerializationException) { }
+        val recovered = report(time = 30).copy(content = InsightDto("Nhận xét mới"))
+        assertTrue(cache.save(recovered) is AppResult.Success)
+        assertEquals(recovered, read().report)
     }
 
     @Test fun failedSavePreservesPreviousReportAndCanRetrySamePayload(): Unit = runBlocking {
         cache.save(report())
-        db.openHelper.writableDatabase.execSQL(
-            "CREATE TRIGGER reject_insight BEFORE INSERT ON progress_insight_cache BEGIN SELECT RAISE(ABORT, 'test'); END")
+        failWrites = true
         val newer = report(time = 20).copy(content = InsightDto("Mới"))
         assertTrue(cache.save(newer) is AppResult.Error)
         assertEquals(report(), read().report)
-        db.openHelper.writableDatabase.execSQL("DROP TRIGGER reject_insight")
+        failWrites = false
         assertTrue(cache.save(newer) is AppResult.Success)
         assertEquals(newer, read().report)
     }

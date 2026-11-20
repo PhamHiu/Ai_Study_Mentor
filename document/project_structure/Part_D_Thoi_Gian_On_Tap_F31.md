@@ -1,110 +1,70 @@
 # PHẦN D — THỜI GIAN ĐỌC LẠI CÂU TRẢ LỜI F31
 
-## 1. Nghiệp vụ và phạm vi
+## 1. Nghiệp vụ
 
-Requirement F31 đo thời gian ôn câu trả lời. D11 trong thiết kế cũ đo làm lại quiz.
-Hai chỉ số được giữ riêng, không chuyển lịch sử quiz/XP thành thời gian đọc.
+F31 đo thời gian đọc lại câu trả lời AI. D11 đo thời gian làm lại quiz; giữ hai số liệu riêng.
+Chỉ đo nội dung AI đã có trước lúc mở Chat/hội thoại ôn từ Bookmark, thực sự nằm trong viewport.
+Nội dung dài cần thấy ít nhất 48dp, nội dung ngắn cần thấy toàn chiều cao.
+Mỗi màn chọn một nội dung để không nhân thời gian khi có nhiều thẻ.
 
-- Chỉ đo câu trả lời AI không rỗng, không phải thông báo guard, đã tồn tại trước lúc mở màn.
-- Áp dụng khi mở hội thoại cũ trong Chat và khi mở màn ôn câu trả lời từ Bookmark.
-- Không tính preview của History/Bookmark, câu hỏi user, câu chờ/lỗi hoặc câu AI vừa sinh trong phiên mở hiện tại.
-- Nội dung lời giải/khái niệm/lỗi thường gặp phải thực sự nhìn thấy trong viewport.
-  Với nội dung dài, cần tối thiểu 48dp chiều cao nhìn thấy; nội dung ngắn cần thấy toàn chiều cao.
-  Mỗi màn chỉ chọn một câu trả lời nhìn thấy; không nhân thời gian theo số thẻ.
-- Chỉ đo khi lifecycle RESUMED, cửa sổ có focus, máy đang tương tác và không khóa.
-  Mở modal, rời màn, chuyển ứng dụng hoặc tắt màn hình thì dừng/flush.
-- Đây là thời gian nội dung nằm trong vùng đọc, không khẳng định người dùng đã hiểu bài.
-  Không suy đoán tập trung bằng camera hay gửi nội dung đọc ra ngoài.
+- Chỉ đo khi lifecycle RESUMED, có focus, máy đang tương tác và không khóa.
+- Modal/trình xem ảnh-PDF, chạy nền, tắt màn hoặc rời nội dung thì dừng/flush.
+- Không tính preview, câu hỏi user, câu chờ/lỗi/guard hoặc câu AI vừa tạo trong phiên mở hiện tại.
+- Đây là thời gian hiển thị khi tương tác, không suy đoán người dùng đã hiểu bài.
+- Đọc không tự cộng XP. Nút Hoàn tất ôn tập và luật REVIEW +2 XP giữ nguyên.
 
-Không thay luật +2 XP ôn tập/ngày. Đọc đủ lâu không tự cộng XP.
-Nút hoàn tất ôn tập và cơ chế REVIEW của nhóm XP giữ nguyên.
+## 2. Bộ đo và checkpoint
 
-## 2. Cách đo và lưu
+AnswerReviewTimer dùng elapsedRealtime; wall clock chỉ xác định thời điểm UTC.
+Sample mỗi giây, flush khoảng 5 giây và khi ngắt/đổi nội dung. Treo >2 giây hoặc đồng hồ nhảy thì bỏ khoảng đó.
+Checkpoint có UUID cố định và được xếp ghi trên scope ứng dụng, không phụ thuộc Fragment còn tồn tại.
+Ghi lỗi được báo và thử lại sau khoảng 5 giây, cùng UUID không cộng lại.
+Kill đột ngột có thể mất phần chưa flush hoặc backlog chưa ghi; không cộng bù bằng thời gian chạy nền.
 
-AnswerReviewTimer dùng elapsedRealtime để tính khoảng thời gian; wall clock chỉ gắn ngày UTC.
-Sample định kỳ 1 giây và khi cuộn/focus/pause. Flush khoảng 5 giây hoặc khi ngắt/đổi câu trả lời.
-Sai số quan sát thay đổi nội dung thường tối đa khoảng một chu kỳ sample.
-Khoảng bị treo >2 giây hoặc đồng hồ hệ thống nhảy rõ rệt bị bỏ, không cộng thành nhiều phút đọc giả.
+## 3. Lưu JSON trên app
 
-Mỗi checkpoint có UUID cố định, được xếp ghi trong scope ứng dụng, không phụ thuộc Fragment đã pop.
-Room insert IGNORE theo UID giúp thử lại cùng checkpoint không cộng trùng.
-Lỗi ghi báo cho người dùng, thử lại sau 5 giây. Kiểm tra chủ hồ sơ và nguồn trong transaction;
-checkpoint của user cũ không được ghi sang tài khoản khác.
-Nếu app bị kill đột ngột, phần chưa flush (thông thường dưới 5 giây) hoặc backlog chưa ghi có thể mất;
-không khôi phục đồng hồ đang chạy từ timestamp cũ.
+Không còn AnswerReviewIntervalEntity, AnswerReviewDao hoặc bảng answer_review_intervals trong DB hiện tại.
+ProgressJsonStore dùng:
+- noBackupFilesDir/progress_json/<SHA-256 owner>/review-YYYY-MM-DD.json.
+- Envelope version 1, ownerUid, day và danh sách checkpoint uid/messageUid/startedAt/endedAt.
+- Ngày đặt tên theo giờ Việt Nam của startedAt. Khoảng cắt ngang 00:00 vẫn được chia khi thống kê.
+- Tên thư mục owner được hash; không dùng UID làm đường dẫn tùy ý.
+- AtomicFile ghi nguyên tử; lock dùng chung theo đường dẫn giữa các instance.
+- Chỉ phát changes sau khi ghi thành công, UID trùng giữ checkpoint đầu tiên.
+- File hỏng/không đúng owner/format gây lỗi đọc, không giả thành danh sách rỗng và không ghi đè lịch sử hỏng.
+- Mỗi file giới hạn 8 MiB. Dữ liệu nằm trong vùng riêng của app, không thuộc SQLCipher và không vào backup hệ thống.
 
-Không có FK tới message: thống kê đã ghi vẫn giữ khi xóa nguồn.
-Nguồn bị xóa trước lần ghi checkpoint thì checkpoint đó bị bỏ.
-clearAllTables theo luồng đăng xuất/đổi tài khoản của A vẫn dọn bảng mới.
+AnswerReviewRepositoryImpl vẫn kiểm profile/source trong Room transaction trước khi ghi:
+AI không rỗng, không guard, tồn tại trước thời điểm đo và owner vẫn là người đang có hồ sơ.
+Nguồn bị xóa trước ghi thì bỏ checkpoint; nguồn bị xóa sau ghi không xóa thời gian đã đọc.
+Khi chuyển tài khoản, SyncRepositoryImpl dọn file owner cũ cùng luồng dọn Room.
+Gỡ app/xóa dữ liệu app cũng xóa JSON. Chưa có API/server hoặc Outbox đồng bộ dữ liệu đọc.
 
-## 3. Database và điểm phối hợp A/Hieu
+## 4. Nâng cấp bản thử cũ
 
-17 bảng cũ không có chỗ lưu khoảng đọc F31. Bổ sung bảng **chỉ ở app**:
-answer_review_intervals, Room version **5 → 6**, migration cộng thêm bảng/index.
-Không đổi cột/ý nghĩa bảng B/C, không dùng app_settings để chứa dữ liệu người dùng.
+AppDatabase version 8 chỉ giữ 17 bảng chung, không tạo hai bảng F31/F32 riêng.
+- v5 → v8: giữ nguyên bảng/dữ liệu, không đi qua bước tạo bảng riêng.
+- v6/v7 → v8: xuất checkpoint và cache cũ sang JSON, sau đó DROP hai bảng riêng.
+- Ghi JSON lỗi làm migration thất bại và rollback DB; vẫn có thể mở lại để thử chuyển.
+- File đã xuất trước lỗi không bị cộng trùng khi thử lại nhờ UID cố định; cache mới hơn không bị ghi đè.
+- Schema 5/6/7 chỉ giữ làm fixture test; schema 8 mô tả DB hiện tại.
 
-| Cột | Kiểu | Ý nghĩa |
-|---|---|---|
-| local_id | Long PK tự tăng | Khóa cục bộ theo R4 |
-| uid | String, unique | UUID checkpoint, cố định khi thử ghi lại |
-| user_uid | String | Chủ dữ liệu |
-| message_uid | String | UID câu trả lời nguồn, không lưu nội dung |
-| started_at | Long | Đầu khoảng UTC, bao gồm |
-| ended_at | Long | Cuối khoảng UTC, không bao gồm |
+## 5. Đọc tiến độ
 
-Chỉ mục (user_uid, started_at), unique(uid).
-Dòng bất biến, không có cập nhật trạng thái/row_version.
-MIGRATION_5_6 được đăng ký trong AppDatabase.create, giữ nguyên dữ liệu của 17 bảng cũ.
-Schema 6 được export bằng KSP, schema 5 giữ để kiểm tra migration.
-Fallback cũ cho các version khác chưa được thay bằng các migration lịch sử trong phạm vi này.
+ProgressRepositoryImpl kết hợp snapshot Room và changes của file JSON.
+Hợp các khoảng chồng, cắt phần giao [from, until), chia đúng ngày Việt Nam.
+answerReviewTimeMillis là thời gian đọc F31; reviewTimeMillis vẫn là làm lại quiz D11.
+Tuần/Tháng/Tất cả và kỳ trước sử dụng cùng nguồn; không seed thời gian đọc giả.
+Chỉ số tổng hợp đi vào nhận xét AI; không gửi UID hoặc nội dung file đọc vào prompt.
 
-Theo xác nhận của Ngọc trong phiên bàn giao, Hieu đã duyệt migration F31 5→6 trước khi push.
-PR tích hợp vẫn chờ Lead review/merge theo README Mục 4.1/5.4.
-Chưa có hợp đồng server cho bảng này: không tạo entity Outbox/API giả, không sửa DB server,
-không backup/khôi phục sang máy khác. Cần chốt hợp đồng đồng bộ riêng ở giai đoạn sau.
+## 6. Kiểm thử
 
-## 4. Kiến trúc và thống kê
-
-- utils/AnswerReviewTimer: bộ đo thuần + phép hợp khoảng/chia ngày.
-- AnswerReviewIntervalEntity, AnswerReviewDao, MIGRATION_5_6: lưu bền và truy vấn phần giao kỳ.
-- IAnswerReviewRepository / AnswerReviewRepositoryImpl: lấy nguồn cũ, kiểm chủ/nguồn, ghi một lần, thử lại.
-- OpenAnswerReviewUseCase / RecordAnswerReviewUseCase: điểm gọi cho ViewModel.
-- AnswerReviewViewModel / AnswerReviewObserver: dùng chung cho ChatFragment và ConversationReviewFragment.
-  Không gọi DAO/Repository từ UI hoặc thay nghiệp vụ ChatViewModel của B.
-- ProgressRepositoryImpl đọc snapshot Room gồm bảng mới và user hiện tại.
-  Các khoảng chồng nhau được hợp trước khi cộng; cắt đúng phần giao [from, until), chia ngày Việt Nam.
-- ProgressSummaryDto.answerReviewTimeMillis và DailyActivityDto.answerReviewTimeMillis là F31.
-  reviewTimeMillis cũ tiếp tục là thời gian làm lại quiz D11, tránh làm sai caller cũ.
-- Progress giữ bố cục thẻ prototype: Thời gian ôn tập / Đọc lại câu trả lời,
-  kèm dòng phụ Làm lại bài. Tuần/Tháng/Tất cả dùng cùng quy ước kỳ đang có.
-- Prompt insight chỉ thêm số tổng hợp cùng nhãn đo rõ ràng; không gửi UID hay nội dung câu trả lời.
-  Thay đổi số đọc khiến fingerprint cũ trở thành stale; không tự gọi AI để kiểm thử.
-
-## 5. Kiểm thử
-
-- AnswerReviewTimerTest: checkpoint, pause/focus/tắt màn, treo dài, đổi đồng hồ,
-  đổi câu trả lời, khoảng chồng và mốc 00:00 Việt Nam.
-- AnswerReviewRepositoryTest: nguồn cũ/hợp lệ, không cộng XP/Outbox, idempotence,
-  giữ thống kê sau xóa nguồn, tài khoản khác, lọc kỳ, Flow tự cập nhật, lỗi rồi thử lại.
-- AnswerReviewMigrationTest tạo DB SQLCipher version 5 riêng từ schema export;
-  Room kiểm toàn bộ schema khi nâng lên 6, kiểm giữ XP/profile, bookmark/message và cấu hình.
-- Chạy hồi quy Progress, History, XP, huy hiệu. Fixture chỉ trong test, không seed thời gian đọc giả.
-- Cài APK bằng install -r -t, không gỡ/xóa dữ liệu app, không chạy connectedDebugAndroidTest.
-
-## 6. Kết quả xác minh ngày 17/11/2026
-
-- assembleDebug, toàn bộ testDebugUnitTest và assembleDebugAndroidTest: BUILD SUCCESSFUL.
-- OPPO CPH2531: migration SQLCipher 5→6 OK (1 test); bộ F31 và hồi quy OK (96 tests).
-  Bao gồm Progress, thống kê dạng câu, fixture mẫu, History, điểm giao Chat/XP, lõi XP,
-  huy hiệu và ViewModel/giới hạn nhận xét AI. Dữ liệu test nằm trong DB riêng.
-- Sửa fixture migration để xử lý schema JSON không có mảng indices ở bảng không có chỉ mục.
-  Test cuối đạt; Room xác nhận toàn schema và dữ liệu v5 còn nguyên.
-- App chính sau migration vẫn có Học sinh Demo, cấp 2, 117 XP và 7 hội thoại.
-  Progress ban đầu đọc lại 0, làm lại bài 18 phút. Đọc hội thoại Tiếng Anh rồi trở về:
-  F31 hiển thị 28 giây; làm lại bài 18 phút, độ chính xác 25% giữ nguyên.
-- Đọc màn ôn Bookmark, đưa app ra nền, force-stop rồi mở lại:
-  F31 vẫn giữ khoảng 1 phút; Tuần/Tháng/Tất cả hiển thị cùng lượng đọc của hôm nay.
-  Home vẫn 117 XP; không bấm Hoàn tất ôn tập (+2 XP), không gửi câu hỏi/nhận xét AI.
-- git diff --check đạt, không còn file unmerged; vẫn trên feature/d-data-contracts.
-  Giữ chỉnh sửa tiêu đề Requirement của người dùng, không stage/commit/push/merge main.
-- Bảng cục bộ mới và migration tuân thủ quy trình review theo README; xác nhận bàn giao hiện tại ở Mục 3.
+- AnswerReviewTimerTest: focus/pause, treo, đổi đồng hồ, checkpoint, ngày Việt Nam.
+- AnswerReviewRepositoryTest: nguồn/owner, chống trùng, hợp khoảng, giới hạn kỳ, Flow và lỗi ghi/thử lại.
+- ProgressJsonStoreTest: ghi đồng thời qua nhiều instance, AtomicFile rollback, tách owner/path,
+  khôi phục file qua instance mới, file hỏng/format sai, khoảng cắt 00:00.
+- AnswerReviewMigrationTest: SQLCipher v5 → v8 giữ XP/bookmark/config và không tạo hai bảng riêng.
+- ProgressInsightMigrationTest: SQLCipher v6/v7 xuất JSON, rollback khi lỗi giữa chừng và thử lại không cộng trùng.
+- Test dùng DB/thư mục riêng và cài bản com.aistudymentor.f35check bằng install -r -t;
+  không clear/gỡ app chính hoặc chạy LiveTest AI thật.
+- Kết quả bàn giao: [Part_D_JSON_Storage.md](../commit_reports/Part_D_JSON_Storage.md).

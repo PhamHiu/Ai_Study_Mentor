@@ -727,8 +727,9 @@ Tạo ngay khi **bắt đầu làm** (`IN_PROGRESS`), theo sơ đồ 05; nhờ v
   Không dùng `is_xp_rewarded` hay `xp_earned` để quyết định thống kê; mẫu số 0 hiển thị chưa có dữ liệu.
 - **Thời gian ôn:** tổng `max(completed_at - started_at, 0)` của các lượt DONE sau lượt đầu.
   Đây là thời gian **làm lại quiz**, giữ ở reviewTimeMillis (D11).
-  F31 đo đọc lại bằng answerReviewTimeMillis riêng từ bảng cục bộ answer_review_intervals,
-  version 6 + migration 5→6. Xem [hợp đồng F31](Part_D_Thoi_Gian_On_Tap_F31.md) để review với A/Hieu.
+  F31 đo đọc lại bằng answerReviewTimeMillis riêng, lưu file JSON cục bộ theo owner/ngày.
+  DB v8 giữ 17 bảng chung, xuất dữ liệu thử v6/v7 sang JSON trước khi gỡ hai bảng riêng;
+  v5 nâng thẳng v8. Xem [hợp đồng F31](Part_D_Thoi_Gian_On_Tap_F31.md).
   UI dùng Thời gian ôn tập / Đọc lại câu trả lời và dòng phụ Làm lại bài; không đổi nghĩa số cũ.
 - Chỉ dùng DONE có `completed_at`; lọc kỳ `[from, until)` theo thời điểm hoàn tất, nhóm ngày Việt Nam.
   Số lượt hoàn tất đếm mọi lượt DONE trong kỳ, không chỉ lượt đầu; lượt đang chờ XP vẫn được tính.

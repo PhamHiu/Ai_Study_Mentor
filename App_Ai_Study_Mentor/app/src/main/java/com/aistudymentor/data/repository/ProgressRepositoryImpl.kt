@@ -12,7 +12,10 @@ import javax.inject.Singleton
 
 /** Snapshot Room nhất quán; chỉ đọc, không gọi AI/server hoặc sửa dữ liệu của B/C. */
 @Singleton
-class ProgressRepositoryImpl @Inject constructor(private val db: AppDatabase) : IProgressRepository {
+class ProgressRepositoryImpl @Inject constructor(
+    private val db: AppDatabase,
+    private val files: com.aistudymentor.data.local.file.ProgressJsonStore
+) : IProgressRepository {
     override fun observeSummary(fromMillis: Long?, untilMillis: Long?): Flow<ProgressSummaryDto> {
         require(fromMillis == null || untilMillis == null || fromMillis < untilMillis) {
             "Khoảng thống kê phải có from < until."
@@ -32,9 +35,8 @@ class ProgressRepositoryImpl @Inject constructor(private val db: AppDatabase) : 
     }
 
     private fun observeSnapshot(read: suspend () -> ProgressSummaryDto): Flow<ProgressSummaryDto> =
-        db.invalidationTracker.createFlow("messages", "conversations", "quiz_attempts", "quiz_answers",
-            "questions", "users", "answer_review_intervals", "xp_ledger")
-            .map { db.withTransaction { read() } }
+        combine(db.invalidationTracker.createFlow("messages", "conversations", "quiz_attempts", "quiz_answers",
+            "questions", "users", "xp_ledger"), files.changes) { _, _ -> db.withTransaction { read() } }
             .distinctUntilChanged().flowOn(Dispatchers.IO)
 
     /** Caller giữ transaction cho cả current + baseline, tránh trộn hai thời điểm nộp bài/XP. */
@@ -42,7 +44,7 @@ class ProgressRepositoryImpl @Inject constructor(private val db: AppDatabase) : 
         val questions = db.conversationDao().getProgressQuestions(fromMillis, untilMillis)
         val attempts = db.attemptDao().getProgressAttempts(fromMillis, untilMillis)
         val owner = db.profileDao().get()?.userUid
-        val intervals = owner?.let { db.answerReviewDao().intervals(it, fromMillis, untilMillis) }.orEmpty()
+        val intervals = owner?.let { files.reviewIntervals(it, fromMillis, untilMillis) }.orEmpty()
         val reviewDays = com.aistudymentor.utils.answerReviewByDay(intervals.map { it.startedAt to it.endedAt })
         val questionDays = questions.groupBy { it.date }
         val attemptDays = attempts.associateBy { it.date }

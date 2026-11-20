@@ -5,8 +5,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.test.platform.app.InstrumentationRegistry
 import com.aistudymentor.data.local.AppDatabase
-import com.aistudymentor.data.local.MIGRATION_5_6
-import com.aistudymentor.data.local.MIGRATION_6_7
+import com.aistudymentor.data.local.progressJsonMigrations
+import com.aistudymentor.data.local.file.ProgressJsonStore
+import java.io.File
 import kotlinx.coroutines.runBlocking
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 import org.json.JSONObject
@@ -20,6 +21,7 @@ class AnswerReviewMigrationTest {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         val name = "f31-migration-" + UUID.randomUUID() + ".db"
+        val files = ProgressJsonStore(File(context.cacheDir, "json-migration-" + UUID.randomUUID()))
         val passphrase = ByteArray(32) { (it + 1).toByte() }
         System.loadLibrary("sqlcipher")
         val schema = instrumentation.context.assets.open(
@@ -53,14 +55,17 @@ class AnswerReviewMigrationTest {
             helper.close()
             val db = Room.databaseBuilder(context, AppDatabase::class.java, name)
                 .openHelperFactory(SupportOpenHelperFactory(passphrase.copyOf()))
-                .addMigrations(MIGRATION_5_6, MIGRATION_6_7).build()
+                .addMigrations(*progressJsonMigrations(files)).build()
             try {
                 assertEquals(117L, db.profileDao().get()!!.totalXp)
                 assertTrue(db.conversationDao().findMessageByUid("migration-answer")!!.bookmark)
                 assertEquals("keep", db.configDao().get("f31_test")!!.settingValue)
-                assertTrue(db.answerReviewDao().intervals("migration-owner", null, null).isEmpty())
-                assertEquals(7, db.openHelper.writableDatabase.version)
+                assertTrue(files.reviewIntervals("migration-owner", null, null).isEmpty())
+                assertEquals(8, db.openHelper.writableDatabase.version)
+                db.openHelper.readableDatabase.query("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('answer_review_intervals','progress_insight_cache')").use {
+                    assertTrue(it.moveToFirst()); assertEquals(0, it.getInt(0))
+                }
             } finally { db.close() }
-        } finally { helper.close(); context.deleteDatabase(name) }
+        } finally { helper.close(); context.deleteDatabase(name); files.directory.deleteRecursively() }
     }
 }

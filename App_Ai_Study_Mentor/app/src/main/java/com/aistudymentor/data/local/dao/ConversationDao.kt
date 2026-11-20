@@ -206,6 +206,10 @@ interface ConversationDao {
     @Query("SELECT * FROM messages WHERE conversation_local_id = :localId ORDER BY created_at, local_id")
     fun observeReviewMessages(localId: Long): Flow<List<MessageEntity>>
 
+    /** F31: nguồn câu trả lời cũ; khoảng đọc được lưu trong file JSON riêng. */
+    @Query("SELECT * FROM messages WHERE conversation_local_id = :conversationId AND sender = 'ai' AND created_at < :openedAt ORDER BY created_at, local_id")
+    suspend fun savedAnswersForReview(conversationId: Long, openedAt: Long): List<MessageEntity>
+
     /** F36: môn của câu trả lời AI gốc đã ghi XP; không tính câu chờ/lỗi/improve hay nhóm chưa rõ môn. */
     @Query("""
         SELECT DISTINCT c.subject FROM xp_ledger x

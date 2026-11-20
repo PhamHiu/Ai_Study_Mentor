@@ -19,6 +19,8 @@ class AnswerReviewRepositoryTest {
     private lateinit var db: AppDatabase
     private lateinit var repository: AnswerReviewRepositoryImpl
     private lateinit var scope: CoroutineScope
+    private lateinit var files: com.aistudymentor.data.local.file.ProgressJsonStore
+    private var failWrites = false
     private var conversation = 0L
     private var answer = MessageEntity(conversationLocalId = 0, sender = "ai", content = "Lời giải", createdAt = 0)
     private val boundary = Instant.parse("2026-11-17T17:00:00Z").toEpochMilli()
@@ -28,17 +30,23 @@ class AnswerReviewRepositoryTest {
         db = Room.inMemoryDatabaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext,
             AppDatabase::class.java).build()
         scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        repository = AnswerReviewRepositoryImpl(db, scope)
+        files = com.aistudymentor.data.local.file.ProgressJsonStore(progressFiles(db).directory) {
+            if (failWrites) throw java.io.IOException("write failure")
+        }
+        repository = AnswerReviewRepositoryImpl(db, files, scope)
         db.profileDao().insert(ProfileEntity(userUid = owner, email = "f31@example.test", updatedAt = 1))
         conversation = db.conversationDao().insertConversation(ConversationEntity(createdAt = 1, updatedAt = 1))
         answer = answer.copy(conversationLocalId = conversation, createdAt = boundary - 10000)
         db.conversationDao().insertMessage(answer)
     }
-    @After fun close() { scope.cancel(); db.close() }
+    @After fun close() {
+        runBlocking { scope.coroutineContext[Job]?.cancelAndJoin() }
+        db.close(); files.directory.deleteRecursively()
+    }
     private fun slice(start: Long = boundary, end: Long = start + 5000, uid: String = answer.uid) =
         AnswerReviewSlice(messageUid = uid, startedAt = start, endedAt = end)
     private suspend fun summary(from: Long? = null, until: Long? = null) =
-        ProgressRepositoryImpl(db).observeSummary(from, until).first()
+        ProgressRepositoryImpl(db, files).observeSummary(from, until).first()
 
     @Test fun contextExcludesNewBlankGuardAndUserMessages() = runBlocking {
         for ((sender, content, created) in listOf(
@@ -57,7 +65,7 @@ class AnswerReviewRepositoryTest {
         val checkpoint = slice()
         repository.save(owner, checkpoint); repository.save(owner, checkpoint)
         assertEquals(5000L, summary().answerReviewTimeMillis)
-        assertEquals(1, db.answerReviewDao().intervals(owner, null, null).size)
+        assertEquals(1, files.reviewIntervals(owner, null, null).size)
         assertEquals(profile, db.profileDao().get())
         assertEquals(0L, db.gamificationDao().sumXp())
         assertEquals(0, db.outboxDao().countPending())
@@ -98,7 +106,7 @@ class AnswerReviewRepositoryTest {
 
     @Test fun statsReadOnlyCurrentOwnerAndNoProfileMeansNoReviewData() = runBlocking {
         repository.save(owner, slice())
-        db.answerReviewDao().insert(AnswerReviewIntervalEntity("other", "different-owner", answer.uid,
+        files.appendReview("different-owner", AnswerReviewSlice("other", answer.uid,
             boundary, boundary + 9000))
         assertEquals(5000L, summary().answerReviewTimeMillis)
         db.openHelper.writableDatabase.execSQL("DELETE FROM users")
@@ -113,7 +121,7 @@ class AnswerReviewRepositoryTest {
             try { repository.save(owner, bad); fail("Khoảng sai phải bị từ chối") }
             catch (_: IllegalArgumentException) { }
         }
-        assertTrue(db.answerReviewDao().intervals(owner, null, null).isEmpty())
+        assertTrue(files.reviewIntervals(owner, null, null).isEmpty())
     }
 
     @Test fun sourceMustExistBeforeMeasuredInterval() = runBlocking {
@@ -123,7 +131,7 @@ class AnswerReviewRepositoryTest {
 
     @Test fun sameSubscriptionUpdatesAfterCommittedCheckpoint() = runBlocking {
         val events = Channel<Long>(Channel.UNLIMITED)
-        val job = launch { ProgressRepositoryImpl(db).observeSummary().collect { events.send(it.answerReviewTimeMillis) } }
+        val job = launch { ProgressRepositoryImpl(db, files).observeSummary().collect { events.send(it.answerReviewTimeMillis) } }
         try {
             assertEquals(0L, withTimeout(5000) { events.receive() })
             repository.save(owner, slice())
@@ -131,14 +139,13 @@ class AnswerReviewRepositoryTest {
         } finally { job.cancelAndJoin() }
     }
 
-    @Test fun failedInsertRetriesSameCheckpointWithoutChangingOtherTables() = runBlocking {
-        db.openHelper.writableDatabase.execSQL(
-            "CREATE TRIGGER f31_reject BEFORE INSERT ON answer_review_intervals BEGIN SELECT RAISE(ABORT, 'test'); END")
+    @Test fun failedJsonCommitRetriesSameCheckpointWithoutChangingRoom() = runBlocking {
+        failWrites = true
         val checkpoint = slice()
         repository.enqueue(owner, checkpoint)
         withTimeout(5000) { repository.saveFailed.first { it } }
         assertEquals(0L, summary().answerReviewTimeMillis)
-        db.openHelper.writableDatabase.execSQL("DROP TRIGGER f31_reject")
+        failWrites = false
         withTimeout(12000) { repository.saveFailed.first { !it } }
         assertEquals(5000L, summary().answerReviewTimeMillis)
         repository.save(owner, checkpoint)

@@ -115,9 +115,7 @@ object AppModule {
     @Provides fun provideAttemptDao(db: AppDatabase): AttemptDao = db.attemptDao()
 
     // D
-    @Provides fun provideProgressInsightDao(db: AppDatabase): com.aistudymentor.data.local.dao.ProgressInsightDao = db.progressInsightDao()
     @Provides fun provideGamificationDao(db: AppDatabase): GamificationDao = db.gamificationDao()
-    @Provides fun provideAnswerReviewDao(db: AppDatabase): com.aistudymentor.data.local.dao.AnswerReviewDao = db.answerReviewDao()
 
     // Giai đoạn sau
     @Provides fun provideNotificationDao(db: AppDatabase): NotificationDao = db.notificationDao()

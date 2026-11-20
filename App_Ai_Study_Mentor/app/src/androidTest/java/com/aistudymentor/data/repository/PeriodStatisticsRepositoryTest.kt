@@ -30,7 +30,7 @@ class PeriodStatisticsRepositoryTest {
     @Before fun setup(): Unit = runBlocking {
         db = Room.inMemoryDatabaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext,
             AppDatabase::class.java).build()
-        repository = ProgressRepositoryImpl(db)
+        repository = ProgressRepositoryImpl(db, progressFiles(db))
         db.profileDao().insert(ProfileEntity(userUid = owner, email = "period@example.test",
             totalXp = 9999, updatedAt = now))
     }

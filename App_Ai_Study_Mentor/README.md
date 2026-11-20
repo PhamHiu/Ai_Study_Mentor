@@ -8,7 +8,7 @@ App cho Student. Kiến trúc MVVM, **ghi Room trước, đồng bộ sau**. Tà
 UI phần D hiện đối chiếu [Prototype V5 & Brand Colors](../document/prototype/AI_Study_Mentor_Prototype_V5_Brand_Colors.html).
 Home dùng hai ô lượt còn lại; Progress ưu tiên nhận xét, tổng quan bốn chỉ số và tab Hoạt động/Môn học/Dạng câu.
 Số liệu lấy từ repository; không chép số demo hoặc tự gọi AI khi mở màn. Chi tiết kỳ học và nhận xét mở rộng giữ lựa chọn qua SavedStateHandle.
-Chuông và bảng xếp hạng tiếp tục ẩn theo 09 mục 4.2. Không đổi luật XP, quota hoặc schema Room.
+Chuông và bảng xếp hạng tiếp tục ẩn theo 09 mục 4.2. Giữ luật XP/quota. F31/F32 lưu JSON riêng; DB v8 giữ 17 bảng chung và chuyển dữ liệu thử v6/v7.
 Typography phần D theo [Quy chuẩn Font & Cỡ chữ](../document/prototype/Quy_Chuan_Font_Size.md): Lexend cho tiêu đề, Be Vietnam Pro cho nội dung; cỡ chữ tập trung trong `styles_part_d.xml`. Lưới thưởng tự giảm số cột theo độ rộng/cỡ chữ, số liệu ba cột dùng bậc 18sp; biểu đồ lấy cỡ caption đã áp dụng fontScale.
 
 ## 1. Chạy app
@@ -106,7 +106,7 @@ DTO giữ đúng vị trí trong `06`:
 Các trường và quy ước được mô tả trong KDoc của DTO / interface. DTO dùng thời gian ISO 8601 UTC;
 tham số lọc Room dùng epoch millis UTC; ngày biểu đồ và giới hạn ngày XP theo giờ Việt Nam.
 Theo `06` Mục 6.1 (D11), `reviewTimeMillis` giữ nghĩa **làm lại quiz**.
-F31 dùng trường riêng `answerReviewTimeMillis` đo đọc lại câu trả lời từ bản DB 6 (Mục 3.15).
+F31 dùng trường riêng `answerReviewTimeMillis` đo đọc lại, lưu JSON cục bộ (Mục 3.15).
 
 Đã có `GamificationRepositoryImpl` và binding Hilt cho `IGamificationRepository`. B/C inject interface
 vào UseCase để cộng XP thật trong Room. Đã có HistoryRepositoryImpl và ProgressRepositoryImpl đọc dữ liệu thật từ Room.
@@ -572,26 +572,20 @@ RecyclerView khai báo trực tiếp theo [AndroidX](https://developer.android.c
 
 ### 3.15 Thời gian đọc lại câu trả lời — F31 (D)
 
-Hợp đồng, thay đổi DB và kiểm thử: [Part_D_Thoi_Gian_On_Tap_F31.md](../document/project_structure/Part_D_Thoi_Gian_On_Tap_F31.md).
+Hợp đồng: [Part_D_Thoi_Gian_On_Tap_F31.md](../document/project_structure/Part_D_Thoi_Gian_On_Tap_F31.md).
 
-- Đo nội dung AI đã lưu trước lúc mở Chat/màn ôn Bookmark, thực sự nhìn thấy khi màn RESUMED và có focus.
-  Không tính preview, chờ AI, modal, chạy nền hoặc tắt màn hình. Không tự cộng XP khi đọc.
-- Dùng elapsedRealtime; sample mỗi giây, flush khoảng 5 giây và khi rời màn. Khoảng treo/đổi đồng hồ bị bỏ.
-  Ghi bằng scope ứng dụng, UUID checkpoint chống lặp; lỗi lưu báo và thử lại.
-  Kill app có thể mất phần chưa flush/backlog chưa ghi, không cộng bù bằng thời gian chạy nền.
-- Bổ sung answer_review_intervals chỉ ở app; AppDatabase version 5→6, MIGRATION_5_6 giữ 17 bảng cũ.
-  Không nhét số liệu vào app_settings hay đổi bảng B/C; không có API/Outbox server cho bảng này.
-  Theo xác nhận của Ngọc trong phiên bàn giao, Hieu đã duyệt migration F31 5→6 trước khi push; PR tích hợp vẫn chờ Lead review/merge.
-- Progress đọc Room theo user, hợp khoảng chồng, cắt phần giao kỳ và chia ngày Việt Nam.
-  answerReviewTimeMillis là F31; reviewTimeMillis tiếp tục là làm lại quiz D11.
-  Chỉ có dữ liệu đọc từ khi cập nhật bản F31, không seed số đọc giả.
-- Test timer thuần, repository Room và migration SQLCipher dùng DB riêng.
-  Schema 5 chỉ được đóng gói trong test APK để tái tạo dữ liệu cũ; không thêm dependency.
-- Xác minh 17/11/2026: assembleDebug, testDebugUnitTest, assembleDebugAndroidTest đạt.
-  OPPO CPH2531: 1 test migration SQLCipher và 96 test F31/hồi quy đều đạt.
-  App giữ 117 XP/cấp 2 và các dữ liệu cũ; đọc lại Chat tăng từ 0 lên 28 giây,
-  ôn Bookmark rồi khởi động lại vẫn giữ khoảng 1 phút. Tuần/Tháng/Tất cả hiển thị được;
-  thời gian làm lại bài vẫn 18 phút. Không bấm nhận XP ôn tập, không gọi AI để kiểm tra.
+- Đo câu trả lời AI cũ thực sự nhìn thấy khi màn RESUMED và có focus; dừng khi modal, nền hoặc tắt màn.
+- Dùng elapsedRealtime, checkpoint có UUID cố định, flush khoảng 5 giây; đọc không tự cộng XP.
+- ProgressJsonStore lưu JSON theo tài khoản và ngày trong noBackupFilesDir/progress_json;
+  tên thư mục owner là SHA-256. AtomicFile giữ bản trước khi ghi lỗi, lock dùng chung chống mất ghi đồng thời.
+- JSON lỗi/không đúng owner/format được báo lỗi; không giả thành 0 thời gian. Khoảng đã ghi được hợp,
+  cắt theo kỳ và chia ngày Việt Nam. Progress kết hợp số liệu Room với JSON, tự cập nhật qua Flow.
+- answerReviewTimeMillis là F31; reviewTimeMillis tiếp tục là làm lại quiz D11.
+- DB v8 chỉ còn 17 bảng chung: v5 lên thẳng v8; bản thử v6/v7 xuất khoảng đọc sang JSON trước khi gỡ bảng cũ.
+  Lỗi xuất giữ nguyên DB cũ để thử lại. Không tạo bảng F31/F32 mới, API hoặc loại Outbox giả.
+- Dọn file của owner cũ cùng luồng chuyển tài khoản. File ở máy, không tự backup/đồng bộ server.
+- Kill app đột ngột có thể mất checkpoint chưa flush. File JSON không thuộc SQLCipher; nằm trong vùng riêng của app.
+- Kiểm thử gồm tính thời gian/kỳ, lỗi ghi/thử lại, ghi đồng thời, owner, file hỏng và migration SQLCipher 5/6/7→8.
 
 ### 3.16 XP theo kỳ và so sánh với kỳ trước (D)
 
@@ -616,40 +610,27 @@ Chi tiết: [Part_D_XP_Theo_Ky_Va_So_Sanh.md](../document/project_structure/Part
   Tuần hiện 9 câu (tăng 6), độ chính xác 25% (giảm 46,4 điểm %), XP giảm 13 so với tuần trước.
   Tất cả ẩn delta, giữ thời gian đọc khoảng 1 phút và làm lại bài 18 phút. Không gọi AI thật hoặc cộng XP demo.
 
-### 3.17 F32 — cache nhận xét bền vững và kiểm chứng gateway (D/B)
+### 3.17 F32 — nhận xét AI và cache JSON ngoại tuyến (D/B)
 
 Hợp đồng: [Part_D_Nhan_Xet_AI_F32.md](../document/project_structure/Part_D_Nhan_Xet_AI_F32.md).
 
-- ProgressInsightRepositoryImpl lưu tối đa một nhận xét mới nhất cho WEEK/MONTH/ALL theo user_uid,
-  chỉ hiển thị khi mốc kỳ khớp. Nội dung/fingerprint được kiểm tra; tài khoản khác không đọc/ghi nhầm.
-- Cache nằm trong SQLCipher, mở phiên app mới đọc offline không tự gọi AI. Số liệu đổi thì nhắc cập nhật.
-  Lỗi đọc có Thử tải lại; lỗi lưu vẫn hiện phản hồi cùng cảnh báo và Thử lưu lại không tiêu thêm lượt AI.
-- Thêm progress_insight_cache chỉ ở app, version 6→7, MIGRATION_6_7 cộng thêm bảng/index.
-  FK users ON DELETE CASCADE, unique(user_uid, period), unique(uid). Không tạo Outbox/API cache.
-  Theo xác nhận của Ngọc trong phiên bàn giao, Hieu đã duyệt migration F32 6→7 trước khi push; PR tích hợp vẫn chờ Lead review/merge.
-- GetInsightsUseCase kiểm owner trước gọi AI và khi lưu. DI ViewModel thật luôn có cache qua UseCase;
-  constructor điều phối cũ chỉ giữ cho test cũ. Không đổi nguyên tắc ViewModel chỉ gọi UseCase.
-- Chỉnh điểm giao B: log/Outbox AI đã commit thì lỗi hẹn SyncScheduler không làm mất kết quả AI;
-  cancellation vẫn truyền. Không gọi lại gateway để khắc phục lỗi backup.
-- ProgressInsightCacheTest/PersistentViewModelTest/MigrationTest dùng DB riêng. LiveTest phải bật riêng
-  bằng f32_live=true; chỉ gửi số liệu tự tạo trong in-memory DB, không đọc AppDatabase.NAME,
-  không in khóa hoặc nội dung phản hồi. Bản test thường không gọi AI thật.
-- Xác minh 18/11/2026: assembleDebug, testDebugUnitTest và assembleDebugAndroidTest đạt;
-  OPPO CPH2531: **OK (122 tests)**, gồm 11 test cache/VM/migration mới và các test hồi quy.
-  Migration SQLCipher và mở lại cache đạt; Home giữ 117 XP/cấp 2, XP tuần vẫn 52.
-  Thẻ nhận xét trống hiển thị đúng, không tự gọi AI hoặc tạo nội dung mẫu.
-  LiveTest gọi riêng bị **skip vì chưa cấu hình AI debug**; OK (1 test) không phải gateway đã đạt.
-  Cần cấu hình riêng theo B và chạy lại để xác minh phản hồi thật; chưa coi F32 đã kiểm chứng đầy đủ.
-- Chạy live test bằng bản debug riêng `-Pf32Verification=true` → package
-  `com.aistudymentor.f32check`, đăng nhập giả, giữ dữ liệu app chính.
-  Không bật cùng `-Pf35Verification=true` vì bản F35 chủ động bỏ khóa AI.
-  Cấu hình tại `App_Ai_Study_Mentor/local.properties`: ít nhất một biến
-  `DEEPSEEK_KEY_MAIN`, `DEEPSEEK_KEY_CONTENT` hoặc `OPENAI_API_KEY` có giá trị và file đã được lưu.
-  Gradle chỉ in đường dẫn/file có tồn tại/khóa có giá trị hay không; thiếu khóa dừng với F32_CONFIG_MISSING.
-- ProgressInsightLiveTest mặc định vẫn không gọi mạng. Khi bật `f32_live=true`, test yêu cầu
-  đúng package F32 và khóa có giá trị; thiếu điều kiện là lỗi, không skip để tạo kết quả đạt giả.
-  Chỉ coi đã qua gateway khi có F32_LIVE_SUCCESS cùng kiểm tra cache/quota/XP.
-  Lệnh chạy và checklist ở tài liệu F32, mục 6.
+- Chỉ gọi IAiRepository.insight khi bấm Tạo/Cập nhật nhận xét; không tự gọi khi mở Progress hoặc Room đổi.
+- ProgressInsightRepositoryImpl dùng ProgressJsonStore lưu tối đa một nhận xét mới nhất cho WEEK/MONTH/ALL
+  theo owner. Nội dung, fingerprint, cửa sổ kỳ và generatedAt được kiểm tra, phản hồi cũ không ghi đè bản mới.
+- Mở lại app đọc file JSON offline của đúng owner/kỳ. Số liệu đổi thì đánh dấu cần cập nhật.
+  Lỗi tải có Thử tải lại; lỗi lưu vẫn giữ phản hồi trong UI và Thử lưu lại không gọi AI, không tiêu thêm lượt.
+- File JSON trong noBackupFilesDir/progress_json, ghi nguyên tử. Không còn Entity/DAO hoặc bảng cache Room.
+  DB v8 xuất cache v7 trước khi gỡ bảng cũ; v5 đi thẳng v8 và không tạo hai bảng riêng.
+- File hỏng được báo lỗi tải; nhận xét mới hợp lệ có thể thay cache JSON sai cấu trúc.
+  Tách owner, dọn khi chuyển tài khoản; không gửi file này hoặc dữ liệu F31 tới server.
+- JSON là dữ liệu app-private, không được mã hóa bằng SQLCipher. Chưa có backup giữa thiết bị.
+- Giữ việc log/Outbox AI đã commit không mất kết quả khi SyncScheduler lỗi; cancellation tiếp tục được truyền.
+- Kiểm thử dùng provider giả và thư mục riêng; không gọi AI thật trong bộ test thường.
+  Luồng gọi gateway thật vẫn chưa kiểm chứng theo yêu cầu bỏ qua.
+- LiveTest chỉ bật riêng bằng f32_live=true trên bản -Pf32Verification=true, cấu hình
+  DEEPSEEK_KEY_MAIN/DEEPSEEK_KEY_CONTENT hoặc OPENAI_API_KEY trong local.properties riêng.
+  Không bật cùng -Pf35Verification=true, không in/commit khóa.
+- Phạm vi chuyển đổi và nghiệm thu: [báo cáo JSON](../document/commit_reports/Part_D_JSON_Storage.md).
 
 ### 3.18 Xem ảnh/PDF trong History và Ôn tập (D/B)
 
@@ -696,7 +677,7 @@ Chi tiết: [Part_D_Tep_Dinh_Kem_History.md](../document/project_structure/Part_
   UI câu Thì hiện tại hoàn thành có +5 XP; Ôn tập mẫu tiến độ 4 không hiện XP.
   Home/Progress vẫn 2.000 XP của bản thử f35check, xem Chat chỉ tăng bộ đo đọc F31.
   Không cài đè app chính, không nhận XP/đặt câu hỏi AI để thử.
-- Nhãn XP Chat không đổi schema/version/dependency; được đóng gói cùng phần D trên nhánh `feature/d-overview-v5`.
+- Nhãn XP Chat không đổi schema/version/dependency; được đóng gói cùng phần D trên nhánh `feature/d-gamification-overview`.
   Phạm vi, migration và nghiệm thu chung: [PULL REQUEST REPORT phần D](../document/commit_reports/Part_D_Overview_V5.md).
 
 ## 4. Làm 1 chức năng mới — chép theo Feedback
@@ -718,18 +699,16 @@ Mẫu đủ 12 bước (`06`, Mục 10 và 14.1):
 Làm đúng ngay từ đầu thì khi có server **chỉ cần viết SyncHandler**, không phải sửa bảng / viết Migration.
 Cột và index chi tiết từng bảng: `06`, Mục 6.1.
 
-**17 bảng gốc** do Hieu tạo sẵn theo `06` Mục 6.1. B, C, D chỉ thêm query vào khối của mình.
-Mở rộng F31 ở Mục 3.15 bổ sung bảng cục bộ thứ 18 và migration 5→6 vì chưa có nơi lưu khoảng đọc;
-F32 ở Mục 3.17 thêm cache cục bộ thứ 19, migration 6→7; cả hai thay đổi schema/version
-phải được Hieu review trước khi ghép/push. Những thay đổi bảng/cột khác
-vẫn cần báo Hieu để quản lý `version` một chỗ, tránh xung đột.
+**17 bảng chung** do Hieu tạo sẵn theo `06` Mục 6.1. F31/F32 lưu file JSON riêng, không thêm Entity/DAO.
+DB v8 phục vụ chuyển bản thử 6/7 sang JSON và giữ 17 bảng chung; v5 nâng trực tiếp mà không tạo hai bảng cũ.
+Các thay đổi schema/version khác vẫn cần phối hợp Hieu, không dùng xóa DB để thay cho chuyển dữ liệu.
 
 | Người | Bảng (Entity) | Dao của mình |
 |---|---|---|
 | Hieu | `users` · `app_settings` · `outbox` · `feedback` | `ProfileDao` · `ConfigDao` · `OutboxDao` · `FeedbackDao` |
 | B | `conversations` · `messages` · `conversation_summary` · `ai_usage_logs` | `ConversationDao` · `AiUsageDao` |
 | C | `games` · `quizzes` · `questions` · `quiz_attempts` · `quiz_answers` | `GameDao` · `AttemptDao` |
-| D | `xp_ledger` · `level_rewards` (Mục 3.12) · `user_level_rewards` · `answer_review_intervals` (F31, Mục 3.15) · `progress_insight_cache` (F32 chỉ app, Mục 3.17) | `GamificationDao` (+ khối D trong `ProfileDao`, `ConversationDao`, `GameDao`, `AttemptDao`) |
+| D | `xp_ledger` · `level_rewards` (Mục 3.12) · `user_level_rewards` (F31/F32 dùng JSON riêng, Mục 3.15/3.17) | `GamificationDao` (+ khối D trong `ProfileDao`, `ConversationDao`, `GameDao`, `AttemptDao`) |
 | Sau | `notifications` | `NotificationDao` |
 
 Quy tắc dưới đây vẫn phải giữ khi **ghi dữ liệu** vào các bảng:
@@ -746,7 +725,7 @@ Quy tắc dưới đây vẫn phải giữ khi **ghi dữ liệu** vào các b�
 ## 5. Quy ước Git và commit
 
 Bàn giao phần D ngày 20/11/2026: theo yêu cầu gộp của Lead và Ngọc, dùng một nhánh
-`feature/d-overview-v5` và một PR chung thay thế 13 PR lẻ #21–#33. Nội dung gồm các chức năng
+`feature/d-gamification-overview` và một PR chung thay thế 13 PR lẻ #21–#33. Nội dung gồm các chức năng
 bổ sung và UI V5; Home đã bỏ hai lối tắt Dịch thuật/Máy tính theo yêu cầu mới.
 Giữ nguyên quy ước commit, kiểm thử và PULL REQUEST REPORT bên dưới. Chỉ Lead được merge vào main.
 

@@ -1,5 +1,7 @@
 # PULL REQUEST REPORT – FEATURE
 
+> Cập nhật lưu trữ JSON: F31/F32 không còn dùng hai bảng Room. Phần bàn giao v7 bên dưới là lịch sử trước chuyển đổi; trạng thái hiện tại, DB v8 và kiểm thử ở [Part_D_JSON_Storage.md](Part_D_JSON_Storage.md).
+
 ## 1. Thông tin chung
 
 - **Tên nhánh:** `feature/d-overview-v5`.

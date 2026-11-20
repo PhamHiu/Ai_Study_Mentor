@@ -108,7 +108,7 @@ class ChatXpReadIntegrationTest {
         val home = GetHomeSummaryUseCase(xp, history)().first()!!
         assertEquals(5L, home.xp.totalXp)
         assertEquals(5L, home.xp.weeklyXp)
-        assertEquals(5L, ProgressRepositoryImpl(db).observeSummary(null, null).first().totalXp)
+        assertEquals(5L, ProgressRepositoryImpl(db, progressFiles(db)).observeSummary(null, null).first().totalXp)
         chat.saveAiAnswerAndRewardXp(question.localId, answer)
         assertTrue(chat.saveImprovedAnswer(ai.localId, "Giải thích thêm", true) is AppResult.Success)
         assertEquals(badge, xp.observeMessageXp(conversation).first())

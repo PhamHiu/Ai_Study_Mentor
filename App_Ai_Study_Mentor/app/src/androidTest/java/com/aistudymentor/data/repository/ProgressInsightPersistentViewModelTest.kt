@@ -23,14 +23,18 @@ class ProgressInsightPersistentViewModelTest {
     private lateinit var cache: ProgressInsightRepositoryImpl
     private val stats = MutableStateFlow(ProgressSummaryDto(2, emptyList(), 0,0,0,0,emptyList()))
     private var calls = 0
+    @Volatile private var failWrites = false
     private var response: suspend () -> AppResult<InsightDto> = { AppResult.Success(InsightDto("Nhận xét mẫu test")) }
     @Before fun setup(): Unit = runBlocking {
         db = Room.inMemoryDatabaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext,
             AppDatabase::class.java).build()
         db.profileDao().insert(ProfileEntity(userUid = "owner", email = "vm@example.test", updatedAt = 1))
-        cache = ProgressInsightRepositoryImpl(db)
+        cache = ProgressInsightRepositoryImpl(db,
+            com.aistudymentor.data.local.file.ProgressJsonStore(progressFiles(db).directory) {
+                if (failWrites) throw java.io.IOException("disk failure")
+            })
     }
-    @After fun close() = db.close()
+    @After fun close() { db.close(); progressFiles(db).directory.deleteRecursively() }
     private suspend fun vm(online: Boolean = true) = withContext(Dispatchers.Main) {
         val progress = object : IProgressRepository {
             override fun observeSummary(fromMillis: Long?, untilMillis: Long?) = stats
@@ -72,8 +76,7 @@ class ProgressInsightPersistentViewModelTest {
     }
 
     @Test fun saveFailureKeepsResponseAndRetryDoesNotSpendAnotherAiCall(): Unit = runBlocking {
-        db.openHelper.writableDatabase.execSQL(
-            "CREATE TRIGGER reject_insight BEFORE INSERT ON progress_insight_cache BEGIN SELECT RAISE(ABORT, 'test'); END")
+        failWrites = true
         val vm = vm()
         val job = launch { vm.insightState.collect() }
         try {
@@ -82,7 +85,7 @@ class ProgressInsightPersistentViewModelTest {
             val unsaved = await(vm) { it.unsaved && !it.loading }
             assertNotNull(unsaved.report)
             assertEquals(1, calls)
-            db.openHelper.writableDatabase.execSQL("DROP TRIGGER reject_insight")
+            failWrites = false
             withContext(Dispatchers.Main) { vm.retryInsightCache() }
             await(vm) { it.report?.savedLocally == true && !it.unsaved }
             assertEquals(1, calls)
