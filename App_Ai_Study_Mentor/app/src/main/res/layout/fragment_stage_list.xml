@@ -51,9 +51,9 @@
                                 android:layout_height="wrap_content"
                                 android:layout_gravity="center"
                                 android:max="100"
-                                app:indicatorColor="@color/game_teal"
+                                app:indicatorColor="?attr/mentor_teal"
                                 app:indicatorSize="84dp"
-                                app:trackColor="@color/game_surface_2"
+                                app:trackColor="?attr/mentor_surface_2"
                                 app:trackThickness="8dp" />
 
                             <TextView
@@ -103,7 +103,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    app:cardBackgroundColor="@color/game_surface_2"
+                    app:cardBackgroundColor="?attr/mentor_surface_2"
                     app:strokeWidth="0dp">
 
                     <LinearLayout
@@ -132,8 +132,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="56dp"
                     android:layout_marginTop="16dp"
-                    android:backgroundTint="@color/game_teal"
-                    android:textColor="@color/game_on_teal" />
+                    android:backgroundTint="?attr/mentor_teal"
+                    android:textColor="?attr/mentor_on_teal" />
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
 

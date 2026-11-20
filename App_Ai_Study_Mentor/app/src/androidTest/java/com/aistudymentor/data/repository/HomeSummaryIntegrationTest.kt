@@ -64,6 +64,7 @@ class HomeSummaryIntegrationTest {
             assertEquals(2, (ReviewConversationUseCase(history, xp)(id) as AppResult.Success).data)
             val updated = awaitHome(events) { it.xp.totalXp == 2L }
             assertEquals(1, updated.xp.currentStreak)
+            assertEquals(2L, updated.xp.weeklyXp)
             assertEquals(2, updated.progressPercent)
             assertEquals(98L, updated.remainingToNext)
             assertEquals(0, (ReviewConversationUseCase(history, xp)(id) as AppResult.Success).data)

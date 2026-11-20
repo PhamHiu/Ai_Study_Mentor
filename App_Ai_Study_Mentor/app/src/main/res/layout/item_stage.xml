@@ -73,8 +73,8 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:max="100"
-                app:indicatorColor="@color/game_teal"
-                app:trackColor="@color/game_surface_2"
+                app:indicatorColor="?attr/mentor_teal"
+                app:trackColor="?attr/mentor_surface_2"
                 app:trackCornerRadius="3dp"
                 app:trackThickness="6dp" />
         </LinearLayout>

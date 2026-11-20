@@ -7,7 +7,7 @@
             android:shape="ring"
             android:thickness="10dp"
             android:useLevel="false">
-            <solid android:color="@color/surface" />
+            <solid android:color="?attr/mentor_surface" />
         </shape>
     </item>
     <item android:id="@android:id/progress">
@@ -20,7 +20,7 @@
                 android:thickness="10dp"
                 android:useLevel="true">
                 <gradient
-                    android:centerColor="@color/teal"
+                    android:centerColor="?attr/mentor_teal"
                     android:endColor="#99F6E4"
                     android:startColor="#14B8A6"
                     android:type="sweep" />

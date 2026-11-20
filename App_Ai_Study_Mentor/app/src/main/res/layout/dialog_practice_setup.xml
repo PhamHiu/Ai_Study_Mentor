@@ -16,7 +16,7 @@
         android:layout_height="5dp"
         android:layout_gravity="center_horizontal"
         android:layout_marginBottom="12dp"
-        android:background="@color/surface_3" />
+        android:background="?attr/mentor_surface_3" />
 
     <!-- Header: Title + Close Button -->
     <LinearLayout
@@ -30,7 +30,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="Luyện tập thêm"
-            android:textColor="@color/ink"
+            android:textColor="?attr/mentor_ink"
             android:textAppearance="@style/TextAppearance.App.Chat.TitleSmall" />
 
         <ImageButton
@@ -41,7 +41,7 @@
             android:contentDescription="Đóng"
             android:padding="9dp"
             android:src="@drawable/ic_chat_close"
-            app:tint="@color/ink" />
+            app:tint="?attr/mentor_ink" />
     </LinearLayout>
 
     <!-- Field 1: Dạng bài + Tag Tự điền từ hội thoại -->
@@ -57,7 +57,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="Dạng bài"
-            android:textColor="@color/ink"
+            android:textColor="?attr/mentor_ink"
             android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
         <TextView
@@ -69,7 +69,7 @@
             android:paddingEnd="9dp"
             android:paddingBottom="3dp"
             android:text="Tự điền · sửa được"
-            android:textColor="@color/teal_strong"
+            android:textColor="?attr/mentor_teal_strong"
             android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
     </LinearLayout>
 
@@ -108,8 +108,8 @@
             android:maxLines="3"
             android:paddingTop="8dp"
             android:paddingBottom="8dp"
-            android:textColor="@color/ink"
-            android:textColorHint="@color/ink_3"
+            android:textColor="?attr/mentor_ink"
+            android:textColorHint="?attr/mentor_ink_3"
             android:textCursorDrawable="@null"
             android:textAppearance="@style/TextAppearance.App.Chat.Small" />
 
@@ -121,7 +121,7 @@
             android:contentDescription="Xóa chủ đề"
             android:padding="10dp"
             android:src="@drawable/ic_chat_close"
-            app:tint="@color/ink_2" />
+            app:tint="?attr/mentor_ink_2" />
     </LinearLayout>
 
     <TextView
@@ -194,7 +194,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
         android:text="Độ khó"
-        android:textColor="@color/ink"
+        android:textColor="?attr/mentor_ink"
         android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
     <LinearLayout
@@ -220,7 +220,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Dễ"
-                android:textColor="@color/ink"
+                android:textColor="?attr/mentor_ink"
                 android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
             <TextView
@@ -229,7 +229,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="10 đ/câu"
-                android:textColor="@color/ink_2"
+                android:textColor="?attr/mentor_ink_2"
                 android:textAppearance="@style/TextAppearance.App.Chat.Caption" />
         </LinearLayout>
 
@@ -251,7 +251,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Trung bình"
-                android:textColor="@color/teal_strong"
+                android:textColor="?attr/mentor_teal_strong"
                 android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
             <TextView
@@ -260,7 +260,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="20 đ/câu"
-                android:textColor="@color/ink_2"
+                android:textColor="?attr/mentor_ink_2"
                 android:textAppearance="@style/TextAppearance.App.Chat.Caption" />
         </LinearLayout>
 
@@ -281,7 +281,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Khó"
-                android:textColor="@color/ink"
+                android:textColor="?attr/mentor_ink"
                 android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
             <TextView
@@ -290,7 +290,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="30 đ/câu"
-                android:textColor="@color/ink_2"
+                android:textColor="?attr/mentor_ink_2"
                 android:textAppearance="@style/TextAppearance.App.Chat.Caption" />
         </LinearLayout>
 
@@ -302,7 +302,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
         android:text="Loại câu hỏi"
-        android:textColor="@color/ink"
+        android:textColor="?attr/mentor_ink"
         android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
     <LinearLayout
@@ -322,7 +322,7 @@
             android:paddingEnd="12dp"
             android:paddingBottom="7dp"
             android:text="Trắc nghiệm"
-            android:textColor="@color/teal_strong"
+            android:textColor="?attr/mentor_teal_strong"
             android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
 
         <TextView
@@ -336,7 +336,7 @@
             android:paddingEnd="12dp"
             android:paddingBottom="7dp"
             android:text="Điền chỗ trống"
-            android:textColor="@color/ink_2"
+            android:textColor="?attr/mentor_ink_2"
             android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
 
         <TextView
@@ -349,7 +349,7 @@
             android:paddingEnd="12dp"
             android:paddingBottom="7dp"
             android:text="Trả lời ngắn"
-            android:textColor="@color/ink_2"
+            android:textColor="?attr/mentor_ink_2"
             android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
     </LinearLayout>
 
@@ -366,14 +366,14 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="Số câu"
-            android:textColor="@color/ink"
+            android:textColor="?attr/mentor_ink"
             android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Tối đa 20"
-            android:textColor="@color/ink_2"
+            android:textColor="?attr/mentor_ink_2"
             android:textAppearance="@style/TextAppearance.App.Chat.Caption" />
     </LinearLayout>
 
@@ -397,7 +397,7 @@
             android:contentDescription="Giảm"
             android:padding="9dp"
             android:src="@drawable/ic_chat_minus"
-            app:tint="@color/ink" />
+            app:tint="?attr/mentor_ink" />
 
         <TextView
             android:id="@+id/tvCountDisplay"
@@ -406,7 +406,7 @@
             android:layout_weight="1"
             android:gravity="center"
             android:text="10 câu"
-            android:textColor="@color/ink"
+            android:textColor="?attr/mentor_ink"
             android:textAppearance="@style/TextAppearance.App.Chat.Body.Bold" />
 
         <ImageButton
@@ -417,7 +417,7 @@
             android:contentDescription="Tăng"
             android:padding="9dp"
             android:src="@drawable/ic_chat_plus"
-            app:tint="@color/ink" />
+            app:tint="?attr/mentor_ink" />
     </LinearLayout>
 
     <!-- XP Banner -->
@@ -446,7 +446,7 @@
             android:layout_marginStart="8dp"
             android:layout_weight="1"
             android:text="+5 XP cho mỗi câu đúng ở lần làm đầu · tối đa 50 XP"
-            android:textColor="@color/ink_2"
+            android:textColor="?attr/mentor_ink_2"
             android:textAppearance="@style/TextAppearance.App.Chat.Caption" />
     </LinearLayout>
 
@@ -456,17 +456,17 @@
         android:layout_width="match_parent"
         android:layout_height="48dp"
         android:layout_marginTop="14dp"
-        android:backgroundTint="@color/teal"
+        android:backgroundTint="?attr/mentor_teal"
         android:insetTop="0dp"
         android:insetBottom="0dp"
         android:text="✨ Tạo 10 câu luyện tập"
         android:textAllCaps="false"
-        android:textColor="@color/on_teal"
+        android:textColor="?attr/mentor_on_teal"
         android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold"
         app:cornerRadius="14dp"
         app:icon="@drawable/ic_chat_sparkle"
         app:iconGravity="textStart"
         app:iconSize="16dp"
-        app:iconTint="@color/on_teal" />
+        app:iconTint="?attr/mentor_on_teal" />
 
 </LinearLayout>

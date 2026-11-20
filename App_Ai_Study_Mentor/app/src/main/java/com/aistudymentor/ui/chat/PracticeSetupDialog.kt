@@ -193,7 +193,7 @@ class PracticeSetupDialog : BottomSheetDialogFragment() {
         val palette = DifficultyStyle.paletteFor(diff)
         val density = resources.displayMetrics.density
         box.background = DifficultyStyle.background(diff, density, 16f, selected)
-        title.setTextColor(if (selected) palette.text else Pal.INK)
+        title.setTextColor(if (selected) palette.text else com.aistudymentor.utils.ThemeColors.getColor(requireContext(), com.aistudymentor.R.color.ink))
 
         val perQuestion = pointsOf(diff)
         val newText = if (selected) {
@@ -206,7 +206,7 @@ class PracticeSetupDialog : BottomSheetDialogFragment() {
             sub.text = newText
             if (animate && selected) bump(sub)
         }
-        sub.setTextColor(if (selected) palette.text else Pal.INK_2)
+        sub.setTextColor(if (selected) palette.text else com.aistudymentor.utils.ThemeColors.getColor(requireContext(), com.aistudymentor.R.color.ink_2))
     }
 
     /** Hiệu ứng "nảy" nhẹ khi con số thay đổi. */

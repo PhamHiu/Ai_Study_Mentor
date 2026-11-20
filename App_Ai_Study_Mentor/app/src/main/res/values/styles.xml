@@ -6,22 +6,22 @@
     <style name="TextAppearance.App.Title" parent="TextAppearance.Material3.HeadlineSmall">
         <item name="android:textSize">25sp</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:textColor">@color/ink</item>
+        <item name="android:textColor">?attr/mentor_ink</item>
         <item name="android:letterSpacing">-0.01</item>
     </style>
     <style name="TextAppearance.App.Body" parent="TextAppearance.Material3.BodyMedium">
         <item name="android:textSize">14sp</item>
-        <item name="android:textColor">@color/ink_2</item>
+        <item name="android:textColor">?attr/mentor_ink_2</item>
     </style>
     <style name="TextAppearance.App.Small" parent="TextAppearance.Material3.BodySmall">
         <item name="android:textSize">12sp</item>
-        <item name="android:textColor">@color/ink_3</item>
+        <item name="android:textColor">?attr/mentor_ink_3</item>
     </style>
     <!-- Nhãn phía trên ô nhập (prototype .field label) -->
     <style name="TextAppearance.App.FieldLabel" parent="TextAppearance.Material3.LabelLarge">
         <item name="android:textSize">13sp</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:textColor">@color/ink_2</item>
+        <item name="android:textColor">?attr/mentor_ink_2</item>
     </style>
 
     <!-- Nút chính: teal, cao 48dp, bo 14dp (prototype .btn) -->
@@ -34,7 +34,7 @@
         <item name="android:textAllCaps">false</item>
         <item name="cornerRadius">14dp</item>
         <item name="backgroundTint">@color/selector_button_primary</item>
-        <item name="android:textColor">@color/on_teal</item>
+        <item name="android:textColor">?attr/mentor_on_teal</item>
         <item name="iconGravity">textStart</item>
     </style>
     <!-- Nút phụ: nền trắng, viền mảnh (prototype .btn.ghost) -->
@@ -46,10 +46,10 @@
         <item name="android:textStyle">bold</item>
         <item name="android:textAllCaps">false</item>
         <item name="cornerRadius">14dp</item>
-        <item name="backgroundTint">@color/surface</item>
-        <item name="strokeColor">@color/line</item>
-        <item name="android:textColor">@color/ink</item>
-        <item name="iconTint">@color/ink</item>
+        <item name="backgroundTint">?attr/mentor_surface</item>
+        <item name="strokeColor">?attr/mentor_line</item>
+        <item name="android:textColor">?attr/mentor_ink</item>
+        <item name="iconTint">?attr/mentor_ink</item>
         <item name="iconGravity">textStart</item>
     </style>
     <!-- Nút nguy hiểm: Đăng xuất (prototype .btn.danger) -->
@@ -68,7 +68,7 @@
         <item name="android:textSize">13sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textAllCaps">false</item>
-        <item name="android:textColor">@color/teal_strong</item>
+        <item name="android:textColor">?attr/mentor_teal_strong</item>
     </style>
 
     <!-- Ô nhập: cao 48dp, bo 14dp, icon đầu dòng, viền teal khi focus (prototype .input) -->
@@ -78,12 +78,12 @@
         <item name="boxCornerRadiusTopEnd">14dp</item>
         <item name="boxCornerRadiusBottomStart">14dp</item>
         <item name="boxCornerRadiusBottomEnd">14dp</item>
-        <item name="boxBackgroundColor">@color/surface</item>
+        <item name="boxBackgroundColor">?attr/mentor_surface</item>
         <item name="boxStrokeColor">@color/selector_input_stroke</item>
         <item name="boxStrokeWidth">1.5dp</item>
         <item name="boxStrokeWidthFocused">1.5dp</item>
-        <item name="startIconTint">@color/ink_3</item>
-        <item name="endIconTint">@color/ink_3</item>
+        <item name="startIconTint">?attr/mentor_ink_3</item>
+        <item name="endIconTint">?attr/mentor_ink_3</item>
         <item name="android:layout_marginTop">6dp</item>
     </style>
 
@@ -94,7 +94,7 @@
         <item name="android:background">@drawable/bg_icon_button</item>
         <item name="android:src">@drawable/ic_left</item>
         <item name="android:padding">9dp</item>
-        <item name="tint">@color/ink</item>
+        <item name="tint">?attr/mentor_ink</item>
     </style>
 
     <!-- Ô icon 48dp nền teal nhạt (prototype .ico) -->
@@ -103,7 +103,7 @@
         <item name="android:layout_height">48dp</item>
         <item name="android:background">@drawable/bg_ico</item>
         <item name="android:padding">12dp</item>
-        <item name="tint">@color/teal_strong</item>
+        <item name="tint">?attr/mentor_teal_strong</item>
     </style>
 
     <!-- Nhãn nhỏ bo tròn (prototype .tag) -->

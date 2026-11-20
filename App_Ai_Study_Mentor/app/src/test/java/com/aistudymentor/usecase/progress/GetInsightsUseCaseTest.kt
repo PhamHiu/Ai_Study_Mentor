@@ -45,6 +45,8 @@ class GetInsightsUseCaseTest {
         assertEquals("MONTH", input["period"]!!.jsonPrimitive.content)
         assertEquals(25.0, input["first_attempt_accuracy_percent"]!!.jsonPrimitive.double, 0.001)
         assertEquals(780000L, input["retake_quiz_duration_millis"]!!.jsonPrimitive.long)
+        assertEquals(0L, input["saved_answer_visible_review_duration_millis"]!!.jsonPrimitive.long)
+        assertTrue(input["measurement_notes"]!!.jsonPrimitive.content.contains("chỉ có từ bản F31"))
         assertEquals(3, input["completed_attempts_including_retakes"]!!.jsonPrimitive.int)
         val notes = input["measurement_notes"]!!.jsonPrimitive.content
         assertTrue(notes.contains("KHÔNG phải thời gian đọc"))
@@ -52,6 +54,17 @@ class GetInsightsUseCaseTest {
         assertFalse(input.containsKey("messages"))
         assertFalse(input.containsKey("user_uid"))
         assertFalse(input.containsKey("xp"))
+    }
+
+    @Test fun readingTimeAndRetakeTimeHaveSeparateValuesAndInvalidateCachedInsight(): Unit = runBlocking {
+        val before = (useCase()(ProgressPeriod.ALL) as AppResult.Success).data
+        progress.statistics.value = initial.copy(answerReviewTimeMillis = 45000)
+        val after = (useCase()(ProgressPeriod.ALL) as AppResult.Success).data
+        val input = Json.parseToJsonElement(ai.input).jsonObject
+        assertEquals(45000L, input["saved_answer_visible_review_duration_millis"]!!.jsonPrimitive.long)
+        assertEquals(780000L, input["retake_quiz_duration_millis"]!!.jsonPrimitive.long)
+        assertNotEquals(before.statisticsFingerprint, after.statisticsFingerprint)
+        assertFalse(input.containsKey("message_uid"))
     }
 
     @Test fun missingAnswersAreUnknownAccuracyAndAllTimeIsUnbounded(): Unit = runBlocking {
@@ -119,6 +132,32 @@ class GetInsightsUseCaseTest {
         assertEquals(20, input["subject_group_count"]!!.jsonPrimitive.int)
         assertEquals(10, input["top_subjects"]!!.jsonArray.size)
         assertEquals(31, input["last_up_to_31_active_days"]!!.jsonArray.size)
+    }
+
+    @Test fun previousMetricsAndXpAreExplicitAndPriorChangesInvalidateInsight() {
+        val baseline = com.aistudymentor.data.remote.dto.progress.ProgressBaselineDto(2,4,2,20,true)
+        val window = ProgressWindow.forPeriod(ProgressPeriod.WEEK, now)
+        val snapshot = ProgressSummary(ProgressPeriod.WEEK, window,
+            initial.copy(totalXp = 50, previousPeriod = baseline))
+        val input = Json.parseToJsonElement(useCase().buildInput(snapshot)).jsonObject
+        assertEquals(50L, input["xp_earned_in_period"]!!.jsonPrimitive.long)
+        assertEquals(20L, input["previous_period"]!!.jsonObject["xp_earned"]!!.jsonPrimitive.long)
+        val notes = input["measurement_notes"]!!.jsonPrimitive.content
+        assertTrue(notes.contains("toàn bộ kỳ lịch trước"))
+        assertTrue(notes.contains("Không so sánh thời gian đọc F31"))
+        assertNotEquals(ProgressInsight.fingerprint(snapshot), ProgressInsight.fingerprint(
+            snapshot.copy(statistics = snapshot.statistics.copy(previousPeriod = baseline.copy(totalXp = 21)))))
+        val unavailable = snapshot.copy(statistics = snapshot.statistics.copy(
+            previousPeriod = baseline.copy(hasActivity = false)))
+        assertEquals(JsonNull, Json.parseToJsonElement(useCase().buildInput(unavailable))
+            .jsonObject["previous_period"])
+    }
+
+    @Test fun previousPeriodAloneDoesNotTriggerAiForAnEmptyCurrentPeriod(): Unit = runBlocking {
+        progress.statistics.value = ProgressSummaryDto(0, emptyList(), 0, 0, 0, 0, emptyList(),
+            previousPeriod = com.aistudymentor.data.remote.dto.progress.ProgressBaselineDto(3, 4, 2, 12, true))
+        assertEquals("NO_DATA", (useCase()(ProgressPeriod.WEEK) as AppResult.Error).code)
+        assertEquals(0, ai.calls)
     }
 
     private class FakeProgress(initial: ProgressSummaryDto) : IProgressRepository {

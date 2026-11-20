@@ -212,6 +212,7 @@ class QuizPlayViewModel @Inject constructor(
     /** Bấm "Nộp bài": còn câu bỏ trống ⇒ hỏi lại trước. */
     fun requestSubmit() {
         val ui = current() ?: return
+        if (submitted || ui.submitting) return
         val unanswered = ui.questions.size - ui.answeredCount
         if (unanswered > 0) _events.trySend(QuizPlayEvent.ConfirmSubmit(unanswered, ui.remainingSeconds))
         else submit()

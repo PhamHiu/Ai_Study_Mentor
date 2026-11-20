@@ -177,6 +177,80 @@ class HistoryUseCasesTest {
         catch (_: CancellationException) { assertEquals(0, xp.calls) }
     }
 
+    private fun conversationStatus(days: Flow<LocalDate> = flowOf(LocalDate.of(2026, 11, 18))) =
+        ObserveConversationReviewStatusUseCase(history, xp) { days }
+
+    @Test fun reviewScreenReadsTodayByStableUidEvenWithoutBookmarks(): Unit = runBlocking {
+        xp.status = flowOf(activeProfile)
+        xp.reviewed = true
+        assertEquals(true, conversationStatus()(1).first())
+        assertEquals(listOf("review" to history.conversation!!.uid), xp.checkedRefs)
+        assertEquals(0, xp.calls)
+    }
+
+    @Test fun reviewScreenWithoutProfileOrConversationDoesNotPromiseXp(): Unit = runBlocking {
+        assertNull(conversationStatus()(1).first())
+        xp.status = flowOf(activeProfile)
+        history.conversation = null
+        assertNull(conversationStatus()(1).first())
+        assertNull(conversationStatus()(0).first())
+        assertTrue(xp.checkedRefs.isEmpty())
+        assertEquals(0, xp.calls)
+    }
+
+    @Test fun reviewScreenCanAdvertiseXpOnlyAfterSuccessfulLedgerRead(): Unit = runBlocking {
+        xp.status = flowOf(activeProfile)
+        assertEquals(false, conversationStatus()(1).first())
+        assertEquals(0, xp.calls)
+    }
+
+    @Test fun reviewScreenUpdatesOnAwardWithoutReopening(): Unit = runBlocking {
+        val profile = MutableStateFlow<XpStatusDto?>(activeProfile)
+        xp.status = profile
+        withTimeout(3000) {
+            val ready = CompletableDeferred<Unit>()
+            val changed = async {
+                conversationStatus()(1).onEach { if (it == false) ready.complete(Unit) }.first { it == true }
+            }
+            ready.await()
+            xp.reviewed = true
+            profile.value = activeProfile.copy(totalXp = 12)
+            assertEquals(true, changed.await())
+        }
+        assertEquals(0, xp.calls)
+    }
+
+    @Test fun reviewScreenResetsAtVietnamMidnightWithUnchangedTotalXp(): Unit = runBlocking {
+        xp.status = flowOf(activeProfile)
+        xp.reviewed = true
+        val days = MutableStateFlow(LocalDate.of(2026, 11, 18))
+        withTimeout(3000) {
+            val ready = CompletableDeferred<Unit>()
+            val changed = async {
+                conversationStatus(days)(1).onEach { if (it == true) ready.complete(Unit) }.first { it == false }
+            }
+            ready.await()
+            xp.reviewed = false
+            days.value = days.value.plusDays(1)
+            assertEquals(false, changed.await())
+        }
+        assertEquals(0, xp.calls)
+    }
+
+    @Test fun reviewScreenLedgerFailureDoesNotBecomeAvailableXp(): Unit = runBlocking {
+        xp.status = flowOf(activeProfile)
+        xp.checkFailure = IOException("ledger unavailable")
+        try { conversationStatus()(1).first(); fail("Không được hứa XP khi đọc ledger lỗi") }
+        catch (_: IOException) { assertEquals(0, xp.calls) }
+    }
+
+    @Test fun reviewScreenStatusCancellationPropagates(): Unit = runBlocking {
+        xp.status = flowOf(activeProfile)
+        xp.checkFailure = CancellationException("cancelled")
+        try { conversationStatus()(1).first(); fail("Cancellation must propagate") }
+        catch (_: CancellationException) { assertEquals(0, xp.calls) }
+    }
+
     private class FakeHistory : IHistoryRepository {
         var bookmarks: Flow<List<MessageEntity>> = flowOf(emptyList())
         var query = ""

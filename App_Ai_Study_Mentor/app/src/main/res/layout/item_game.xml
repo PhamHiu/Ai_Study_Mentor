@@ -83,7 +83,7 @@
                     android:layout_height="wrap_content"
                     android:max="100"
                     app:indicatorColor="@color/game_ok"
-                    app:trackColor="@color/game_surface_2"
+                    app:trackColor="?attr/mentor_surface_2"
                     app:trackCornerRadius="3dp"
                     app:trackThickness="6dp" />
 
@@ -108,7 +108,7 @@
                     android:layout_height="wrap_content"
                     android:max="100"
                     app:indicatorColor="@color/game_sun"
-                    app:trackColor="@color/game_surface_2"
+                    app:trackColor="?attr/mentor_surface_2"
                     app:trackCornerRadius="3dp"
                     app:trackThickness="6dp" />
 
@@ -133,7 +133,7 @@
                     android:layout_height="wrap_content"
                     android:max="100"
                     app:indicatorColor="@color/game_coral"
-                    app:trackColor="@color/game_surface_2"
+                    app:trackColor="?attr/mentor_surface_2"
                     app:trackCornerRadius="3dp"
                     app:trackThickness="6dp" />
 

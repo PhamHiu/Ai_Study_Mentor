@@ -5,6 +5,12 @@
 App cho Student. Kiến trúc MVVM, **ghi Room trước, đồng bộ sau**. Tài liệu gốc:
 `../document/project_structure/06_Cau_Truc_Android_MVVM.md` (kiến trúc) · `09_Phan_Cong_Android.md` (phân công).
 
+UI phần D hiện đối chiếu [Prototype V5 & Brand Colors](../document/prototype/AI_Study_Mentor_Prototype_V5_Brand_Colors.html).
+Home dùng hai ô lượt còn lại; Progress ưu tiên nhận xét, tổng quan bốn chỉ số và tab Hoạt động/Môn học/Dạng câu.
+Số liệu lấy từ repository; không chép số demo hoặc tự gọi AI khi mở màn. Chi tiết kỳ học và nhận xét mở rộng giữ lựa chọn qua SavedStateHandle.
+Chuông và bảng xếp hạng tiếp tục ẩn theo 09 mục 4.2. Giữ luật XP/quota. F31/F32 lưu JSON riêng; DB v8 giữ 17 bảng chung và chuyển dữ liệu thử v6/v7.
+Typography phần D theo [Quy chuẩn Font & Cỡ chữ](../document/prototype/Quy_Chuan_Font_Size.md): Lexend cho tiêu đề, Be Vietnam Pro cho nội dung; cỡ chữ tập trung trong `styles_part_d.xml`. Lưới thưởng tự giảm số cột theo độ rộng/cỡ chữ, số liệu ba cột dùng bậc 18sp; biểu đồ lấy cỡ caption đã áp dụng fontScale.
+
 ## 1. Chạy app
 
 1. Mở **thư mục `App_Ai_Study_Mentor/`** bằng Android Studio (không mở thư mục gốc của repo).
@@ -17,7 +23,7 @@ App cho Student. Kiến trúc MVVM, **ghi Room trước, đồng bộ sau**. Tà
 | `sdk.dir` | Android SDK (Android Studio tự điền) | Có (không có file `local.properties` vẫn chạy được bản debug với dữ liệu giả) |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | Đăng ký / đăng nhập | Khi làm / chạy Auth |
 | `GOOGLE_WEB_CLIENT_ID` | Đăng nhập Google (Client ID loại "Web application" trên Google Cloud) | Khi chạy đăng nhập Google |
-| `GEMINI_API_KEY`, `OPENAI_API_KEY` | Gọi AI ở bản debug | Khi làm / chạy AI |
+| `DEEPSEEK_KEY_MAIN`, `DEEPSEEK_KEY_CONTENT`, `OPENAI_API_KEY` | Gọi AI ở bản debug | Khi làm / chạy AI |
 | `USE_FAKE_DATA` | Chỉ bản debug. `true` (mặc định): đăng nhập giả + dữ liệu mẫu đủ các bảng. `false`: đăng nhập Supabase thật. Đổi giá trị ⇒ xóa dữ liệu app | Không |
 | `API_BASE_URL` | Server (`PUT /me/fcm-token` sau khi đăng nhập; mặc định `http://10.0.2.2:5231/`) | Không |
 
@@ -99,7 +105,8 @@ DTO giữ đúng vị trí trong `06`:
 
 Các trường và quy ước được mô tả trong KDoc của DTO / interface. DTO dùng thời gian ISO 8601 UTC;
 tham số lọc Room dùng epoch millis UTC; ngày biểu đồ và giới hạn ngày XP theo giờ Việt Nam.
-Theo `06` Mục 6.1 (D11), `reviewTimeMillis` là thời gian **làm lại quiz**; hiện chưa đo thời gian đọc câu trả lời AI.
+Theo `06` Mục 6.1 (D11), `reviewTimeMillis` giữ nghĩa **làm lại quiz**.
+F31 dùng trường riêng `answerReviewTimeMillis` đo đọc lại, lưu JSON cục bộ (Mục 3.15).
 
 Đã có `GamificationRepositoryImpl` và binding Hilt cho `IGamificationRepository`. B/C inject interface
 vào UseCase để cộng XP thật trong Room. Đã có HistoryRepositoryImpl và ProgressRepositoryImpl đọc dữ liệu thật từ Room.
@@ -150,14 +157,21 @@ Dependency test được ghim theo [JUnit4](https://junit.org/junit4/dependency-
   → kho câu trả lời đã lưu → màn đọc lại của D → **Hoàn tất ôn tập**.
   UseCase kiểm tra còn hội thoại và có câu trả lời AI, rồi gọi `addXp(REVIEW, conversation.uid, 2)`.
   Mở danh sách / xem gợi ý / đổi bookmark không tự thưởng XP.
+- Nút màn ôn chỉ ghi **+2 XP** sau khi đọc ledger xác nhận chưa nhận trong ngày Việt Nam.
+  Đã nhận thì ghi **Tiếp tục ôn tập**, vẫn cho đọc/xác nhận lại; chưa xác định hoặc đọc lỗi dùng nhãn
+  **Hoàn tất ôn tập** không hứa XP. Trạng thái cập nhật sau khi cộng XP, mở lại và qua 00:00 Việt Nam.
+  SavedState của lần ôn trước không thay kết quả đọc ledger; transaction cộng XP vẫn là điểm chốt.
+- Điểm giao Exam của C: hộp xác nhận nộp thuộc vòng đời view làm bài, chỉ mở một hộp;
+  đóng khi bắt đầu nộp, trước điều hướng Kết quả và khi hủy view. Yêu cầu xác nhận đến muộn
+  trong lúc đang/đã nộp bị bỏ qua. Không đổi luật chấm điểm, thời hạn hoặc XP của C.
 - Tab Lịch sử → **Đã đánh dấu** → mở hội thoại sẽ cuộn tới câu trả lời đã chọn.
   Các màn dùng ViewModel → UseCase → Repository, đủ loading/empty/error, có nút thử lại.
   Từ khóa/bộ lọc dùng SavedStateHandle; RecyclerView chờ dữ liệu trước khi khôi phục vị trí cuộn.
 - `ConversationReviewFragment` trong `ui/history/` là màn đọc lại của D,
   không soạn tin nhắn / gọi AI / tạo Practice. ChatFragment của B mở từ Home hoặc danh sách History.
   Các UseCase đọc hỗ trợ cũng nằm trong `usecase/history/`.
-  Nội dung Markdown, bảng và công thức block dùng thư viện Markwon đã có. Tệp đính kèm có nhãn,
-  chưa có trình xem ảnh/PDF trong màn ôn tập.
+  Nội dung Markdown, bảng và công thức block dùng thư viện Markwon đã có.
+  Xem ảnh/PDF trong Chat và màn ôn tập bằng trình xem cục bộ ở Mục 3.18.
 
 Kiểm thử bổ sung: `HistoryUseCasesTest` dùng Fake Repository cho điều kiện ôn tập và lỗi/cancellation;
 `HistoryRepositoryTest` dùng Room in-memory trên thiết bị cho tìm kiếm ký tự đặc biệt, lọc môn,
@@ -194,12 +208,17 @@ RecyclerView khai báo trực tiếp theo [AndroidX](https://developer.android.c
   (`completedAt` tăng dần, hòa thì `localId`), sau đó mới lọc khoảng thời gian.
   Đếm đáp án `selectedAnswer` không null/rỗng sau trim; dòng chỉ đánh dấu ghi nhớ không tính.
   Không dùng cờ XP để chọn lượt; không có đáp án thì hiển thị chưa có dữ liệu.
-- **Thời gian ôn (F31/D11):** hiện là tổng thời gian **làm lại quiz**, mỗi lượt lấy
-  `max(completedAt - startedAt, 0)`. Chưa đo thời gian đọc câu trả lời AI.
-  UI dùng nhãn **Thời gian làm lại bài**; muốn đo thời gian đọc cần chốt thiết kế riêng.
+- **Thời gian làm lại quiz (D11):** tổng `max(completedAt - startedAt, 0)` của lượt DONE sau lượt đầu.
+  Giữ ở `reviewTimeMillis`; F31 đọc lại câu trả lời dùng `answerReviewTimeMillis` riêng (Mục 3.15).
+  UI có nhãn Thời gian ôn tập / Đọc lại câu trả lời, và dòng phụ Làm lại bài.
 - Tổng lượt hoàn tất gồm mọi DONE có `completedAt`, kể cả làm lại/chưa chốt XP.
   Lọc `[from, until)`; biểu đồ ngày theo `Asia/Ho_Chi_Minh`. Quy ước này cũng áp dụng DTO theo ngày.
   `ProgressRepositoryImpl` và màn Progress đã áp dụng quy ước này (Mục 3.8).
+
+- Ghép main `80269e3` (C): nộp trắng chốt 0 XP, không giữ suất thưởng đầu tiên và không tiêu lượt retake.
+  Bài có đáp án vẫn chốt XP thực qua `settleAttemptXp`; repository kiểm lại `hasRewardedAttempt`
+  trong transaction, gồm cả lượt đã giữ suất nhưng XP đang chờ. Giữ test nộp đồng thời, lỗi/thử lại,
+  nộp trắng rồi làm thật và giới hạn trả lời/giờ Exam của C. Không sửa luật thống kê lượt DONE đầu tiên.
 
 ### 3.6 Home đọc dữ liệu Room (D)
 
@@ -241,18 +260,74 @@ RecyclerView khai báo trực tiếp theo [AndroidX](https://developer.android.c
   Test UseCase dùng Fake Repository; test Room kiểm tra luồng khóa → mở → nhận, gọi lại an toàn,
   giữ nguyên hồ sơ/XP và đúng Outbox. Chạy cùng lệnh kiểm thử ở Mục 3.2.
 
-**Điểm cần thống nhất với A để hoàn tất phần áp dụng của F35 (chưa triển khai):**
+**Áp dụng avatar đã nhận — F35:**
 
-1. `reward_value` của avatar đang là mã tài nguyên (vd `avatar_owl`); thống nhất ánh xạ
-   sang tài nguyên/URL và hợp đồng cập nhật `users.url_avt` qua IAccountRepository,
-   tăng rowVersion + Outbox profile. Không ghi trực tiếp từ Fragment/Adapter.
-2. Chốt nơi lưu theme đang chọn và phạm vi theo tài khoản; schema hiện chưa có lựa chọn theme.
-   `app_settings` là cấu hình do server sở hữu, không tự dùng làm tùy chọn UI của user.
-   Nếu cần đổi schema/API đồng bộ, báo Hieu trước theo quy trình hiện có.
-3. Chỉ avatar/theme đã nhận mới được áp dụng; cần cập nhật đồng thời Home/Profile/theme toàn app,
-   khôi phục lựa chọn sau khi mở lại và xử lý đổi tài khoản.
-4. Hiện UI chỉ có Nhận/Đã nhận, không có nút Dùng/Đang dùng.
-   F35 mới hoàn thành phần mở/nhận; chưa đánh dấu hoàn thành toàn bộ F35.
+- `EquipAvatarUseCase` gọi điểm mở rộng `IRewardAvatarRepository`, được hiện thực bởi
+  `GamificationRepositoryImpl`. Giữ nguyên interface XP của B/C và nghiệp vụ hồ sơ của A.
+  Chỉ avatar có trạng thái `claimed`, loại `avatar` và mã được app hỗ trợ mới được dùng.
+  Nhận thưởng không tự áp dụng; dùng avatar không nhận hộ hay cộng XP.
+- `RewardAvatar` ánh xạ `avatar_owl` / `avatar_astronaut` sang URI tài nguyên ổn định theo tên:
+  `android.resource://com.aistudymentor/drawable/ic_d_owl` / `ic_d_astronaut`.
+  Lưu vào cột `users.url_avt` đã có; chỉ sửa avatar, updated_at và row_version,
+  xếp Outbox profile cùng transaction. Không thêm bảng/cột/version hoặc dùng app_settings.
+  Dữ liệu URI này là tài nguyên đóng gói của Android, không phải URL ảnh công khai cho Web Admin.
+- Reward bám prototype m-level: avatar đã nhận có nút **Dùng / Đang dùng**, chặn nhấn liên tiếp;
+  header có **Dùng avatar mặc định** để xóa lựa chọn về null.
+  Home, Hồ sơ và header Reward theo dõi Room qua GetEquippedAvatarUseCase nên tự cập nhật offline,
+  giữ lựa chọn sau khi mở lại; đổi tài khoản theo quy trình A xóa Room thì không kế thừa avatar cũ.
+  Mã/URL avatar ngoài danh sách hỗ trợ dùng hiển thị mặc định, không tự ghi đè dữ liệu đang có.
+- Gọi lại cùng lựa chọn không tăng version/ghi Outbox. Lỗi lưu rollback cả avatar và Outbox;
+  lỗi hẹn backup sau commit vẫn giữ lựa chọn. Các field tên/môn/XP/level/streak và trạng thái thưởng được giữ.
+- Test: EquipAvatarUseCaseTest (ID, reset, lỗi/cancellation, URI ổn định) và RewardAvatarRepositoryTest
+  (Room in-memory: quyền sở hữu, loại/value không hỗ trợ, gọi đồng thời, giữ XP/hồ sơ,
+  rollback/thử lại, khôi phục/reset và đổi tài khoản). Bộ test tự động không gọi AI.
+
+**Áp dụng theme đã nhận — F35, giai đoạn app độc lập:**
+
+- `IRewardThemeRepository` / `RewardThemeRepositoryImpl`, `EquipThemeUseCase` và
+  `GetEquippedThemeUseCase` là điểm mở rộng D. Không thay hợp đồng XP của B/C.
+  Chỉ reward loại theme, trạng thái claimed và mã `theme_ocean` / `theme_galaxy` được dùng.
+  UI có **Dùng / Đang dùng** và **Dùng giao diện mặc định**, chặn thao tác trùng.
+- Lựa chọn là **preference cục bộ theo user_uid**, mã hóa bằng SecureStorage, khóa riêng
+  `reward_theme.v1.<user_uid>`. Lưu rewardId + rewardValue để kiểm lại danh mục và quyền sở hữu.
+  Đọc/ghi trên Dispatchers.IO; ghi commit thành công mới phát theme mới.
+  Mặc định hoặc chọn lại cùng lựa chọn không ghi thừa; lỗi lưu giữ lựa chọn cũ và cho thử lại.
+- Room chỉ kiểm hồ sơ, danh mục và quyền claimed. Không sửa XP, profile, trạng thái thưởng,
+  Outbox hay app_settings; không đổi schema/version/dependency. Đổi tài khoản không lấy theme của
+  tài khoản trước. Khi chưa có hồ sơ, cấu hình không hợp lệ hoặc chưa có lại quyền sở hữu sau reset
+  Room thì dùng mặc định; quyền được khôi phục thì có thể đọc lại lựa chọn đã lưu cho đúng tài khoản.
+- Mặc định giữ palette prototype hiện có. Đại dương dùng xanh biển, Thiên hà dùng tím;
+  cả hai theo sáng/tối hệ thống. `attrs_reward_theme.xml`, `themes_rewards.xml` và bản values-night
+  cung cấp palette; Material và XML đọc cùng attr, Kotlin UI dùng ThemeColors.
+  Màu literal cũ của Chat được giữ nguyên ở theme mặc định và ánh xạ cho hai palette mới;
+  không đổi layout, nghiệp vụ Chat/Game, màu đúng/sai hoặc logo thương hiệu.
+- MainViewModel đọc theme qua UseCase. MainActivity giữ splash khi chưa biết lựa chọn,
+  áp dụng style trước khi inflate layout và recreate khi theme đổi. Navigation/ViewModel/view state
+  dùng cơ chế khôi phục hiện có; thay đổi XP/avatar không tự recreate vì Flow theme distinct.
+- Test: ThemeUseCasesTest (ID/reset/lỗi/cancellation/đọc không ghi), RewardThemeRepositoryTest
+  (10 tình huống Room in-memory + preference giả: quyền, đồng thời, lưu/khôi phục, đổi tài khoản,
+  lỗi/thử lại, cấu hình thay đổi, dữ liệu lỗi, không đổi Room), ThemePaletteTest (ba theme × hai
+  chế độ: màu mặc định, Material, tương phản chữ, inflate layout/selector/drawable).
+- Preference theme **chưa backup lên server/chưa khôi phục khi đổi máy** (F46 giai đoạn sau).
+  Không coi đây là dữ liệu đã đồng bộ. Nếu bổ sung schema/API cho tùy chọn user thì thống nhất với A/Hieu
+  theo quy trình trước khi làm.
+- Để chạy test trên điện thoại mà giữ app demo, build APK rồi cài đè bằng `adb install -r -t`
+  cho app-debug.apk và app-debug-androidTest.apk; chạy `am instrument` với GamificationTestRunner.
+  Không dùng lệnh uninstall/clear; các test này dùng DB riêng trong bộ nhớ và không gọi AI.
+- Xác minh 17/11/2026: assembleDebug, testDebugUnitTest và assembleDebugAndroidTest thành công.
+  Cài đè giữ dữ liệu trên OPPO CPH2531; chạy trực tiếp 21 test (10 theme, 3 palette, 8 avatar), đều pass.
+  Mở lại Home/Reward bình thường; tài khoản demo vẫn 117 XP/cấp 2, theme còn khóa đúng cấp.
+  Không nâng XP/nhận thưởng trên dữ liệu demo để thử.
+- Xác minh bổ sung 18/11/2026: bản debug opt-in `-Pf35Verification=true` dùng package riêng
+  `com.aistudymentor.f35check`, ép đăng nhập giả và bỏ khóa AI. Seeder thêm XP một lần đủ cấp 6;
+  repository thật mở thưởng, người thử vẫn bấm Nhận/Dùng. Không sửa dữ liệu app chính.
+  OPPO: nhận/dùng cả hai avatar và hai theme; cập nhật Home/Hồ sơ, giữ lựa chọn khi xoay máy
+  và mở lại; reset mặc định giữ XP và trạng thái đã nhận.
+- Đã sửa lỗi splash che Home khi khởi động lại với theme đã lưu: đợi theme đầu tiên trước khi inflate,
+  chỉ recreate cho các lần đổi sau; giữ splash đến khi nav graph sẵn sàng.
+  Build/unit test ở cả chế độ thường và opt-in thành công; 29 test thiết bị đều pass.
+  Chi tiết và cách tái hiện: [kiểm tra F35](../document/project_structure/Part_D_Ap_Dung_Phan_Thuong_F35.md).
+  Kiểm tra thủ công dùng tài khoản giả trên DB riêng; chưa xác minh tài khoản Supabase thật hoặc đổi máy.
 
 ### 3.8 Tiến độ từ Room và dữ liệu mẫu (D)
 
@@ -318,7 +393,7 @@ RecyclerView khai báo trực tiếp theo [AndroidX](https://developer.android.c
 - Không đổi bảng/cột/version DB hoặc thêm dependency. Những bài Practice cũ chỉ giữ trong RAM
   trước bản sửa không có đủ dữ liệu để khôi phục đáp án/thời gian vào thống kê.
   Nhận xét AI xem Mục 3.11; danh mục thưởng mặc định cho mọi tài khoản xem Mục 3.12.
-  Phần áp dụng avatar/theme vẫn cần thống nhất với A ở Mục 3.7.
+  Áp dụng avatar/theme đã nhận và phạm vi preference theme cục bộ xem Mục 3.7.
 
 ### 3.10 History tương thích dữ liệu B và prototype (D)
 
@@ -355,8 +430,11 @@ RecyclerView khai báo trực tiếp theo [AndroidX](https://developer.android.c
   Không có dữ liệu hoặc offline thì trả lỗi trước khi gọi IAiRepository.insight của B.
   UseCase không gọi UseCase khác, không đọc DAO và không sửa XP/bài làm.
 - Prompt chỉ chứa số tổng hợp, tối đa 10 nhóm môn và 31 ngày hoạt động gần nhất (tổng kỳ vẫn đầy đủ).
-  Ghi rõ: độ chính xác chỉ lượt DONE đầu tiên, chưa có đáp án là chưa đo được; thời gian là làm lại quiz.
-  Chưa có so sánh kỳ trước/độ chính xác theo chủ đề/môn/dạng câu; không để AI khẳng định các số này.
+  Ghi rõ: độ chính xác chỉ lượt DONE đầu tiên, chưa có đáp án là chưa đo được;
+  thời gian làm lại quiz và thời gian nội dung câu trả lời cũ nhìn thấy là hai trường độc lập.
+  F31 chỉ đo từ bản hỗ trợ bộ đo; không suy ra thời gian cũ hay mức độ hiểu bài.
+  Có XP và số tổng hợp kỳ lịch trước khi đủ dữ liệu (Mục 3.16); kỳ hiện tại vẫn đang diễn ra.
+  Chưa có độ chính xác theo chủ đề/môn trong prompt, không suy diễn lỗi theo chủ đề hay so sánh F31.
   Không gửi nội dung câu hỏi/đáp án, email hoặc user_uid.
 - `AiRepositoryImpl.insight` kiểm đầu vào, hạn mức, giải JSON và giữ luồng log/Outbox của B.
   Insight dùng chung `quota.chat_per_day` với chat/enhance; lượt insight thành công được tính trong
@@ -366,9 +444,9 @@ RecyclerView khai báo trực tiếp theo [AndroidX](https://developer.android.c
   phản hồi muộn không được gán vào kỳ mới. Lỗi AI chỉ nằm trong thẻ nhận xét, số liệu Room vẫn xem được.
 - `ProgressInsight` gắn kỳ, mốc thời gian và fingerprint số liệu. Dữ liệu thay đổi thì nhận xét cũ
   có nhãn cần cập nhật; không tự gọi AI lại. Không hiển thị nhận xét của kỳ/mốc khác.
-  Giữ **một nhận xét gần nhất** dưới dạng JSON trong SavedStateHandle để khôi phục màn hình/process
-  khi Android còn trạng thái. Đây không phải cache bền vững trong Room: mở phiên app hoàn toàn mới
-  có thể cần tạo lại nhận xét. Không có bảng insight/schema/version/dependency mới.
+  Mục 3.17 bổ sung cache Room mã hóa theo tài khoản và ba bộ lọc, dùng được sau phiên app mới.
+  DI thật đọc cache từ Room; không khôi phục nhận xét không có owner từ SavedStateHandle cũ.
+  Lỗi lưu vẫn giữ phản hồi đang xem và có Thử lưu lại không gọi AI lần nữa.
 - Thẻ `view_progress_insights.xml` theo prototype m-progress: nền teal_soft, icon AI trên surface,
   thời điểm cập nhật, tổng quan/điểm mạnh/cần củng cố/gợi ý; có tải, lỗi và thử lại.
   Chưa tạo nhận xét thì chỉ có lời mời tạo; không dùng nội dung mẫu làm nhận xét thật.
@@ -387,10 +465,10 @@ RecyclerView khai báo trực tiếp theo [AndroidX](https://developer.android.c
   5 phần thưởng ở cấp 2–6, giữ rewardId/rewardValue của bản demo đã phát hành.
   Đây là cấu hình sản phẩm dùng cả debug/release, không tạo hồ sơ, XP hay trạng thái đã nhận giả.
   FakeDataSeeder dùng chung danh mục; dữ liệu người dùng mẫu vẫn chỉ nằm trong src/debug.
-- Chỉ nạp khi **toàn bộ level_rewards trống**. Danh mục đang có, kể cả một phần hoặc do server tải,
-  không bị ghi đè hay tự bổ sung. Không đổi UID, trạng thái, thời điểm hoặc row_version thưởng đã mở/nhận.
-  Huy hiệu Chăm chỉ trong danh mục mới mô tả đúng điều kiện cấp 4; không quảng cáo điều kiện streak
-  chưa được triển khai. Nội dung danh mục cũ được giữ nguyên.
+- Bộ 5 thưởng theo cấp chỉ nạp khi **toàn bộ level_rewards trống**. Danh mục một phần/custom không bị ghi đè.
+  Riêng nâng cấp bộ mặc định để thêm F36 có kiểm tra ID/type/value/level ở Mục 3.14.
+  Không đổi UID, trạng thái, thời điểm hoặc row_version thưởng đã mở/nhận.
+  Huy hiệu Chăm chỉ vẫn theo cấp 4; huy hiệu chuỗi 7 ngày có mã và quy tắc riêng. Nội dung catalog cũ được giữ.
 - `observeRewards`/`observeUserRewards` chuẩn bị danh mục và đối chiếu thưởng còn thiếu theo
   SUM(xp_ledger) + xp.level_thresholds trong transaction, không tin level cache ở profile.
   Có hồ sơ sau khi bắt đầu collect, ledger/config/danh mục thay đổi đều được Flow theo dõi.
@@ -401,7 +479,7 @@ RecyclerView khai báo trực tiếp theo [AndroidX](https://developer.android.c
   hẹn backup sau commit. Nhận trực tiếp khi đủ XP vẫn hoạt động trước lần mở màn phần thưởng.
   Nhận lại trả kết quả cũ; không cộng XP hoặc thay profile. addXp với 0 XP/bản ghi trùng giữ hành vi cũ.
 - Giữ UI Còn khóa / Được nhận / Đã nhận và điều hướng Home/Progress hiện có.
-  Chưa áp dụng avatar/theme; chưa đánh dấu hoàn tất toàn bộ F35. Không đổi schema/version/dependency.
+  Áp dụng avatar/theme đã nhận xem Mục 3.7. Không đổi schema/version/dependency.
 - `RewardCatalogIntegrationTest` có 16 tình huống dùng Room in-memory với hồ sơ thường,
   không chạy fake seeder hay gọi Supabase: nạp lần đầu, không nạp trùng/ghi đè cấu hình,
   giữ thưởng đã nhận, khôi phục thưởng thiếu, profile/config/danh mục thay đổi,
@@ -412,7 +490,7 @@ RecyclerView khai báo trực tiếp theo [AndroidX](https://developer.android.c
 
 ### 3.13 Rà UI phần D theo prototype (giai đoạn 1)
 
-- Home đối chiếu m-home: lời chào/tên hồ sơ và avatar chữ, thẻ XP teal với thanh Sun,
+- Home đối chiếu m-home: lời chào/tên hồ sơ và avatar đã chọn (mặc định là chữ), thẻ XP teal với thanh Sun,
   streak trong thẻ, ô hỏi nhanh, lối tắt icon, thẻ gợi ý nền Sun và danh sách Tiếp tục học.
   Tên hồ sơ đọc qua GetProfileUseCase, ba hội thoại mới nhất qua SearchHistoryUseCase;
   ViewModel chỉ gọi UseCase. Hội thoại gần đây mở Chat, Xem chủ đề mở màn đọc ôn.
@@ -443,10 +521,11 @@ RecyclerView khai báo trực tiếp theo [AndroidX](https://developer.android.c
   Mức XP màn/Exam trong bảng được ghi rõ là mặc định; kết quả bài vẫn là số XP thực.
   Header/section chiếm cả hàng và cùng cuộn với các thẻ; mô tả đầy đủ có qua TalkBack.
 - Resource riêng: styles_part_d.xml, strings_part_d.xml, bg_d_xp/bg_d_avatar và icon vector.
-  Dùng palette sáng/tối sẵn có; không đổi style chung của A, dependency, schema hoặc phiên bản DB.
-- Phạm vi 09 vẫn áp dụng: ẩn thông báo/xếp hạng/đồng bộ. Chưa có Dùng/Đang dùng avatar/theme;
-  chưa có thống kê XP theo kỳ và so sánh với kỳ trước. Không chép số liệu hoặc huy hiệu mẫu của HTML vào Room.
-  F31 giữ nhãn Thời gian làm lại bài, F35 chưa đánh dấu hoàn tất phần áp dụng.
+  Theme mặc định giữ palette sáng/tối sẵn có. Phần áp dụng theme ở Mục 3.7 nối màu Material/XML/Kotlin
+  qua attr nhưng không đổi bố cục/nghiệp vụ của A/B/C, dependency, schema hoặc phiên bản DB.
+- Phạm vi 09 vẫn áp dụng: ẩn thông báo/xếp hạng/đồng bộ. Avatar/theme đã có Dùng/Đang dùng (Mục 3.7);
+  XP theo kỳ và so sánh kỳ trước ở Mục 3.16. Không chép số liệu hoặc huy hiệu mẫu của HTML vào Room.
+  F31 bổ sung thời gian đọc lại riêng ở Mục 3.15; F35 áp dụng theme ở phạm vi cục bộ giai đoạn 1.
 - Kiểm tra bản UI ngày 17/11/2026: assembleDebug và testDebugUnitTest thành công;
   cài cập nhật lên OPPO CPH2531, kiểm tra Home, History, Bookmark/đọc ôn, Progress và Reward.
   Đã sửa lỗi co chiều cao bốn ô thống kê trên thiết bị. Không bấm cộng XP/nhận thưởng/tạo nhận xét AI
@@ -458,6 +537,148 @@ RecyclerView khai báo trực tiếp theo [AndroidX](https://developer.android.c
   Không chụp/gửi ảnh cho AI hoặc gọi nhận xét AI trong lượt kiểm tra.
   Lưu ý: bộ chạy connectedDebugAndroidTest đã dọn APK sau test; cài lại debug khiến app nạp lại
   dữ liệu demo mặc định 117 XP, lượt ôn thêm 2 XP trước đó không còn. Không cộng XP bù bằng dữ liệu giả.
+
+### 3.14 Huy hiệu thành tích F36 (D)
+
+Điều kiện chi tiết và hợp đồng dữ liệu:
+[`Part_D_Huy_Hieu_Thanh_Tich.md`](../document/project_structure/Part_D_Huy_Hieu_Thanh_Tich.md).
+
+- Sáu huy hiệu theo prototype: Chuỗi 7 ngày, 100 câu hỏi, Điểm tuyệt đối, Bậc thầy Toán,
+  Cú đêm và Nhà thám hiểm. Ba mốc bổ sung đã được Ngọc chốt: 10 bài Toán ≥80%, XP lúc
+  22:00–trước 05:00 VN và 5 môn hỏi AI thành công. Không dùng cấp/total_xp để trao sáu huy hiệu này.
+- AchievementRepositoryImpl đọc Room qua query khối D, tự ghi claimed + Outbox user_reward nguyên tử;
+  MainViewModel theo dõi qua GetAchievementsUseCase trong phiên app. Chỉ trao một lần, không cộng XP,
+  không sửa profile/điểm/đáp án. Đã ghi nhận thì giữ dù nguồn bị xóa hoặc streak đứt.
+- Giữ huy hiệu Chăm chỉ theo cấp 4 đã có. Danh mục mặc định thêm 6 mã/ID 3601–3606 bằng nâng cấp dữ liệu
+  có kiểm tra bộ mặc định; catalog custom/một phần/xung đột ID không bị ghi đè hay tự bổ sung.
+  Mặc định UI có 7 huy hiệu (1 cũ + 6 mới), số đã đạt/tiến độ lấy từ Room.
+- Luồng mở thưởng theo cấp và claimReward bỏ qua sáu mã F36 chưa đạt; badge đã claimed giữ nguyên.
+  GetRewardsUseCase và GetAchievementsUseCase tách dữ liệu để RewardAdapter không hiển thị trùng.
+  Thẻ có Đã đạt/Chưa đạt và tiến độ; chạm thẻ để xem đầy đủ điều kiện/thời điểm ghi nhận.
+- 100 câu hỏi dùng UID câu trả lời có ledger CHAT dương; Explorer cần liên kết câu trả lời với môn.
+  Điểm tuyệt đối cần đủ câu và đúng 100%; Toán đếm quiz PRACTICE khác nhau, đúng ≥80% tổng câu
+  (bỏ trống tính sai), không đoán môn STANDARD/EXAM từ topic. Hai huy hiệu làm bài cho phép làm lại,
+  không đổi quy tắc độ chính xác lượt đầu của Progress. Cú đêm/chuỗi tính giờ Việt Nam.
+- Không thêm schema/version/dependency/API. Dữ liệu test chỉ ở src/test và src/androidTest;
+  fixture Kotlin nạp qua DAO vào DB riêng, không chèn thành tích giả cho user trong src/main.
+  Test gồm AchievementTest, GetAchievementsUseCaseTest, AchievementRepositoryTest,
+  AchievementAdapterTest và kiểm tra không trùng trong RewardUseCasesTest.
+- Sync server vẫn ở giai đoạn sau. Trước khi bật push user_reward, A/Hieu cần đồng bộ catalog ID/value F36
+  theo hợp đồng đã ghi trong tài liệu. Không tự gọi server trong luồng này.
+- Xác minh ngày 17/11/2026: assembleDebug, testDebugUnitTest và assembleDebugAndroidTest thành công;
+  80 bài kiểm thử thiết bị (F36 và hồi quy XP/reward/avatar/theme) đạt trên OPPO CPH2531.
+  Kiểm tra giao diện thấy Huy hiệu 2/7, Điểm tuyệt đối/Cú đêm đã đạt, các thẻ còn lại có tiến độ thật;
+  mở/đóng chi tiết Cú đêm hoạt động. Home giữ 117 XP, cấp 2; không cộng XP hoặc nhận thưởng thủ công.
+
+### 3.15 Thời gian đọc lại câu trả lời — F31 (D)
+
+Hợp đồng: [Part_D_Thoi_Gian_On_Tap_F31.md](../document/project_structure/Part_D_Thoi_Gian_On_Tap_F31.md).
+
+- Đo câu trả lời AI cũ thực sự nhìn thấy khi màn RESUMED và có focus; dừng khi modal, nền hoặc tắt màn.
+- Dùng elapsedRealtime, checkpoint có UUID cố định, flush khoảng 5 giây; đọc không tự cộng XP.
+- ProgressJsonStore lưu JSON theo tài khoản và ngày trong noBackupFilesDir/progress_json;
+  tên thư mục owner là SHA-256. AtomicFile giữ bản trước khi ghi lỗi, lock dùng chung chống mất ghi đồng thời.
+- JSON lỗi/không đúng owner/format được báo lỗi; không giả thành 0 thời gian. Khoảng đã ghi được hợp,
+  cắt theo kỳ và chia ngày Việt Nam. Progress kết hợp số liệu Room với JSON, tự cập nhật qua Flow.
+- answerReviewTimeMillis là F31; reviewTimeMillis tiếp tục là làm lại quiz D11.
+- DB v8 chỉ còn 17 bảng chung: v5 lên thẳng v8; bản thử v6/v7 xuất khoảng đọc sang JSON trước khi gỡ bảng cũ.
+  Lỗi xuất giữ nguyên DB cũ để thử lại. Không tạo bảng F31/F32 mới, API hoặc loại Outbox giả.
+- Dọn file của owner cũ cùng luồng chuyển tài khoản. File ở máy, không tự backup/đồng bộ server.
+- Kill app đột ngột có thể mất checkpoint chưa flush. File JSON không thuộc SQLCipher; nằm trong vùng riêng của app.
+- Kiểm thử gồm tính thời gian/kỳ, lỗi ghi/thử lại, ghi đồng thời, owner, file hỏng và migration SQLCipher 5/6/7→8.
+
+### 3.16 XP theo kỳ và so sánh với kỳ trước (D)
+
+Chi tiết: [Part_D_XP_Theo_Ky_Va_So_Sanh.md](../document/project_structure/Part_D_XP_Theo_Ky_Va_So_Sanh.md).
+
+- Home có XP tuần trong XpStatusDto.weeklyXp; Progress có totalXp theo Tuần/Tháng/Tất cả.
+  Query SUM xp_ledger theo [from, until), không dùng XP dự kiến hoặc cache users.total_xp.
+- ProgressRepositoryImpl đọc current/baseline trong cùng transaction, theo dõi thêm xp_ledger.
+  Kỳ trước là tuần/tháng lịch liền kề theo giờ Việt Nam; UI ghi rõ kỳ hiện tại còn đang diễn ra.
+- Câu hỏi/XP so sánh bằng số tuyệt đối, độ chính xác bằng điểm phần trăm và cần đáp án ở hai kỳ.
+  Kỳ trước không có hoạt động hiện Chưa có dữ liệu kỳ trước; Tất cả không so sánh.
+  Kỳ này trống nhưng kỳ trước có thì hiện 0 cùng mức giảm; chỉ bật nhận xét AI khi kỳ này có dữ liệu.
+  Chưa so sánh thời gian đọc F31 vì chưa có mốc phủ dữ liệu đáng tin cậy.
+- Home giữ streak/kỷ lục và thêm pill XP tuần. Progress có ô XP thay vị trí số lượt hoàn tất;
+  lượt hoàn tất vẫn ở dòng phụ. Màu delta đi qua ThemeColors, giữ bố cục/màu prototype.
+- Nhận xét AI đọc cùng snapshot hai kỳ, chỉ thêm số tổng hợp; fingerprint gồm cả baseline.
+  Không tự gọi AI khi Room cập nhật. Kiểm thử dùng fake provider, không gửi dữ liệu demo ra ngoài.
+- Chỉ thêm query/DTO/nghiệp vụ/UI/test; không đổi bảng, index, version DB 6 hoặc thêm dependency.
+- Xác minh 18/11/2026: assembleDebug, testDebugUnitTest và assembleDebugAndroidTest đạt;
+  OPPO CPH2531: OK (111 tests), gồm kỳ/XP/Home và hồi quy F31/migration/XP/huy hiệu/theme.
+  Home/Progress cùng 52 XP tuần; Progress Tháng/Tất cả 117 XP, tổng XP hồ sơ vẫn 117.
+  Tuần hiện 9 câu (tăng 6), độ chính xác 25% (giảm 46,4 điểm %), XP giảm 13 so với tuần trước.
+  Tất cả ẩn delta, giữ thời gian đọc khoảng 1 phút và làm lại bài 18 phút. Không gọi AI thật hoặc cộng XP demo.
+
+### 3.17 F32 — nhận xét AI và cache JSON ngoại tuyến (D/B)
+
+Hợp đồng: [Part_D_Nhan_Xet_AI_F32.md](../document/project_structure/Part_D_Nhan_Xet_AI_F32.md).
+
+- Chỉ gọi IAiRepository.insight khi bấm Tạo/Cập nhật nhận xét; không tự gọi khi mở Progress hoặc Room đổi.
+- ProgressInsightRepositoryImpl dùng ProgressJsonStore lưu tối đa một nhận xét mới nhất cho WEEK/MONTH/ALL
+  theo owner. Nội dung, fingerprint, cửa sổ kỳ và generatedAt được kiểm tra, phản hồi cũ không ghi đè bản mới.
+- Mở lại app đọc file JSON offline của đúng owner/kỳ. Số liệu đổi thì đánh dấu cần cập nhật.
+  Lỗi tải có Thử tải lại; lỗi lưu vẫn giữ phản hồi trong UI và Thử lưu lại không gọi AI, không tiêu thêm lượt.
+- File JSON trong noBackupFilesDir/progress_json, ghi nguyên tử. Không còn Entity/DAO hoặc bảng cache Room.
+  DB v8 xuất cache v7 trước khi gỡ bảng cũ; v5 đi thẳng v8 và không tạo hai bảng riêng.
+- File hỏng được báo lỗi tải; nhận xét mới hợp lệ có thể thay cache JSON sai cấu trúc.
+  Tách owner, dọn khi chuyển tài khoản; không gửi file này hoặc dữ liệu F31 tới server.
+- JSON là dữ liệu app-private, không được mã hóa bằng SQLCipher. Chưa có backup giữa thiết bị.
+- Giữ việc log/Outbox AI đã commit không mất kết quả khi SyncScheduler lỗi; cancellation tiếp tục được truyền.
+- Kiểm thử dùng provider giả và thư mục riêng; không gọi AI thật trong bộ test thường.
+  Luồng gọi gateway thật vẫn chưa kiểm chứng theo yêu cầu bỏ qua.
+- LiveTest chỉ bật riêng bằng f32_live=true trên bản -Pf32Verification=true, cấu hình
+  DEEPSEEK_KEY_MAIN/DEEPSEEK_KEY_CONTENT hoặc OPENAI_API_KEY trong local.properties riêng.
+  Không bật cùng -Pf35Verification=true, không in/commit khóa.
+- Phạm vi chuyển đổi và nghiệm thu: [báo cáo JSON](../document/commit_reports/Part_D_JSON_Storage.md).
+
+### 3.18 Xem ảnh/PDF trong History và Ôn tập (D/B)
+
+Chi tiết: [Part_D_Tep_Dinh_Kem_History.md](../document/project_structure/Part_D_Tep_Dinh_Kem_History.md).
+
+- History mở Chat có thể chạm ảnh/thẻ PDF; màn đọc lại của D có ảnh thu nhỏ và thẻ tệp.
+  Dùng chung HistoryAttachmentDialog: phóng/kéo ảnh, chuyển trang PDF, giữ trang qua tạo lại VM,
+  lỗi có Thử mở lại. Bộ đo F31 dừng khi cửa sổ trình xem che câu trả lời.
+- ViewModel → ReadHistoryAttachmentUseCase → IHistoryAttachmentRepository. Chỉ đọc message còn trong Room
+  và tệp files/attachments của app, không mở URL/Storage/content provider để tải lại.
+  Không cần ứng dụng PDF ngoài hoặc quyền bộ nhớ. Tệp mất/hỏng/khóa có thông báo rõ.
+- Giải mã/render trên IO, ảnh có downsample/EXIF, PDF một trang/lần; đóng tài nguyên sau đọc.
+  Không đổi schema/version/dependency, không ghi XP/Outbox/bookmark.
+  Tên gốc chưa được B lưu trong DB, nên hiển thị tên tệp thực trên máy.
+- HistoryAttachmentSampleSeeder tự nạp một lần cho FakeAccount ở debug: hội thoại
+  **[Mẫu] Xem ảnh và PDF khi ôn tập**, ảnh, PDF hai trang và tệp cố ý thiếu.
+  Không clear/gỡ app, không gọi AI hoặc cộng XP. Fixture tăng 3 câu hỏi toàn lịch sử demo,
+  thời gian câu hỏi lùi 21 ngày; không áp dụng cho tài khoản thật.
+- Xác minh 18/11/2026: assembleDebug, testDebugUnitTest, assembleDebugAndroidTest đạt;
+  OPPO CPH2531 **OK (140 tests)** gồm 18 test mới và hồi quy phần D.
+  Đã kiểm tra mở PDF từ Chat, ảnh/phóng to/PDF hai trang/lỗi tệp mất trong Ôn tập,
+  Back giữ vị trí cũ. Đã sửa và kiểm thử lỗi import cấu hình ảnh lỗi Coil 3 ở ô Chat.
+  Profile demo giữ 117 XP/cấp 2, XP tuần 52; không gọi AI hoặc bấm cộng XP.
+
+### 3.19 Nhãn XP Chat từ ledger thực — F33 (D/B)
+
+- Thẻ câu trả lời giữ kiểu nhãn Sun của prototype nhưng bỏ chữ +5 XP ghi cứng.
+  Chỉ hiện +n XP khi có ledger CHAT dương cho đúng UID câu trả lời AI trong hội thoại.
+  Không có ledger, không có profile hoặc lỗi đọc thì ẩn cả nhãn/icon; không đoán XP từ nội dung,
+  trạng thái COMPLETED, thời gian tạo hoặc AppConstants.Xp.CHAT.
+- IChatXpRepository là điểm đọc bổ sung do GamificationRepositoryImpl hiện thực,
+  không thay chữ ký IGamificationRepository/IChatRepository của B/C hoặc thêm cột MessageEntity.
+  Query khối D trong GamificationDao gộp XP theo UID, không phân biệt hoa/thường và không lọc theo ngày.
+  Không ghi XP/profile/Outbox, đổi quota hoặc gọi AI.
+- ChatViewModel → ObserveChatXpUseCase → repository; đổi hội thoại hủy subscription cũ,
+  Fragment collect theo lifecycle. Lỗi đọc chỉ ẩn nhãn, không chặn Chat; cancellation được truyền.
+  Adapter cập nhật nhãn bằng payload riêng, không bind lại lời giải/hiệu ứng.
+  Khi tái dùng hàng cho câu không có XP, xóa chữ và ẩn cả nhãn.
+- Test mới: ObserveChatXpUseCaseTest (3 unit), ChatXpReadIntegrationTest (3 Room),
+  ChatXpBadgeBindingTest (3 binding UI). Gồm UID/nguồn/ngày, dữ liệu mẫu không có XP,
+  cập nhật Flow, rollback/thử lại, cải thiện câu trả lời và đối chiếu Home/Progress.
+- Xác minh 18/11/2026: build thường và bản kiểm tra riêng đều thành công, toàn bộ unit test đạt;
+  OPPO CPH2531 **OK (197 tests)** trong 30 lớp hồi quy phần D, không chọn LiveTest gọi AI thật.
+  UI câu Thì hiện tại hoàn thành có +5 XP; Ôn tập mẫu tiến độ 4 không hiện XP.
+  Home/Progress vẫn 2.000 XP của bản thử f35check, xem Chat chỉ tăng bộ đo đọc F31.
+  Không cài đè app chính, không nhận XP/đặt câu hỏi AI để thử.
+- Nhãn XP Chat không đổi schema/version/dependency; được đóng gói cùng phần D trên nhánh `feature/d-gamification-overview`.
+  Phạm vi, migration và nghiệm thu chung: [PULL REQUEST REPORT phần D](../document/commit_reports/Part_D_Overview_V5.md).
 
 ## 4. Làm 1 chức năng mới — chép theo Feedback
 
@@ -478,15 +699,16 @@ Mẫu đủ 12 bước (`06`, Mục 10 và 14.1):
 Làm đúng ngay từ đầu thì khi có server **chỉ cần viết SyncHandler**, không phải sửa bảng / viết Migration.
 Cột và index chi tiết từng bảng: `06`, Mục 6.1.
 
-**Room đã có ĐỦ 17 bảng** (Hieu tạo sẵn, đúng `06` Mục 6.1). B, C, D **không tạo bảng mới** — chỉ THÊM hàm truy vấn
-vào khối của mình trong Dao. Cần thêm / sửa cột ⇒ báo Hieu (để tăng `version` một chỗ, tránh xung đột).
+**17 bảng chung** do Hieu tạo sẵn theo `06` Mục 6.1. F31/F32 lưu file JSON riêng, không thêm Entity/DAO.
+DB v8 phục vụ chuyển bản thử 6/7 sang JSON và giữ 17 bảng chung; v5 nâng trực tiếp mà không tạo hai bảng cũ.
+Các thay đổi schema/version khác vẫn cần phối hợp Hieu, không dùng xóa DB để thay cho chuyển dữ liệu.
 
 | Người | Bảng (Entity) | Dao của mình |
 |---|---|---|
 | Hieu | `users` · `app_settings` · `outbox` · `feedback` | `ProfileDao` · `ConfigDao` · `OutboxDao` · `FeedbackDao` |
 | B | `conversations` · `messages` · `conversation_summary` · `ai_usage_logs` | `ConversationDao` · `AiUsageDao` |
 | C | `games` · `quizzes` · `questions` · `quiz_attempts` · `quiz_answers` | `GameDao` · `AttemptDao` |
-| D | `xp_ledger` · `level_rewards` (danh mục mặc định Mục 3.12) · `user_level_rewards` | `GamificationDao` (+ khối D trong `ProfileDao`, `ConversationDao`, `GameDao`, `AttemptDao`) |
+| D | `xp_ledger` · `level_rewards` (Mục 3.12) · `user_level_rewards` (F31/F32 dùng JSON riêng, Mục 3.15/3.17) | `GamificationDao` (+ khối D trong `ProfileDao`, `ConversationDao`, `GameDao`, `AttemptDao`) |
 | Sau | `notifications` | `NotificationDao` |
 
 Quy tắc dưới đây vẫn phải giữ khi **ghi dữ liệu** vào các bảng:
@@ -501,6 +723,11 @@ Quy tắc dưới đây vẫn phải giữ khi **ghi dữ liệu** vào các b�
 - [ ] Thêm dữ liệu mẫu cho bảng của mình vào `FakeDataSeeder` để cả nhóm thử được.
 
 ## 5. Quy ước Git và commit
+
+Bàn giao phần D ngày 20/11/2026: theo yêu cầu gộp của Lead và Ngọc, dùng một nhánh
+`feature/d-gamification-overview` và một PR chung thay thế 13 PR lẻ #21–#33. Nội dung gồm các chức năng
+bổ sung và UI V5; Home đã bỏ hai lối tắt Dịch thuật/Máy tính theo yêu cầu mới.
+Giữ nguyên quy ước commit, kiểm thử và PULL REQUEST REPORT bên dưới. Chỉ Lead được merge vào main.
 
 ### 5.1 Quy trình Git khi phát triển 1 chức năng
 

@@ -43,4 +43,8 @@ interface ProfileDao {
     @Query("UPDATE users SET total_xp = :total, level = :level, current_streak = :currentStreak, longest_streak = :longestStreak, updated_at = :now, row_version = row_version + 1 WHERE user_uid = :userUid")
     suspend fun updateXp(userUid: String, total: Long, level: Int, currentStreak: Int, longestStreak: Int, now: Long)
 
+    /** D/F35: chỉ sửa avatar; caller kiểm quyền, tăng version và xếp Outbox trong transaction. */
+    @Query("UPDATE users SET url_avt = :uri, updated_at = :now, row_version = :version WHERE user_uid = :userUid")
+    suspend fun updateAvatar(userUid: String, uri: String?, now: Long, version: Int)
+
 }

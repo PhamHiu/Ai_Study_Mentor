@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="d_v5_remaining">lượt còn</string>
+    <string name="d_v5_used">Đã dùng %1$d/%2$d</string>
+    <string name="d_v5_ask">Hỏi AI</string>
+    <string name="d_v5_game">Tạo game</string>
+    <string name="d_v5_overview">Tổng quan học tập</string>
+    <string name="d_v5_analysis">Phân tích chi tiết</string>
+    <string name="d_v5_achievements">Thành tích</string>
+    <string name="d_v5_activity">Hoạt động</string>
+    <string name="d_v5_subjects">Môn học</string>
+    <string name="d_v5_types">Dạng câu</string>
+    <string name="d_v5_accuracy">Độ chính xác quiz</string>
+    <string name="d_v5_more">Xem thêm</string>
+    <string name="d_v5_less">Thu gọn</string>
+    <string name="d_v5_insight_expanded">Nhận xét mở rộng</string>
+    <string name="d_v5_insight_collapsed">Nhận xét thu gọn</string>
+    <string name="d_v5_xp">XP đạt được</string>
+    <string name="d_v5_streak">liên tiếp</string>
+    <string name="d_v5_weekly">tuần này</string>
+    <string name="d_v5_best">kỷ lục</string>
+    <string name="d_v5_topic">Nên ôn lại: %1$s</string>
+    <string name="d_v5_reward_cta">Cấp độ &amp; quà</string>
+    <string name="d_v5_xp_caption">%1$s / %2$s XP</string>
+    <string name="d_v5_next_caption">Còn %1$s XP lên Cấp %2$s</string>
+    <string name="d_v5_day_value">%1$s ngày</string>
+    <string name="d_v5_xp_value">%1$s XP</string>
+    <string name="d_v5_minutes">%1$s phút</string>
+    <string name="d_v5_details">Chi tiết kỳ học</string>
+    <string name="d_v5_home_meta">%1$s · %2$s</string>
+</resources>

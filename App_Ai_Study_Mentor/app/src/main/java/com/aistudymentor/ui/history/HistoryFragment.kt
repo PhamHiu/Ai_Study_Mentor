@@ -117,15 +117,15 @@ class HistoryFragment : Fragment(R.layout.fragment_history) {
         binding.chipSubjects.removeAllViews()
         fun colors(selected: Int, normal: Int) = ColorStateList(
             arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-            intArrayOf(ContextCompat.getColor(requireContext(), selected),
-                ContextCompat.getColor(requireContext(), normal)))
+            intArrayOf(com.aistudymentor.utils.ThemeColors.getColor(requireContext(), selected),
+                com.aistudymentor.utils.ThemeColors.getColor(requireContext(), normal)))
         keys.forEach { key ->
             val chip = Chip(requireContext()).apply {
                 id = View.generateViewId()
                 text = if (key == null) getString(R.string.history_tab_all) else requireContext().historySubjectLabel(key)
                 isCheckable = true
                 isCheckedIconVisible = false
-                textSize = 12.5f
+                setTextAppearance(R.style.TextAppearance_PartD_Filter)
                 chipMinHeight = 36 * resources.displayMetrics.density
                 shapeAppearanceModel = shapeAppearanceModel.toBuilder().setAllCornerSizes(999f).build()
                 isChecked = key == ui.selectedSubject

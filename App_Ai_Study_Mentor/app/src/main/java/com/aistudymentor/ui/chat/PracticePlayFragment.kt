@@ -85,9 +85,9 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
         val views = FragmentPracticePlayBinding.bind(view)
         _binding = views
         view.applyHistoryBottomInset()
-        views.stateLoading.root.setBackgroundResource(R.color.bg)
-        views.stateEmpty.root.setBackgroundResource(R.color.bg)
-        views.stateError.root.setBackgroundResource(R.color.bg)
+        views.stateLoading.root.setBackgroundColor(com.aistudymentor.utils.ThemeColors.getColor(requireContext(), R.color.bg))
+        views.stateEmpty.root.setBackgroundColor(com.aistudymentor.utils.ThemeColors.getColor(requireContext(), R.color.bg))
+        views.stateError.root.setBackgroundColor(com.aistudymentor.utils.ThemeColors.getColor(requireContext(), R.color.bg))
         views.btnClose.setOnClickListener { findNavController().navigateUp() }
         views.btnCloseResult.setOnClickListener { findNavController().navigateUp() }
         views.btnRetryQuiz.setOnClickListener { viewModel.restart() }
@@ -273,7 +273,7 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
         options.forEach { (container, badge) ->
             container.setBackgroundResource(R.drawable.bg_chat_card_ai)
             badge.setBackgroundResource(R.drawable.bg_chat_tag_teal)
-            badge.setTextColor(Pal.TEAL)
+            badge.setTextColor(com.aistudymentor.utils.ThemeColors.getColor(requireContext(), com.aistudymentor.R.color.teal))
         }
     }
 
@@ -383,9 +383,9 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
         if (passed) {
             binding.ivResultEmblem.setImageResource(R.drawable.ic_result_trophy)
             binding.tvResultGreeting.text = "Bạn làm tốt lắm!"
-            binding.tvResultGreeting.setTextColor(Pal.TEAL_STRONG)
+            binding.tvResultGreeting.setTextColor(com.aistudymentor.utils.ThemeColors.getColor(requireContext(), com.aistudymentor.R.color.teal_strong))
             binding.tvResultEmotionSub.text = "Bạn đã nắm vững kiến thức của bài học này."
-            binding.tvResultEmotionSub.setTextColor(Pal.TEAL_STRONG)
+            binding.tvResultEmotionSub.setTextColor(com.aistudymentor.utils.ThemeColors.getColor(requireContext(), com.aistudymentor.R.color.teal_strong))
         } else {
             binding.ivResultEmblem.setImageResource(R.drawable.ic_result_rise)
             binding.tvResultGreeting.text = "Cố gắng thêm chút nữa nhé!"
@@ -505,7 +505,7 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
             Color.WHITE
         )
         val trackColors = intArrayOf(
-            Pal.TEAL,
+            com.aistudymentor.utils.ThemeColors.getColor(requireContext(), com.aistudymentor.R.color.teal),
             Color.parseColor("#D7E7E3")
         )
 
@@ -555,7 +555,7 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
             val ptsLabel = if (rec.isCorrect) "+${rec.earnedPoints} điểm" else "0 điểm"
             val tvSub = TextView(ctx).apply {
                 text = "Câu ${idx + 1} · $ptsLabel · Chạm để xem cách giải"
-                setTextColor(Pal.INK_3)
+                setTextColor(com.aistudymentor.utils.ThemeColors.getColor(requireContext(), com.aistudymentor.R.color.ink_3))
                 setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Caption)
                 setPadding(0, dp(3), 0, 0)
             }
@@ -685,13 +685,13 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
         val tvUserAns = TextView(ctx).apply {
             val ua = rec.userAnswer.ifBlank { "(Đã bỏ qua / Chưa trả lời)" }
             text = "Câu trả lời của bạn: $ua"
-            setTextColor(if (rec.isCorrect) Pal.TEAL_STRONG else Pal.CORAL_STRONG)
+            setTextColor(if (rec.isCorrect) com.aistudymentor.utils.ThemeColors.getColor(requireContext(), com.aistudymentor.R.color.teal_strong) else Pal.CORAL_STRONG)
             setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Small_Bold)
         }
 
         val tvCorrectAns = TextView(ctx).apply {
             text = "✓ Đáp án đúng: $correctDisplay"
-            setTextColor(Pal.TEAL)
+            setTextColor(com.aistudymentor.utils.ThemeColors.getColor(requireContext(), com.aistudymentor.R.color.teal))
             setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Small_Bold)
             setPadding(0, dp(6), 0, 0)
         }
@@ -718,7 +718,7 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
 
         val tvSolutionHeader = TextView(ctx).apply {
             text = "📖 Cách giải đúng & Giải thích chi tiết:"
-            setTextColor(Pal.TEAL)
+            setTextColor(com.aistudymentor.utils.ThemeColors.getColor(requireContext(), com.aistudymentor.R.color.teal))
             setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Small_Bold)
         }
 
@@ -728,7 +728,7 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
 
         val tvSolutionBody = TextView(ctx).apply {
             text = initialSolutionText
-            setTextColor(Pal.INK)
+            setTextColor(com.aistudymentor.utils.ThemeColors.getColor(requireContext(), com.aistudymentor.R.color.ink))
             setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Small)
             setLineSpacing(dp(3).toFloat(), 1f)
             setPadding(0, dp(6), 0, 0)
@@ -747,7 +747,7 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
             }
             gravity = Gravity.CENTER
             text = "✨ Xem lại câu trả lời chi tiết và cách giải từ AI"
-            setTextColor(Pal.TEAL_STRONG)
+            setTextColor(com.aistudymentor.utils.ThemeColors.getColor(requireContext(), com.aistudymentor.R.color.teal_strong))
             setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Small_Bold)
             setBackgroundResource(R.drawable.bg_chat_bubble_user)
         }
@@ -793,7 +793,7 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
             } else {
                 "🔖 Lưu lại câu trả lời khó vào bộ ôn tập"
             }
-            setTextColor(Pal.TEAL)
+            setTextColor(com.aistudymentor.utils.ThemeColors.getColor(requireContext(), com.aistudymentor.R.color.teal))
             setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Small_Bold)
             setBackgroundResource(R.drawable.bg_chat_action_btn)
         }
