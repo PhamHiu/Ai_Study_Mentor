@@ -577,6 +577,9 @@ class ChatRepositoryImpl internal constructor(
         }
     }
 
+    override suspend fun claimForProcessing(messageLocalId: Long): Boolean =
+        conversationDao.claimForProcessing(messageLocalId) == 1
+
     override suspend fun saveAiAnswerAndRewardXp(
         userMessageLocalId: Long,
         aiAnswer: AiAnswerDto,
@@ -627,13 +630,17 @@ class ChatRepositoryImpl internal constructor(
             // 3. Cập nhật conversations (subject, title, updated_at, row_version + 1) + outbox CONVERSATION
             // aiAnswer.subject là nhãn tự do AI trả về (có thể là môn đại học/chuyên ngành, không chỉ 11
             // môn phổ thông) — normalizeSubjectLabel chỉ chuẩn hóa khi khớp, còn lại giữ nguyên, không ép về Toán.
-            val candidateSubject = normalizeSubjectLabel(aiAnswer.subject)
+            // Câu chào hỏi / cảm ơn trả lời tại máy giữa một hội thoại đang học ⇒ giữ nguyên môn, tên và tóm tắt cũ
+            // (không để "cảm ơn" biến hội thoại "Phương trình bậc hai" thành "Trò chuyện", môn OTHER).
+            val keepTopic = aiAnswer.suggestedTitle == ConversationTopic.TITLE_CHITCHAT &&
+                conversationDao.countMessages(conv.localId) > 2
+            val candidateSubject = if (keepTopic) "" else normalizeSubjectLabel(aiAnswer.subject)
             val resolvedSubject = candidateSubject.ifBlank { conv.subject ?: AiPrompts.detectSubject(userMsg.content) }
             // Tên hội thoại: chỉ do AI đặt dựa trên câu hỏi + câu trả lời (dòng [CHỦ ĐỀ]); đổi khi chuyển môn / chủ đề
             // khác hẳn; tên người dùng đã tự sửa (cờ khoá trong summary) thì không bao giờ bị ghi đè.
             val rawSummaryBefore = conversationDao.getSummary(conv.localId)?.summary.orEmpty()
             val titleLocked = ConversationTopic.isTitleLocked(rawSummaryBefore)
-            val newTopic = ConversationTopic.titleFromAnswer(aiAnswer.suggestedTitle, aiAnswer.answer)
+            val newTopic = if (keepTopic) null else ConversationTopic.titleFromAnswer(aiAnswer.suggestedTitle, aiAnswer.answer)
             val topicSimilarity = if (newTopic != null && !ConversationTopic.isPlaceholderTitle(conv.title)) {
                 cosineSimilarity(embedQuestionVector(newTopic), embedQuestionVector(conv.title.orEmpty()))
             } else {
@@ -669,14 +676,16 @@ class ChatRepositoryImpl internal constructor(
             )
             val firstQuestionForVector = currentSummary.lineSequence().firstOrNull()?.removePrefix("Đề bài:")?.trim()
                 ?.takeIf { it.isNotBlank() } ?: questionForSummary
-            conversationDao.upsertSummary(
-                ConversationSummaryEntity(
-                    conversationLocalId = conv.localId,
-                    // Mang theo cờ khoá tên (nếu có) — ghi lại summary không được làm mất dấu này
-                    summary = ConversationTopic.withTitleLock(packSummaryWithVector(mergedSummary, firstQuestionForVector), titleLocked),
-                    updatedAt = now
+            if (!keepTopic) {
+                conversationDao.upsertSummary(
+                    ConversationSummaryEntity(
+                        conversationLocalId = conv.localId,
+                        // Mang theo cờ khoá tên (nếu có) — ghi lại summary không được làm mất dấu này
+                        summary = ConversationTopic.withTitleLock(packSummaryWithVector(mergedSummary, firstQuestionForVector), titleLocked),
+                        updatedAt = now
+                    )
                 )
-            )
+            }
             outboxDao.enqueue(
                 entity = AppConstants.SyncEntity.CONVERSATION,
                 uid = updatedConv.uid,

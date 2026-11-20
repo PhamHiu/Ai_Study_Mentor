@@ -6,13 +6,12 @@ import javax.inject.Singleton
 
 /**
  * API CHÍNH: DeepSeek chạy trên Vilao (giao thức OpenAI-compatible, `POST /v1/chat/completions`, Bearer key).
- * Câu hỏi CHỈ VĂN BẢN đi qua khung Koog ([KoogChatClient]); câu có ẢNH/PDF dùng lại đường truyền [OpenAiProvider]
- * (Koog vision sẽ bổ sung sau). Luôn tắt "suy nghĩ" của DeepSeek để giữ tốc độ.
+ * Mọi câu (chữ hoặc kèm ảnh/PDF) đi qua đường truyền [OpenAiProvider]: stream chữ và đọc token từ gói `usage`.
+ * Luôn tắt "suy nghĩ" của DeepSeek để giữ tốc độ.
  */
 @Singleton
 class DeepSeekProvider @Inject constructor(
-    private val transport: OpenAiProvider,
-    private val koog: KoogChatClient
+    private val transport: OpenAiProvider
 ) : IAiProvider {
 
     override val providerName: String = "deepseek"
@@ -24,27 +23,11 @@ class DeepSeekProvider @Inject constructor(
         onDelta: (suspend (String) -> Unit)?
     ): AppResult<AiResultDto> {
         val targetModel = model.ifBlank { DEFAULT_MAIN_MODEL }
-        // Có tệp đính kèm ⇒ cần đọc ảnh: tạm dùng đường truyền cũ (OpenAiProvider) cho tới khi làm Koog vision.
-        if (request.attachmentBytes != null) {
-            return transport.generate(request.copy(disableThinking = true), apiKey, targetModel, onDelta)
-                .let { if (it is AppResult.Success) AppResult.Success(it.data.copy(provider = providerName)) else it }
-        }
-        // Luôn dùng streaming trực tiếp (1 lượt gọi) để chữ chảy ra ngay tức thì; các lượt gần nhất của hội thoại
-        // đã được ConversationMemoryManager ghép sẵn vào userPrompt.
-        return when (val res = koog.stream(
-            apiKey = apiKey.ifBlank { MAIN_KEY },
-            systemPrompt = request.systemPrompt,
-            userPrompt = request.userPrompt,
-            modelId = targetModel,
-            maxTokens = request.maxOutputTokens,
-            disableThinking = true,
-            onDelta = onDelta
-        )) {
-            is AppResult.Success -> AppResult.Success(
-                AiResultDto(rawText = res.data, provider = providerName, model = targetModel)
-            )
-            is AppResult.Error -> res
-        }
+        // Cùng đường truyền OpenAI-compatible cho mọi câu (có hay không có tệp đính kèm): vẫn stream chữ qua [onDelta],
+        // và đọc được gói `usage` cuối ⇒ ai_usage_logs ghi đúng input_tokens / output_tokens (Koog stream không trả token).
+        // Các lượt gần nhất của hội thoại đã được ConversationMemoryManager ghép sẵn vào userPrompt.
+        return transport.generate(request.copy(disableThinking = true), apiKey.ifBlank { MAIN_KEY }, targetModel, onDelta)
+            .let { if (it is AppResult.Success) AppResult.Success(it.data.copy(provider = providerName)) else it }
     }
 
     companion object {

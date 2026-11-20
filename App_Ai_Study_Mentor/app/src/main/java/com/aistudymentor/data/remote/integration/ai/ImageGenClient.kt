@@ -29,9 +29,9 @@ class ImageGenClient @Inject constructor() {
         .writeTimeout(30, TimeUnit.SECONDS)
         .build()
 
-    /** Tạo ảnh từ [prompt]; trả URL ảnh hoặc lỗi. */
-    suspend fun generate(prompt: String): AppResult<String> = withContext(Dispatchers.IO) {
-        val key = BuildConfig.IMAGE_API_KEY
+    /** Tạo ảnh từ [prompt] bằng khóa [apiKey] (cấu hình server, bản debug lấy `local.properties`); trả URL ảnh hoặc lỗi. */
+    suspend fun generate(prompt: String, apiKey: String): AppResult<String> = withContext(Dispatchers.IO) {
+        val key = apiKey
         if (key.isBlank()) {
             return@withContext AppResult.Error(AppConstants.ErrorCode.AI_UNAVAILABLE, "Chưa cấu hình khóa tạo ảnh.")
         }

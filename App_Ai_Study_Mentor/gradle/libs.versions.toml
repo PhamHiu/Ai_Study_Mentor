@@ -55,8 +55,6 @@ mockk = "1.14.12"
 androidxTestExtJunit = "1.3.0"
 espresso = "3.7.0"
 uiautomator = "2.3.0"
-# Khung agent AI (giữ bối cảnh / nén lịch sử) — JetBrains Koog
-koog = "1.3.0"
 
 [libraries]
 # D: danh sách Lịch sử / Bookmark / nội dung ôn tập.
@@ -149,11 +147,6 @@ androidx-fragment-testing = { group = "androidx.fragment", name = "fragment-test
 androidx-fragment-testing-manifest = { group = "androidx.fragment", name = "fragment-testing-manifest", version.ref = "fragmentKtx" }
 androidx-navigation-testing = { group = "androidx.navigation", name = "navigation-testing", version.ref = "navigation" }
 hilt-android-testing = { group = "com.google.dagger", name = "hilt-android-testing", version.ref = "hilt" }
-
-# Khung agent AI — Koog (gọi LLM qua Vilao + nén bối cảnh)
-koog-agents = { group = "ai.koog", name = "koog-agents", version.ref = "koog" }
-# Bộ HTTP client cho Koog (chạy trên engine ktor-okhttp có sẵn)
-koog-http-client-ktor = { group = "ai.koog", name = "http-client-ktor", version.ref = "koog" }
 
 
 [plugins]

@@ -94,16 +94,19 @@ class ChatViewModel @Inject constructor(
     val conversationLocalId: StateFlow<Long> = _conversationLocalId.asStateFlow()
 
     /** Chữ AI đang chảy về của hội thoại hiện tại (null/rỗng khi không có) — ChatFragment hiện thẻ trả lời tạm. */
-    val streamingText: StateFlow<String?> = kotlinx.coroutines.flow.combine(streamBus.current, _conversationLocalId) { cur, id ->
-        cur?.takeIf { it.conversationLocalId == id }?.text
+    val streamingText: StateFlow<String?> = kotlinx.coroutines.flow.combine(streamBus.streams, _conversationLocalId) { all, id ->
+        streamBus.latestFor(all, id)?.text
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     fun wasAnswerStreamed(conversationLocalId: Long, createdAt: Long): Boolean =
         streamBus.wasStreamed(conversationLocalId, createdAt)
 
-    /** Xóa thẻ streaming tạm ngay tại thời điểm RecyclerView đã render xong tin nhắn chính thức (tránh nháy ẩn/hiện). */
-    fun clearStreamingAnswer() {
-        streamBus.end()
+    /**
+     * Xóa thẻ streaming tạm ngay tại thời điểm RecyclerView đã render xong tin nhắn chính thức (tránh nháy ẩn/hiện).
+     * Chỉ bỏ luồng của các câu hỏi [answeredUserMessageIds] đã có câu trả lời, luồng của câu khác vẫn chạy tiếp.
+     */
+    fun clearStreamingAnswer(answeredUserMessageIds: Collection<Long>) {
+        streamBus.endAll(answeredUserMessageIds)
     }
 
     val conversation: StateFlow<ConversationEntity?> = _conversationLocalId

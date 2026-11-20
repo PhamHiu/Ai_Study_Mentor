@@ -7,9 +7,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Ngắt mạch cho từng model AI: khi Gemini trả 429 (hết hạn mức ngày) hay 503 (quá tải), nhớ "model này bị khóa đến giờ X"
- * để các câu hỏi sau BỎ QUA ngay thay vì mất 1 vòng mạng thất bại rồi mới chuyển bậc kế (nguyên nhân AI chậm khi hết lượt).
- * Lưu bằng SharedPreferences nên còn nguyên sau khi tắt/mở app; hết mốc thì tự thử lại (hạn mức Gemini đặt lại theo ngày).
+ * Ngắt mạch cho từng model AI: khi DeepSeek trả 429 (hết hạn mức) hay 503 (quá tải), [AiGateway] nhớ "model này bị khóa
+ * đến giờ X" để các câu hỏi sau BỎ QUA ngay, đi thẳng sang ChatGPT dự phòng thay vì mất 1 vòng mạng thất bại.
+ * Lưu bằng SharedPreferences nên còn nguyên sau khi tắt/mở app; hết mốc thì tự thử lại.
  */
 @Singleton
 class AiProviderHealth @Inject constructor(
@@ -35,13 +35,7 @@ class AiProviderHealth @Inject constructor(
         /** Khóa tối đa 6 giờ: hạn mức đặt lại theo ngày nhưng vẫn dò lại định kỳ để không bỏ lỡ lúc mở lại sớm. */
         private const val MAX_BLOCK_MS = 6 * 60 * 60 * 1000L
 
-        /** Đọc `"retryDelay": "56676s"` trong thân lỗi 429 của Gemini; không có ⇒ `null`. */
-        fun parseRetryDelayMillis(errorBody: String): Long? {
-            val match = Regex("\"retryDelay\"\\s*:\\s*\"(\\d+(?:\\.\\d+)?)s\"").find(errorBody) ?: return null
-            return (match.groupValues[1].toDouble() * 1000).toLong()
-        }
-
-        /** Khóa theo model của provider: `gemini:<model>`. */
+        /** Khóa theo model của provider: `deepseek:<model>`. */
         fun keyFor(provider: String, model: String) = "$provider:$model"
     }
 }

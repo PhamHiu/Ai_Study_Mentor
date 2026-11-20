@@ -149,7 +149,6 @@ class GetInsightsUseCaseTest {
             styleOverride: String?,
             onDelta: (suspend (String) -> Unit)?,
             onRestart: (suspend () -> Unit)?,
-            historyTurns: List<com.aistudymentor.data.remote.integration.ai.KoogChatClient.ChatTurn>,
             answerPolicyNote: String?,
             useContentModel: Boolean
         ): AppResult<AiAnswerDto> = error("Không hỏi bài")

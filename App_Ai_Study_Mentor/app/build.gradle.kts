@@ -1,4 +1,7 @@
 import java.net.URI
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
 import java.util.Properties
 
 plugins {
@@ -118,10 +121,6 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
 
-    // Khung agent AI — Koog (gọi DeepSeek/GPT qua Vilao + nén bối cảnh hội thoại)
-    implementation(libs.koog.agents)
-    implementation(libs.koog.http.client.ktor)
-
     // DI — Hilt (+ Hilt cho WorkManager)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
@@ -201,23 +200,44 @@ dependencies {
 
 }
 
-// Mermaid (vẽ sơ đồ trong khung chat) là thư viện bên thứ ba ⇒ chỉ KHAI BÁO phiên bản ở đây,
+// Mermaid (vẽ sơ đồ trong khung chat) là thư viện bên thứ ba ⇒ chỉ KHAI BÁO phiên bản + SHA-256 ở đây,
 // build tự tải về assets, không đẩy file lên git (README mục 5.2).
+// - Đã có file đúng mã băm ⇒ không cần mạng (build offline vẫn chạy).
+// - Tải ra file tạm, đúng mã băm mới thay vào ⇒ tải dở / file hỏng không bao giờ bị coi là đã có.
 abstract class DownloadMermaid : DefaultTask() {
     @get:Input abstract val version: Property<String>
+    @get:Input abstract val sha256: Property<String>
     @get:OutputFile abstract val target: RegularFileProperty
+
+    private fun hashOf(file: File): String =
+        MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") { "%02x".format(it) }
 
     @TaskAction
     fun download() {
         val file = target.get().asFile
+        val expected = sha256.get().lowercase()
+        if (file.isFile && hashOf(file) == expected) return
         file.parentFile.mkdirs()
-        URI("https://cdn.jsdelivr.net/npm/mermaid@${version.get()}/dist/mermaid.min.js").toURL()
-            .openStream().use { input -> file.outputStream().use { input.copyTo(it) } }
+        val part = File(file.parentFile, file.name + ".part")
+        val url = "https://cdn.jsdelivr.net/npm/mermaid@${version.get()}/dist/mermaid.min.js"
+        try {
+            URI(url).toURL().openStream().use { input -> part.outputStream().use { input.copyTo(it) } }
+        } catch (e: Exception) {
+            part.delete()
+            throw GradleException("Không tải được Mermaid ${version.get()} từ $url (cần mạng ở lần build đầu): ${e.message}", e)
+        }
+        val actual = hashOf(part)
+        if (actual != expected) {
+            part.delete()
+            throw GradleException("Mermaid tải về sai SHA-256 (mong đợi $expected, nhận $actual) — đã bỏ file tải về.")
+        }
+        Files.move(part.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
     }
 }
 
 val downloadMermaid = tasks.register<DownloadMermaid>("downloadMermaid") {
     version.set("10.9.1")
+    sha256.set("61b335a46df05a7ce1c98378f60e5f3e77a7fb608a1056997e8a649304a936d6")
     target.set(layout.projectDirectory.file("src/main/assets/mermaid/mermaid.min.js"))
 }
 tasks.named("preBuild") { dependsOn(downloadMermaid) }

@@ -19,7 +19,7 @@ import javax.inject.Named
 import javax.inject.Singleton
 
 /**
- * [API Phụ — Fallback ChatGPT] Nhà cung cấp dự phòng khi [GeminiProvider] gặp lỗi (HTTP 429, 500/503, timeout, sai JSON).
+ * [API Phụ — Fallback ChatGPT] Nhà cung cấp dự phòng khi [DeepSeekProvider] gặp lỗi (HTTP 429, 500/503, timeout, sai JSON).
  * Gọi API Vilao AI với model `vgpt/gpt-6.1-sol` (06, Mục 4.1 — quy tắc G1, G2, G3).
  */
 @Singleton
@@ -78,7 +78,10 @@ class OpenAiProvider @Inject constructor(
                 put("model", targetModel)
                 put("temperature", 0.2)
                 put("max_tokens", request.maxOutputTokens ?: 2048)
-                if (onDelta != null) put("stream", true)
+                if (onDelta != null) {
+                    put("stream", true)
+                    put("stream_options", JSONObject().put("include_usage", true))
+                }
                 if (request.disableThinking) put("thinking", JSONObject().put("type", "disabled"))
 
                 val messagesArray = JSONArray().apply {
@@ -203,8 +206,8 @@ class OpenAiProvider @Inject constructor(
                 val line = reader.readLine() ?: break
                 if (!line.startsWith("data:")) continue
                 val payload = line.removePrefix("data:").trim()
-                if (payload.isEmpty()) continue
-                if (payload == "[DONE]") break
+                // Vilao có thể gửi gói `usage` SAU "[DONE]" ⇒ đọc tới khi luồng đóng để không mất số token.
+                if (payload.isEmpty() || payload == "[DONE]") continue
                 val chunk = runCatching { JSONObject(payload) }.getOrNull() ?: continue
                 val text = chunk.optJSONArray("choices")?.optJSONObject(0)
                     ?.optJSONObject("delta")?.optString("content").orEmpty()

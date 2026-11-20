@@ -92,6 +92,11 @@ class AiGateway @Inject constructor(
                             "DeepSeek thất bại (code=${primaryRes.code}, http=${primaryRes.httpStatus}): ${primaryRes.message} -> Tự động chuyển sang OpenAI (ChatGPT)"
                         )
                         onFailedAttempt?.invoke(deepSeekProvider.providerName, primaryModel, primaryRes.message)
+                        // Hết hạn mức (429) / quá tải (503) ⇒ khóa model một lúc: các câu sau đi thẳng sang ChatGPT,
+                        // không mất thêm một vòng gọi thất bại.
+                        blockMillisFor(primaryRes.httpStatus)?.let { ms ->
+                            health.blockFor(AiProviderHealth.keyFor(deepSeekProvider.providerName, primaryModel), ms)
+                        }
                         lastError = primaryRes
                     }
                 }
@@ -153,6 +158,15 @@ class AiGateway @Inject constructor(
 
     companion object {
         private const val TAG = "AiGateway"
+        private const val QUOTA_BLOCK_MS = 10 * 60 * 1000L
+        private const val OVERLOAD_BLOCK_MS = 60 * 1000L
+
+        /** Thời gian khóa model theo mã HTTP lỗi; `null` ⇒ lỗi tạm thời khác, không khóa. */
+        internal fun blockMillisFor(httpStatus: Int?): Long? = when (httpStatus) {
+            429 -> QUOTA_BLOCK_MS
+            503 -> OVERLOAD_BLOCK_MS
+            else -> null
+        }
 
         /** Model DeepSeek nhẹ dùng khi model chính hết hạn mức (đã đo 16/11/2026: 3.5-flash-lite ~1,6s, 3.1-flash-lite ~3,4s). */
         val PRIMARY_EXTRA_MODELS = emptyList<String>()

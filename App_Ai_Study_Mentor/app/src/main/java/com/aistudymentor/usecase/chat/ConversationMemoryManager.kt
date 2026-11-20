@@ -1,6 +1,6 @@
 package com.aistudymentor.usecase.chat
 
-import com.aistudymentor.data.local.dao.ConversationDao
+import com.aistudymentor.data.repository.IChatRepository
 import com.aistudymentor.data.local.entity.MessageEntity
 import com.aistudymentor.data.repository.ChatRepositoryImpl
 import kotlinx.coroutines.flow.first
@@ -13,11 +13,11 @@ import javax.inject.Singleton
  */
 @Singleton
 class ConversationMemoryManager @Inject constructor(
-    private val dao: ConversationDao
+    private val chatRepository: IChatRepository
 ) {
     /** Tóm tắt + cửa sổ lượt gần nhất; `null` nếu hội thoại chưa có gì để gửi kèm. */
     suspend fun buildContext(userMsg: MessageEntity, baseSummary: String?): String? {
-        val window = dao.observeMessages(userMsg.conversationLocalId).first()
+        val window = chatRepository.observeMessages(userMsg.conversationLocalId).first()
             .filterNot { ChatRepositoryImpl.isGuardMessage(it.content) }
             .filter { it.localId != userMsg.localId && it.createdAt < userMsg.createdAt }
             .takeLast(WINDOW)

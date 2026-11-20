@@ -40,8 +40,6 @@ interface IAiRepository {
         onDelta: (suspend (String) -> Unit)? = null,
         /** Gọi khi một bậc AI lỗi giữa chừng và chuyển sang bậc kế ⇒ giao diện bỏ phần chữ đã nhận để nhận lại từ đầu. */
         onRestart: (suspend () -> Unit)? = null,
-        /** Các lượt hội thoại trước (thô) để agent Koog nén khi hội thoại dài; rỗng ⇒ không nén. */
-        historyTurns: List<com.aistudymentor.data.remote.integration.ai.KoogChatClient.ChatTurn> = emptyList(),
         /** Ghi chú trình bày theo loại câu hỏi (AnswerStylePolicy); `null` ⇒ không thêm hướng dẫn. */
         answerPolicyNote: String? = null,
         /**
@@ -131,6 +129,13 @@ interface IAiRepository {
      * @return `Pair(usedToday, maxPerDay)`
      */
     suspend fun getChatQuotaStatus(): Pair<Int, Int>
+
+    /** `true` khi đã có khóa tạo ảnh (cấu hình server, bản debug thêm `local.properties`); `false` ⇒ không nhận yêu cầu tạo ảnh. */
+    suspend fun canGenerateImage(): Boolean = false
+
+    /** Tạo ảnh minh họa từ [prompt] bằng model ảnh riêng; trả URL ảnh hoặc lỗi. */
+    suspend fun generateImage(prompt: String): AppResult<String> =
+        AppResult.Error(com.aistudymentor.utils.AppConstants.ErrorCode.AI_UNAVAILABLE, "Chưa hỗ trợ tạo ảnh.")
 }
 
 data class TranslationOutput(

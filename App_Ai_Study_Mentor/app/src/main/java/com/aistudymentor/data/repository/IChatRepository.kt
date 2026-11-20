@@ -136,6 +136,12 @@ interface IChatRepository {
     )
 
     /**
+     * Giành quyền xử lý câu hỏi: đổi `RECEIVED`/`FAILED` ⇒ `PROCESSING` trong 1 lệnh. `false` ⇒ nơi khác (SyncWorker /
+     * bấm lặp) đã nhận câu này, không gọi AI trùng / cộng XP đôi.
+     */
+    suspend fun claimForProcessing(messageLocalId: Long): Boolean
+
+    /**
      * Lưu câu trả lời AI (`AiAnswerDto`), cập nhật trạng thái câu hỏi user sang `COMPLETED`,
      * cập nhật `conversations` (môn học, tiêu đề, `updated_at`, `row_version + 1`), cập nhật `conversation_summary`,
      * cộng **+5 XP** (`xp_ledger` + `users.total_xp`) và xếp hàng `outbox` trong CÙNG 1 transaction Room (06, Mục 9.2).

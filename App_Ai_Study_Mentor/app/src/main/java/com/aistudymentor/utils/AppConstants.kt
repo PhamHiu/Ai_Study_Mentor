@@ -101,6 +101,7 @@ object AppConstants {
         const val AI_GEMINI_API_KEY = "ai.gemini_api_key"
         const val AI_DEEPSEEK_API_KEY = "ai.deepseek_api_key"
         const val AI_OPENAI_API_KEY = "ai.openai_api_key"
+        const val AI_IMAGE_API_KEY = "ai.image_api_key"          // B: khóa model tạo ảnh minh họa
         // Prompt (mặc định nằm trong AiPrompts của B)
         const val PROMPT_CHAT = "prompt.chat"
         const val PROMPT_CHAT_STEP = "prompt.chat.step"          // phong cách Từng bước

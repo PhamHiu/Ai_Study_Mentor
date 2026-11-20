@@ -556,7 +556,11 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
             if (lastMsg.sender == ChatRepositoryImpl.SENDER_AI) {
                 // Ẩn thẻ streaming tạm ngay đúng frame RecyclerView vừa gắn xong thẻ AI chính thức ⇒ không bao giờ nháy ẩn rồi hiện lại
                 b.layoutStreamingCard.isVisible = false
-                viewModel.clearStreamingAnswer()
+                viewModel.clearStreamingAnswer(
+                    messages.filter {
+                        it.sender == ChatRepositoryImpl.SENDER_USER && it.requestState == AppConstants.RequestState.COMPLETED
+                    }.map { it.localId }
+                )
             }
             if (previousCount == 0 && !justFinishedStreaming) {
                 // Khi mới bắt đầu hội thoại, giữ nguyên vị trí ở đầu trang để người dùng đọc từ trên xuống

@@ -43,7 +43,7 @@ import javax.inject.Singleton
  * 1. Chặn nội dung không phù hợp (`abuse.blocked_keywords` — F45) ⇒ `VALIDATION_ERROR`.
  * 2. Kiểm tra quota trong ngày (`ai_usage_logs` hôm nay so với `quota.*`) ⇒ `QUOTA_EXCEEDED`.
  * 3. Dựng prompt từ `app_settings` (hoặc `AiPrompts`) + hồ sơ học sinh (`education_level`, `explanation_style`).
- * 4. Gọi `AiGateway` (Gemini ⇒ lỗi chuyển sang OpenAI). Cả 2 cùng lỗi ⇒ trả `AI_UNAVAILABLE` / `NETWORK`
+ * 4. Gọi `AiGateway` (DeepSeek ⇒ lỗi chuyển sang ChatGPT). Cả 2 cùng lỗi ⇒ trả `AI_UNAVAILABLE` / `NETWORK`
  *    (KHÔNG trả dữ liệu mẫu — câu trả lời giả làm học sinh tưởng AI trả lời sai; 06, Mục 11.2).
  * 5. Ghi `ai_usage_logs` + `outboxDao.enqueue(SyncEntity.AI_USAGE, ...)` trong cùng 1 transaction Room rồi hẹn đồng bộ.
  */
@@ -58,6 +58,7 @@ class AiRepositoryImpl @Inject constructor(
     private val pdfRasterizer: com.aistudymentor.data.remote.integration.ai.PdfRasterizer,
     private val contentExtractor: com.aistudymentor.data.remote.integration.ai.AttachmentContentExtractor,
     private val onDeviceTranslator: com.aistudymentor.data.remote.integration.ai.OnDeviceTranslator,
+    private val imageGenClient: com.aistudymentor.data.remote.integration.ai.ImageGenClient,
     private val outboxDao: OutboxDao,
     private val configRepository: IConfigRepository,
     private val syncScheduler: SyncScheduler,
@@ -191,7 +192,6 @@ class AiRepositoryImpl @Inject constructor(
         styleOverride: String?,
         onDelta: (suspend (String) -> Unit)?,
         onRestart: (suspend () -> Unit)?,
-        historyTurns: List<com.aistudymentor.data.remote.integration.ai.KoogChatClient.ChatTurn>,
         answerPolicyNote: String?,
         useContentModel: Boolean
     ): AppResult<AiAnswerDto> {
@@ -206,9 +206,10 @@ class AiRepositoryImpl @Inject constructor(
         )?.let { return it }
 
         // 3. Đọc hồ sơ & tải đính kèm (ảnh/PDF đã được nén tối ưu) & dựng prompt
-        // AI1: đọc chữ trong tệp trên máy (có cache). Đủ chữ ⇒ gửi VĂN BẢN cho DeepSeek (nhanh, rẻ); không đủ ⇒ ChatGPT nhìn ảnh.
+        // AI1: đọc chữ trong tệp trên máy (có cache) để gửi KÈM ảnh, không thay ảnh: đề "như hình vẽ" cần AI nhìn hình,
+        // và OCR có thể đọc sai ký hiệu (x² ⇒ x2). Ảnh luôn đi theo nên ChatGPT dự phòng cũng nhìn được.
         val extractedText = attachmentPath?.let { runCatching { contentExtractor.extract(it) }.getOrNull() }
-        val attachment = if (extractedText != null) null else loadAttachment(attachmentPath)
+        val attachment = loadAttachment(attachmentPath)
         val profile = profileDao.get()
         val styleForPrompt = styleOverride ?: profile?.explanationStyle
         // Mỗi phong cách một khóa prompt riêng trên server; chưa có thì dùng khóa chung `prompt.chat`, rồi mặc định trong ChatStylePrompts.
@@ -224,7 +225,9 @@ class AiRepositoryImpl @Inject constructor(
             educationLevel = profile?.educationLevel,
             explanationStyle = styleOverride ?: profile?.explanationStyle,
             conversationSummary = conversationSummary,
-            question = if (extractedText != null) question + "\n\n[Nội dung đọc từ tệp đính kèm của học sinh]\n" + extractedText else question,
+            question = if (extractedText != null) {
+                question + "\n\n[Chữ máy tự đọc từ tệp đính kèm — có thể sai ký hiệu (vd x² thành x2); ưu tiên nhìn ảnh / tệp]\n" + extractedText
+            } else question,
             hasAttachment = attachment != null || extractedText != null,
             answerPolicyNote = answerPolicyNote,
             learnerContext = buildLearnerContext(profile)
@@ -237,14 +240,13 @@ class AiRepositoryImpl @Inject constructor(
             attachmentBytes = attachment?.first,
             attachmentMimeType = attachment?.second,
             expectJson = false, // Tắt chế độ mong đợi JSON vì prompt mới cấm xuất JSON
-            // Trần token đầu ra theo phong cách ⇒ AI không viết dài quá mức cần (gồm cả token suy nghĩ của Gemini 3.x nên để dư: ngắn gọn 1500 · từng bước 2500 · chi tiết 3000).
+            // Trần token đầu ra theo phong cách ⇒ AI không viết dài quá mức cần (để dư một chút: ngắn gọn 1500 · từng bước 2500 · chi tiết 3000).
             maxOutputTokens = when (effectiveStyle) {
                 AppConstants.ExplanationStyle.CONCISE -> 1500
                 AppConstants.ExplanationStyle.EXAMPLE -> 3000
                 else -> 2500
             },
-            rawQuestion = question,
-            historyTurns = historyTurns
+            rawQuestion = question
         )
 
         // 4 & 5. Gọi AI và ghi nhật ký (kèm kiểm duyệt đầu ra Tầng 2 & 3)
@@ -483,6 +485,16 @@ class AiRepositoryImpl @Inject constructor(
         val usedToday = aiUsageDao.countSince(CHAT_QUOTA_FEATURES, DateUtils.startOfTodayMillis())
         return usedToday to maxQuota
     }
+
+    override suspend fun canGenerateImage(): Boolean = imageApiKey().isNotBlank()
+
+    override suspend fun generateImage(prompt: String): AppResult<String> =
+        imageGenClient.generate(prompt, imageApiKey())
+
+    /** Khóa tạo ảnh: cấu hình server `ai.image_api_key`; bản debug được dùng thêm `local.properties` (giống khóa chat). */
+    private suspend fun imageApiKey(): String =
+        configRepository.getString(ConfigKey.AI_IMAGE_API_KEY)?.takeIf { it.isNotBlank() }
+            ?: if (BuildConfig.DEBUG) BuildConfig.IMAGE_API_KEY else ""
 
     // ── Nội bộ: kiểm tra từ cấm, quota, đọc khóa AI và ghi log ───────────
 
@@ -731,7 +743,7 @@ class AiRepositoryImpl @Inject constructor(
         }
 
     /**
-     * Gọi `AiGateway` (Gemini ⇒ lỗi chuyển OpenAI) trong giới hạn thời gian tổng.
+     * Gọi `AiGateway` (DeepSeek ⇒ lỗi chuyển ChatGPT) trong giới hạn thời gian tổng.
      * Chỉ ghi `ai_usage_logs` cho các lần THẤT BẠI; lần thành công do hàm gọi tự ghi
      * (để bộ câu hỏi sinh nhiều lô song song chỉ tính 1 lượt quota).
      */
@@ -751,7 +763,7 @@ class AiRepositoryImpl @Inject constructor(
             ?.takeIf { it.isNotBlank() }
             ?: if (BuildConfig.DEBUG) BuildConfig.OPENAI_API_KEY else ""
 
-        val finalGeminiKey = (when {
+        val primaryKey = (when {
             vision && BuildConfig.DEEPSEEK_KEY_CONTENT.isNotBlank() -> BuildConfig.DEEPSEEK_KEY_CONTENT
             else -> deepSeekKey
         }).ifBlank {
@@ -772,12 +784,12 @@ class AiRepositoryImpl @Inject constructor(
             ?.takeIf { it.isNotBlank() }
             ?: com.aistudymentor.data.remote.integration.ai.OpenAiProvider.DEFAULT_OPENAI_VILAO_MODEL
 
-        // Thời gian tổng PHẢI lớn hơn thời gian chờ Gemini + OpenAI cộng lại, nếu không OpenAI dự phòng
-        // không bao giờ kịp chạy (lỗi cũ: tổng 20s < Gemini 25s ⇒ luôn rơi vào dữ liệu mẫu).
+        // Thời gian tổng PHẢI lớn hơn thời gian chờ DeepSeek + ChatGPT cộng lại, nếu không ChatGPT dự phòng
+        // không bao giờ kịp chạy (tổng nhỏ hơn thời gian chờ bậc đầu ⇒ không bao giờ tới bậc dự phòng).
         return withTimeoutOrNull(TOTAL_AI_TIMEOUT_MS) {
             aiGateway.executeWithFallback(
                 request = request,
-                primaryApiKey = finalGeminiKey,
+                primaryApiKey = primaryKey,
                 primaryModel0 = roleModel,
                 openAiApiKey = finalOpenAiKey,
                 openAiModel = fallbackModel,
@@ -809,6 +821,7 @@ class AiRepositoryImpl @Inject constructor(
         errorMessage: String?
     ) {
         val now = System.currentTimeMillis()
+        android.util.Log.i("AiUsage", "$feature · $provider/$model · $status · input=$inputTokens output=$outputTokens")
         db.withTransaction {
             val log = AiUsageLogEntity(
                 feature = feature,
@@ -877,7 +890,7 @@ class AiRepositoryImpl @Inject constructor(
         /** Số câu tối đa mỗi lần gọi AI khi sinh câu hỏi; nhiều hơn thì chia lô chạy song song. */
         const val QUESTION_BATCH_SIZE = 5
 
-        /** Thời gian tổng cho 1 lệnh gọi AI = Gemini (≈ 23s tối đa) + OpenAI dự phòng (≈ 28s tối đa). */
+        /** Thời gian tổng cho 1 lệnh gọi AI = DeepSeek (≈ 23s tối đa) + ChatGPT dự phòng (≈ 28s tối đa). */
         const val TOTAL_AI_TIMEOUT_MS = 55_000L
 
         const val AI_UNAVAILABLE_MESSAGE = "AI đang bận hoặc mạng chậm, vui lòng bấm Thử lại sau ít giây."
