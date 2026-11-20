@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A: phần đã tải của thanh tải splash (prototype .au-load i — màu biến au-btn). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <corners android:radius="9dp" />
+    <gradient android:angle="350" android:startColor="@color/au_btn_start" android:endColor="@color/au_btn_end" />
+</shape>

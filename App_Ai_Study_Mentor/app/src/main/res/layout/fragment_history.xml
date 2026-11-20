@@ -1,13 +1,85 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent">
-
-    <TextView
-        android:id="@+id/tvTitle"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:text="@string/nav_history"
-        android:textAppearance="?attr/textAppearanceHeadlineSmall" />
-</FrameLayout>
+<!-- Prototype m-history: appbar, search, tabs, chips, compact list / subject grid. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@color/bg">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingHorizontal="14dp" android:paddingTop="6dp" android:paddingBottom="10dp"
+        android:gravity="center_vertical" android:orientation="horizontal">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:orientation="vertical" android:layout_marginEnd="10dp">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/history_title" android:textColor="@color/ink"
+                android:fontFamily="sans-serif-medium" android:textStyle="bold" android:textSize="17sp" />
+            <TextView android:id="@+id/tvLibraryCount" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginTop="2dp"
+                android:textColor="@color/ink_3" android:textSize="11.5sp" />
+        </LinearLayout>
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/btnBookmarks" android:layout_width="48dp" android:layout_height="48dp"
+            android:padding="14dp" android:background="@drawable/bg_icon_button"
+            android:contentDescription="@string/history_bookmarks" app:srcCompat="@drawable/ic_chat_bookmark"
+            app:tint="@color/ink" />
+    </LinearLayout>
+    <com.google.android.material.textfield.TextInputLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginHorizontal="18dp" android:layout_marginTop="4dp"
+        android:hint="@string/history_search_hint" app:hintEnabled="false"
+        app:boxBackgroundMode="outline" app:boxBackgroundColor="@color/surface"
+        app:boxCornerRadiusTopStart="14dp" app:boxCornerRadiusTopEnd="14dp"
+        app:boxCornerRadiusBottomStart="14dp" app:boxCornerRadiusBottomEnd="14dp"
+        app:boxStrokeColor="@color/history_search_stroke" app:boxStrokeWidth="1dp"
+        app:startIconDrawable="@drawable/ic_history_search" app:startIconTint="@color/ink_3"
+        app:endIconMode="clear_text" app:endIconTint="@color/ink_3">
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/edtSearch" android:layout_width="match_parent" android:layout_height="48dp"
+            android:hint="@string/history_search_hint" android:textSize="13sp"
+            android:textColor="@color/ink" android:textColorHint="@color/ink_3"
+            android:paddingVertical="0dp" android:inputType="text"
+            android:singleLine="true" android:imeOptions="actionSearch" />
+    </com.google.android.material.textfield.TextInputLayout>
+    <RadioGroup android:id="@+id/historyTabs" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginHorizontal="18dp"
+        android:layout_marginTop="16dp" android:orientation="horizontal" android:padding="4dp"
+        android:background="@drawable/bg_history_tabs">
+        <RadioButton android:id="@+id/tabAll" android:layout_width="0dp" android:layout_height="48dp"
+            android:layout_weight="1" android:button="@null" android:gravity="center"
+            android:background="@drawable/bg_history_tab" android:textColor="@color/history_tab_text"
+            android:text="@string/history_tab_all" android:textSize="12.5sp" android:fontFamily="sans-serif-medium" />
+        <RadioButton android:id="@+id/tabBookmarks" android:layout_width="0dp" android:layout_height="48dp"
+            android:layout_weight="1" android:button="@null" android:gravity="center"
+            android:background="@drawable/bg_history_tab" android:textColor="@color/history_tab_text"
+            android:text="@string/history_bookmarks" android:textSize="12.5sp" android:fontFamily="sans-serif-medium" />
+        <RadioButton android:id="@+id/tabSubjects" android:layout_width="0dp" android:layout_height="48dp"
+            android:layout_weight="1" android:button="@null" android:gravity="center"
+            android:background="@drawable/bg_history_tab" android:textColor="@color/history_tab_text"
+            android:text="@string/history_tab_subjects" android:textSize="12.5sp" android:fontFamily="sans-serif-medium" />
+    </RadioGroup>
+    <HorizontalScrollView android:id="@+id/subjectFilters" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="12dp"
+        android:scrollbars="none" android:fillViewport="false">
+        <com.google.android.material.chip.ChipGroup android:id="@+id/chipSubjects"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:paddingHorizontal="18dp" app:singleLine="true" app:singleSelection="true"
+            app:selectionRequired="true" app:chipSpacingHorizontal="8dp" />
+    </HorizontalScrollView>
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:layout_marginHorizontal="18dp"
+        android:layout_marginTop="12dp" android:layout_marginBottom="16dp">
+        <com.google.android.material.card.MaterialCardView android:id="@+id/listCard"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            app:cardBackgroundColor="@color/surface" app:cardCornerRadius="18dp"
+            app:cardElevation="0dp" app:strokeWidth="1dp" app:strokeColor="@color/line">
+            <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvHistory"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:paddingHorizontal="14dp" android:paddingVertical="2dp" android:clipToPadding="false" />
+        </com.google.android.material.card.MaterialCardView>
+        <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvSubjects"
+            android:layout_width="match_parent" android:layout_height="match_parent"
+            android:visibility="gone" android:clipToPadding="false" />
+        <include android:id="@+id/stateLoading" layout="@layout/view_state_loading" />
+        <include android:id="@+id/stateEmpty" layout="@layout/view_state_empty" />
+        <include android:id="@+id/stateError" layout="@layout/view_state_error" />
+    </FrameLayout>
+</LinearLayout>

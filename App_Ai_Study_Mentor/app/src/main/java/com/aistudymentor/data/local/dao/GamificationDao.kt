@@ -2,6 +2,7 @@ package com.aistudymentor.data.local.dao
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import androidx.room.Upsert
@@ -50,5 +51,33 @@ interface GamificationDao {
     @Query("SELECT * FROM user_level_rewards")
     fun observeUserRewards(): Flow<List<UserLevelRewardEntity>>
 
-    // ── D: thêm truy vấn ở đây ──
+    // ── D: XP · streak · phần thưởng ──
+    @Query("SELECT COUNT(*) FROM level_rewards")
+    suspend fun countLevelRewards(): Int
+
+    /** Bootstrap chỉ thêm khi danh mục trống; không ghi đè cấu hình hiện có. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertDefaultLevelRewards(rewards: List<LevelRewardEntity>)
+
+    @Query("SELECT * FROM user_level_rewards ORDER BY reward_id")
+    suspend fun getUserRewards(): List<UserLevelRewardEntity>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM xp_ledger WHERE source_type = :type AND source_ref_uid = :ref)")
+    suspend fun hasXp(type: String, ref: String): Boolean
+
+    @Query("SELECT EXISTS(SELECT 1 FROM xp_ledger WHERE source_type = :type AND source_ref_uid = :ref AND created_at >= :start AND created_at < :end)")
+    suspend fun hasXpBetween(type: String, ref: String, start: Long, end: Long): Boolean
+
+    @Query("SELECT DISTINCT date(created_at / 1000, 'unixepoch', '+7 hours') FROM xp_ledger WHERE xp_amount > 0 ORDER BY 1")
+    suspend fun getActiveDates(): List<String>
+
+    @Query("SELECT * FROM level_rewards WHERE level_required <= :level ORDER BY level_required, reward_id")
+    suspend fun getRewardsThroughLevel(level: Int): List<LevelRewardEntity>
+
+    @Query("SELECT * FROM level_rewards WHERE reward_id = :rewardId")
+    suspend fun findReward(rewardId: Long): LevelRewardEntity?
+
+    @Query("SELECT * FROM user_level_rewards WHERE reward_id = :rewardId")
+    suspend fun findUserReward(rewardId: Long): UserLevelRewardEntity?
+
 }

@@ -16,6 +16,8 @@ import com.aistudymentor.sync.SyncScheduler
 import com.aistudymentor.utils.AppConstants
 import com.aistudymentor.utils.AppConstants.AttemptStatus
 import com.aistudymentor.utils.AppResult
+import android.util.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import javax.inject.Inject
@@ -27,14 +29,23 @@ import javax.inject.Inject
  * - `game`: game / màn / câu hỏi không sửa sau khi tạo ⇒ gửi 1 lần, version 1.
  * - `attempt`: chỉ vào Outbox khi đã nộp; sửa sau khi nộp (tích "Cần ghi nhớ") ⇒ `row_version + 1`.
  */
-class GameRepositoryImpl @Inject constructor(
+class GameRepositoryImpl internal constructor(
     private val db: AppDatabase,
     private val gameDao: GameDao,
     private val attemptDao: AttemptDao,
     private val conversationDao: ConversationDao,
     private val outboxDao: OutboxDao,
-    private val syncScheduler: SyncScheduler
+    private val scheduleSync: () -> Unit
 ) : IGameRepository {
+    @Inject constructor(db: AppDatabase, gameDao: GameDao, attemptDao: AttemptDao,
+        conversationDao: ConversationDao, outboxDao: OutboxDao, syncScheduler: SyncScheduler
+    ) : this(db, gameDao, attemptDao, conversationDao, outboxDao, syncScheduler::enqueue)
+
+    private fun enqueueAfterCommit() {
+        try { scheduleSync() }
+        catch (e: CancellationException) { throw e }
+        catch (e: Exception) { Log.w("Game", "Dữ liệu đã lưu, chưa hẹn được backup", e) }
+    }
 
     // ── Đọc ──
 
@@ -78,7 +89,7 @@ class GameRepositoryImpl @Inject constructor(
         } catch (e: Exception) {
             return AppResult.Error(AppConstants.ErrorCode.UNKNOWN, "Không lưu được trò chơi, vui lòng thử lại")
         }
-        syncScheduler.enqueue()
+        enqueueAfterCommit()
         return AppResult.Success(saved)
     }
 
@@ -109,7 +120,7 @@ class GameRepositoryImpl @Inject constructor(
         } catch (e: Exception) {
             return AppResult.Error(AppConstants.ErrorCode.UNKNOWN, "Không xóa được trò chơi, vui lòng thử lại")
         }
-        if (deleted) syncScheduler.enqueue()
+        if (deleted) enqueueAfterCommit()
         return AppResult.Success(Unit)
     }
 
@@ -118,14 +129,15 @@ class GameRepositoryImpl @Inject constructor(
     override suspend fun findInProgressAttempt(quizLocalId: Long): QuizAttemptEntity? =
         attemptDao.findInProgress(quizLocalId)
 
-    override suspend fun startAttempt(quizLocalId: Long): QuizAttemptEntity {
+    override suspend fun startAttempt(quizLocalId: Long): QuizAttemptEntity = db.withTransaction {
+        attemptDao.findInProgress(quizLocalId)?.let { return@withTransaction it }
         val attempt = QuizAttemptEntity(
             quizLocalId = quizLocalId,
             status = AttemptStatus.IN_PROGRESS,
             startedAt = System.currentTimeMillis()
         )
         val localId = attemptDao.insertAttempt(attempt)
-        return attempt.copy(localId = localId)
+        attempt.copy(localId = localId)
     }
 
     override suspend fun getAttempt(attemptLocalId: Long): QuizAttemptEntity? = attemptDao.getAttempt(attemptLocalId)
@@ -133,9 +145,12 @@ class GameRepositoryImpl @Inject constructor(
     override suspend fun getAnswers(attemptLocalId: Long): List<QuizAnswerEntity> = attemptDao.getAnswers(attemptLocalId)
 
     override suspend fun saveAnswer(answer: QuizAnswerEntity) {
-        // Giữ lựa chọn "Cần ghi nhớ" đã tích trước đó khi người dùng sửa câu trả lời (Exam cho sửa trước khi nộp)
-        val old = attemptDao.findAnswer(answer.attemptLocalId, answer.questionLocalId)
-        attemptDao.upsertAnswer(answer.copy(needRemember = answer.needRemember || old?.needRemember == true))
+        db.withTransaction {
+            val attempt = checkNotNull(attemptDao.getAttempt(answer.attemptLocalId)) { "Lượt làm không tồn tại." }
+            check(attempt.status == AttemptStatus.IN_PROGRESS) { "Bài đã nộp, không sửa được câu trả lời." }
+            val old = attemptDao.findAnswer(answer.attemptLocalId, answer.questionLocalId)
+            attemptDao.upsertAnswer(answer.copy(needRemember = answer.needRemember || old?.needRemember == true))
+        }
     }
 
     override suspend fun hasDoneAttempt(quizLocalId: Long, exceptAttemptLocalId: Long): Boolean =
@@ -151,7 +166,7 @@ class GameRepositoryImpl @Inject constructor(
         attemptLocalId: Long,
         score: Double,
         isXpRewarded: Boolean,
-        xpEarned: Int,
+        xpEarned: Int?,
         completedAt: Long
     ): AppResult<QuizAttemptEntity> {
         val result: QuizAttemptEntity? = try {
@@ -161,20 +176,29 @@ class GameRepositoryImpl @Inject constructor(
                 val done = attempt.copy(
                     status = AttemptStatus.DONE,
                     score = score,
-                    isXpRewarded = isXpRewarded,
+                    isXpRewarded = isXpRewarded && !attemptDao.hasRewardedAttempt(attempt.quizLocalId, attemptLocalId),
                     xpEarned = xpEarned,
-                    completedAt = completedAt
+                    completedAt = completedAt,
+                    rowVersion = Math.addExact(attempt.rowVersion, 1)
                 )
                 attemptDao.updateAttempt(done)
                 outboxDao.enqueue(AppConstants.SyncEntity.ATTEMPT, done.uid, done.rowVersion, now = completedAt)
                 done
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             return AppResult.Error(AppConstants.ErrorCode.UNKNOWN, "Không lưu được bài làm, vui lòng thử lại")
         }
         if (result == null) return AppResult.Error(AppConstants.ErrorCode.NO_DATA, "Không tìm thấy lượt làm bài")
 
-        syncScheduler.enqueue()
+        try {
+            enqueueAfterCommit()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("Game", "Bài làm đã lưu, chưa hẹn được backup", e)
+        }
         return AppResult.Success(result)
     }
 
@@ -203,7 +227,7 @@ class GameRepositoryImpl @Inject constructor(
         } catch (e: Exception) {
             return AppResult.Error(AppConstants.ErrorCode.UNKNOWN, "Không lưu được đánh dấu, vui lòng thử lại")
         }
-        if (queued) syncScheduler.enqueue()
+        if (queued) enqueueAfterCommit()
         return AppResult.Success(Unit)
     }
 

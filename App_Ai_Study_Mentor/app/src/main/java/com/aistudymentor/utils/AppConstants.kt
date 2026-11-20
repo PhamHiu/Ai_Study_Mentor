@@ -63,6 +63,17 @@ object AppConstants {
         const val GAME = "game"; const val PRACTICE = "practice"; const val INSIGHT = "insight"
     }
     object Xp       { const val CHAT = 5; const val PRACTICE_PER_CORRECT = 5; const val REVIEW = 2; const val RETAKE = 2 }
+    /** D: nguồn xp_ledger, dùng chung cho B/C/D (06, Mục 6.1; README, Mục 3.1). */
+    object XpSourceType {
+        const val CHAT = "chat"
+        const val PRACTICE = "practice"
+        const val QUIZ = "quiz"
+        const val REVIEW = "review"
+        const val RETAKE = "retake"
+        val ALL = listOf(CHAT, PRACTICE, QUIZ, REVIEW, RETAKE)
+    }
+    /** D: trạng thái user_level_rewards (06, Mục 6.1). */
+    object RewardStatus { const val UNCLAIMED = "unclaimed"; const val CLAIMED = "claimed" }
     // ── C: game · làm bài ──
     /** Trạng thái lượt làm bài — `quiz_attempts.status`. */
     object AttemptStatus { const val IN_PROGRESS = "IN_PROGRESS"; const val DONE = "DONE" }
@@ -115,7 +126,10 @@ object AppConstants {
     }
     object Sync     { const val MAX_RETRY = 5; const val PUSH_BATCH = 100; const val PULL_LIMIT = 200; const val WORK_NAME = "sync" }
     object NavArgs {
+        const val OPEN_CAMERA = "openCamera"
         const val CONVERSATION_LOCAL_ID = "conversationLocalId"; const val GAME_ID = "gameId"
         const val QUIZ_ID = "quizId"; const val ATTEMPT_LOCAL_ID = "attemptLocalId"
+        // D → C: chủ đề gợi ý từ nhận xét, chỉ mở form, chưa gọi AI tạo game.
+        const val SUGGESTED_GAME_TOPIC = "suggestedGameTopic"
     }
 }

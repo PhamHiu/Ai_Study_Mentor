@@ -146,10 +146,6 @@ class ObserveMessagesUseCase @Inject constructor(
     suspend fun getStudentDisplayName(): String =
         chatRepository.getStudentDisplayName()
 
-    /** Cộng XP và xếp hàng đồng bộ khi hoàn thành bài luyện tập. */
-    suspend fun savePracticeResultXp(quizLocalId: Long, xpEarned: Int): AppResult<Boolean> =
-        chatRepository.savePracticeResultXp(quizLocalId, xpEarned)
-
     /** Kích hoạt đồng bộ ngay lập tức. */
     fun triggerManualSync() {
         chatRepository.triggerManualSync()

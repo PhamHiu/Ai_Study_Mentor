@@ -294,6 +294,11 @@ class AiRepositoryImpl @Inject constructor(
     }
 
     override suspend fun insight(statsSummary: String): AppResult<InsightDto> {
+        if (statsSummary.isBlank()) return AppResult.Error(ErrorCode.VALIDATION, "Thiếu số liệu tiến độ.")
+        checkBlockedKeywords(statsSummary)?.let { return it }
+        // Insight dùng hạn mức AI văn bản sẵn có; không tạo quota/config riêng ở phần D.
+        checkQuota(CHAT_QUOTA_FEATURES, ConfigKey.QUOTA_CHAT_PER_DAY,
+            AppConstants.Defaults.CHAT_PER_DAY)?.let { return it }
         val profile = profileDao.get()
         val promptTemplate = configRepository.getString(ConfigKey.PROMPT_INSIGHT)
         val (systemPrompt, userPrompt) = AiPrompts.buildInsightPrompt(
@@ -311,7 +316,11 @@ class AiRepositoryImpl @Inject constructor(
         return executeAndLog(
             feature = AppConstants.AiFeature.INSIGHT,
             request = request,
-            parser = { raw -> json.decodeFromString<InsightDto>(raw) }
+            parser = { raw ->
+                json.decodeFromString<InsightDto>(extractJsonPayload(raw)).also {
+                    require(it.summary.isNotBlank()) { "Nhận xét AI thiếu tổng quan" }
+                }
+            }
         )
     }
 
@@ -691,7 +700,7 @@ class AiRepositoryImpl @Inject constructor(
     }
 
     private companion object {
-        val CHAT_QUOTA_FEATURES = listOf(AppConstants.AiFeature.CHAT, AppConstants.AiFeature.ENHANCE)
+        val CHAT_QUOTA_FEATURES = listOf(AppConstants.AiFeature.CHAT, AppConstants.AiFeature.ENHANCE, AppConstants.AiFeature.INSIGHT)
         val GAME_QUOTA_FEATURES = listOf(AppConstants.AiFeature.GAME, AppConstants.AiFeature.PRACTICE)
         val DEFAULT_BLOCKED_WORDS = listOf("hack", "cheat", "bạo lực", "chửi thề", "18+", "đánh bạc", "đồ ngu", "ngu dốt", "đm", "vcl", "fuck", "shit")
 

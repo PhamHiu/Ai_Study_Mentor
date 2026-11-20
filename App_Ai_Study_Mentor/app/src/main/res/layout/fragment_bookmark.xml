@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@color/bg">
+    <com.google.android.material.appbar.MaterialToolbar android:id="@+id/toolbar" style="@style/Widget.PartD.Toolbar"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        app:title="@string/history_bookmark_title" app:navigationIcon="@drawable/ic_arrow_back"
+        app:navigationContentDescription="@string/action_back" />
+    <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginHorizontal="18dp" android:layout_marginBottom="10dp"
+        style="@style/Widget.PartD.Card" app:cardBackgroundColor="@color/sun_soft" app:strokeWidth="0dp">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="12dp"
+            style="@style/TextAppearance.PartD.Small" android:textColor="@color/sun_strong" android:text="@string/d_bookmark_hint"/>
+    </com.google.android.material.card.MaterialCardView>
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvMessages"
+            android:layout_width="match_parent" android:layout_height="match_parent"
+            android:clipToPadding="false" android:paddingBottom="16dp" />
+        <include android:id="@+id/stateLoading" layout="@layout/view_state_loading" />
+        <include android:id="@+id/stateEmpty" layout="@layout/view_state_empty" />
+        <include android:id="@+id/stateError" layout="@layout/view_state_error" />
+    </FrameLayout>
+</LinearLayout>

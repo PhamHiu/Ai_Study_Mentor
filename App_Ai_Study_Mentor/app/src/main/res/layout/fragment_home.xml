@@ -1,94 +1,82 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="#0A1514"
-    android:fillViewport="true">
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="20dp">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="MENU TEST PHẦN B (TẠM THỜI)"
-            android:textColor="#6F8C87"
-            android:textSize="11.5sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="16dp"
-            android:text="Hỏi AI &amp; Hội thoại (08 → 13)"
-            android:textColor="#E2F1EE"
-            android:textSize="18sp"
-            android:textStyle="bold" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnOpenChat"
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:layout_marginBottom="10dp"
-            android:backgroundTint="#123E39"
-            android:gravity="start|center_vertical"
-            android:text="08, 10, 12, 13 · Đặt câu hỏi &amp; Hội thoại AI"
-            android:textAllCaps="false"
-            android:textColor="#5EEAD4"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            app:cornerRadius="12dp"
-            app:strokeColor="#2DD4BF"
-            app:strokeWidth="1dp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnOpenDuplicate"
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:layout_marginBottom="10dp"
-            android:backgroundTint="#11201E"
-            android:gravity="start|center_vertical"
-            android:text="09 · Phát hiện câu hỏi trùng"
-            android:textAllCaps="false"
-            android:textColor="#E2F1EE"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            app:cornerRadius="12dp"
-            app:strokeColor="#25413D"
-            app:strokeWidth="1dp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnOpenPractice"
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:layout_marginBottom="10dp"
-            android:backgroundTint="#11201E"
-            android:gravity="start|center_vertical"
-            android:text="11 · Tạo luyện tập từ hội thoại"
-            android:textAllCaps="false"
-            android:textColor="#E2F1EE"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            app:cornerRadius="12dp"
-            app:strokeColor="#25413D"
-            app:strokeWidth="1dp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnOpenHistory"
-            android:layout_width="match_parent"
-            android:layout_height="46dp"
-            android:layout_marginTop="8dp"
-            android:backgroundTint="#162926"
-            android:text="14, 15, 16 · Lịch sử &amp; Thư viện"
-            android:textAllCaps="false"
-            android:textColor="#A2BCB7"
-            android:textSize="13sp"
-            app:cornerRadius="12dp" />
-
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@color/bg">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingHorizontal="18dp" android:paddingTop="6dp" android:paddingBottom="10dp">
+        <TextView android:id="@+id/btnProfile" android:layout_width="48dp" android:layout_height="48dp" android:gravity="center" android:background="@drawable/bg_d_avatar" android:textColor="@color/d_avatar_ink" android:textSize="18sp" android:textStyle="bold" android:contentDescription="@string/home_open_profile" android:clickable="true" android:focusable="true"/>
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginStart="12dp">
+            <TextView  style="@style/TextAppearance.PartD.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/d_home_greeting" />
+            <TextView android:id="@+id/tvDisplayName" style="@style/TextAppearance.PartD.Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/nav_home" />
+        </LinearLayout>
     </LinearLayout>
-</ScrollView>
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <androidx.core.widget.NestedScrollView android:id="@+id/scrollContent" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" android:clipToPadding="false">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="18dp" android:paddingTop="4dp" android:paddingBottom="22dp" android:focusableInTouchMode="true" android:descendantFocusability="beforeDescendants">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp" android:background="@drawable/bg_d_xp">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:orientation="vertical" android:layout_weight="1">
+                            <TextView  style="@style/TextAppearance.PartD.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/home_current_level" android:textColor="@color/on_teal"/>
+                            <TextView android:id="@+id/tvLevel" style="@style/TextAppearance.PartD.Value" android:layout_width="match_parent" android:layout_height="wrap_content"  android:textSize="28sp" android:textColor="@color/on_teal" android:layout_marginTop="4dp"/>
+                        </LinearLayout>
+                        <com.google.android.material.button.MaterialButton android:id="@+id/btnRewards" style="@style/Widget.PartD.Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/reward_short_title" android:layout_marginStart="8dp" android:textColor="@color/on_teal" app:icon="@drawable/ic_d_gift" app:iconTint="@color/on_teal" app:backgroundTint="#29FFFFFF" android:paddingHorizontal="10dp"/>
+                    </LinearLayout>
+                    <TextView android:id="@+id/tvTotalXp" style="@style/TextAppearance.PartD.Body" android:layout_width="match_parent" android:layout_height="wrap_content"  android:textColor="@color/on_teal" android:layout_marginTop="6dp"/>
+                    <com.google.android.material.progressindicator.LinearProgressIndicator android:id="@+id/progressXp" app:trackStopIndicatorSize="0dp" app:indicatorTrackGapSize="0dp" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" app:indicatorColor="@color/sun" app:trackColor="#40FFFFFF" app:trackCornerRadius="4dp" app:trackThickness="6dp"/>
+                    <TextView android:id="@+id/tvLevelProgress" style="@style/TextAppearance.PartD.Small" android:layout_width="match_parent" android:layout_height="wrap_content"  android:textColor="@color/on_teal" android:layout_marginTop="8dp"/>
+                    <TextView android:id="@+id/tvNextLevel" style="@style/TextAppearance.PartD.Small" android:layout_width="match_parent" android:layout_height="wrap_content"  android:textColor="@color/on_teal" android:layout_marginTop="2dp"/>
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="horizontal">
+                        <TextView android:id="@+id/tvCurrentStreak" android:background="@drawable/bg_d_stat" android:paddingHorizontal="8dp" android:paddingVertical="4dp" android:layout_marginEnd="8dp" style="@style/TextAppearance.PartD.Small" android:layout_width="0dp" android:layout_height="wrap_content"  android:layout_weight="1" android:drawableStart="@drawable/ic_flame" android:drawableTint="@color/sun" android:drawablePadding="4dp" android:textColor="@color/on_teal"/>
+                        <TextView android:id="@+id/tvLongestStreak" android:background="@drawable/bg_d_stat" android:paddingHorizontal="8dp" android:paddingVertical="4dp" style="@style/TextAppearance.PartD.Small" android:layout_width="0dp" android:layout_height="wrap_content"  android:layout_weight="1" android:gravity="end" android:textColor="@color/on_teal"/>
+                    </LinearLayout>
+                </LinearLayout>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="16dp">
+                <com.google.android.material.button.MaterialButton android:id="@+id/btnOpenChat" style="@style/Widget.PartD.Button" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/d_home_ask" app:icon="@drawable/ic_chat_sparkle" app:iconTint="@color/teal" android:textColor="@color/ink_3" app:strokeColor="@color/line" app:strokeWidth="1dp" app:backgroundTint="@color/surface" app:cornerRadius="18dp" android:gravity="start|center_vertical" app:iconGravity="start"/>
+                    <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/btnAskCamera" android:layout_width="48dp" android:layout_height="48dp" android:layout_marginStart="8dp" android:padding="13dp" android:background="@drawable/bg_ico" android:backgroundTint="@color/coral_soft" app:srcCompat="@drawable/ic_chat_camera" app:tint="@color/coral_strong" android:contentDescription="@string/d_capture"/>
+                </LinearLayout>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="12dp" android:baselineAligned="false">
+                    <LinearLayout android:id="@+id/btnCapture" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingVertical="6dp" android:clickable="true" android:focusable="true" android:background="?attr/selectableItemBackgroundBorderless">
+                        <androidx.appcompat.widget.AppCompatImageView android:layout_width="40dp" android:layout_height="40dp" android:padding="10dp" android:background="@drawable/bg_ico" android:backgroundTint="@color/teal_soft" app:srcCompat="@drawable/ic_chat_camera" app:tint="@color/teal_strong" android:contentDescription="@null"/>
+                        <TextView style="@style/TextAppearance.PartD.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/d_capture" android:gravity="center" android:layout_marginTop="6dp"/>
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/btnGame" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingVertical="6dp" android:clickable="true" android:focusable="true" android:background="?attr/selectableItemBackgroundBorderless">
+                        <androidx.appcompat.widget.AppCompatImageView android:layout_width="40dp" android:layout_height="40dp" android:padding="10dp" android:background="@drawable/bg_ico" android:backgroundTint="@color/coral_soft" app:srcCompat="@drawable/ic_chat_game" app:tint="@color/coral_strong" android:contentDescription="@null"/>
+                        <TextView  style="@style/TextAppearance.PartD.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/home_game" android:gravity="center" android:layout_marginTop="6dp"/>
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/btnBookmarks" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingVertical="6dp" android:clickable="true" android:focusable="true" android:background="?attr/selectableItemBackgroundBorderless">
+                        <androidx.appcompat.widget.AppCompatImageView android:layout_width="40dp" android:layout_height="40dp" android:padding="10dp" android:background="@drawable/bg_ico" android:backgroundTint="@color/sun_soft" app:srcCompat="@drawable/ic_chat_bookmark" app:tint="@color/sun_strong" android:contentDescription="@null"/>
+                        <TextView  style="@style/TextAppearance.PartD.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/home_bookmarks" android:gravity="center" android:layout_marginTop="6dp"/>
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/btnHistory" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingVertical="6dp" android:clickable="true" android:focusable="true" android:background="?attr/selectableItemBackgroundBorderless">
+                        <androidx.appcompat.widget.AppCompatImageView android:layout_width="40dp" android:layout_height="40dp" android:padding="10dp" android:background="@drawable/bg_ico" android:backgroundTint="@color/teal_soft" app:srcCompat="@drawable/ic_nav_history" app:tint="@color/teal_strong" android:contentDescription="@null"/>
+                        <TextView  style="@style/TextAppearance.PartD.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/home_history" android:gravity="center" android:layout_marginTop="6dp"/>
+                    </LinearLayout>
+                </LinearLayout>
+                <include android:id="@+id/usagePanel" layout="@layout/view_home_usage" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"/>
+                <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Widget.PartD.Card" android:layout_marginTop="16dp" app:cardBackgroundColor="@color/sun_soft" app:strokeWidth="0dp">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp">
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+                            <androidx.appcompat.widget.AppCompatImageView android:layout_width="40dp" android:layout_height="40dp" android:padding="12dp" android:background="@drawable/bg_ico" android:backgroundTint="@color/surface" app:srcCompat="@drawable/ic_chat_bulb" app:tint="@color/sun_strong" android:contentDescription="@null"/>
+                            <TextView  style="@style/TextAppearance.PartD.Section" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/home_topics_title" android:layout_marginStart="10dp"/>
+                        </LinearLayout>
+                        <TextView android:id="@+id/tvSuggestedTopic" style="@style/TextAppearance.PartD.Section" android:layout_width="match_parent" android:layout_height="wrap_content"  android:layout_marginTop="10dp"/>
+                        <TextView  style="@style/TextAppearance.PartD.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/home_topics_hint" android:layout_marginTop="4dp"/>
+                        <TextView android:id="@+id/tvTopicsEmpty" style="@style/TextAppearance.PartD.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/home_topics_empty" android:layout_marginTop="8dp" android:visibility="gone"/>
+                        <LinearLayout android:id="@+id/topicActions" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="10dp">
+                            <com.google.android.material.button.MaterialButton android:id="@+id/btnTopicPractice" style="@style/Widget.PartD.Button" android:layout_width="0dp" android:layout_height="wrap_content" android:text="@string/d_create_review" android:layout_weight="1"/>
+                            <com.google.android.material.button.MaterialButton android:id="@+id/btnTopicOpen" style="@style/Widget.App.Button.Ghost" android:layout_width="0dp" android:layout_height="wrap_content" android:text="@string/d_view_topic" android:layout_weight="1" android:layout_marginStart="8dp"/>
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="12dp">
+                    <TextView  style="@style/TextAppearance.PartD.Section" android:layout_width="0dp" android:layout_height="wrap_content" android:text="@string/d_continue_learning" android:layout_weight="1"/>
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btnAllHistory" style="@style/Widget.App.TextLink" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/d_view_all" />
+                </LinearLayout>
+                <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Widget.PartD.Card" >
+                    <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvRecent" android:layout_width="match_parent" android:layout_height="wrap_content" android:nestedScrollingEnabled="false" android:paddingHorizontal="14dp"/>
+                </com.google.android.material.card.MaterialCardView>
+                <TextView android:id="@+id/tvRecentEmpty" style="@style/TextAppearance.PartD.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/history_empty" android:padding="12dp" android:visibility="gone"/>
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+        <include android:id="@+id/stateLoading" layout="@layout/view_state_loading" android:visibility="gone"/>
+        <include android:id="@+id/stateEmpty" layout="@layout/view_state_empty" android:visibility="gone"/>
+        <include android:id="@+id/stateError" layout="@layout/view_state_error" android:visibility="gone"/>
+    </FrameLayout>
+</LinearLayout>

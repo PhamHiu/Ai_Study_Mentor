@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A: chữ của lựa chọn (thẻ cấp học, chip môn, nút phong cách): chọn ⇒ teal; chưa chọn ⇒ màu chữ thường. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/au_teal" android:state_selected="true" />
+    <item android:color="@color/au_ink" />
+</selector>

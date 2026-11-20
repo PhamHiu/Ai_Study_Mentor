@@ -52,6 +52,11 @@ class CreateGameDialog : BottomSheetDialogFragment() {
             skipCollapsed = true
         }
 
+        if (savedInstanceState == null) {
+            arguments?.getString(AppConstants.NavArgs.SUGGESTED_GAME_TOPIC)?.takeIf { it.isNotBlank() }?.let {
+                binding.edtTopic.setText(it)
+            }
+        }
         binding.btnClose.setOnClickListener { dismiss() }
         binding.cardStandard.setOnClickListener { viewModel.setMode(GameMode.STANDARD) }
         binding.cardExam.setOnClickListener { viewModel.setMode(GameMode.EXAM) }

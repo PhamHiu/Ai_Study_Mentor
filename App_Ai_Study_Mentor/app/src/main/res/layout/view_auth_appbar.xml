@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- App bar của các màn tài khoản: chỉ có nút quay lại (prototype appbar({back})) -->
+<!-- App bar của các màn tài khoản: chỉ có nút quay lại tròn (prototype v4.3 .screen.auth .hbtn) -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -10,6 +10,6 @@
 
     <ImageButton
         android:id="@+id/btnBack"
-        style="@style/Widget.App.BackButton"
+        style="@style/Widget.App.Auth.BackButton"
         android:contentDescription="@string/action_back" />
 </FrameLayout>

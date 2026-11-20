@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A: nút chính viên thuốc gradient teal (prototype .au-btn); tắt ⇒ mờ 45%. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_enabled="false">
+        <shape android:shape="rectangle">
+            <corners android:radius="999dp" />
+            <gradient android:angle="350" android:startColor="#730D9B91" android:endColor="#73078D83" />
+        </shape>
+    </item>
+    <item>
+        <ripple android:color="#33FFFFFF">
+            <item>
+                <shape android:shape="rectangle">
+                    <corners android:radius="999dp" />
+                    <gradient android:angle="350" android:startColor="@color/au_btn_start" android:endColor="@color/au_btn_end" />
+                </shape>
+            </item>
+        </ripple>
+    </item>
+</selector>

@@ -33,6 +33,7 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
+        testInstrumentationRunner = "com.aistudymentor.HiltTestRunner"
 
 
         buildConfigField("String", "SUPABASE_URL", localProp("SUPABASE_URL", "https://example.supabase.co"))
@@ -158,6 +159,25 @@ dependencies {
     // Biểu đồ
     implementation(libs.mpandroidchart)
 
-    // Unit test (src/test) — JUnit 4
+    // D: danh sách lịch sử / bookmark.
+    implementation(libs.androidx.recyclerview)
+
+    // D: unit test và integration test dùng Room thật trong bộ nhớ.
     testImplementation(libs.junit)
+    androidTestImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+
+    // A: test giao diện auth — unit (ViewModel), integration (Fragment), E2E (Espresso + UiAutomator đọc Gmail)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.mockk)
+    androidTestImplementation(libs.kotlinx.coroutines.test)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.espresso.core)
+    androidTestImplementation(libs.androidx.uiautomator)
+    androidTestImplementation(libs.androidx.fragment.testing)
+    androidTestImplementation(libs.androidx.navigation.testing)
+    androidTestImplementation(libs.hilt.android.testing)
+    kspAndroidTest(libs.hilt.compiler)
+    debugImplementation(libs.androidx.fragment.testing.manifest)
+
 }

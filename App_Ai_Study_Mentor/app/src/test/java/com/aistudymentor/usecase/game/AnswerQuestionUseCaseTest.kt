@@ -81,7 +81,7 @@ class AnswerQuestionUseCaseTest {
         override suspend fun hasRewardedAttempt(quizLocalId: Long, exceptAttemptLocalId: Long) = false
         override suspend fun countRetakeXpSince(quizLocalId: Long, fromMillis: Long) = 0
         override suspend fun submitAttempt(
-            attemptLocalId: Long, score: Double, isXpRewarded: Boolean, xpEarned: Int, completedAt: Long
+            attemptLocalId: Long, score: Double, isXpRewarded: Boolean, xpEarned: Int?, completedAt: Long
         ): AppResult<QuizAttemptEntity> = error("không dùng")
         override fun observeQuizStats(): Flow<List<QuizStatsRow>> = flowOf(emptyList())
         override fun observeQuizStatsOfGame(gameLocalId: Long): Flow<List<QuizStatsRow>> = flowOf(emptyList())

@@ -1,0 +1,30 @@
+package com.aistudymentor.data.repository
+
+import com.aistudymentor.data.remote.dto.progress.ProgressSummaryDto
+import kotlinx.coroutines.flow.Flow
+
+/** Thống kê tiến độ từ Room, dùng được offline (06, Mục 5.1; F28–F31). Chủ: D. */
+interface IProgressRepository {
+
+    /**
+     * Khoảng thời gian [fromMillis, untilMillis), epoch millis UTC; null ở mỗi đầu = không giới hạn.
+     * Khi có cả hai mốc, fromMillis phải nhỏ hơn untilMillis.
+     * Câu hỏi tính theo message.createdAt, chỉ sender=user (kể cả câu đang chờ/lỗi AI).
+     * Chỉ dùng attempt DONE có completedAt. Xác định lượt DONE đầu tiên của mỗi quiz trên
+     * TOÀN lịch sử: completedAt nhỏ nhất, hòa thì localId nhỏ nhất; sau đó mới lọc khoảng.
+     * Độ chính xác chỉ lấy đáp án của lượt đầu này, không phụ thuộc isXpRewarded/xpEarned.
+     * totalAnswers chỉ đếm selectedAnswer không null/rỗng sau trim; không tính dòng chỉ đánh dấu
+     * needRemember hoặc câu bỏ trống. correctAnswers là số đáp án đúng trong cùng tập.
+     * completedAttempts đếm tất cả lượt DONE trong khoảng, kể cả làm lại hoặc XP chưa chốt.
+     * reviewTimeMillis cộng max(completedAt-startedAt, 0) của các lượt DONE sau lượt đầu.
+     * Đây là thời gian LÀM LẠI QUIZ (D11), chưa đo thời gian đọc câu trả lời AI của F31.
+     * Biểu đồ theo ngày Asia/Ho_Chi_Minh, dùng cùng quy tắc lượt đầu cho total/correctAnswers.
+     * Không có dữ liệu trả số đếm 0 và danh sách rỗng; UI không hiển thị 0% khi mẫu số bằng 0.
+     *
+     * Nhận xét AI thuộc GetInsightsUseCase + IAiRepository, không gọi mạng ở repository này.
+     */
+    fun observeSummary(
+        fromMillis: Long? = null,
+        untilMillis: Long? = null
+    ): Flow<ProgressSummaryDto>
+}

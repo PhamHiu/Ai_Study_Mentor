@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A: nút phong cách giải thích (prototype .au-seg-b): bo 13dp; chọn ⇒ nền mint, viền teal nhạt. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_selected="true">
+        <shape android:shape="rectangle">
+            <corners android:radius="13dp" />
+            <solid android:color="@color/au_mint" />
+            <stroke android:width="1.5dp" android:color="@color/au_focus" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="13dp" />
+            <solid android:color="@color/au_field" />
+            <stroke android:width="1.5dp" android:color="@color/au_line_strong" />
+        </shape>
+    </item>
+</selector>
