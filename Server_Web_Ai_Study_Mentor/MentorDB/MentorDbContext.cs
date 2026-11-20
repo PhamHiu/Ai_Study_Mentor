@@ -31,6 +31,8 @@ public class MentorDbContext(DbContextOptions<MentorDbContext> options) : DbCont
             e.Property(x => x.Status).HasMaxLength(20).HasDefaultValue("active");
             e.Property(x => x.Level).HasDefaultValue(1);
             e.Property(x => x.RowVersion).HasDefaultValue(1L);
+            // Trigger 03 gán sync_seq ⇒ EF không gửi, đọc lại sau khi lưu (users không xóa mềm nên không dùng ISyncRow)
+            e.Property(x => x.SyncSeq).HasDefaultValue(0L).ValueGeneratedOnAddOrUpdate();
             e.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
             e.Property(x => x.UpdatedAt).HasDefaultValueSql("now()");
         });

@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Npgsql;
+using Server_Web_Ai_Study_Mentor.MentorDB;
 
 namespace Server_Web_Ai_Study_Mentor.Tests.Infrastructure;
 
@@ -37,7 +39,13 @@ internal sealed class PostgresDatabase : IAsyncDisposable
                 CREATE SCHEMA auth;
                 CREATE TABLE auth.users (id uuid PRIMARY KEY, email text, raw_user_meta_data jsonb);
                 """);
-            await using var ctx = ModelFactory.CreateContext(connectionString);
+            // Áp các migration đang có. Bỏ qua PendingModelChangesWarning: trong S1 model đổi dần (M1–M5) trước khi
+            // sinh migration (M6). Sửa model mà quên sinh migration vẫn bị bắt bởi test M6 Migration_KhongConThayDoiChuaSinh.
+            await using var ctx = new MentorDbContext(new DbContextOptionsBuilder<MentorDbContext>()
+                .UseNpgsql(connectionString)
+                .UseSnakeCaseNamingConvention()
+                .ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning))
+                .Options);
             await ctx.Database.MigrateAsync();
         }
         catch
