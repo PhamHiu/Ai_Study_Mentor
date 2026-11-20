@@ -1,7 +1,6 @@
 package com.aistudymentor.ui.calculator
 
 import android.graphics.Color
-import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.InputType
@@ -184,6 +183,8 @@ class CalculatorFragment : Fragment(R.layout.fragment_calculator) {
         if (key.shiftLabel != null) {
             box.addView(TextView(ctx).apply {
                 text = key.shiftLabel
+                setTextAppearance(R.style.TextAppearance_App_Chat_Caption_Bold)
+                // Chữ chức năng phụ in nhỏ trên phím như máy Casio thật (thành phần đặc thù, quy chuẩn cho phép).
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 9f)
                 setTextColor(Pal.SUN_STRONG)
                 gravity = Gravity.CENTER
@@ -191,8 +192,10 @@ class CalculatorFragment : Fragment(R.layout.fragment_calculator) {
         }
         box.addView(TextView(ctx).apply {
             text = key.label
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, if (key.kind == Kind.DIGIT) 20f else 14f)
-            setTypeface(typeface, Typeface.BOLD)
+            setTextAppearance(
+                if (key.kind == Kind.DIGIT) R.style.TextAppearance_App_Chat_Expression_Bold
+                else R.style.TextAppearance_App_Chat_Small_Bold
+            )
             setTextColor(keyTextColor(key))
             gravity = Gravity.CENTER
         })
@@ -524,8 +527,7 @@ class CalculatorFragment : Fragment(R.layout.fragment_calculator) {
     private fun chip(text: String, selected: Boolean, onClick: () -> Unit): TextView =
         TextView(requireContext()).apply {
             this.text = text
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-            setTypeface(typeface, Typeface.BOLD)
+            setTextAppearance(R.style.TextAppearance_App_Chat_Small_Bold)
             gravity = Gravity.CENTER
             setPadding(dp(14), dp(8), dp(14), dp(8))
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6) }
@@ -544,6 +546,7 @@ class CalculatorFragment : Fragment(R.layout.fragment_calculator) {
 
     private fun numberField(hint: String): EditText = EditText(requireContext()).apply {
         this.hint = hint
+        setTextAppearance(R.style.TextAppearance_App_Chat_Body)
         inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED
         background = fieldBackground()
         setPadding(dp(10), dp(10), dp(10), dp(10))
@@ -560,8 +563,7 @@ class CalculatorFragment : Fragment(R.layout.fragment_calculator) {
 
     private fun actionButton(label: String, onClick: () -> Unit): TextView = TextView(requireContext()).apply {
         text = label
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-        setTypeface(typeface, Typeface.BOLD)
+        setTextAppearance(R.style.TextAppearance_App_Chat_Highlight)
         setTextColor(Pal.ON_TEAL)
         gravity = Gravity.CENTER
         background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(Pal.TEAL) }
@@ -570,7 +572,7 @@ class CalculatorFragment : Fragment(R.layout.fragment_calculator) {
     }
 
     private fun resultText(): TextView = TextView(requireContext()).apply {
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+        setTextAppearance(R.style.TextAppearance_App_Chat_Highlight_Regular)
         setTextColor(Pal.INK)
         setLineSpacing(dp(6).toFloat(), 1f)
         setTextIsSelectable(true)

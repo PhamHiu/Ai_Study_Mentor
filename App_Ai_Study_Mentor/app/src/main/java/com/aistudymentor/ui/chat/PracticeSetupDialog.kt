@@ -162,7 +162,7 @@ class PracticeSetupDialog : BottomSheetDialogFragment() {
             items.forEach { label ->
                 val chip = TextView(requireContext()).apply {
                     text = label
-                    setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13f)
+                    setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Small)
                     setTextColor(Pal.INK)
                     setBackgroundResource(R.drawable.bg_chat_quick_chip)
                     setPadding((12 * d).toInt(), (8 * d).toInt(), (12 * d).toInt(), (8 * d).toInt())

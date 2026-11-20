@@ -94,8 +94,8 @@ class ChatViewModel @Inject constructor(
     val conversationLocalId: StateFlow<Long> = _conversationLocalId.asStateFlow()
 
     /** Chữ AI đang chảy về của hội thoại hiện tại (null/rỗng khi không có) — ChatFragment hiện thẻ trả lời tạm. */
-    val streamingText: StateFlow<String?> = kotlinx.coroutines.flow.combine(streamBus.streams, _conversationLocalId) { all, id ->
-        streamBus.latestFor(all, id)?.text
+    val streamingAnswer: StateFlow<com.aistudymentor.usecase.chat.StreamingAnswer?> = kotlinx.coroutines.flow.combine(streamBus.streams, _conversationLocalId) { all, id ->
+        streamBus.latestFor(all, id)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     fun wasAnswerStreamed(conversationLocalId: Long, createdAt: Long): Boolean =

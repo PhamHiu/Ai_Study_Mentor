@@ -173,15 +173,14 @@ object AnswerTextStyle {
         header.addView(TextView(ctx).apply {
             text = code.language.ifBlank { "code" }.uppercase()
             setTextColor(CODE_LABEL)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         })
         header.addView(TextView(ctx).apply {
             text = "Sao chép"
             setTextColor(CODE_LABEL)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-            setTypeface(typeface, Typeface.BOLD)
+            setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Caption_Bold)
             setPadding(dp(8), dp(4), 0, dp(4))
             setOnClickListener {
                 (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager)
@@ -200,7 +199,7 @@ object AnswerTextStyle {
             text = highlight(code)
             typeface = Typeface.MONOSPACE
             setTextColor(CODE_TEXT)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             setLineSpacing(3 * density, 1f)
             setHorizontallyScrolling(true)
             setTextIsSelectable(true)

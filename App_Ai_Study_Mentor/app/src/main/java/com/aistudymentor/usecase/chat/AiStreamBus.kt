@@ -11,7 +11,9 @@ import javax.inject.Singleton
 data class StreamingAnswer(
     val conversationLocalId: Long,
     val userMessageLocalId: Long,
-    val text: String
+    val text: String,
+    /** Phong cách Từng bước AI đang dùng thật cho câu này ⇒ thẻ tạm chỉ hiện tới hết Bước 1, khớp bản lưu. */
+    val stepMode: Boolean = false
 )
 
 /**
@@ -30,9 +32,9 @@ class AiStreamBus @Inject constructor() {
     /** Hội thoại → thời điểm bắt đầu nhận chữ theo luồng gần nhất; adapter dùng để KHÔNG gõ chữ giả lần hai khi bản chính thức lưu xong. */
     private val streamStartedAt = java.util.concurrent.ConcurrentHashMap<Long, Long>()
 
-    fun begin(conversationLocalId: Long, userMessageLocalId: Long) {
+    fun begin(conversationLocalId: Long, userMessageLocalId: Long, stepMode: Boolean = false) {
         streamStartedAt[conversationLocalId] = System.currentTimeMillis()
-        _streams.update { it + (userMessageLocalId to StreamingAnswer(conversationLocalId, userMessageLocalId, "")) }
+        _streams.update { it + (userMessageLocalId to StreamingAnswer(conversationLocalId, userMessageLocalId, "", stepMode)) }
     }
 
     fun append(userMessageLocalId: Long, delta: String) {

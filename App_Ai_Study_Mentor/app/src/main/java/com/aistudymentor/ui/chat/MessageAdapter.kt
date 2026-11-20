@@ -359,7 +359,7 @@ class MessageAdapter(
                 val view = when (piece) {
                     is com.aistudymentor.utils.AnswerMedia.Piece.Text -> TextView(ctx).apply {
                         setTextColor(Pal.INK)
-                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                        setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Body)
                         setLineSpacing(6 * density, 1f)
                         justify(this)
                         renderText(this, i, piece.text)
@@ -380,7 +380,7 @@ class MessageAdapter(
             is com.aistudymentor.utils.AnswerMedia.Media.Code -> AnswerTextStyle.codeCard(ctx, item)
             is com.aistudymentor.utils.AnswerMedia.Media.Table -> TextView(ctx).apply {
                 setTextColor(Pal.INK)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Body)
                 markwon.setMarkdown(this, com.aistudymentor.utils.MathText.toReadable(item.markdown))
             }
             is com.aistudymentor.utils.AnswerMedia.Media.Image -> android.widget.ImageView(ctx).apply {
@@ -420,7 +420,7 @@ class MessageAdapter(
             val caption = "Ảnh minh họa: ${photo.caption}"
             val source = "Nguồn: " + (if (credit.isBlank()) "" else "$credit · ") + "Wikimedia Commons"
             val captionView = TextView(ctx).apply {
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Small)
                 setTextColor(Pal.INK)
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                     topMargin = (6 * density).toInt()
@@ -736,8 +736,7 @@ class MessageAdapter(
                 gravity = Gravity.CENTER
                 text = "$numStr."
                 setTextColor(Pal.TEAL_STRONG)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-                setTypeface(typeface, Typeface.BOLD)
+                setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Caption_Bold)
             }
             // Dòng đầu là tên bước ⇒ luôn tô đậm (kể cả tên dài), nội dung ở các dòng dưới.
             fun titled(text: String) = styleSectionHeadings(text).apply {
@@ -756,7 +755,7 @@ class MessageAdapter(
                 TextView(ctx).apply {
                     layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                     setTextColor(Pal.INK)
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                    setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Body)
                     setLineSpacing((5 * density), 1f)
                     justify(this)
                     text = titled(bodyStr)
@@ -776,8 +775,7 @@ class MessageAdapter(
                 text = if (allShown) "Bạn đã hiểu bước $revealed chưa? Đây là bước cuối rồi."
                     else "Bạn đã hiểu bước $revealed chưa? Mình cùng sang bước tiếp nhé."
                 setTextColor(Pal.TEAL_STRONG)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-                setTypeface(typeface, Typeface.BOLD)
+                setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Body_Bold)
             })
             val row = LinearLayout(ctx).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -829,14 +827,13 @@ class MessageAdapter(
             box.addView(TextView(ctx).apply {
                 this.text = "💡 Giảng kỹ hơn"
                 setTextColor(Pal.TEAL_STRONG)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
-                setTypeface(typeface, Typeface.BOLD)
+                setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Caption_Bold)
             })
             box.addView(TextView(ctx).apply {
                 // AI hay để trống 1 dòng giữa mọi dòng ⇒ gom lại cho khung giảng gọn, dễ dò.
                 this.text = styleSectionHeadings(stripMarkdownNoise(text).replace(Regex("\n[ \t]*\n+"), "\n"))
                 setTextColor(Pal.INK_2)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Body)
                 setLineSpacing((5 * density), 1f)
                 justify(this)
                 (layoutParams as? LinearLayout.LayoutParams)?.topMargin = (4 * density).toInt()
@@ -849,7 +846,7 @@ class MessageAdapter(
             TextView(ctx).apply {
                 text = "Đang giảng kỹ hơn bước này…"
                 setTextColor(Pal.TEAL_STRONG)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+                setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Small)
                 setTypeface(typeface, Typeface.ITALIC)
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                     topMargin = (8 * density).toInt(); marginStart = (34 * density).toInt()
@@ -859,8 +856,7 @@ class MessageAdapter(
         private fun makeStepChip(ctx: android.content.Context, density: Float, label: String, filled: Boolean, onClick: () -> Unit): TextView =
             TextView(ctx).apply {
                 text = label
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-                setTypeface(typeface, Typeface.BOLD)
+                setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Small_Bold)
                 val padH = (16 * density).toInt(); val padV = (9 * density).toInt()
                 setPadding(padH, padV, padH, padV)
                 background = android.graphics.drawable.GradientDrawable().apply {
@@ -950,7 +946,7 @@ class MessageAdapter(
 
         /** Căn đều hai bên cho chữ AI trả về (dòng cuối đoạn vẫn căn trái). */
         fun justify(tv: TextView) {
-            tv.justificationMode = android.text.Layout.JUSTIFICATION_MODE_INTER_WORD
+            tv.justificationMode = android.graphics.text.LineBreaker.JUSTIFICATION_MODE_INTER_WORD
         }
 
         /** Tiêu đề màu xanh, **từ khóa** in đậm, `mã` nền xám, giãn đoạn đều — chung cho cả 3 phong cách. */

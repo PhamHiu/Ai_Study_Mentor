@@ -113,7 +113,7 @@ class GetAiAnswerUseCase @Inject constructor(
                         userMessageLocalId = userMsg.localId,
                         aiAnswer = AiAnswerDto(
                             answer = "Ảnh minh họa cho: $imagePrompt\n<image>${img.data}</image>",
-                            subject = AppConstants.Subject.OTHER,
+                            subject = "", // rỗng ⇒ giữ môn hiện tại của hội thoại (không đổi sang Khác)
                             difficulty = AppConstants.Difficulty.EASY,
                             suggestedTitle = imagePrompt.take(40),
                             summary = "Ảnh minh họa"
@@ -144,7 +144,10 @@ class GetAiAnswerUseCase @Inject constructor(
         )
         // Nhận chữ theo luồng: hiện ngay trên màn hình, lưu Room 1 lần khi AI nói xong.
         // Mỗi câu hỏi một luồng chữ riêng (theo localId) ⇒ SyncWorker trả lời câu offline cùng lúc không trộn chữ.
-        streamBus.begin(userMsg.conversationLocalId, userMsg.localId)
+        streamBus.begin(
+            userMsg.conversationLocalId, userMsg.localId,
+            stepMode = policy.explanationStyle == AppConstants.ExplanationStyle.STEP_BY_STEP
+        )
         val aiResult = aiRepository.ask(
             question = userMsg.content,
             attachmentPath = userMsg.localAttachmentUri,

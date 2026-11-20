@@ -95,7 +95,7 @@ class GenUiRenderer(context: Context) {
             box.addView(baseText(ctx).apply {
                 text = cap
                 setTextColor(Pal.INK_2)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Small)
                 (layoutParams as LinearLayout.LayoutParams).topMargin = dp(4)
             })
         }
@@ -123,8 +123,7 @@ class GenUiRenderer(context: Context) {
         box.addView(baseText(ctx).apply {
             text = emoji
             setTextColor(accent)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-            setTypeface(typeface, Typeface.BOLD)
+            setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Small_Bold)
         })
         box.addView(baseText(ctx).apply {
             markwon.setMarkdown(this, n.text)
@@ -141,15 +140,13 @@ class GenUiRenderer(context: Context) {
         col.addView(baseText(ctx).apply {
             text = "Câu hỏi gợi ý"
             setTextColor(Pal.INK_2)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
-            setTypeface(typeface, Typeface.BOLD)
+            setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Caption_Bold)
         })
         items.forEach { q ->
             col.addView(TextView(ctx).apply {
                 text = q.label
                 setTextColor(Pal.TEAL_STRONG)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-                setTypeface(typeface, Typeface.BOLD)
+                setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Small_Bold)
                 val padH = dp(14); val padV = dp(9)
                 setPadding(padH, padV, padH, padV)
                 background = GradientDrawable().apply {
@@ -270,7 +267,7 @@ class GenUiRenderer(context: Context) {
             box.addView(baseText(ctx).apply {
                 text = cap
                 setTextColor(Pal.INK_2)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Small)
                 gravity = Gravity.CENTER_HORIZONTAL
                 (layoutParams as LinearLayout.LayoutParams).topMargin = dp(4)
             })
@@ -282,7 +279,7 @@ class GenUiRenderer(context: Context) {
 
     private fun baseText(ctx: Context): TextView = TextView(ctx).apply {
         setTextColor(Pal.INK)
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+        setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Body)
         setLineSpacing(5 * density, 1f)
         layoutParams = matchWidth()
     }

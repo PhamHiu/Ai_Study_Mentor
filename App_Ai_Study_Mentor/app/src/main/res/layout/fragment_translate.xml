@@ -46,15 +46,14 @@
                     android:layout_height="wrap_content"
                     android:text="@string/translate_title"
                     android:textColor="@color/ink"
-                    android:textSize="20sp"
-                    android:textStyle="bold" />
+                    android:textAppearance="@style/TextAppearance.App.Chat.TitleSmall" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/translate_subtitle"
                     android:textColor="@color/ink_2"
-                    android:textSize="13sp" />
+                    android:textAppearance="@style/TextAppearance.App.Chat.Small" />
             </LinearLayout>
         </LinearLayout>
 
@@ -77,8 +76,7 @@
                 android:paddingStart="8dp"
                 android:paddingEnd="8dp"
                 android:textColor="@color/teal_strong"
-                android:textSize="15sp"
-                android:textStyle="bold" />
+                android:textAppearance="@style/TextAppearance.App.Chat.Body.Bold" />
 
             <FrameLayout
                 android:id="@+id/btnLangSwap"
@@ -108,8 +106,7 @@
                 android:paddingStart="8dp"
                 android:paddingEnd="8dp"
                 android:textColor="@color/teal_strong"
-                android:textSize="15sp"
-                android:textStyle="bold" />
+                android:textAppearance="@style/TextAppearance.App.Chat.Body.Bold" />
         </LinearLayout>
 
         <!-- Gõ / dán văn bản để dịch (ngoài việc chụp ảnh) -->
@@ -128,7 +125,7 @@
             android:padding="14dp"
             android:textColor="@color/ink"
             android:textColorHint="@color/ink_3"
-            android:textSize="16sp" />
+            android:textAppearance="@style/TextAppearance.App.Chat.Body" />
 
         <TextView
             android:id="@+id/btnTranslateText"
@@ -140,8 +137,7 @@
             android:minHeight="48dp"
             android:text="@string/translate_do"
             android:textColor="@color/on_teal"
-            android:textSize="15sp"
-            android:textStyle="bold" />
+            android:textAppearance="@style/TextAppearance.App.Chat.Body.Bold" />
 
 <LinearLayout
             android:layout_width="match_parent"
@@ -174,8 +170,7 @@
                     android:layout_marginTop="8dp"
                     android:text="@string/translate_camera"
                     android:textColor="@color/on_teal"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
+                    android:textAppearance="@style/TextAppearance.App.Chat.Body.Bold" />
             </LinearLayout>
 
             <LinearLayout
@@ -203,8 +198,7 @@
                     android:layout_marginTop="8dp"
                     android:text="@string/translate_gallery"
                     android:textColor="@color/teal_strong"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
+                    android:textAppearance="@style/TextAppearance.App.Chat.Body.Bold" />
             </LinearLayout>
         </LinearLayout>
 
@@ -239,7 +233,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="10dp"
                 android:textColor="@color/ink_2"
-                android:textSize="14sp" />
+                android:textAppearance="@style/TextAppearance.App.Chat.Small" />
         </LinearLayout>
 
         <TextView
@@ -250,7 +244,7 @@
             android:background="@drawable/bg_translate_error"
             android:padding="14dp"
             android:textColor="@color/bad"
-            android:textSize="14sp"
+            android:textAppearance="@style/TextAppearance.App.Chat.Small"
             android:visibility="gone" />
 
         <LinearLayout
@@ -274,8 +268,7 @@
                     android:layout_height="wrap_content"
                     android:text="@string/translate_original"
                     android:textColor="@color/ink_3"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
+                    android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
 
                 <TextView
                     android:id="@+id/tvTranslateOriginal"
@@ -285,7 +278,7 @@
                     android:lineSpacingExtra="5dp"
                     android:textColor="@color/ink"
                     android:textIsSelectable="true"
-                    android:textSize="15sp" />
+                    android:textAppearance="@style/TextAppearance.App.Chat.Body" />
             </LinearLayout>
 
             <LinearLayout
@@ -309,8 +302,7 @@
                         android:layout_weight="1"
                         android:text="@string/translate_english"
                         android:textColor="@color/teal_strong"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
+                        android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
 
                     <TextView
                         android:id="@+id/btnTranslateCopy"
@@ -319,8 +311,7 @@
                         android:padding="4dp"
                         android:text="@string/translate_copy"
                         android:textColor="@color/teal_strong"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
+                        android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
                 </LinearLayout>
 
                 <TextView
@@ -331,7 +322,7 @@
                     android:lineSpacingExtra="6dp"
                     android:textColor="@color/ink"
                     android:textIsSelectable="true"
-                    android:textSize="17sp" />
+                    android:textAppearance="@style/TextAppearance.App.Chat.Highlight.Regular" />
 
                 <TextView
                     android:id="@+id/tvTranslateNote"
@@ -340,7 +331,7 @@
                     android:layout_marginTop="8dp"
                     android:text="@string/translate_offline_note"
                     android:textColor="@color/ink_3"
-                    android:textSize="12sp"
+                    android:textAppearance="@style/TextAppearance.App.Chat.Caption"
                     android:visibility="gone" />
             </LinearLayout>
         </LinearLayout>
