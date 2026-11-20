@@ -25,9 +25,19 @@ internal static class SqlSeed
 
     private static string N(long? id) => id?.ToString() ?? "NULL";
 
-    public static Task<long> UserAsync(NpgsqlConnection c) => LongAsync(c,
-        "INSERT INTO users (auth_user_id, email, is_minor, total_xp, current_streak, longest_streak) " +
-        "VALUES (gen_random_uuid(), gen_random_uuid()::text || '@test.vn', false, 0, 0, 0) RETURNING user_id");
+    /// <summary>
+    /// Như thật: tạo tài khoản <c>auth.users</c> trước (script 01 có FK users.auth_user_id → auth.users).
+    /// Có trigger 01 ⇒ dòng users đã được tạo, upsert chỉ lấy lại user_id; chưa có 01 ⇒ upsert tạo mới.
+    /// </summary>
+    public static async Task<long> UserAsync(NpgsqlConnection c)
+    {
+        var authId = Guid.NewGuid();
+        await ExecAsync(c, $"INSERT INTO auth.users (id, email) VALUES ('{authId}', '{authId}@test.vn')");
+        return await LongAsync(c,
+            "INSERT INTO users (auth_user_id, email, is_minor, total_xp, current_streak, longest_streak) " +
+            $"VALUES ('{authId}', '{authId}@test.vn', false, 0, 0, 0) " +
+            "ON CONFLICT (auth_user_id) DO UPDATE SET email = EXCLUDED.email RETURNING user_id");
+    }
 
     public static Task<long> ConversationAsync(NpgsqlConnection c, long userId, Guid? uid = null) => LongAsync(c,
         $"INSERT INTO conversations (user_id, uid) VALUES ({userId}, '{uid ?? Guid.NewGuid()}') RETURNING conversation_id");
