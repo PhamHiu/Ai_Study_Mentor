@@ -8,6 +8,7 @@ import android.graphics.Typeface
 import android.util.AttributeSet
 import android.view.View
 import androidx.core.content.ContextCompat
+import androidx.core.content.res.ResourcesCompat
 import com.aistudymentor.R
 
 /**
@@ -34,12 +35,17 @@ class OtpBoxesView @JvmOverloads constructor(
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.au_ink)
         textSize = 24 * resources.displayMetrics.scaledDensity
-        typeface = Typeface.DEFAULT_BOLD
+        typeface = Typeface.DEFAULT_BOLD            // tạm dùng tới khi font Google tải xong
         textAlign = Paint.Align.CENTER
     }
 
     init {
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO     // EditText phía trên đã có mô tả
+        // Quy chuẩn font: số trong ô = Be Vietnam Pro 700 (tải bất đồng bộ, lỗi thì giữ font hệ thống)
+        if (!isInEditMode) ResourcesCompat.getFont(context, R.font.be_vietnam_pro_bold, object : ResourcesCompat.FontCallback() {
+            override fun onFontRetrieved(typeface: Typeface) { text.typeface = typeface; invalidate() }
+            override fun onFontRetrievalFailed(reason: Int) = Unit
+        }, null)
     }
 
     fun setCode(value: String) {
