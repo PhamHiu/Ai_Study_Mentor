@@ -13,6 +13,13 @@ public class MentorDbContext(DbContextOptions<MentorDbContext> options) : DbCont
     public DbSet<Message> Messages => Set<Message>();
     public DbSet<ConversationSummary> ConversationSummaries => Set<ConversationSummary>();
 
+    // ── Game ──
+    public DbSet<Game> Games => Set<Game>();
+    public DbSet<Quiz> Quizzes => Set<Quiz>();
+    public DbSet<Question> Questions => Set<Question>();
+    public DbSet<QuizAttempt> QuizAttempts => Set<QuizAttempt>();
+    public DbSet<QuizAnswer> QuizAnswers => Set<QuizAnswer>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -79,6 +86,70 @@ public class MentorDbContext(DbContextOptions<MentorDbContext> options) : DbCont
             e.HasOne<Conversation>().WithOne().HasForeignKey<ConversationSummary>(x => x.ConversationId)
                 .OnDelete(DeleteBehavior.Cascade);
             e.Property(x => x.UpdatedAt).HasDefaultValueSql("now()");
+        });
+
+        // ── Game (10_Co_So_Du_Lieu.md Mục 2, bảng 5–9) ──
+        modelBuilder.Entity<Game>(e =>
+        {
+            e.ToTable("games");
+            e.HasKey(x => x.GameId);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            // Xóa hội thoại vẫn giữ game (game PRACTICE mất liên kết)
+            e.HasOne<Conversation>().WithMany().HasForeignKey(x => x.ConversationId).OnDelete(DeleteBehavior.SetNull);
+            e.Property(x => x.GameMode).HasMaxLength(20);
+            e.Property(x => x.Topic).HasMaxLength(255);
+            e.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
+            e.ConfigureSyncColumns();
+            e.HasIndex(x => new { x.UserId, x.SyncSeq });
+        });
+
+        modelBuilder.Entity<Quiz>(e =>
+        {
+            e.ToTable("quizzes");
+            e.HasKey(x => x.QuizId);
+            e.HasOne<Game>().WithMany().HasForeignKey(x => x.GameId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => x.Uid).IsUnique();
+            e.Property(x => x.Title).HasMaxLength(255);
+            e.Property(x => x.TotalPoints).HasPrecision(7, 2);
+            e.Property(x => x.DifficultyQuizzes).HasMaxLength(20);
+            e.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
+        });
+
+        modelBuilder.Entity<Question>(e =>
+        {
+            e.ToTable("questions");
+            e.HasKey(x => x.QuestionId);
+            e.HasOne<Quiz>().WithMany().HasForeignKey(x => x.QuizId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => x.Uid).IsUnique();
+            e.Property(x => x.QuestionType).HasMaxLength(30);
+            e.Property(x => x.AcceptedAnswers).HasColumnType("jsonb").HasDefaultValueSql("'[]'::jsonb");
+            e.Property(x => x.DifficultyQuestions).HasMaxLength(20);
+            e.Property(x => x.Points).HasPrecision(5, 2);
+        });
+
+        modelBuilder.Entity<QuizAttempt>(e =>
+        {
+            e.ToTable("quiz_attempts");
+            e.HasKey(x => x.AttemptId);
+            e.HasOne<Quiz>().WithMany().HasForeignKey(x => x.QuizId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(x => x.Status).HasMaxLength(20);
+            e.Property(x => x.Score).HasPrecision(7, 2);
+            e.Property(x => x.IsXpRewarded).HasDefaultValue(false);
+            e.ConfigureSyncColumns();
+            e.HasIndex(x => new { x.UserId, x.RequestId }).IsUnique();
+            e.HasIndex(x => new { x.UserId, x.SyncSeq });
+        });
+
+        modelBuilder.Entity<QuizAnswer>(e =>
+        {
+            e.ToTable("quiz_answers");
+            e.HasKey(x => x.AnswerId);
+            e.HasOne<QuizAttempt>().WithMany().HasForeignKey(x => x.AttemptId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Question>().WithMany().HasForeignKey(x => x.QuestionId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(x => x.PointsEarned).HasPrecision(5, 2);
+            e.Property(x => x.NeedRemember).HasDefaultValue(false);
         });
     }
 }
