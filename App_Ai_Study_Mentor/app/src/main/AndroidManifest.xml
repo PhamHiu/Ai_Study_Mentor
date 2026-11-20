@@ -73,6 +73,11 @@
         </provider>
 
         <!-- AppFirebaseMessagingService (data/remote/integration/fcm/): khai báo ở giai đoạn Thông báo -->
+
+        <!-- Tải sẵn font Google (res/values/preloaded_fonts.xml) khi mở app -->
+        <meta-data
+            android:name="preloaded_fonts"
+            android:resource="@array/preloaded_fonts" />
     </application>
 
 </manifest>

@@ -19,8 +19,8 @@
         android:letterSpacing="-0.03"
         android:text="@string/au_brand_main"
         android:textColor="@color/au_ink"
-        android:textSize="20sp"
-        android:textStyle="bold" />
+        android:textStyle="bold"
+        android:textAppearance="@style/TextAppearance.App.Auth.TitleSmall" />
 
     <TextView
         android:layout_width="wrap_content"
@@ -29,6 +29,6 @@
         android:letterSpacing="-0.03"
         android:text="@string/au_brand_accent"
         android:textColor="@color/au_teal_2"
-        android:textSize="20sp"
-        android:textStyle="bold" />
+        android:textStyle="bold"
+        android:textAppearance="@style/TextAppearance.App.Auth.TitleSmall" />
 </LinearLayout>

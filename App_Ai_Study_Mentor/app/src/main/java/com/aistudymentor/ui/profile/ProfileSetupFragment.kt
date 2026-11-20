@@ -98,9 +98,8 @@ class ProfileSetupFragment : Fragment(R.layout.fragment_profile_setup) {
     private fun Chip.setChipStyle() {
         setChipDrawable(com.google.android.material.chip.ChipDrawable.createFromAttributes(
             context, null, 0, R.style.Widget_App_Auth_Chip))
+        setTextAppearance(R.style.TextAppearance_App_Auth_Chip)     // 16sp, Be Vietnam Pro 600
         setTextColor(ContextCompat.getColorStateList(context, R.color.au_chip_text))
-        textSize = 16f
-        setTypeface(typeface, android.graphics.Typeface.BOLD)
     }
 
     private fun renderForm(form: ProfileSetupViewModel.Form) {

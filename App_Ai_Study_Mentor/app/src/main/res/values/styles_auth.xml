@@ -5,6 +5,7 @@
     <!-- Tiêu đề thẻ (prototype .au-card h3) -->
     <style name="TextAppearance.App.Auth.Title" parent="TextAppearance.Material3.HeadlineSmall">
         <item name="android:textSize">24sp</item>
+        <item name="android:fontFamily">@font/lexend_extrabold</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textColor">@color/au_ink</item>
         <item name="android:letterSpacing">-0.025</item>
@@ -12,18 +13,59 @@
     <!-- Lời giới thiệu dưới tiêu đề (prototype .au-sub) -->
     <style name="TextAppearance.App.Auth.Sub" parent="TextAppearance.Material3.BodyMedium">
         <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro_regular</item>
         <item name="android:textColor">@color/au_muted</item>
         <item name="android:lineSpacingMultiplier">1.15</item>
     </style>
     <!-- Chữ nhỏ (prototype .au-row, .au-switch, .au-check) -->
     <style name="TextAppearance.App.Auth.Small" parent="TextAppearance.Material3.BodySmall">
         <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro_regular</item>
         <item name="android:textColor">@color/au_label</item>
     </style>
     <!-- Lỗi dưới ô / dưới nút (prototype .au-hint) -->
     <style name="TextAppearance.App.Auth.Error" parent="TextAppearance.Material3.BodySmall">
         <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro_regular</item>
         <item name="android:textColor">@color/au_err</item>
+    </style>
+
+    <!-- Các bậc cỡ chữ theo quy chuẩn (document/prototype/Quy_Chuan_Font_Size.md) — chỉ cỡ + font, màu đặt ở view.
+         Tiêu đề: Lexend 800 · Nội dung: Be Vietnam Pro 400 / 700 -->
+    <style name="TextAppearance.App.Auth.Display" parent="">
+        <item name="android:textSize">32sp</item>
+        <item name="android:fontFamily">@font/lexend_extrabold</item>
+    </style>
+    <style name="TextAppearance.App.Auth.Headline" parent="">
+        <item name="android:textSize">28sp</item>
+        <item name="android:fontFamily">@font/lexend_extrabold</item>
+    </style>
+    <style name="TextAppearance.App.Auth.TitleSmall" parent="TextAppearance.App.Auth.Title">
+        <item name="android:textSize">20sp</item>
+        <item name="android:fontFamily">@font/lexend_extrabold</item>
+    </style>
+    <style name="TextAppearance.App.Auth.Highlight" parent="">
+        <item name="android:textSize">18sp</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro_bold</item>
+    </style>
+    <style name="TextAppearance.App.Auth.Highlight.Regular">
+        <item name="android:fontFamily">@font/be_vietnam_pro_regular</item>
+    </style>
+    <style name="TextAppearance.App.Auth.Body" parent="">
+        <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro_regular</item>
+    </style>
+    <style name="TextAppearance.App.Auth.Small.Bold">
+        <item name="android:fontFamily">@font/be_vietnam_pro_bold</item>
+    </style>
+    <style name="TextAppearance.App.Auth.Caption" parent="">
+        <item name="android:textSize">12sp</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro_bold</item>
+    </style>
+    <!-- Chip môn học tạo bằng code (ProfileSetupFragment) -->
+    <style name="TextAppearance.App.Auth.Chip" parent="">
+        <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro_semibold</item>
     </style>
 
     <!-- Thẻ form (prototype .au-card) -->
@@ -59,6 +101,7 @@
     <!-- Chữ trong ô nhập -->
     <style name="Widget.App.Auth.EditText" parent="Widget.Material3.TextInputEditText.OutlinedBox">
         <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro_regular</item>
         <item name="android:textColor">@color/au_ink</item>
         <item name="android:textColorHint">@color/au_ph</item>
         <item name="android:minHeight">51dp</item>
@@ -76,6 +119,7 @@
         <item name="backgroundTint">@null</item>
         <item name="android:textColor">@android:color/white</item>
         <item name="android:textSize">18sp</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro_bold</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textAllCaps">false</item>
         <item name="android:stateListAnimator">@null</item>
@@ -90,6 +134,7 @@
         <item name="backgroundTint">@null</item>
         <item name="android:textColor">@color/au_ink</item>
         <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro_bold</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textAllCaps">false</item>
         <item name="iconGravity">textStart</item>
@@ -107,9 +152,14 @@
         <item name="android:paddingStart">4dp</item>
         <item name="android:paddingEnd">4dp</item>
         <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro_semibold</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textAllCaps">false</item>
         <item name="android:textColor">@color/au_teal</item>
+    </style>
+    <!-- Liên kết nhỏ 14sp (dòng "Gửi lại mã") -->
+    <style name="Widget.App.Auth.Link.Small">
+        <item name="android:textSize">14sp</item>
     </style>
 
     <!-- Nút tròn trên appbar (prototype .screen.auth .hbtn) -->
@@ -141,6 +191,7 @@
         <item name="android:drawablePadding">5dp</item>
         <item name="android:gravity">center_vertical</item>
         <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro_regular</item>
         <item name="android:textColor">@color/au_ph</item>
     </style>
 
@@ -153,6 +204,7 @@
         <item name="android:gravity">center</item>
         <item name="android:textColor">@color/au_chip_text</item>
         <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro_bold</item>
         <item name="android:textStyle">bold</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
@@ -167,6 +219,7 @@
         <item name="chipStrokeWidth">1.5dp</item>
         <item name="android:textColor">@color/au_chip_text</item>
         <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro_semibold</item>
         <item name="android:textStyle">bold</item>
         <item name="checkedIconTint">@color/au_teal</item>
         <item name="chipStartPadding">10dp</item>
