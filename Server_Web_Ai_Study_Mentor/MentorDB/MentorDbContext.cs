@@ -25,6 +25,14 @@ public class MentorDbContext(DbContextOptions<MentorDbContext> options) : DbCont
     public DbSet<LevelReward> LevelRewards => Set<LevelReward>();
     public DbSet<UserLevelReward> UserLevelRewards => Set<UserLevelReward>();
 
+    // ── Thông báo, phản hồi, AI, cấu hình, nhật ký ──
+    public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<Feedback> Feedback => Set<Feedback>();
+    public DbSet<AiModel> AiModels => Set<AiModel>();
+    public DbSet<AiUsageLog> AiUsageLogs => Set<AiUsageLog>();
+    public DbSet<AppSetting> AppSettings => Set<AppSetting>();
+    public DbSet<SyncLog> SyncLogs => Set<SyncLog>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -190,6 +198,87 @@ public class MentorDbContext(DbContextOptions<MentorDbContext> options) : DbCont
             e.ConfigureSyncColumns();
             e.HasIndex(x => new { x.UserId, x.RewardId }).IsUnique();
             e.HasIndex(x => new { x.UserId, x.SyncSeq });
+        });
+
+        // ── Thông báo, phản hồi, AI, cấu hình, nhật ký (10_Co_So_Du_Lieu.md Mục 2, bảng 13–18) ──
+        modelBuilder.Entity<Notification>(e =>
+        {
+            e.ToTable("notifications");
+            e.HasKey(x => x.NotificationId);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.CreatedByAdmin).OnDelete(DeleteBehavior.SetNull);
+            e.Property(x => x.Type).HasMaxLength(30);
+            e.Property(x => x.Title).HasMaxLength(150);
+            e.Property(x => x.IsRead).HasDefaultValue(false);
+            e.Property(x => x.Status).HasMaxLength(20).HasDefaultValue("sent");
+            e.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
+            e.ConfigureSyncColumns();
+            e.HasIndex(x => new { x.UserId, x.SyncSeq });
+        });
+
+        modelBuilder.Entity<Feedback>(e =>
+        {
+            e.ToTable("feedback");
+            e.HasKey(x => x.Id);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(x => x.Category).HasMaxLength(30);
+            e.Property(x => x.Status).HasMaxLength(20).HasDefaultValue("new");
+            e.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
+            e.Property(x => x.UpdatedAt).HasDefaultValueSql("now()");
+            e.ConfigureSyncColumns();
+            e.HasIndex(x => new { x.UserId, x.SyncSeq });
+        });
+
+        modelBuilder.Entity<AiModel>(e =>
+        {
+            e.ToTable("ai_models");
+            e.HasKey(x => x.ModelId);
+            e.Property(x => x.Provider).HasMaxLength(20);
+            e.Property(x => x.Model).HasMaxLength(60);
+            e.Property(x => x.BaseUrl).HasMaxLength(500);
+            e.Property(x => x.ApiKey).HasDefaultValue("");
+            // Tên tường minh: quy ước snake_case sinh "input_price_per1m"
+            e.Property(x => x.InputPricePer1M).HasColumnName("input_price_per_1m").HasPrecision(10, 4).HasDefaultValue(0m);
+            e.Property(x => x.OutputPricePer1M).HasColumnName("output_price_per_1m").HasPrecision(10, 4).HasDefaultValue(0m);
+            e.HasIndex(x => new { x.Provider, x.Model }).IsUnique();
+        });
+
+        modelBuilder.Entity<AiUsageLog>(e =>
+        {
+            e.ToTable("ai_usage_logs");
+            e.HasKey(x => x.Id);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<AiModel>().WithMany().HasForeignKey(x => x.ModelId).OnDelete(DeleteBehavior.SetNull);
+            e.Property(x => x.Feature).HasMaxLength(30);
+            e.Property(x => x.Provider).HasMaxLength(20);
+            e.Property(x => x.Model).HasMaxLength(60);
+            e.Property(x => x.InputTokens).HasDefaultValue(0);
+            e.Property(x => x.OutputTokens).HasDefaultValue(0);
+            e.Property(x => x.CostUsd).HasPrecision(10, 5).HasDefaultValue(0m);
+            e.Property(x => x.Status).HasMaxLength(20);
+            e.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
+            e.ConfigureSyncColumns();
+            e.HasIndex(x => new { x.UserId, x.SyncSeq });
+        });
+
+        modelBuilder.Entity<AppSetting>(e =>
+        {
+            e.ToTable("app_settings");
+            e.HasKey(x => x.SettingKey);
+            e.Property(x => x.SettingKey).HasMaxLength(100);
+            e.Property(x => x.SettingValue).HasColumnType("jsonb");
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UpdatedBy).OnDelete(DeleteBehavior.SetNull);
+            e.Property(x => x.UpdatedAt).HasDefaultValueSql("now()");
+        });
+
+        modelBuilder.Entity<SyncLog>(e =>
+        {
+            e.ToTable("sync_logs");
+            e.HasKey(x => x.Id);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(x => x.Errors).HasColumnType("jsonb");
+            e.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
+            e.HasIndex(x => new { x.UserId, x.CreatedAt });
         });
     }
 }
