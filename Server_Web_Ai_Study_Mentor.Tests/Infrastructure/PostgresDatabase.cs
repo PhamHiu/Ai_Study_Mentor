@@ -1,0 +1,89 @@
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace Server_Web_Ai_Study_Mentor.Tests.Infrastructure;
+
+/// <summary>
+/// 1 database PostgreSQL tạm cho test: tạo mới ⇒ schema <c>auth</c> giả (thay Supabase Auth) ⇒ áp migration EF.
+/// Dispose ⇒ xóa database. Script SQL của server chạy bằng <see cref="RunScriptAsync"/>.
+/// </summary>
+internal sealed class PostgresDatabase : IAsyncDisposable
+{
+    public string Name { get; }
+    public string ConnectionString { get; }
+
+    private PostgresDatabase(string name, string connectionString)
+    {
+        Name = name;
+        ConnectionString = connectionString;
+    }
+
+    public static async Task<PostgresDatabase> CreateAsync()
+    {
+        var name = $"aism_test_{Guid.NewGuid():N}";
+        await ExecAdminAsync($"CREATE DATABASE \"{name}\"");
+
+        var connectionString = new NpgsqlConnectionStringBuilder(TestConfig.AdminConnectionString)
+        {
+            Database = name,
+            Pooling = false // không giữ kết nối ⇒ DROP DATABASE không bị chặn
+        }.ConnectionString;
+        var db = new PostgresDatabase(name, connectionString);
+
+        try
+        {
+            // Supabase có sẵn auth.users; DB thường thì tạo bản tối thiểu đủ cho 01_auth_user_trigger.sql
+            await db.ExecAsync("""
+                CREATE SCHEMA auth;
+                CREATE TABLE auth.users (id uuid PRIMARY KEY, email text, raw_user_meta_data jsonb);
+                """);
+            await using var ctx = ModelFactory.CreateContext(connectionString);
+            await ctx.Database.MigrateAsync();
+        }
+        catch
+        {
+            await db.DisposeAsync();
+            throw;
+        }
+        return db;
+    }
+
+    public async Task<NpgsqlConnection> OpenConnectionAsync()
+    {
+        var conn = new NpgsqlConnection(ConnectionString);
+        await conn.OpenAsync();
+        return conn;
+    }
+
+    public async Task ExecAsync(string sql)
+    {
+        await using var conn = await OpenConnectionAsync();
+        await using var cmd = new NpgsqlCommand(sql, conn);
+        await cmd.ExecuteNonQueryAsync();
+    }
+
+    /// <summary>Chạy 1 file trong <c>MentorDB/Scripts/</c> (được chép sang thư mục <c>Scripts/</c> khi build test).</summary>
+    public async Task RunScriptAsync(string fileName) =>
+        await ExecAsync(await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Scripts", fileName)));
+
+    public async Task<bool> TableExistsAsync(string schema, string table)
+    {
+        await using var conn = await OpenConnectionAsync();
+        await using var cmd = new NpgsqlCommand(
+            "SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = @s AND table_name = @t)", conn);
+        cmd.Parameters.AddWithValue("s", schema);
+        cmd.Parameters.AddWithValue("t", table);
+        return (bool)(await cmd.ExecuteScalarAsync())!;
+    }
+
+    public async ValueTask DisposeAsync() =>
+        await ExecAdminAsync($"DROP DATABASE IF EXISTS \"{Name}\" WITH (FORCE)");
+
+    private static async Task ExecAdminAsync(string sql)
+    {
+        await using var conn = new NpgsqlConnection(TestConfig.AdminConnectionString);
+        await conn.OpenAsync();
+        await using var cmd = new NpgsqlCommand(sql, conn);
+        await cmd.ExecuteNonQueryAsync();
+    }
+}
