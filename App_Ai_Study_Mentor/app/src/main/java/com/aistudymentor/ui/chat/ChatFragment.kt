@@ -401,9 +401,11 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
 
         collectWhenStarted(viewModel.navigateToQuiz) { quizLocalId ->
             try {
+                // Bộ câu luyện tập đã lưu vào bảng Game (chế độ PRACTICE) ⇒ mở thẳng màn làm bài của Game
+                // (cùng giao diện Exam/Standard, chấm điểm + XP Practice theo SubmitQuizUseCase).
                 findNavController().navigate(
-                    R.id.action_chat_to_practicePlay,
-                    bundleOf("quizLocalId" to quizLocalId)
+                    R.id.quizPlayFragment,
+                    bundleOf(AppConstants.NavArgs.QUIZ_ID to quizLocalId)
                 )
             } catch (e: Exception) {
                 showToast("Không thể mở màn hình bài tập: ${e.message}")

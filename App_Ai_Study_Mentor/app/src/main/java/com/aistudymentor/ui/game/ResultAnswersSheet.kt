@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
 import androidx.fragment.app.viewModels
 import com.aistudymentor.R
@@ -19,14 +20,16 @@ import com.aistudymentor.utils.collectWhenStarted
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.color.MaterialColors
 import dagger.hilt.android.AndroidEntryPoint
 
 /**
- * Popup "Xem lại câu trả lời" của màn Kết quả (F27, F23). Chủ: C.
+ * Popup chi tiết 1 câu ở màn Kết quả (F27, F23) — mở khi bấm 1 dòng trong danh sách tóm tắt. Chủ: C.
  * Dùng chung [QuizResultViewModel] với [QuizResultFragment] ⇒ bấm "Lưu" (cần ghi nhớ) thì Room đổi, popup tự cập nhật.
  *
- * Mỗi câu tô màu GIỐNG màn làm bài ([GameUi.styleOption]):
+ * "Câu trước / Câu sau" đi lần lượt trong danh sách ĐANG LỌC ([ARG_POSITIONS] = vị trí các câu, theo thứ tự hiển thị).
+ * Tô màu GIỐNG màn làm bài ([GameUi.styleOption]):
  * - trắc nghiệm: 4 nút A–D — đáp án đúng xanh ✓, lựa chọn sai của người làm đỏ ✗;
  * - dạng chữ: ô câu trả lời của người làm — đúng xanh ✓, sai đỏ ✗ (bỏ trống ⇒ "Chưa trả lời");
  * - thẻ giải thích: xanh nếu người làm đúng, đỏ nếu sai / bỏ trống.
@@ -37,9 +40,15 @@ class ResultAnswersSheet : BottomSheetDialogFragment() {
     private val viewModel: QuizResultViewModel by viewModels(ownerProducer = { requireParentFragment() })
     private var _binding: DialogResultAnswersBinding? = null
     private val binding get() = _binding!!
+    private var row: ItemResultAnswerBinding? = null
 
-    /** Thẻ đã vẽ, theo thứ tự câu ⇒ Room đổi (bật "Cần ghi nhớ") thì vẽ lại tại chỗ, không nhảy về đầu danh sách. */
-    private val rows = mutableListOf<ItemResultAnswerBinding>()
+    /** Vị trí (0 …) các câu được xem, theo thứ tự danh sách đang lọc. */
+    private lateinit var positions: IntArray
+    /** Đang xem phần tử thứ mấy của [positions]. */
+    private var cursor = 0
+
+    private var lastQuestions: List<QuestionEntity> = emptyList()
+    private var lastAnswers: List<QuizAnswerEntity> = emptyList()
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = DialogResultAnswersBinding.inflate(inflater, container, false)
@@ -48,36 +57,58 @@ class ResultAnswersSheet : BottomSheetDialogFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        positions = requireArguments().getIntArray(ARG_POSITIONS) ?: intArrayOf()
+        cursor = (savedInstanceState?.getInt(STATE_CURSOR) ?: requireArguments().getInt(ARG_START, 0))
+            .coerceIn(0, (positions.size - 1).coerceAtLeast(0))
         (dialog as? BottomSheetDialog)?.behavior?.apply {
             state = BottomSheetBehavior.STATE_EXPANDED
             skipCollapsed = true
         }
+        row = ItemResultAnswerBinding.inflate(layoutInflater, binding.layoutAnswers, false).also {
+            binding.layoutAnswers.addView(it.root)
+        }
         binding.btnClose.setOnClickListener { dismiss() }
+        binding.btnPrev.setOnClickListener { move(-1) }
+        binding.btnNext.setOnClickListener { move(1) }
 
         collectWhenStarted(viewModel.uiState) { state ->
-            if (state is UiState.Success) render(state.data.detail.questions, state.data.detail.answers)
+            if (state is UiState.Success) {
+                lastQuestions = state.data.detail.questions
+                lastAnswers = state.data.detail.answers
+                render()
+            }
         }
     }
 
-    private fun render(questions: List<QuestionEntity>, answerList: List<QuizAnswerEntity>) {
-        val answers = answerList.associateBy { it.questionLocalId }
-        if (rows.size != questions.size) {
-            rows.clear()
-            binding.layoutAnswers.removeAllViews()
-            questions.forEach { _ ->
-                val row = ItemResultAnswerBinding.inflate(layoutInflater, binding.layoutAnswers, false)
-                rows += row
-                binding.layoutAnswers.addView(row.root)
-            }
-        }
-        questions.forEachIndexed { i, question ->
-            val row = rows[i]
-            val answer = answers[question.localId]
-            renderRow(row, i, question, answer)
-            val saved = answer?.needRemember == true
-            renderSaveButton(row, saved)
-            row.btnSave.setOnClickListener { viewModel.toggleRemember(question.localId, !saved) }
-        }
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(STATE_CURSOR, cursor)
+    }
+
+    private fun move(step: Int) {
+        val target = cursor + step
+        if (target !in positions.indices) return
+        cursor = target
+        render()
+        binding.scrollAnswers.scrollTo(0, 0)
+    }
+
+    private fun render() {
+        val row = row ?: return
+        val index = positions.getOrNull(cursor) ?: return dismiss()
+        val question = lastQuestions.getOrNull(index) ?: return dismiss()
+        val answer = lastAnswers.firstOrNull { it.questionLocalId == question.localId }
+
+        binding.tvTitle.text = getString(R.string.quiz_exam_nav_current, index + 1, lastQuestions.size)
+        binding.btnPrev.isEnabled = cursor > 0
+        binding.btnNext.isEnabled = cursor < positions.size - 1
+        binding.btnPrev.alpha = if (binding.btnPrev.isEnabled) 1f else 0.4f
+        binding.btnNext.alpha = if (binding.btnNext.isEnabled) 1f else 0.4f
+
+        renderRow(row, index, question, answer)
+        val saved = answer?.needRemember == true
+        renderSaveButton(row, saved)
+        row.btnSave.setOnClickListener { viewModel.toggleRemember(question.localId, !saved) }
     }
 
     private fun renderRow(row: ItemResultAnswerBinding, index: Int, question: QuestionEntity, answer: QuizAnswerEntity?) {
@@ -100,6 +131,7 @@ class ResultAnswersSheet : BottomSheetDialogFragment() {
                 val letter = LETTERS[i]
                 button.isVisible = !texts[i].isNullOrBlank()
                 button.text = QuizTextRenderer.renderOption(context, letter, texts[i])
+                allowWrap(button)
                 GameUi.styleOption(
                     button,
                     when (letter) {
@@ -114,6 +146,7 @@ class ResultAnswersSheet : BottomSheetDialogFragment() {
                 context,
                 picked?.let { getString(R.string.result_your_answer, it) } ?: getString(R.string.result_no_answer)
             )
+            allowWrap(row.btnYourAnswer)
             GameUi.styleOption(row.btnYourAnswer, if (ok) GameUi.OPTION_CORRECT else GameUi.OPTION_WRONG)
         }
 
@@ -132,17 +165,24 @@ class ResultAnswersSheet : BottomSheetDialogFragment() {
         row.tvExplanation.text = QuizTextRenderer.render(context, getString(R.string.quiz_explanation, question.explanation.orEmpty()))
     }
 
-    /** Nút Lưu kiểu bookmark: chưa lưu ⇒ viền + chữ "Lưu" màu xám; đã lưu ⇒ bookmark đặc + "Đã lưu" màu xanh. */
+    /** Lựa chọn dài tự xuống dòng (style Widget.Game.Option mặc định 1 dòng ⇒ bị cắt "…"). */
+    private fun allowWrap(button: MaterialButton) {
+        button.isSingleLine = false
+        button.setHorizontallyScrolling(false)
+        button.maxLines = 8
+        button.ellipsize = null
+    }
+
+    /** Nút Lưu chỉ có icon bookmark: chưa lưu ⇒ bookmark viền màu xám; đã lưu ⇒ bookmark đặc màu xanh. */
     private fun renderSaveButton(row: ItemResultAnswerBinding, saved: Boolean) {
         val context = requireContext()
         val tint = ColorStateList.valueOf(
             if (saved) GameUi.color(context, R.color.game_teal_strong)
             else MaterialColors.getColor(row.btnSave, com.google.android.material.R.attr.colorOnSurfaceVariant)
         )
-        row.btnSave.setText(if (saved) R.string.result_saved else R.string.result_save)
+        row.btnSave.contentDescription = getString(if (saved) R.string.result_saved else R.string.result_save)
         row.btnSave.setIconResource(if (saved) R.drawable.ic_chat_bookmark_filled else R.drawable.ic_game_bookmark)
         row.btnSave.iconTint = tint
-        row.btnSave.setTextColor(tint)
     }
 
     /** Trắc nghiệm hiện "B. nội dung lựa chọn"; dạng chữ giữ nguyên. */
@@ -156,12 +196,20 @@ class ResultAnswersSheet : BottomSheetDialogFragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
-        rows.clear()
+        row = null
         _binding = null
     }
 
     companion object {
         const val TAG = "ResultAnswersSheet"
+        private const val ARG_POSITIONS = "positions"
+        private const val ARG_START = "start"
+        private const val STATE_CURSOR = "cursor"
         private val LETTERS = listOf("A", "B", "C", "D")
+
+        /** [positions]: vị trí các câu trong danh sách đang lọc; [start]: bấm vào phần tử thứ mấy. */
+        fun newInstance(positions: IntArray, start: Int) = ResultAnswersSheet().apply {
+            arguments = bundleOf(ARG_POSITIONS to positions, ARG_START to start)
+        }
     }
 }

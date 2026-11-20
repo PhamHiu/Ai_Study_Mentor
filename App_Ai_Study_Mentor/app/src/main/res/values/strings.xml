@@ -326,6 +326,16 @@
     <string name="result_remember_desc">Cần ghi nhớ</string>
     <string name="result_save">Lưu</string>
     <string name="result_saved">Đã lưu</string>
+    <string name="result_review_list_hint">Bấm vào câu để xem đủ</string>
+    <string name="result_filter_all">Tất cả %1$d</string>
+    <string name="result_filter_wrong">Sai %1$d</string>
+    <string name="result_filter_correct">Đúng %1$d</string>
+    <string name="result_filter_saved">Đã lưu %1$d</string>
+    <string name="result_filter_empty">Không có câu nào</string>
+    <string name="result_view_detail">Xem chi tiết</string>
+    <string name="result_summary_correct">Bạn: %1$s · Đúng</string>
+    <string name="result_summary_wrong">Bạn: %1$s · Đáp án: %2$s</string>
+    <string name="result_summary_blank">Bỏ trống · Đáp án: %1$s</string>
 
     <!-- ── D/C: thử lại XP cho bài đã nộp ── -->
     <string name="result_xp_pending">Bài làm đã lưu. XP chưa được cộng, bạn có thể thử lại.</string>

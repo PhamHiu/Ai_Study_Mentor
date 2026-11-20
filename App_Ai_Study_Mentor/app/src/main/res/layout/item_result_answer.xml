@@ -17,7 +17,7 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <!-- "Câu 1 · +10 điểm" · nút Lưu (bookmark) thêm vào bộ ôn tập -->
+        <!-- "Câu 1 · +10 điểm" · nút Lưu (chỉ icon bookmark) thêm vào bộ ôn tập -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -34,17 +34,12 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSave"
-                style="@style/Widget.Material3.Button.TextButton"
+                style="@style/Widget.Material3.Button.IconButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:minHeight="36dp"
-                android:paddingStart="8dp"
-                android:paddingEnd="8dp"
-                android:text="@string/result_save"
-                android:textSize="13sp"
+                android:contentDescription="@string/result_save"
                 app:icon="@drawable/ic_game_bookmark"
-                app:iconPadding="4dp"
-                app:iconSize="18dp" />
+                app:iconSize="20dp" />
         </LinearLayout>
 
         <TextView
