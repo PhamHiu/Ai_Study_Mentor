@@ -30,6 +30,23 @@
         android:layout_marginTop="@dimen/spacing_lg"
         android:text="@string/profile_open_feedback" />
 
+    <!-- Mục "Đồng bộ và ngoại tuyến" (11, Mục 3.9) -->
+    <TextView
+        android:id="@+id/tvSyncSection"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_lg"
+        android:text="@string/profile_sync_section"
+        android:textAppearance="?attr/textAppearanceTitleMedium" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnSyncNow"
+        style="@style/Widget.Material3.Button.OutlinedButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_lg"
+        android:text="@string/profile_sync_now" />
+
     <!-- Đăng xuất (prototype m-profile: .btn.block.danger) -->
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnLogout"

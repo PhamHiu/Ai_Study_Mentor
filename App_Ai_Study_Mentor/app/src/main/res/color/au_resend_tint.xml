@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A: chữ/icon dòng "Gửi lại mã": đang đếm ngược (tắt) ⇒ xám như prototype .au-meta; hết giờ ⇒ teal. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/au_muted" android:state_enabled="false" />
+    <item android:color="@color/au_teal" />
+</selector>

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A: màu giao diện auth mới — bản tối (prototype v4.3, prefers-color-scheme: dark). -->
+<resources>
+    <color name="au_ink">#E2F1EE</color>
+    <color name="au_muted">#A2BCB7</color>
+    <color name="au_label">#B5CDC8</color>
+    <color name="au_line">#2A4743</color>
+    <color name="au_icon">#8FB3AD</color>
+    <color name="au_ph">#6F8C87</color>
+    <color name="au_teal">#2DD4BF</color>
+    <color name="au_teal_2">#5EEAD4</color>
+    <color name="au_mint">#123E39</color>
+    <color name="au_field">#0F1F1D</color>
+    <color name="au_err">#F28B96</color>
+    <color name="au_err_soft">#3A1A20</color>
+    <color name="au_card">#E011201E</color>
+    <color name="au_card_line">#1A2DD4BF</color>
+    <color name="au_blob">#292DD4BF</color>
+    <color name="au_blob_2">#1F2DD4BF</color>
+    <color name="au_blob_3">#242DD4BF</color>
+    <color name="au_grad_start">#0B1A19</color>
+    <color name="au_grad_mid">#0E2220</color>
+    <color name="au_grad_end">#0A1514</color>
+    <color name="au_btn_start">#14B8A6</color>
+    <color name="au_btn_end">#0D9488</color>
+    <color name="au_focus">#2DD4BF</color>
+    <color name="au_track">#1D3430</color>
+    <color name="au_smoke">#3C5653</color>
+    <color name="au_speed_line">#2C8F86</color>
+    <color name="au_door">#087F78</color>
+    <color name="au_door_in_top">#FFF3C4</color>
+    <color name="au_door_in_bottom">#FFD66B</color>
+    <!-- Viền lựa chọn bấm được (thẻ cấp học, chip môn, nút phong cách) — đậm hơn au_line để rõ là nút -->
+    <color name="au_line_strong">#4A6E69</color>
+</resources>

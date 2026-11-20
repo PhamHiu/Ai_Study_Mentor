@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aistudymentor.usecase.auth.LogoutResult
 import com.aistudymentor.usecase.auth.LogoutUseCase
+import com.aistudymentor.usecase.sync.RequestSyncUseCase
 import com.aistudymentor.utils.AppResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
@@ -17,17 +18,25 @@ import javax.inject.Inject
  */
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
-    private val logoutUseCase: LogoutUseCase
+    private val logoutUseCase: LogoutUseCase,
+    private val requestSyncUseCase: RequestSyncUseCase
 ) : ViewModel() {
 
     /** Sự kiện 1 lần cho Fragment. */
     sealed interface Event {
         data class ConfirmLogout(val pendingCount: Int) : Event
         data class Error(val message: String) : Event
+        data object SyncRequested : Event
     }
 
     private val _events = Channel<Event>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
+
+    /** Nút "Đồng bộ ngay" (mục "Đồng bộ và ngoại tuyến"). */
+    fun syncNow() {
+        requestSyncUseCase()
+        _events.trySend(Event.SyncRequested)
+    }
 
     /** [force] = người dùng đã đồng ý đăng xuất dù còn mục chưa sao lưu. */
     fun logout(force: Boolean = false) {

@@ -1,191 +1,243 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Màn Chào mừng (F01, F02 — prototype m-welcome): dẫn tới Đăng ký hoặc Đăng nhập. -->
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<!-- Màn khởi động (splash động — prototype v4.3 m-welcome): logo + khẩu hiệu ở giữa;
+     bò sữa chạy trên thanh tải tới cửa lớp rồi app tự chuyển màn. Hiệu ứng do WelcomeFragment chạy. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true">
+    android:background="@drawable/bg_au_screen">
+
+    <com.aistudymentor.ui.auth.AuthBackgroundView
+        android:id="@+id/authBg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:orientation="vertical"
-        android:paddingBottom="22dp">
+        android:paddingStart="40dp"
+        android:paddingEnd="40dp"
+        android:paddingBottom="60dp">
 
-        <!-- Khối minh họa teal: 2 thẻ nghiêng + 2 nhãn -->
-        <FrameLayout
+        <!-- Logo + tên + khẩu hiệu -->
+        <LinearLayout
+            android:id="@+id/groupHero"
             android:layout_width="match_parent"
-            android:layout_height="300dp"
-            android:background="@drawable/bg_welcome_art"
-            android:clipChildren="true">
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical">
 
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="210dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="26dp"
-                android:layout_marginTop="34dp"
-                android:rotation="-4"
-                app:cardBackgroundColor="@color/surface"
-                app:cardCornerRadius="18dp"
-                app:cardElevation="10dp"
-                app:strokeWidth="0dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="12dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/welcome_card_question_label"
-                        android:textAppearance="@style/TextAppearance.App.Small" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="monospace"
-                        android:text="@string/welcome_card_question"
-                        android:textColor="@color/ink"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="200dp"
-                android:layout_height="wrap_content"
-                android:layout_gravity="end"
-                android:layout_marginTop="118dp"
-                android:layout_marginEnd="22dp"
-                android:rotation="3"
-                app:cardBackgroundColor="@color/surface"
-                app:cardCornerRadius="18dp"
-                app:cardElevation="10dp"
-                app:strokeWidth="0dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="12dp">
-
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <ImageView
-                            android:layout_width="26dp"
-                            android:layout_height="26dp"
-                            android:background="@drawable/bg_ico"
-                            android:importantForAccessibility="no"
-                            android:padding="6dp"
-                            android:src="@drawable/ic_spark"
-                            app:tint="@color/teal_strong" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:text="@string/welcome_card_answer_title"
-                            android:textColor="@color/ink"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="@string/welcome_card_answer"
-                        android:textColor="@color/ink_2"
-                        android:textSize="12sp" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+            <ImageView
+                android:layout_width="118dp"
+                android:layout_height="118dp"
+                android:layout_marginBottom="10dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_au_logo" />
 
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="bottom|start"
-                android:layout_marginStart="40dp"
-                android:layout_marginBottom="34dp"
                 android:orientation="horizontal">
 
                 <TextView
-                    style="@style/Widget.App.Tag"
-                    android:backgroundTint="@color/sun_soft"
-                    android:text="@string/welcome_tag_xp"
-                    android:textColor="@color/sun_strong"
-                    app:drawableStartCompat="@drawable/ic_zap"
-                    app:drawableTint="@color/sun_strong" />
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:letterSpacing="-0.03"
+                    android:text="@string/au_brand_main"
+                    android:textColor="@color/au_ink"
+                    android:textSize="32sp"
+                    android:textStyle="bold" />
 
                 <TextView
-                    style="@style/Widget.App.Tag"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:backgroundTint="@color/coral"
-                    android:text="@string/welcome_tag_streak"
-                    android:textColor="@color/on_coral"
-                    app:drawableStartCompat="@drawable/ic_flame"
-                    app:drawableTint="@color/on_coral" />
+                    android:letterSpacing="-0.03"
+                    android:text="@string/au_brand_accent"
+                    android:textColor="@color/au_teal_2"
+                    android:textSize="32sp"
+                    android:textStyle="bold" />
             </LinearLayout>
-        </FrameLayout>
 
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/au_slogan"
+                android:textColor="@color/au_muted"
+                android:textSize="18sp" />
+        </LinearLayout>
+
+        <!-- Đường chạy: bò + cửa lớp; thanh tải; dòng trạng thái. Chừa 30dp bên phải cho cửa lớp. -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:orientation="vertical"
-            android:paddingStart="18dp"
-            android:paddingTop="22dp"
-            android:paddingEnd="18dp">
+            android:paddingEnd="30dp">
 
-            <TextView
-                style="@style/Widget.App.Tag"
-                android:backgroundTint="@color/teal_soft"
-                android:text="@string/welcome_levels"
-                android:textColor="@color/teal_strong" />
-
-            <TextView
+            <FrameLayout
+                android:id="@+id/runTrack"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:lineSpacingMultiplier="1.1"
-                android:text="@string/welcome_headline"
-                android:textAppearance="@style/TextAppearance.App.Title"
-                android:textSize="26sp" />
+                android:layout_height="66dp"
+                android:clipChildren="false"
+                android:clipToPadding="false">
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/welcome_body"
-                android:textAppearance="@style/TextAppearance.App.Body" />
+                <!-- Cửa lớp ở đích (prototype .au-door): mép trái cách cuối thanh 8dp -->
+                <FrameLayout
+                    android:id="@+id/door"
+                    android:layout_width="34dp"
+                    android:layout_height="67dp"
+                    android:layout_gravity="bottom|end"
+                    android:layout_marginEnd="-42dp">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnRegister"
-                style="@style/Widget.App.Button"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:text="@string/welcome_register" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="top|center_horizontal"
+                        android:letterSpacing="0.06"
+                        android:text="@string/splash_door"
+                        android:textColor="@color/au_teal"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnLogin"
-                style="@style/Widget.App.Button.Ghost"
+                    <View
+                        android:layout_width="34dp"
+                        android:layout_height="54dp"
+                        android:layout_gravity="bottom"
+                        android:background="@drawable/bg_au_door" />
+                </FrameLayout>
+
+                <!-- Bò sữa (prototype .au-cow 76×62): vệt tốc độ + khói phía sau, bánh xe chân dưới ảnh -->
+                <FrameLayout
+                    android:id="@+id/cow"
+                    android:layout_width="76dp"
+                    android:layout_height="62dp"
+                    android:layout_gravity="bottom|start"
+                    android:layout_marginBottom="-1dp"
+                    android:clipChildren="false">
+
+                    <FrameLayout
+                        android:id="@+id/speedLines"
+                        android:layout_width="26dp"
+                        android:layout_height="30dp"
+                        android:layout_marginStart="-20dp"
+                        android:layout_marginTop="16dp"
+                        android:alpha="0">
+
+                        <View
+                            android:id="@+id/line1"
+                            android:layout_width="20dp"
+                            android:layout_height="3dp"
+                            android:layout_gravity="end|top"
+                            android:background="@drawable/bg_au_speed_line" />
+
+                        <View
+                            android:id="@+id/line2"
+                            android:layout_width="26dp"
+                            android:layout_height="3dp"
+                            android:layout_gravity="end|top"
+                            android:layout_marginTop="11dp"
+                            android:background="@drawable/bg_au_speed_line" />
+
+                        <View
+                            android:id="@+id/line3"
+                            android:layout_width="16dp"
+                            android:layout_height="3dp"
+                            android:layout_gravity="end|top"
+                            android:layout_marginTop="22dp"
+                            android:background="@drawable/bg_au_speed_line" />
+                    </FrameLayout>
+
+                    <FrameLayout
+                        android:id="@+id/smoke"
+                        android:layout_width="22dp"
+                        android:layout_height="16dp"
+                        android:layout_gravity="bottom|start"
+                        android:layout_marginStart="4dp"
+                        android:layout_marginBottom="2dp"
+                        android:alpha="0">
+
+                        <View
+                            android:id="@+id/puff1"
+                            android:layout_width="9dp"
+                            android:layout_height="9dp"
+                            android:layout_gravity="bottom|end"
+                            android:background="@drawable/bg_au_dot" />
+
+                        <View
+                            android:id="@+id/puff2"
+                            android:layout_width="11dp"
+                            android:layout_height="11dp"
+                            android:layout_gravity="bottom|end"
+                            android:background="@drawable/bg_au_dot" />
+
+                        <View
+                            android:id="@+id/puff3"
+                            android:layout_width="7dp"
+                            android:layout_height="7dp"
+                            android:layout_gravity="bottom|end"
+                            android:background="@drawable/bg_au_dot" />
+                    </FrameLayout>
+
+                    <!-- Thân bò (nghiêng về trước khi tăng tốc) -->
+                    <FrameLayout
+                        android:id="@+id/cowBody"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent">
+
+                        <ImageView
+                            android:id="@+id/cowWheel"
+                            android:layout_width="30dp"
+                            android:layout_height="30dp"
+                            android:layout_marginStart="16.4dp"
+                            android:layout_marginTop="32dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_au_cow_wheel" />
+
+                        <ImageView
+                            android:id="@+id/cowImage"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:adjustViewBounds="true"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/img_au_cow" />
+                    </FrameLayout>
+                </FrameLayout>
+            </FrameLayout>
+
+            <!-- Thanh tải (prototype .au-load) -->
+            <FrameLayout
+                android:id="@+id/loadTrack"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="7dp"
                 android:layout_marginTop="10dp"
-                android:text="@string/welcome_login" />
+                android:background="@drawable/bg_au_bar"
+                android:backgroundTint="@color/au_track"
+                android:contentDescription="@string/splash_loading">
+
+                <View
+                    android:id="@+id/loadFill"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/bg_au_load_fill" />
+            </FrameLayout>
 
             <TextView
+                android:id="@+id/tvStatus"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="12dp"
+                android:accessibilityLiveRegion="polite"
                 android:gravity="center"
-                android:text="@string/welcome_terms"
-                android:textAppearance="@style/TextAppearance.App.Small" />
+                android:text="@string/splash_status_run"
+                android:textColor="@color/au_muted"
+                android:textSize="14sp"
+                android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
-</ScrollView>
+</FrameLayout>

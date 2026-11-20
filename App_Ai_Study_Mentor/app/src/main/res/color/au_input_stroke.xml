@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A: viền ô nhập màn auth (prototype .au-field): teal nhạt khi đang nhập, viền mảnh khi bình thường. Lỗi do boxStrokeErrorColor. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/au_focus" android:state_focused="true" />
+    <item android:color="@color/au_line" />
+</selector>
