@@ -74,6 +74,15 @@ internal sealed class PostgresDatabase : IAsyncDisposable
     public async Task RunScriptAsync(string fileName) =>
         await ExecAsync(await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Scripts", fileName)));
 
+    /// <summary>Chạy <paramref name="action"/> trong 1 transaction rồi ROLLBACK — dữ liệu test không ở lại DB.</summary>
+    public async Task ExecInRollbackAsync(Func<NpgsqlConnection, Task> action)
+    {
+        await using var conn = await OpenConnectionAsync();
+        await using var tx = await conn.BeginTransactionAsync();
+        try { await action(conn); }
+        finally { await tx.RollbackAsync(); }
+    }
+
     public async Task<bool> TableExistsAsync(string schema, string table)
     {
         await using var conn = await OpenConnectionAsync();
