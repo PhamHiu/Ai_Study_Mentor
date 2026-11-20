@@ -34,7 +34,7 @@
         android:layout_marginTop="10dp"
         android:text="Bạn đã từng hỏi câu này"
         android:textColor="@color/ink"
-        android:textAppearance="@style/TextAppearance.App.Chat.TitleSmall" />
+        android:textAppearance="@style/TextAppearance.App.Chat.TitleSmall" />
 
     <TextView
         android:layout_width="match_parent"
@@ -63,7 +63,7 @@
             android:gravity="center"
             android:text="T"
             android:textColor="@color/teal_strong"
-            android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
+            android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -80,7 +80,7 @@
                 android:singleLine="true"
                 android:text="Giải phương trình x² − 5x + 6 = 0"
                 android:textColor="@color/ink"
-                android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
+                android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
             <TextView
                 android:id="@+id/tvDupMeta"
@@ -111,7 +111,7 @@
         android:text="Mở hội thoại cũ"
         android:textAllCaps="false"
         android:textColor="@color/on_teal"
-        android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold"
+        android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold"
         app:cornerRadius="14dp" />
 
     <com.google.android.material.button.MaterialButton
@@ -126,7 +126,7 @@
         android:text="Vẫn hỏi hội thoại mới"
         android:textAllCaps="false"
         android:textColor="@color/ink"
-        android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold"
+        android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold"
         app:cornerRadius="14dp"
         app:strokeColor="@color/line"
         app:strokeWidth="1dp" />

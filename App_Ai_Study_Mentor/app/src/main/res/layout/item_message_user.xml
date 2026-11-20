@@ -64,7 +64,7 @@
                 android:maxWidth="180dp"
                 android:singleLine="true"
                 android:textColor="@color/ink"
-                android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
+                android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
         </LinearLayout>
 
         <TextView
@@ -73,7 +73,7 @@
             android:layout_height="wrap_content"
             android:lineSpacingExtra="2dp"
             android:textColor="@color/on_teal"
-            android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
+            android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
     </LinearLayout>
 
     <!-- Dòng trạng thái bên dưới bong bóng (09:12 · ✓ Đã đồng bộ / 🕒 Sẽ gửi khi có mạng) -->
@@ -105,7 +105,7 @@
             android:paddingBottom="2dp"
             android:text="@string/state_retry"
             android:textColor="@color/teal_strong"
-            android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold"
+            android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold"
             android:visibility="gone" />
     </LinearLayout>
 
@@ -141,7 +141,7 @@
                 android:layout_height="wrap_content"
                 android:text="Câu hỏi chưa được gửi"
                 android:textColor="@color/bad"
-                android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
+                android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
             <TextView
                 android:id="@+id/tvBlockedBody"
@@ -186,7 +186,7 @@
                 android:layout_height="wrap_content"
                 android:text="Bạn đang gửi quá nhanh"
                 android:textColor="@color/chat_blue"
-                android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
+                android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
             <TextView
                 android:id="@+id/tvRateLimitBody"
@@ -243,7 +243,7 @@
                     android:layout_height="wrap_content"
                     android:text="Đã dùng hết 30/30 câu hỏi hôm nay"
                     android:textColor="@color/ink"
-                    android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
+                    android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -290,7 +290,7 @@
                 android:text="Ôn đã lưu"
                 android:textAllCaps="false"
                 android:textColor="@color/on_teal"
-                android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold"
+                android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold"
                 app:cornerRadius="12dp" />
 
             <com.google.android.material.button.MaterialButton
@@ -308,7 +308,7 @@
                 android:text="Làm game"
                 android:textAllCaps="false"
                 android:textColor="@color/ink"
-                android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold"
+                android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold"
                 app:cornerRadius="12dp"
                 app:strokeColor="@color/line"
                 app:strokeWidth="1.5dp" />

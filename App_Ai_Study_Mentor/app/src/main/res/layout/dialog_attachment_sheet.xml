@@ -32,7 +32,7 @@
             android:layout_weight="1"
             android:text="Thêm đề bài"
             android:textColor="@color/ink"
-            android:textAppearance="@style/TextAppearance.App.Chat.TitleSmall" />
+            android:textAppearance="@style/TextAppearance.App.Chat.TitleSmall" />
 
         <ImageButton
             android:id="@+id/btnCloseAttachSheet"
@@ -81,7 +81,7 @@
                 android:layout_height="wrap_content"
                 android:text="Chụp ảnh đề bài"
                 android:textColor="@color/ink"
-                android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
+                android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -130,7 +130,7 @@
                 android:layout_height="wrap_content"
                 android:text="Chọn từ thư viện ảnh"
                 android:textColor="@color/ink"
-                android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
+                android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -178,7 +178,7 @@
                 android:layout_height="wrap_content"
                 android:text="Tải tệp PDF"
                 android:textColor="@color/ink"
-                android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
+                android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -221,7 +221,7 @@
                 android:layout_height="wrap_content"
                 android:text="bai_tap.heic không được hỗ trợ"
                 android:textColor="@color/bad"
-                android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
+                android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
             <TextView
                 android:layout_width="wrap_content"
