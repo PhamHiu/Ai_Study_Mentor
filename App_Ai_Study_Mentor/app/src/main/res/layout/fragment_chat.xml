@@ -35,8 +35,7 @@
             android:layout_weight="1"
             android:text="Ngoại tuyến · đang dùng dữ liệu đã lưu"
             android:textColor="@color/sun_strong"
-            android:textSize="12sp"
-            android:textStyle="bold" />
+            android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
 
         <TextView
             android:id="@+id/btnSyncPendingNow"
@@ -48,8 +47,7 @@
             android:paddingBottom="2dp"
             android:text="Bật mạng"
             android:textColor="@color/sun_strong"
-            android:textSize="12sp"
-            android:textStyle="bold" />
+            android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
     </LinearLayout>
 
     <!-- ── AppBar (.appbar trong index.html) ── -->
@@ -91,8 +89,7 @@
                 android:singleLine="true"
                 android:text="@string/chat_title_new"
                 android:textColor="@color/ink"
-                android:textSize="17sp"
-                android:textStyle="bold" />
+                android:textAppearance="@style/TextAppearance.App.Chat.TitleSmall" />
 
             <TextView
                 android:id="@+id/tvToolbarSubtitle"
@@ -102,7 +99,7 @@
                 android:singleLine="true"
                 android:text="@string/chat_subtitle_auto"
                 android:textColor="@color/ink_2"
-                android:textSize="12sp" />
+                android:textAppearance="@style/TextAppearance.App.Chat.Caption" />
         </LinearLayout>
 
         <ImageButton
@@ -159,8 +156,7 @@
                     android:layout_weight="1"
                     android:text="Câu hỏi chưa được gửi"
                     android:textColor="@color/bad"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
+                    android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
                 <TextView
                     android:id="@+id/btnDismissGuard"
@@ -169,8 +165,7 @@
                     android:padding="2dp"
                     android:text="Đóng"
                     android:textColor="@color/bad"
-                    android:textSize="11.5sp"
-                    android:textStyle="bold" />
+                    android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
             </LinearLayout>
 
             <TextView
@@ -180,7 +175,7 @@
                 android:layout_marginTop="2dp"
                 android:lineSpacingExtra="2dp"
                 android:textColor="@color/bad"
-                android:textSize="12sp" />
+                android:textAppearance="@style/TextAppearance.App.Chat.Caption" />
         </LinearLayout>
     </LinearLayout>
 
@@ -218,8 +213,7 @@
                 android:layout_height="wrap_content"
                 android:text="Bạn đang gửi quá nhanh"
                 android:textColor="@color/chat_blue"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+                android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
             <TextView
                 android:layout_width="match_parent"
@@ -228,7 +222,7 @@
                 android:lineSpacingExtra="2dp"
                 android:text="Chờ 20 giây rồi gửi tiếp để hệ thống xử lý ổn định."
                 android:textColor="@color/chat_blue"
-                android:textSize="12sp" />
+                android:textAppearance="@style/TextAppearance.App.Chat.Caption" />
         </LinearLayout>
     </LinearLayout>
 
@@ -278,8 +272,7 @@
                     android:layout_height="wrap_content"
                     android:text="Đã dùng hết 30/30 câu hỏi hôm nay"
                     android:textColor="@color/ink"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
+                    android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -287,7 +280,7 @@
                     android:layout_marginTop="2dp"
                     android:text="Lượt hỏi mới mở lại lúc 00:00"
                     android:textColor="@color/ink_2"
-                    android:textSize="12sp" />
+                    android:textAppearance="@style/TextAppearance.App.Chat.Caption" />
             </LinearLayout>
         </LinearLayout>
 
@@ -304,7 +297,7 @@
             android:lineSpacingExtra="2dp"
             android:text="Trong lúc chờ, bạn vẫn có thể xem lịch sử, ôn câu trả lời đã lưu và làm game đã tạo."
             android:textColor="@color/ink_2"
-            android:textSize="13sp" />
+            android:textAppearance="@style/TextAppearance.App.Chat.Small" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -324,8 +317,7 @@
                 android:text="Ôn đã lưu"
                 android:textAllCaps="false"
                 android:textColor="@color/on_teal"
-                android:textSize="12.5sp"
-                android:textStyle="bold"
+                android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold"
                 app:cornerRadius="11dp" />
 
             <com.google.android.material.button.MaterialButton
@@ -341,8 +333,7 @@
                 android:text="Làm game"
                 android:textAllCaps="false"
                 android:textColor="@color/ink"
-                android:textSize="12.5sp"
-                android:textStyle="bold"
+                android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold"
                 app:cornerRadius="11dp"
                 app:strokeColor="@color/line"
                 app:strokeWidth="1dp" />
@@ -402,7 +393,7 @@
                         android:lineSpacingExtra="2dp"
                         android:text="Câu hỏi được lưu an toàn trên máy và tự gửi khi có mạng. Khi chờ, bạn vẫn xem lại hội thoại và làm các game đã tải."
                         android:textColor="@color/ink_2"
-                        android:textSize="12sp" />
+                        android:textAppearance="@style/TextAppearance.App.Chat.Caption" />
                 </LinearLayout>
 
                 <androidx.recyclerview.widget.RecyclerView
@@ -435,7 +426,7 @@
                         android:layout_height="wrap_content"
                         android:lineSpacingExtra="6dp"
                         android:textColor="@color/ink"
-                        android:textSize="16sp" />
+                        android:textAppearance="@style/TextAppearance.App.Chat.Body" />
                 </LinearLayout>
 
                 <!-- Thẻ Luyện tập thêm từ hội thoại hiện tại (.practice-cta) -->
@@ -481,8 +472,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/chat_practice_cta_title"
                             android:textColor="@color/ink"
-                            android:textSize="13.5sp"
-                            android:textStyle="bold" />
+                            android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -490,7 +480,7 @@
                             android:layout_marginTop="2dp"
                             android:text="@string/chat_practice_cta_sub"
                             android:textColor="@color/ink_2"
-                            android:textSize="12sp" />
+                            android:textAppearance="@style/TextAppearance.App.Chat.Caption" />
                     </LinearLayout>
 
                     <ImageView
@@ -519,8 +509,7 @@
                         android:text="VẪN DÙNG ĐƯỢC KHI OFFLINE"
                         android:textAllCaps="true"
                         android:textColor="@color/ink_3"
-                        android:textSize="11.5sp"
-                        android:textStyle="bold" />
+                        android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
 
                     <LinearLayout
                         android:id="@+id/cardOfflineHistory"
@@ -557,8 +546,7 @@
                                 android:layout_height="wrap_content"
                                 android:text="Xem lại hội thoại đã lưu"
                                 android:textColor="@color/ink"
-                                android:textSize="13sp"
-                                android:textStyle="bold" />
+                                android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
                             <TextView
                                 android:layout_width="wrap_content"
@@ -566,7 +554,7 @@
                                 android:layout_marginTop="2dp"
                                 android:text="Xem lại các hội thoại trên máy"
                                 android:textColor="@color/ink_2"
-                                android:textSize="11.5sp" />
+                                android:textAppearance="@style/TextAppearance.App.Chat.Caption" />
                         </LinearLayout>
 
                         <ImageView
@@ -611,8 +599,7 @@
                                 android:layout_height="wrap_content"
                                 android:text="Làm game đã tải"
                                 android:textColor="@color/ink"
-                                android:textSize="13sp"
-                                android:textStyle="bold" />
+                                android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
                             <TextView
                                 android:layout_width="wrap_content"
@@ -620,7 +607,7 @@
                                 android:layout_marginTop="2dp"
                                 android:text="Chấm ngay trên máy, đồng bộ sau"
                                 android:textColor="@color/ink_2"
-                                android:textSize="11.5sp" />
+                                android:textAppearance="@style/TextAppearance.App.Chat.Caption" />
                         </LinearLayout>
 
                         <ImageView
@@ -680,8 +667,7 @@
                 android:layout_marginStart="8dp"
                 android:text="Đang phân tích câu hỏi…"
                 android:textColor="@color/teal"
-                android:textSize="12sp"
-                android:textStyle="bold" />
+                android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
         </LinearLayout>
 
         <!-- Preview tệp đính kèm ở thanh composer -->
@@ -722,8 +708,7 @@
                     android:gravity="center"
                     android:text="✕"
                     android:textColor="@color/bad"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
+                    android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
             </FrameLayout>
 
             <TextView
@@ -735,8 +720,7 @@
                 android:ellipsize="middle"
                 android:singleLine="true"
                 android:textColor="@color/teal_strong"
-                android:textSize="12sp"
-                android:textStyle="bold" />
+                android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
         </LinearLayout>
 
         <View
@@ -795,7 +779,7 @@
                     android:paddingBottom="9dp"
                     android:textColor="@color/ink"
                     android:textColorHint="@color/ink_3"
-                    android:textSize="14sp" />
+                    android:textAppearance="@style/TextAppearance.App.Chat.Small" />
 
                 <LinearLayout
                     android:id="@+id/btnComposerStyle"
@@ -825,8 +809,7 @@
                         android:layout_marginStart="4dp"
                         android:text="Ngắn gọn"
                         android:textColor="@color/teal_strong"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
+                        android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
                 </LinearLayout>
             </LinearLayout>
 

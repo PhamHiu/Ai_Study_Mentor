@@ -523,8 +523,7 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
                 layoutParams = LinearLayout.LayoutParams(dp(34), dp(34))
                 gravity = Gravity.CENTER
                 text = if (rec.isCorrect) "✓" else "✕"
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-                setTypeface(typeface, Typeface.BOLD)
+                setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Body_Bold)
                 setTextColor(
                     if (rec.isCorrect) Pal.OK else Pal.CORAL
                 )
@@ -548,8 +547,7 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
             val tvTitle = TextView(ctx).apply {
                 text = cleanDisplayString(rec.question.questionText)
                 setTextColor(Pal.INK)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-                setTypeface(typeface, Typeface.BOLD)
+                setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Small_Bold)
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
             }
@@ -558,7 +556,7 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
             val tvSub = TextView(ctx).apply {
                 text = "Câu ${idx + 1} · $ptsLabel · Chạm để xem cách giải"
                 setTextColor(Pal.INK_3)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Caption)
                 setPadding(0, dp(3), 0, 0)
             }
 
@@ -661,8 +659,7 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
                 "✕ Câu ${questionIndex + 1} · Trả lời sai / Bỏ qua (0 điểm)"
             }
             text = statusLabel
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
-            setTypeface(typeface, Typeface.BOLD)
+            setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Caption_Bold)
             setTextColor(if (rec.isCorrect) Pal.OK else Pal.CORAL)
         }
         root.addView(headerBadge)
@@ -670,8 +667,7 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
         val tvQuestion = TextView(ctx).apply {
             text = cleanDisplayString(q.questionText)
             setTextColor(Pal.INK)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-            setTypeface(typeface, Typeface.BOLD)
+            setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Body_Bold)
             setPadding(0, dp(10), 0, dp(12))
         }
         root.addView(tvQuestion)
@@ -690,15 +686,13 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
             val ua = rec.userAnswer.ifBlank { "(Đã bỏ qua / Chưa trả lời)" }
             text = "Câu trả lời của bạn: $ua"
             setTextColor(if (rec.isCorrect) Pal.TEAL_STRONG else Pal.CORAL_STRONG)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
-            setTypeface(typeface, Typeface.BOLD)
+            setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Small_Bold)
         }
 
         val tvCorrectAns = TextView(ctx).apply {
             text = "✓ Đáp án đúng: $correctDisplay"
             setTextColor(Pal.TEAL)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-            setTypeface(typeface, Typeface.BOLD)
+            setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Small_Bold)
             setPadding(0, dp(6), 0, 0)
         }
 
@@ -725,8 +719,7 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
         val tvSolutionHeader = TextView(ctx).apply {
             text = "📖 Cách giải đúng & Giải thích chi tiết:"
             setTextColor(Pal.TEAL)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-            setTypeface(typeface, Typeface.BOLD)
+            setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Small_Bold)
         }
 
         val initialSolutionText = rec.customAiExplanation
@@ -736,7 +729,7 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
         val tvSolutionBody = TextView(ctx).apply {
             text = initialSolutionText
             setTextColor(Pal.INK)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+            setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Small)
             setLineSpacing(dp(3).toFloat(), 1f)
             setPadding(0, dp(6), 0, 0)
         }
@@ -755,8 +748,7 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
             gravity = Gravity.CENTER
             text = "✨ Xem lại câu trả lời chi tiết và cách giải từ AI"
             setTextColor(Pal.TEAL_STRONG)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
-            setTypeface(typeface, Typeface.BOLD)
+            setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Small_Bold)
             setBackgroundResource(R.drawable.bg_chat_bubble_user)
         }
 
@@ -802,8 +794,7 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
                 "🔖 Lưu lại câu trả lời khó vào bộ ôn tập"
             }
             setTextColor(Pal.TEAL)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
-            setTypeface(typeface, Typeface.BOLD)
+            setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Small_Bold)
             setBackgroundResource(R.drawable.bg_chat_action_btn)
         }
 

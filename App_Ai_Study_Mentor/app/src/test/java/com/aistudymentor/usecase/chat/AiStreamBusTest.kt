@@ -39,4 +39,14 @@ class AiStreamBusTest {
         bus.endAll(listOf(10, 20))
         assertEquals(emptyMap<Long, StreamingAnswer>(), bus.streams.value)
     }
+
+    @Test fun stepModeFollowsTheStyleAiActuallyUses() {
+        val bus = AiStreamBus()
+        bus.begin(1, 10, stepMode = true)
+        bus.append(10, "Bước 1")
+        bus.restart(10)
+        assertEquals(true, bus.latestFor(bus.streams.value, 1)?.stepMode)
+        bus.begin(1, 11)
+        assertEquals(false, bus.latestFor(bus.streams.value, 1)?.stepMode)
+    }
 }

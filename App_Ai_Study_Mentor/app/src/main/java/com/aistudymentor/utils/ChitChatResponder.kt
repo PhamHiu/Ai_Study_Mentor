@@ -42,21 +42,21 @@ object ChitChatResponder {
         return when {
             key in THANKS || THANKS.any { key.startsWith("$it ") } -> pick(
                 listOf(
-                    "Không có gì$who nhé! Bạn cứ gửi đề bài hoặc ảnh bài tập, mình sẽ cùng giải.",
-                    "Rất vui được giúp$who! Có câu nào chưa hiểu thì gửi mình nhé."
+                    "Không có gì đâu$who! Em cứ gửi đề bài hoặc ảnh bài tập, thầy cùng giải với em nhé.",
+                    "Thầy rất vui được giúp$who! Chỗ nào chưa hiểu thì em cứ hỏi lại thầy nhé."
                 )
             )
             key in ACKS -> pick(
                 listOf(
-                    "Ok$who! Bạn gửi đề bài hoặc câu hỏi để mình hướng dẫn từng bước nhé.",
-                    "Sẵn sàng$who! Gửi mình bài cần giải hoặc ảnh đề bài nào."
+                    "Được rồi$who! Em gửi đề bài hoặc câu hỏi để thầy hướng dẫn từng bước nhé.",
+                    "Thầy sẵn sàng rồi$who! Em gửi bài cần giải hoặc ảnh đề bài cho thầy nào."
                 )
             )
             key in GREETINGS || LAUGHS.matches(key) || startsWithGreeting(key) -> pick(
                 listOf(
-                    "Chào$who! Bạn gửi câu hỏi hoặc ảnh bài tập nhé, mình sẽ hướng dẫn từng bước.",
-                    "Xin chào$who! Hôm nay bạn muốn học phần nào? Gửi đề bài hoặc ảnh để mình giúp.",
-                    "Chào$who 😊 Mình sẵn sàng rồi, bạn gửi câu hỏi nào!"
+                    "Chào$who! Em gửi câu hỏi hoặc ảnh bài tập nhé, thầy sẽ hướng dẫn từng bước.",
+                    "Chào$who! Hôm nay em muốn học phần nào? Gửi đề bài hoặc ảnh để thầy giúp em.",
+                    "Chào$who 😊 Thầy sẵn sàng rồi, em gửi câu hỏi nào!"
                 )
             )
             else -> null

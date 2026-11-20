@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- B: cỡ chữ & font màn Chat / Luyện tập theo quy chuẩn document/prototype/Quy_Chuan_Font_Size.md.
+     Tiêu đề: Lexend · Nội dung: Be Vietnam Pro (font khai báo ở res/font, dùng chung với A). Màu chữ đặt ở từng view. -->
+<resources>
+
+    <!-- 12sp — thời gian tin nhắn, tag / badge, ghi chú nhỏ -->
+    <style name="TextAppearance.App.Chat.Caption" parent="">
+        <item name="android:textSize">12sp</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro_regular</item>
+    </style>
+    <style name="TextAppearance.App.Chat.Caption.Bold">
+        <item name="android:fontFamily">@font/be_vietnam_pro_bold</item>
+    </style>
+
+    <!-- 14sp — mô tả phụ, chip, nhãn, thông báo -->
+    <style name="TextAppearance.App.Chat.Small" parent="">
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro_regular</item>
+    </style>
+    <style name="TextAppearance.App.Chat.Small.Bold">
+        <item name="android:fontFamily">@font/be_vietnam_pro_bold</item>
+    </style>
+
+    <!-- 16sp — nội dung tin nhắn, câu hỏi / đáp án, ô nhập -->
+    <style name="TextAppearance.App.Chat.Body" parent="">
+        <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro_regular</item>
+    </style>
+    <style name="TextAppearance.App.Chat.Body.Bold">
+        <item name="android:fontFamily">@font/be_vietnam_pro_bold</item>
+    </style>
+
+    <!-- 18sp — chữ nút chính, tiêu đề thẻ -->
+    <style name="TextAppearance.App.Chat.Highlight" parent="">
+        <item name="android:textSize">18sp</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro_bold</item>
+    </style>
+
+    <!-- 18sp thường — nội dung nổi bật cần đọc dài (bản dịch) -->
+    <style name="TextAppearance.App.Chat.Highlight.Regular">
+        <item name="android:fontFamily">@font/be_vietnam_pro_regular</item>
+    </style>
+
+    <!-- 20sp thường — dòng phép tính trên màn hình máy tính Casio (thành phần đặc thù) -->
+    <style name="TextAppearance.App.Chat.Expression" parent="">
+        <item name="android:textSize">20sp</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro_regular</item>
+    </style>
+    <!-- 20sp đậm — chữ số trên phím máy tính Casio -->
+    <style name="TextAppearance.App.Chat.Expression.Bold">
+        <item name="android:fontFamily">@font/be_vietnam_pro_bold</item>
+    </style>
+
+    <!-- 20sp — tiêu đề thanh trên cùng màn Chat (tên hội thoại dài nên không dùng 24sp), tiêu đề dialog -->
+    <style name="TextAppearance.App.Chat.TitleSmall" parent="">
+        <item name="android:textSize">20sp</item>
+        <item name="android:fontFamily">@font/lexend_extrabold</item>
+    </style>
+
+    <!-- 28sp — số liệu nổi bật (điểm bài luyện tập) -->
+    <style name="TextAppearance.App.Chat.Large" parent="">
+        <item name="android:textSize">28sp</item>
+        <item name="android:fontFamily">@font/lexend_extrabold</item>
+    </style>
+</resources>

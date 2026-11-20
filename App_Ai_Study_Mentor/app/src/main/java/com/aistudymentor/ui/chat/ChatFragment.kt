@@ -318,8 +318,10 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
         }
 
         // Chữ AI chảy về (streaming): chỉ hiện thẻ tạm khi đã có chữ hiển thị thật, ẩn chấm "đang phân tích".
-        collectWhenStarted(viewModel.streamingText) { text ->
-            val stepMode = viewModel.selectedStyle.value == AppConstants.ExplanationStyle.STEP_BY_STEP
+        collectWhenStarted(viewModel.streamingAnswer) { answer ->
+            val text = answer?.text
+            // Theo phong cách AI dùng thật cho câu này (học sinh gõ "giải từng bước", hay SyncWorker tự chọn), không theo nút đang chọn.
+            val stepMode = answer?.stepMode == true
             val cleaned = if (!text.isNullOrBlank()) MessageAdapter.cleanStreamingText(text, stepMode) else ""
             val hasVisibleText = cleaned.isNotBlank()
             if (text == null) {
@@ -464,7 +466,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
         val suggestBtn = android.widget.TextView(requireContext()).apply {
             text = getString(R.string.chat_rename_ai_suggest)
             setTextColor(Pal.TEAL_STRONG)
-            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13f)
+            setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Small)
             setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_chat_sparkle, 0, 0, 0)
             compoundDrawablePadding = (6 * density).toInt()
             setPadding(0, (10 * density).toInt(), 0, (4 * density).toInt())
@@ -739,8 +741,8 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
 
     private fun openPhotoAlbumInternal() {
         try {
-            val intent = Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI).apply {
-                type = "image/*"
+            val intent = Intent(Intent.ACTION_PICK).apply {
+                setDataAndType(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/*")
                 putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/jpeg", "image/png"))
             }
             pickGalleryLauncher.launch(intent)
@@ -830,7 +832,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
             maxWidth = (240 * d).toInt()
-            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14f)
+            setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Small)
             setTextColor(android.graphics.Color.parseColor(if (highlight) "#B45309" else "#0F2E2B"))
             setBackgroundResource(if (highlight) R.drawable.bg_chat_quick_chip_practice else R.drawable.bg_chat_quick_chip)
             gravity = android.view.Gravity.CENTER_VERTICAL

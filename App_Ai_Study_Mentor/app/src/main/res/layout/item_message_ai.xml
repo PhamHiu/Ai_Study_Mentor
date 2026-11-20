@@ -47,8 +47,7 @@
                 android:layout_weight="1"
                 android:text="@string/chat_ai_sender"
                 android:textColor="@color/ink_2"
-                android:textSize="12sp"
-                android:textStyle="bold" />
+                android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
 
             <LinearLayout
                 android:layout_width="wrap_content"
@@ -74,8 +73,7 @@
                     android:layout_marginStart="4dp"
                     android:text="+5 XP"
                     android:textColor="@color/sun_strong"
-                    android:textSize="11.5sp"
-                    android:textStyle="bold" />
+                    android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
             </LinearLayout>
         </LinearLayout>
 
@@ -111,8 +109,7 @@
                     android:layout_marginStart="4dp"
                     tools:text="Toán"
                     android:textColor="@color/teal_strong"
-                    android:textSize="11.5sp"
-                    android:textStyle="bold" />
+                    android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
             </LinearLayout>
 
             <TextView
@@ -127,8 +124,7 @@
                 android:paddingBottom="3dp"
                 tools:text="Độ khó: Dễ"
                 android:textColor="@color/ok"
-                android:textSize="11.5sp"
-                android:textStyle="bold" />
+                android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
 
             <TextView
                 android:id="@+id/tvAiTopicTag"
@@ -144,8 +140,7 @@
                 android:paddingBottom="3dp"
                 tools:text="Phương trình bậc hai"
                 android:textColor="@color/ink_2"
-                android:textSize="11.5sp"
-                android:textStyle="bold" />
+                android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
         </LinearLayout>
 
         <!-- Mở đầu lời giải -->
@@ -157,7 +152,7 @@
             android:layout_marginTop="10dp"
             android:lineSpacingExtra="6dp"
             android:textColor="@color/ink"
-            android:textSize="16sp"
+            android:textAppearance="@style/TextAppearance.App.Chat.Body"
             android:visibility="gone" />
 
         <!-- Danh sách các bước đánh số 1, 2, 3 (.steps / .step) giống y hệt prototype -->
@@ -178,7 +173,7 @@
             android:layout_marginTop="8dp"
             android:lineSpacingExtra="6dp"
             android:textColor="@color/ink"
-            android:textSize="16sp" />
+            android:textAppearance="@style/TextAppearance.App.Chat.Body" />
 
         <!-- Generative UI: các khối có cấu trúc (markdown/công thức/bảng/lưu ý/gợi ý) do AI trả về,
              dựng bằng view gốc trong MessageAdapter. Ẩn khi tin không phải GenUI. -->
@@ -225,8 +220,7 @@
                     android:layout_marginStart="6dp"
                     android:text="@string/chat_action_more_detail"
                     android:textColor="@color/teal_strong"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
+                    android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
             </LinearLayout>
 
             <!-- Nội dung do AI viết khi bấm "Giải thích thêm" (mục AISM_EXTRA trong nội dung tin nhắn) -->
@@ -238,7 +232,7 @@
                 android:layout_marginTop="4dp"
                 android:lineSpacingExtra="5dp"
                 android:textColor="@color/ink"
-                android:textSize="15sp" />
+                android:textAppearance="@style/TextAppearance.App.Chat.Body" />
         </LinearLayout>
 
         <!-- Thẻ "Ghi nhớ nhanh": gộp Khái niệm chính + Lỗi thường gặp, thu gọn được; ẩn khi AI không viết 2 mục này -->
@@ -274,8 +268,7 @@
                     android:layout_weight="1"
                     android:text="@string/chat_quick_notes_title"
                     android:textColor="@color/ink"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
+                    android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
                 <ImageView
                     android:id="@+id/ivQuickNotesChevron"
@@ -323,8 +316,7 @@
                     android:layout_marginStart="6dp"
                     android:text="@string/chat_concept_label"
                     android:textColor="@color/chat_blue"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
+                    android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
             </LinearLayout>
 
             <TextView
@@ -334,7 +326,7 @@
                 android:layout_marginTop="4dp"
                 android:lineSpacingExtra="5dp"
                 android:textColor="@color/ink"
-                android:textSize="15sp" />
+                android:textAppearance="@style/TextAppearance.App.Chat.Body" />
         </LinearLayout>
 
         <!-- Hộp Lỗi thường gặp (F10 — .box.mistake) -->
@@ -367,8 +359,7 @@
                     android:layout_marginStart="6dp"
                     android:text="@string/chat_mistake_label"
                     android:textColor="@color/coral_strong"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
+                    android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
             </LinearLayout>
 
             <TextView
@@ -378,7 +369,7 @@
                 android:layout_marginTop="4dp"
                 android:lineSpacingExtra="5dp"
                 android:textColor="@color/ink"
-                android:textSize="15sp" />
+                android:textAppearance="@style/TextAppearance.App.Chat.Body" />
         </LinearLayout>
 
             </LinearLayout>
@@ -429,8 +420,7 @@
                         android:layout_marginStart="5dp"
                         android:text="@string/chat_action_bookmark"
                         android:textColor="@color/ink_2"
-                        android:textSize="11.5sp"
-                        android:textStyle="bold"
+                        android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold"
                         android:visibility="gone" />
                 </LinearLayout>
 
@@ -459,8 +449,7 @@
                         android:layout_marginStart="5dp"
                         android:text="@string/chat_action_more_detail"
                         android:textColor="@color/ink_2"
-                        android:textSize="11.5sp"
-                        android:textStyle="bold"
+                        android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold"
                         android:visibility="gone" />
                 </LinearLayout>
 
@@ -489,8 +478,7 @@
                         android:layout_marginStart="5dp"
                         android:text="@string/chat_action_shorter"
                         android:textColor="@color/ink_2"
-                        android:textSize="11.5sp"
-                        android:textStyle="bold"
+                        android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold"
                         android:visibility="gone" />
                 </LinearLayout>
 
@@ -519,8 +507,7 @@
                         android:layout_marginStart="5dp"
                         android:text="@string/chat_action_report"
                         android:textColor="@color/ink_2"
-                        android:textSize="11.5sp"
-                        android:textStyle="bold"
+                        android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold"
                         android:visibility="gone" />
                 </LinearLayout>
             </LinearLayout>
