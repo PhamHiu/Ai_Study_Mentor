@@ -13,3 +13,5 @@
 .externalNativeBuild
 .cxx
 local.properties
+# Thư viện bên thứ ba tải lúc build (app/build.gradle.kts → downloadMermaid)
+/app/src/main/assets/mermaid/mermaid.min.js

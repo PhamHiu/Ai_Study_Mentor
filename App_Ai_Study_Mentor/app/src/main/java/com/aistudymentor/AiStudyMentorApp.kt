@@ -1,8 +1,13 @@
 package com.aistudymentor
 
 import android.app.Application
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 
@@ -12,9 +17,21 @@ import javax.inject.Inject
  * Tạo notification channel: thêm khi làm NotificationHelper (giai đoạn Thông báo).
  */
 @HiltAndroidApp
-class AiStudyMentorApp : Application(), Configuration.Provider {
+class AiStudyMentorApp : Application(), Configuration.Provider, SingletonImageLoader.Factory {
 
     @Inject lateinit var workerFactory: HiltWorkerFactory
+
+    // Coil3 cần fetcher mạng tường minh để tải ảnh URL (ảnh AI sinh ra).
+    override fun newImageLoader(context: PlatformContext): ImageLoader =
+        ImageLoader.Builder(context)
+            .components { add(OkHttpNetworkFetcherFactory()) }
+            .build()
+
+    override fun onCreate() {
+        super.onCreate()
+        // Giao diện SÁNG cố định (yêu cầu thiết kế): không theo chế độ tối của hệ thống.
+        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
+    }
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()

@@ -6,8 +6,14 @@ import com.aistudymentor.data.local.AppDatabase
 import com.aistudymentor.data.local.entity.AiUsageLogEntity
 import com.aistudymentor.data.local.entity.AppSettingEntity
 import com.aistudymentor.data.remote.integration.ai.AiGateway
-import com.aistudymentor.data.remote.integration.ai.GeminiProvider
+import com.aistudymentor.data.remote.integration.ai.AiProviderHealth
+import com.aistudymentor.data.remote.integration.ai.AttachmentContentExtractor
+import com.aistudymentor.data.remote.integration.ai.DeepSeekProvider
+import com.aistudymentor.data.remote.integration.ai.ImageGenClient
+import com.aistudymentor.data.remote.integration.ai.OnDeviceOcr
+import com.aistudymentor.data.remote.integration.ai.OnDeviceTranslator
 import com.aistudymentor.data.remote.integration.ai.OpenAiProvider
+import com.aistudymentor.data.remote.integration.ai.PdfRasterizer
 import com.aistudymentor.sync.SyncScheduler
 import com.aistudymentor.utils.AppConstants
 import com.aistudymentor.utils.AppJson
@@ -37,9 +43,15 @@ class ProgressInsightQuotaTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
         val client = OkHttpClient()
-        repository = AiRepositoryImpl(db, AiGateway(GeminiProvider(client, AppJson),
-            OpenAiProvider(client, AppJson)), db.aiUsageDao(), db.profileDao(), db.outboxDao(),
-            ConfigRepositoryImpl(db.configDao()), SyncScheduler(context), AppJson)
+        val pdf = PdfRasterizer(context)
+        val openAi = OpenAiProvider(client, AppJson, pdf)
+        val ocr = OnDeviceOcr()
+        repository = AiRepositoryImpl(
+            db, AiGateway(DeepSeekProvider(openAi), openAi, AiProviderHealth(context)),
+            db.aiUsageDao(), db.profileDao(), db.conversationDao(), ocr, pdf,
+            AttachmentContentExtractor(context, ocr, pdf), OnDeviceTranslator(), ImageGenClient(),
+            db.outboxDao(), ConfigRepositoryImpl(db.configDao()), SyncScheduler(context), AppJson
+        )
     }
     @After fun tearDown() { db.close() }
 

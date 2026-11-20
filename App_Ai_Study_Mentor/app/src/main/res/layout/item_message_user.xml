@@ -63,9 +63,8 @@
                 android:ellipsize="middle"
                 android:maxWidth="180dp"
                 android:singleLine="true"
-                android:textColor="#E2F1EE"
-                android:textSize="12sp"
-                android:textStyle="bold" />
+                android:textColor="@color/ink"
+                android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
         </LinearLayout>
 
         <TextView
@@ -73,9 +72,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:lineSpacingExtra="2dp"
-            android:textColor="#04201D"
-            android:textSize="14sp"
-            android:textStyle="bold" />
+            android:textColor="@color/on_teal"
+            android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
     </LinearLayout>
 
     <!-- Dòng trạng thái bên dưới bong bóng (09:12 · ✓ Đã đồng bộ / 🕒 Sẽ gửi khi có mạng) -->
@@ -92,8 +90,8 @@
             android:id="@+id/tvUserMeta"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="#6F8C87"
-            android:textSize="11sp" />
+            android:textColor="@color/ink_3"
+            android:textAppearance="@style/TextAppearance.App.Chat.Caption" />
 
         <TextView
             android:id="@+id/btnUserRetry"
@@ -106,9 +104,8 @@
             android:paddingEnd="8dp"
             android:paddingBottom="2dp"
             android:text="@string/state_retry"
-            android:textColor="#5EEAD4"
-            android:textSize="11sp"
-            android:textStyle="bold"
+            android:textColor="@color/teal_strong"
+            android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold"
             android:visibility="gone" />
     </LinearLayout>
 
@@ -143,9 +140,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="Câu hỏi chưa được gửi"
-                android:textColor="#F87171"
-                android:textSize="13.5sp"
-                android:textStyle="bold" />
+                android:textColor="@color/bad"
+                android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
             <TextView
                 android:id="@+id/tvBlockedBody"
@@ -154,8 +150,8 @@
                 android:layout_marginTop="3dp"
                 android:lineSpacingExtra="2dp"
                 android:text="Nội dung có từ ngữ không phù hợp với môi trường học tập. Hãy viết lại câu hỏi về bài học. Vi phạm lặp lại có thể khiến tài khoản bị tạm khóa."
-                android:textColor="#E2F1EE"
-                android:textSize="12.5sp" />
+                android:textColor="@color/ink"
+                android:textAppearance="@style/TextAppearance.App.Chat.Caption" />
         </LinearLayout>
     </LinearLayout>
 
@@ -189,9 +185,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Bạn đang gửi quá nhanh"
-                android:textColor="#38BDF8"
-                android:textSize="13.5sp"
-                android:textStyle="bold" />
+                android:textColor="@color/chat_blue"
+                android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
             <TextView
                 android:id="@+id/tvRateLimitBody"
@@ -200,8 +195,8 @@
                 android:layout_marginTop="3dp"
                 android:lineSpacingExtra="2dp"
                 android:text="Chờ 20 giây rồi gửi tiếp để hệ thống xử lý ổn định."
-                android:textColor="#E2F1EE"
-                android:textSize="12.5sp" />
+                android:textColor="@color/ink"
+                android:textAppearance="@style/TextAppearance.App.Chat.Caption" />
         </LinearLayout>
     </LinearLayout>
 
@@ -247,17 +242,16 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Đã dùng hết 30/30 câu hỏi hôm nay"
-                    android:textColor="#E2F1EE"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
+                    android:textColor="@color/ink"
+                    android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text="Lượt hỏi mới mở lại lúc 00:00"
-                    android:textColor="#6F8C87"
-                    android:textSize="12sp" />
+                    android:textColor="@color/ink_3"
+                    android:textAppearance="@style/TextAppearance.App.Chat.Caption" />
             </LinearLayout>
         </LinearLayout>
 
@@ -273,8 +267,8 @@
             android:layout_marginTop="12dp"
             android:lineSpacingExtra="2dp"
             android:text="Trong lúc chờ, bạn vẫn có thể xem lịch sử, ôn câu trả lời đã lưu và làm game đã tạo."
-            android:textColor="#A2BCB7"
-            android:textSize="12.5sp" />
+            android:textColor="@color/ink_2"
+            android:textAppearance="@style/TextAppearance.App.Chat.Caption" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -287,7 +281,7 @@
                 android:id="@+id/btnQuotaSaved"
                 android:layout_width="wrap_content"
                 android:layout_height="38dp"
-                android:backgroundTint="#2DD4BF"
+                android:backgroundTint="@color/teal"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:minWidth="0dp"
@@ -295,9 +289,8 @@
                 android:paddingEnd="16dp"
                 android:text="Ôn đã lưu"
                 android:textAllCaps="false"
-                android:textColor="#04201D"
-                android:textSize="13sp"
-                android:textStyle="bold"
+                android:textColor="@color/on_teal"
+                android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold"
                 app:cornerRadius="12dp" />
 
             <com.google.android.material.button.MaterialButton
@@ -306,7 +299,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="38dp"
                 android:layout_marginStart="8dp"
-                android:backgroundTint="#11201E"
+                android:backgroundTint="@color/surface"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:minWidth="0dp"
@@ -314,11 +307,10 @@
                 android:paddingEnd="16dp"
                 android:text="Làm game"
                 android:textAllCaps="false"
-                android:textColor="#E2F1EE"
-                android:textSize="13sp"
-                android:textStyle="bold"
+                android:textColor="@color/ink"
+                android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold"
                 app:cornerRadius="12dp"
-                app:strokeColor="#25413D"
+                app:strokeColor="@color/line"
                 app:strokeWidth="1.5dp" />
         </LinearLayout>
     </LinearLayout>

@@ -7,6 +7,7 @@ import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
 import androidx.room.withTransaction
 import com.aistudymentor.data.local.AppDatabase
+import com.aistudymentor.data.local.dao.AnsweredQuestionRow
 import com.aistudymentor.data.local.dao.ConversationDao
 import com.aistudymentor.data.local.dao.GameDao
 import com.aistudymentor.data.local.dao.GamificationDao
@@ -88,6 +89,8 @@ class ChatRepositoryImpl internal constructor(
     override suspend fun getConversation(conversationLocalId: Long): ConversationEntity? =
         conversationDao.getConversation(conversationLocalId)
 
+    override suspend fun getRecentTitles(limit: Int): List<String> = conversationDao.getRecentTitles(limit)
+
     override suspend fun getSummary(conversationLocalId: Long): String? =
         conversationDao.getSummary(conversationLocalId)?.summary?.let { unpackSummaryText(it) }
 
@@ -131,10 +134,7 @@ class ChatRepositoryImpl internal constructor(
                         )
                     }
                     if (size > AppConstants.Upload.MAX_BYTES) {
-                        return@withContext AppResult.Error(
-                            AppConstants.ErrorCode.VALIDATION,
-                            "Kích thước tệp vượt quá giới hạn 5 MiB."
-                        )
+                        return@withContext fileTooLarge(directFile.name, size)
                     }
                     val mime = resolveMimeFromName(directFile.name)
                     if (mime !in AppConstants.Upload.ALLOWED_MIME) {
@@ -193,6 +193,12 @@ class ChatRepositoryImpl internal constructor(
                     )
                 }
 
+                // Quá 5 MB (ảnh hay PDF) ⇒ từ chối và báo rõ dung lượng; KHÔNG nén ngầm ảnh lớn rồi nhận như trước.
+                if (declaredSize < 0L) declaredSize = measureUriSize(uri)
+                if (declaredSize > AppConstants.Upload.MAX_BYTES) {
+                    return@withContext fileTooLarge(displayName, declaredSize)
+                }
+
                 val ext = if (normalizedMime.startsWith("image/")) "jpg" else extensionForMime(normalizedMime)
                 val destDir = File(context.filesDir, "attachments").apply { mkdirs() }
                 val destFile = File(destDir, "${UUID.randomUUID()}.$ext")
@@ -213,13 +219,6 @@ class ChatRepositoryImpl internal constructor(
                     }
                 }
 
-                if (declaredSize > AppConstants.Upload.MAX_BYTES) {
-                    return@withContext AppResult.Error(
-                        AppConstants.ErrorCode.VALIDATION,
-                        "Kích thước tệp vượt quá giới hạn 5 MiB."
-                    )
-                }
-
                 val inputStream = resolver.openInputStream(uri)
                     ?: return@withContext AppResult.Error(
                         AppConstants.ErrorCode.VALIDATION,
@@ -236,10 +235,7 @@ class ChatRepositoryImpl internal constructor(
                             if (copiedBytes > AppConstants.Upload.MAX_BYTES) {
                                 output.close()
                                 destFile.delete()
-                                return@withContext AppResult.Error(
-                                    AppConstants.ErrorCode.VALIDATION,
-                                    "Kích thước tệp vượt quá giới hạn 5 MiB."
-                                )
+                                return@withContext fileTooLarge(displayName, copiedBytes)
                             }
                             output.write(buffer, 0, read)
                             read = input.read(buffer)
@@ -271,6 +267,31 @@ class ChatRepositoryImpl internal constructor(
                 )
             }
         }
+
+    /** Báo tệp quá giới hạn kèm tên + dung lượng thật (mã `FILE_TOO_LARGE` để ChatViewModel hiện tiêu đề riêng). */
+    private fun fileTooLarge(name: String, bytes: Long): AppResult.Error {
+        val mb = String.format(Locale("vi"), "%.1f", bytes / 1_048_576.0)
+        val limitMb = AppConstants.Upload.MAX_BYTES / 1_048_576L
+        return AppResult.Error(
+            ERROR_FILE_TOO_LARGE,
+            "“${name.take(40)}” nặng $mb MB, vượt giới hạn $limitMb MB. Hãy chọn tệp nhỏ hơn hoặc chụp lại ở độ phân giải thấp hơn."
+        )
+    }
+
+    /** Đếm byte thật khi hệ thống không báo `SIZE` (một số ứng dụng thư viện / camera). */
+    private fun measureUriSize(uri: Uri): Long = runCatching {
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            var total = 0L
+            val buf = ByteArray(DEFAULT_BUFFER_SIZE)
+            while (true) {
+                val n = input.read(buf)
+                if (n < 0) break
+                total += n
+                if (total > AppConstants.Upload.MAX_BYTES) break   // đã vượt, khỏi đọc hết
+            }
+            total
+        } ?: -1L
+    }.getOrDefault(-1L)
 
     private fun compressImageUriToDest(uri: Uri, destFile: File): Boolean {
         val resolver = context.contentResolver
@@ -311,9 +332,7 @@ class ChatRepositoryImpl internal constructor(
     ): DuplicateConversationMatch? {
         val normalizedQuery = normalizeForComparison(questionText)
         if (normalizedQuery.length < 5) return null
-        val queryVector = embedQuestionVector(questionText)
-        val queryTokens = tokenizeForComparison(normalizedQuery)
-        if (queryTokens.isEmpty()) return null
+        if (tokenizeForComparison(normalizedQuery).isEmpty()) return null
 
         val summaries = conversationDao.getAllSummaries()
         var bestMatch: DuplicateConversationMatch? = null
@@ -328,22 +347,13 @@ class ChatRepositoryImpl internal constructor(
             val firstQuestionLine = cleanSummaryText.lineSequence().firstOrNull()?.removePrefix("Đề bài:")?.trim().orEmpty()
                 .ifBlank { conv.title.orEmpty() }
 
-            // Giải mã Vector 256 chiều đã lưu trong conversation_summary (hoặc tính trực tiếp nếu dòng cũ chưa có vector)
-            val targetVector = unpackEmbeddedVector(summaryRow.summary)
-                ?: embedQuestionVector(firstQuestionLine.ifBlank { cleanSummaryText })
-
-            val cosineSim = cosineSimilarity(queryVector, targetVector)
-
-            // Hỗ trợ thêm kiểm tra bao hàm câu hỏi ngắn và giao tập từ khóa để đạt độ chính xác cao nhất
-            val normalizedSummary = normalizeForComparison(firstQuestionLine.ifBlank { cleanSummaryText })
-            val normalizedTitle = normalizeForComparison(conv.title.orEmpty())
-            val isExactOrSubstring = normalizedQuery.length >= 10 && (
-                normalizedSummary == normalizedQuery ||
-                    normalizedTitle == normalizedQuery ||
-                    (normalizedSummary.contains(normalizedQuery) && normalizedQuery.length >= normalizedSummary.length * 0.75)
-                )
-
-            val effectiveSimilarity = if (isExactOrSubstring) maxOf(cosineSim, 0.92f) else cosineSim
+            // Duplicate Detector 0 token: chuẩn hóa nghiêm ngặt + chốt chặn số/toán tử/ý định + Dice trigram.
+            val candidate = firstQuestionLine.ifBlank { cleanSummaryText }
+            val verdict = com.aistudymentor.utils.DuplicateDetector.compare(questionText, candidate)
+            val titleVerdict = com.aistudymentor.utils.DuplicateDetector.compare(questionText, conv.title.orEmpty())
+            val best = if (titleVerdict.score > verdict.score) titleVerdict else verdict
+            val effectiveSimilarity =
+                if (com.aistudymentor.utils.DuplicateDetector.isSuggestable(best)) maxOf(best.score, SEMANTIC_SIMILARITY_THRESHOLD) else 0f
 
             if (effectiveSimilarity >= SEMANTIC_SIMILARITY_THRESHOLD && effectiveSimilarity > bestSimilarity) {
                 val msgCount = conversationDao.countMessages(conv.localId)
@@ -360,6 +370,58 @@ class ChatRepositoryImpl internal constructor(
             }
         }
         return bestMatch
+    }
+
+    /** Vector câu hỏi cũ giữ trong bộ nhớ (không tính lại tối đa 300 vector mỗi lần hỏi). */
+    private val questionVectorCache = java.util.concurrent.ConcurrentHashMap<String, FloatArray>()
+
+    private fun cachedQuestionVector(question: String): FloatArray {
+        if (questionVectorCache.size > 600) questionVectorCache.clear()
+        return questionVectorCache.getOrPut(question) { embedQuestionVector(question) }
+    }
+
+    override suspend fun findSimilarAnswered(questionText: String): SimilarAnswered? {
+        val normalizedQuery = normalizeForComparison(questionText)
+        if (normalizedQuery.length < 5) return null
+        val queryVector = embedQuestionVector(questionText)
+        val queryFingerprint = numericFingerprint(questionText)
+
+        var best: AnsweredQuestionRow? = null
+        var bestSim = 0f
+        for (row in conversationDao.getAnsweredQuestions(ANSWERED_SCAN_LIMIT)) {
+            if (row.answerLocalId == null || isGuardMessage(row.question)) continue
+            if (row.question == ATTACHMENT_ONLY_QUESTION) continue
+            val sim = cosineSimilarity(queryVector, cachedQuestionVector(row.question))
+            if (sim > bestSim) { bestSim = sim; best = row }
+        }
+        val row = best ?: return null
+        if (bestSim < SIMILAR_CANDIDATE_MIN) return null
+
+        val answerMsg = conversationDao.getMessage(row.answerLocalId ?: return null) ?: return null
+        val parsed = parseStructuredAiMessage(answerMsg.content)
+        if (parsed.stepsMarkdown.isBlank()) return null
+        val conv = conversationDao.getConversation(row.conversationLocalId)
+
+        val answer = AiAnswerDto(
+            answer = parsed.stepsMarkdown,
+            steps = emptyList(),
+            keyConcepts = parsed.keyConcept.lines()
+                .map { it.trim().removePrefix("•").removePrefix("-").trim() }.filter { it.isNotBlank() },
+            commonMistakes = parsed.commonMistake.lines()
+                .map { it.trim().removePrefix("•").removePrefix("-").trim() }.filter { it.isNotBlank() },
+            followUps = parsed.followUps,
+            subject = conv?.subject ?: parsed.subject,
+            difficulty = parsed.difficulty,
+            suggestedTitle = parsed.summary.removePrefix("Đề bài:").trim().ifBlank { conv?.title },
+            summary = parsed.summary
+        )
+        return SimilarAnswered(
+            question = row.question,
+            conversationLocalId = row.conversationLocalId,
+            answer = answer,
+            similarity = bestSim,
+            numbersMatch = queryFingerprint == numericFingerprint(row.question)
+        )
     }
 
     override suspend fun findSemanticCachedAnswer(
@@ -515,9 +577,13 @@ class ChatRepositoryImpl internal constructor(
         }
     }
 
+    override suspend fun claimForProcessing(messageLocalId: Long): Boolean =
+        conversationDao.claimForProcessing(messageLocalId) == 1
+
     override suspend fun saveAiAnswerAndRewardXp(
         userMessageLocalId: Long,
-        aiAnswer: AiAnswerDto
+        aiAnswer: AiAnswerDto,
+        rewardXp: Boolean
     ): AppResult<MessageEntity> = try {
         val savedAiMessage = db.withTransaction {
             val userMsg = conversationDao.getMessage(userMessageLocalId)
@@ -564,20 +630,27 @@ class ChatRepositoryImpl internal constructor(
             // 3. Cập nhật conversations (subject, title, updated_at, row_version + 1) + outbox CONVERSATION
             // aiAnswer.subject là nhãn tự do AI trả về (có thể là môn đại học/chuyên ngành, không chỉ 11
             // môn phổ thông) — normalizeSubjectLabel chỉ chuẩn hóa khi khớp, còn lại giữ nguyên, không ép về Toán.
-            val candidateSubject = normalizeSubjectLabel(aiAnswer.subject)
+            // Câu chào hỏi / cảm ơn trả lời tại máy giữa một hội thoại đang học ⇒ giữ nguyên môn, tên và tóm tắt cũ
+            // (không để "cảm ơn" biến hội thoại "Phương trình bậc hai" thành "Trò chuyện", môn OTHER).
+            val keepTopic = aiAnswer.suggestedTitle == ConversationTopic.TITLE_CHITCHAT &&
+                conversationDao.countMessages(conv.localId) > 2
+            val candidateSubject = if (keepTopic) "" else normalizeSubjectLabel(aiAnswer.subject)
             val resolvedSubject = candidateSubject.ifBlank { conv.subject ?: AiPrompts.detectSubject(userMsg.content) }
             // Tên hội thoại: chỉ do AI đặt dựa trên câu hỏi + câu trả lời (dòng [CHỦ ĐỀ]); đổi khi chuyển môn / chủ đề
             // khác hẳn; tên người dùng đã tự sửa (cờ khoá trong summary) thì không bao giờ bị ghi đè.
             val rawSummaryBefore = conversationDao.getSummary(conv.localId)?.summary.orEmpty()
             val titleLocked = ConversationTopic.isTitleLocked(rawSummaryBefore)
-            val newTopic = ConversationTopic.titleFromAnswer(aiAnswer.suggestedTitle, aiAnswer.answer)
+            val newTopic = if (keepTopic) null else ConversationTopic.titleFromAnswer(aiAnswer.suggestedTitle, aiAnswer.answer)
             val topicSimilarity = if (newTopic != null && !ConversationTopic.isPlaceholderTitle(conv.title)) {
                 cosineSimilarity(embedQuestionVector(newTopic), embedQuestionVector(conv.title.orEmpty()))
             } else {
                 null
             }
             val resolvedTitle = if (newTopic != null &&
-                ConversationTopic.shouldReplaceTitle(conv.title, titleLocked, topicSimilarity, conv.subject, resolvedSubject)
+                ConversationTopic.shouldReplaceTitle(
+                    conv.title, titleLocked, topicSimilarity, conv.subject, resolvedSubject,
+                    turns = conversationDao.countMessages(conv.localId) / 2
+                )
             ) {
                 newTopic
             } else {
@@ -603,14 +676,16 @@ class ChatRepositoryImpl internal constructor(
             )
             val firstQuestionForVector = currentSummary.lineSequence().firstOrNull()?.removePrefix("Đề bài:")?.trim()
                 ?.takeIf { it.isNotBlank() } ?: questionForSummary
-            conversationDao.upsertSummary(
-                ConversationSummaryEntity(
-                    conversationLocalId = conv.localId,
-                    // Mang theo cờ khoá tên (nếu có) — ghi lại summary không được làm mất dấu này
-                    summary = ConversationTopic.withTitleLock(packSummaryWithVector(mergedSummary, firstQuestionForVector), titleLocked),
-                    updatedAt = now
+            if (!keepTopic) {
+                conversationDao.upsertSummary(
+                    ConversationSummaryEntity(
+                        conversationLocalId = conv.localId,
+                        // Mang theo cờ khoá tên (nếu có) — ghi lại summary không được làm mất dấu này
+                        summary = ConversationTopic.withTitleLock(packSummaryWithVector(mergedSummary, firstQuestionForVector), titleLocked),
+                        updatedAt = now
+                    )
                 )
-            )
+            }
             outboxDao.enqueue(
                 entity = AppConstants.SyncEntity.CONVERSATION,
                 uid = updatedConv.uid,
@@ -618,11 +693,12 @@ class ChatRepositoryImpl internal constructor(
                 now = now
             )
 
-
-            // Cùng lõi với addXp/settleAttemptXp của D; lỗi XP rollback cả câu trả lời.
-            when (val xp = xpTransactions.grant(AppConstants.XpSourceType.CHAT, aiMsg.uid, AppConstants.Xp.CHAT, now)) {
-                is AppResult.Error -> throw ChatWriteFailure(xp)
-                is AppResult.Success -> Unit
+            if (rewardXp) {
+                // Cùng lõi với addXp/settleAttemptXp của D; lỗi XP rollback cả câu trả lời.
+                when (val xp = xpTransactions.grant(AppConstants.XpSourceType.CHAT, aiMsg.uid, AppConstants.Xp.CHAT, now)) {
+                    is AppResult.Error -> throw ChatWriteFailure(xp)
+                    is AppResult.Success -> Unit
+                }
             }
             aiMsg.copy(localId = aiLocalId)
         }
@@ -650,14 +726,19 @@ class ChatRepositoryImpl internal constructor(
         // "Giải thích thêm": giữ nguyên lời giải gốc, phần mới vào mục riêng · "Ngắn gọn hơn": thay lời giải, bỏ phần thêm cũ
         val mergedContent = formatAiAnswerContent(
             AiAnswerDto(
-                answer = if (appendAsExtra) parsedOld.stepsMarkdown else improvedMarkdown.trim(),
+                // Giảng thêm: giữ nguyên lời giải kèm ảnh đúng chỗ · Rút gọn: lời giải mới, ảnh cũ xếp cuối bài.
+                answer = if (appendAsExtra) parsedOld.richSteps else
+                    (listOf(improvedMarkdown.trim()) + com.aistudymentor.utils.PhotoTag.resolvedTags(parsedOld.richSteps))
+                        .joinToString("\n\n"),
                 subject = parsedOld.subject,
                 difficulty = parsedOld.difficulty,
                 steps = emptyList(),
                 keyConcepts = if (parsedOld.keyConcept.isNotBlank()) listOf(parsedOld.keyConcept) else emptyList(),
                 commonMistakes = if (parsedOld.commonMistake.isNotBlank()) listOf(parsedOld.commonMistake) else emptyList(),
                 followUps = parsedOld.followUps,
-                summary = parsedOld.summary
+                summary = parsedOld.summary,
+                // Giảng thêm 1 bước vẫn giữ lộ dần; "Ngắn gọn hơn" thay cả lời giải ⇒ hiện thường.
+                stepMode = appendAsExtra && parsedOld.stepMode
             ),
             extraExplain = if (appendAsExtra) improvedMarkdown.trim() else null
         )
@@ -1065,6 +1146,8 @@ class ChatRepositoryImpl internal constructor(
         private const val SECTION_FOLLOWUP = "\n\n### ✨ Gợi ý luyện tiếp\n"
         /** Đánh dấu đầu mục "Giải thích thêm" (F11) — nằm giữa lời giải và các mục khái niệm / lỗi / gợi ý. */
         private const val EXTRA_MARKER = "<!--AISM_EXTRA-->"
+        /** Câu trả lời phong cách Từng bước (app gắn lúc lưu) ⇒ giao diện lộ dần từng bước. */
+        private const val STEP_MARKER = "<!--AISM_STEPS-->"
 
         /**
          * Đóng gói `AiAnswerDto` thành chuỗi Markdown chuẩn lưu trong `messages.content`,
@@ -1109,6 +1192,7 @@ class ChatRepositoryImpl internal constructor(
 
             return buildString {
                 append("$META_PREFIX$safeSubject|$safeDiff|$safeSummary$META_SUFFIX\n")
+                if (answer.stepMode) append(STEP_MARKER).append("\n")
                 append(stepsMarkdown)
                 if (!extraExplain.isNullOrBlank()) {
                     append("\n\n").append(EXTRA_MARKER).append("\n").append(extraExplain.trim())
@@ -1138,7 +1222,14 @@ class ChatRepositoryImpl internal constructor(
             val commonMistake: String,
             val followUps: List<String> = emptyList(),
             /** Phần "Giải thích thêm" AI viết khi học sinh bấm nút (rỗng nếu chưa có). */
-            val extraExplain: String = ""
+            val extraExplain: String = "",
+            /** Câu trả lời phong cách Từng bước ⇒ lộ dần từng bước với nút "Đã hiểu / Chưa hiểu". */
+            val stepMode: Boolean = false,
+            /**
+             * Lời giải GIỮ NGUYÊN thẻ ảnh thật `<photo>@…</photo>` ở đúng chỗ (để hiện xen giữa bài).
+             * [stepsMarkdown] đã bỏ thẻ ảnh ⇒ dùng cho ngữ cảnh gửi AI, xuất tệp, sao chép.
+             */
+            val richSteps: String = stepsMarkdown
         )
 
         fun parseStructuredAiMessage(rawContent: String): ParsedAiMessage {
@@ -1159,6 +1250,8 @@ class ChatRepositoryImpl internal constructor(
                     working = working.substring(endIdx + META_SUFFIX.length).trim()
                 }
             }
+            val stepMode = working.startsWith(STEP_MARKER)
+            if (stepMode) working = working.removePrefix(STEP_MARKER).trim()
 
             // Có mục "Giải thích thêm" ⇒ lời giải là phần TRƯỚC dấu đánh dấu; các mục cuối được tìm trong phần SAU
             // (tránh nhầm khi lời giải có dòng trùng tên mục như "Khái niệm chính").
@@ -1193,15 +1286,19 @@ class ChatRepositoryImpl internal constructor(
                 working = working.substring(0, m.range.first).trim()
             }
 
+            // stepsMarkdown: chữ thuần (ngữ cảnh gửi AI, xuất tệp) · richSteps: giữ thẻ ảnh, **từ khóa**, khối code để hiển thị.
+            val rawSteps = (mainSteps ?: working).trim()
             return ParsedAiMessage(
                 subject = subject,
                 difficulty = difficulty,
                 summary = summary,
-                stepsMarkdown = stripMarkdownTokens(mainSteps ?: working),
+                stepsMarkdown = com.aistudymentor.utils.PhotoTag.strip(stripMarkdownTokens(rawSteps)),
+                richSteps = rawSteps,
                 keyConcept = keyConcept,
                 commonMistake = commonMistake,
                 followUps = followUps,
-                extraExplain = if (mainSteps != null) stripMarkdownTokens(working) else ""
+                extraExplain = if (mainSteps != null) working.trim() else "",
+                stepMode = stepMode
             )
         }
 
@@ -1252,6 +1349,27 @@ class ChatRepositoryImpl internal constructor(
         // ── Semantic Vector Embedding (256-dim L2-normalized) & Cosine Similarity (>= 85%) ──
 
         const val SEMANTIC_SIMILARITY_THRESHOLD = 0.85f
+
+        /** Mã lỗi tệp đính kèm quá lớn (> `AppConstants.Upload.MAX_BYTES`). */
+        const val ERROR_FILE_TOO_LARGE = "FILE_TOO_LARGE"
+
+        /** Quét tối đa bấy nhiêu câu hỏi đã trả lời gần nhất khi tìm câu trùng (đủ nhanh, vẫn là dữ liệu trên máy). */
+        private const val ANSWERED_SCAN_LIMIT = 300
+
+        /** Dưới mức này coi như câu hoàn toàn khác — không tốn lệnh AI xác nhận. */
+        const val SIMILAR_CANDIDATE_MIN = 0.60f
+
+        /** Từ mức này (cùng số liệu) tái dùng đáp án cũ ngay, không cần hỏi AI. */
+        const val SIMILAR_REUSE_NOW = 0.92f
+
+        /**
+         * "Dấu vân tay số": chỉ giữ chữ số + toán tử so sánh/cộng trừ (đã quy "x²" ⇒ "^2") của câu hỏi. Hai câu cùng chữ nhưng khác số
+         * (2x²−7x+3 / 2x²−7x+5) có vân tay khác nhau ⇒ không bao giờ tái dùng đáp án.
+         */
+        fun numericFingerprint(text: String): String =
+            text.lowercase()
+                .replace("²", "^2").replace("³", "^3").replace("−", "-").replace("–", "-").replace("×", "*").replace("÷", "/")
+                .filter { it.isDigit() || it in "+-*/=<>^" }
         private const val EMBEDDING_DIM = 256
         private const val EMBED_PREFIX = "<!--AISM_EMBED:"
         private const val EMBED_SUFFIX = "-->"

@@ -118,8 +118,16 @@ class ChatGamificationIntegrationTest {
         chat.updateRequestState(user.localId, "PROCESSING", false)
         val noAi = java.lang.reflect.Proxy.newProxyInstance(IAiRepository::class.java.classLoader,
             arrayOf(IAiRepository::class.java)) { _, _, _ -> error("Không gọi AI trong test lưu Room") } as IAiRepository
+        val noAccount = java.lang.reflect.Proxy.newProxyInstance(IAccountRepository::class.java.classLoader,
+            arrayOf(IAccountRepository::class.java)) { _, _, _ -> error("Không đọc hồ sơ trong test lưu Room") } as IAccountRepository
         val useCase = com.aistudymentor.usecase.chat.GetAiAnswerUseCase(chat, noAi,
-            com.aistudymentor.utils.NetworkMonitor(InstrumentationRegistry.getInstrumentation().targetContext))
+            com.aistudymentor.utils.NetworkMonitor(InstrumentationRegistry.getInstrumentation().targetContext),
+            noAccount,
+            com.aistudymentor.usecase.chat.AiStreamBus(),
+            com.aistudymentor.usecase.chat.ConversationMemoryManager(chat),
+            com.aistudymentor.usecase.chat.understanding.QuestionTypeRouter(),
+            com.aistudymentor.usecase.chat.understanding.AnswerStylePolicy(),
+            com.aistudymentor.usecase.chat.AnswerPhotoResolver(com.aistudymentor.data.remote.integration.ai.WikimediaPhotoClient()))
         db.openHelper.writableDatabase.execSQL(
             "CREATE TRIGGER reject_retry_xp BEFORE INSERT ON outbox WHEN NEW.entity = 'xp' " +
                 "BEGIN SELECT RAISE(ABORT, 'test retry'); END")

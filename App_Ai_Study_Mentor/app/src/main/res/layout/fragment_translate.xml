@@ -1,0 +1,339 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dịch thuật: chụp / chọn ảnh → đọc chữ → dịch sang tiếng Anh (phần B) -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <FrameLayout
+                android:id="@+id/btnTranslateBack"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_chat_hbtn"
+                android:contentDescription="@string/translate_back">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_chat_back" />
+            </FrameLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/translate_title"
+                    android:textColor="@color/ink"
+                    android:textAppearance="@style/TextAppearance.App.Chat.TitleSmall" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/translate_subtitle"
+                    android:textColor="@color/ink_2"
+                    android:textAppearance="@style/TextAppearance.App.Chat.Small" />
+            </LinearLayout>
+        </LinearLayout>
+
+                <!-- Cặp ngôn ngữ: luôn có tiếng Việt ở một đầu; bấm ô ngoại ngữ để đổi, bấm mũi tên để đảo chiều -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/btnLangFrom"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@drawable/bg_translate_secondary"
+                android:gravity="center"
+                android:minHeight="48dp"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:textColor="@color/teal_strong"
+                android:textAppearance="@style/TextAppearance.App.Chat.Body.Bold" />
+
+            <FrameLayout
+                android:id="@+id/btnLangSwap"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="6dp"
+                android:layout_marginEnd="6dp"
+                android:contentDescription="@string/translate_swap">
+
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_chat_repeat"
+                    app:tint="@color/teal_strong" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/btnLangTo"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@drawable/bg_translate_secondary"
+                android:gravity="center"
+                android:minHeight="48dp"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:textColor="@color/teal_strong"
+                android:textAppearance="@style/TextAppearance.App.Chat.Body.Bold" />
+        </LinearLayout>
+
+        <!-- Gõ / dán văn bản để dịch (ngoài việc chụp ảnh) -->
+        <EditText
+            android:id="@+id/edtTranslateInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_chat_card"
+            android:gravity="top|start"
+            android:hint="@string/translate_input_hint"
+            android:importantForAutofill="no"
+            android:inputType="textMultiLine|textCapSentences"
+            android:minLines="3"
+            android:maxLines="8"
+            android:padding="14dp"
+            android:textColor="@color/ink"
+            android:textColorHint="@color/ink_3"
+            android:textAppearance="@style/TextAppearance.App.Chat.Body" />
+
+        <TextView
+            android:id="@+id/btnTranslateText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_translate_primary"
+            android:gravity="center"
+            android:minHeight="48dp"
+            android:text="@string/translate_do"
+            android:textColor="@color/on_teal"
+            android:textAppearance="@style/TextAppearance.App.Chat.Body.Bold" />
+
+<LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:id="@+id/btnTranslateCamera"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_translate_primary"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingTop="18dp"
+                android:paddingBottom="18dp">
+
+                <ImageView
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_chat_camera"
+                    app:tint="@color/on_teal" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/translate_camera"
+                    android:textColor="@color/on_teal"
+                    android:textAppearance="@style/TextAppearance.App.Chat.Body.Bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/btnTranslateGallery"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_translate_secondary"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingTop="18dp"
+                android:paddingBottom="18dp">
+
+                <ImageView
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_chat_image"
+                    app:tint="@color/teal_strong" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/translate_gallery"
+                    android:textColor="@color/teal_strong"
+                    android:textAppearance="@style/TextAppearance.App.Chat.Body.Bold" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/ivTranslatePreview"
+            android:layout_width="match_parent"
+            android:layout_height="200dp"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_chat_card"
+            android:contentDescription="@null"
+            android:padding="4dp"
+            android:scaleType="fitCenter"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/layoutTranslateWorking"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <ProgressBar
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:indeterminateTint="@color/teal" />
+
+            <TextView
+                android:id="@+id/tvTranslateWorking"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:textColor="@color/ink_2"
+                android:textAppearance="@style/TextAppearance.App.Chat.Small" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvTranslateError"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_translate_error"
+            android:padding="14dp"
+            android:textColor="@color/bad"
+            android:textAppearance="@style/TextAppearance.App.Chat.Small"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/layoutTranslateResult"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/layoutTranslateOriginal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_chat_card"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/translate_original"
+                    android:textColor="@color/ink_3"
+                    android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
+
+                <TextView
+                    android:id="@+id/tvTranslateOriginal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:lineSpacingExtra="5dp"
+                    android:textColor="@color/ink"
+                    android:textIsSelectable="true"
+                    android:textAppearance="@style/TextAppearance.App.Chat.Body" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_translate_result"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:id="@+id/tvTranslateTargetLabel"
+                        android:layout_weight="1"
+                        android:text="@string/translate_english"
+                        android:textColor="@color/teal_strong"
+                        android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
+
+                    <TextView
+                        android:id="@+id/btnTranslateCopy"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:padding="4dp"
+                        android:text="@string/translate_copy"
+                        android:textColor="@color/teal_strong"
+                        android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvTranslateEnglish"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:lineSpacingExtra="6dp"
+                    android:textColor="@color/ink"
+                    android:textIsSelectable="true"
+                    android:textAppearance="@style/TextAppearance.App.Chat.Highlight.Regular" />
+
+                <TextView
+                    android:id="@+id/tvTranslateNote"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/translate_offline_note"
+                    android:textColor="@color/ink_3"
+                    android:textAppearance="@style/TextAppearance.App.Chat.Caption"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

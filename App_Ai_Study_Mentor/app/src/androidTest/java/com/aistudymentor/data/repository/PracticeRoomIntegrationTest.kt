@@ -216,7 +216,12 @@ class PracticeRoomIntegrationTest {
 
     private object UnusedAi : IAiRepository {
         private fun unused(): Nothing = error("Test Room/ViewModel không được gọi AI")
-        override suspend fun ask(question: String, attachmentPath: String?, conversationSummary: String?, styleOverride: String?): AppResult<AiAnswerDto> = unused()
+        override suspend fun ask(question: String, attachmentPath: String?, conversationSummary: String?, styleOverride: String?, onDelta: (suspend (String) -> Unit)?, onRestart: (suspend () -> Unit)?, answerPolicyNote: String?, useContentModel: Boolean): AppResult<AiAnswerDto> = unused()
+        override suspend fun suggestTitle(transcript: String): AppResult<String> = unused()
+        override suspend fun suggestPracticeFocus(transcript: String): AppResult<List<String>> = unused()
+        override suspend fun recognizeText(imagePath: String, ocr: com.aistudymentor.utils.TranslateLanguage.Ocr): String = unused()
+        override suspend fun translateText(text: String, from: com.aistudymentor.utils.TranslateLanguage, to: com.aistudymentor.utils.TranslateLanguage): AppResult<TranslationOutput> = unused()
+        override suspend fun translateImage(imagePath: String, from: com.aistudymentor.utils.TranslateLanguage, to: com.aistudymentor.utils.TranslateLanguage): AppResult<TranslationOutput> = unused()
         override suspend fun extractText(attachmentPath: String): AppResult<String> = unused()
         override suspend fun improve(originalAnswer: String, instruction: String): AppResult<String> = unused()
         override suspend fun generateQuestions(feature: String, topic: String, questionType: String, difficulty: String, count: Int, context: String?): AppResult<List<AiQuestionDto>> = unused()

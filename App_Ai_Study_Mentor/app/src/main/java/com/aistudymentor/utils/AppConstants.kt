@@ -99,9 +99,14 @@ object AppConstants {
         const val AI_PRIMARY_MODEL = "ai.primary_model"
         const val AI_FALLBACK_MODEL = "ai.fallback_model"
         const val AI_GEMINI_API_KEY = "ai.gemini_api_key"
+        const val AI_DEEPSEEK_API_KEY = "ai.deepseek_api_key"
         const val AI_OPENAI_API_KEY = "ai.openai_api_key"
+        const val AI_IMAGE_API_KEY = "ai.image_api_key"          // B: khóa model tạo ảnh minh họa
         // Prompt (mặc định nằm trong AiPrompts của B)
         const val PROMPT_CHAT = "prompt.chat"
+        const val PROMPT_CHAT_STEP = "prompt.chat.step"          // phong cách Từng bước
+        const val PROMPT_CHAT_DETAIL = "prompt.chat.detail"      // phong cách Chi tiết
+        const val PROMPT_CHAT_CONCISE = "prompt.chat.concise"    // phong cách Ngắn gọn
         const val PROMPT_IMAGE_EXTRACT = "prompt.image_extract"
         const val PROMPT_IMPROVE = "prompt.improve"
         const val PROMPT_QUESTIONS = "prompt.questions"

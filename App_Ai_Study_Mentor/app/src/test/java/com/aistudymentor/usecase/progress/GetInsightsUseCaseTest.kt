@@ -142,11 +142,25 @@ class GetInsightsUseCaseTest {
             failure?.let { throw it }
             return result
         }
-        override suspend fun ask(question: String, attachmentPath: String?, conversationSummary: String?, styleOverride: String?): AppResult<AiAnswerDto> = error("Không hỏi bài")
+        override suspend fun ask(
+            question: String,
+            attachmentPath: String?,
+            conversationSummary: String?,
+            styleOverride: String?,
+            onDelta: (suspend (String) -> Unit)?,
+            onRestart: (suspend () -> Unit)?,
+            answerPolicyNote: String?,
+            useContentModel: Boolean
+        ): AppResult<AiAnswerDto> = error("Không hỏi bài")
         override suspend fun extractText(attachmentPath: String): AppResult<String> = error("Không đọc tệp")
+        override suspend fun suggestTitle(transcript: String): AppResult<String> = error("Không đặt tên")
+        override suspend fun suggestPracticeFocus(transcript: String): AppResult<List<String>> = error("Không gợi ý")
         override suspend fun improve(originalAnswer: String, instruction: String): AppResult<String> = error("Không improve")
         override suspend fun generateQuestions(feature: String, topic: String, questionType: String, difficulty: String, count: Int, context: String?): AppResult<List<AiQuestionDto>> = error("Không tạo game")
         override suspend fun generateQuestions(topic: String, questionTypes: List<String>, difficulty: String, count: Int, contextSummary: String?, isPractice: Boolean): AppResult<List<AiQuestionDto>> = error("Không tạo game")
+        override suspend fun recognizeText(imagePath: String, ocr: com.aistudymentor.utils.TranslateLanguage.Ocr): String = error("Không OCR")
+        override suspend fun translateText(text: String, from: com.aistudymentor.utils.TranslateLanguage, to: com.aistudymentor.utils.TranslateLanguage): AppResult<com.aistudymentor.data.repository.TranslationOutput> = error("Không dịch")
+        override suspend fun translateImage(imagePath: String, from: com.aistudymentor.utils.TranslateLanguage, to: com.aistudymentor.utils.TranslateLanguage): AppResult<com.aistudymentor.data.repository.TranslationOutput> = error("Không dịch ảnh")
         override suspend fun getChatQuotaStatus(): Pair<Int, Int> = error("Repository AI quản lý quota")
     }
 }

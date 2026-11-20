@@ -7,19 +7,25 @@ import kotlinx.serialization.Serializable
  * Các DTO dùng cho tầng gọi AI trực tiếp (06, Mục 4.1 — `data/remote/integration/ai/AiDtos.kt`).
  */
 
-/** Yêu cầu gửi tới một nhà cung cấp AI (`GeminiProvider` / `OpenAiProvider`). */
+/** Yêu cầu gửi tới một nhà cung cấp AI (`DeepSeekProvider` / `OpenAiProvider`). */
 data class AiRequestDto(
     val systemPrompt: String,
     val userPrompt: String,
     val attachmentBytes: ByteArray? = null,
     val attachmentMimeType: String? = null,
-    val expectJson: Boolean = true
+    val expectJson: Boolean = true,
+    /** Trần số token đầu ra (rút ngắn thời gian chờ); `null` = mặc định của nhà cung cấp. */
+    val maxOutputTokens: Int? = null,
+    /** Câu hỏi thô (không kèm tóm tắt) — để agent Koog nạp riêng và nén lịch sử. */
+    val rawQuestion: String? = null,
+    /** `true` ⇒ yêu cầu model DeepSeek KHÔNG "suy nghĩ" trước khi trả lời (nhanh hơn ~28%, đã kiểm 8/8 bài đúng). ChatGPT dự phòng bỏ qua cờ này. */
+    val disableThinking: Boolean = false
 )
 
 /** Kết quả thô trả về từ nhà cung cấp AI kèm số token để ghi `ai_usage_logs`. */
 data class AiResultDto(
     val rawText: String,
-    /** `gemini` | `openai` */
+    /** `deepseek` | `openai` */
     val provider: String,
     val model: String,
     val inputTokens: Int = 0,
@@ -55,7 +61,9 @@ data class AiAnswerDto(
     /** Tiêu đề ngắn gọn cho hội thoại (dùng cho câu đầu tiên). */
     val suggestedTitle: String? = null,
     /** Tóm tắt ngắn hội thoại để lưu `conversation_summary`. */
-    val summary: String? = null
+    val summary: String? = null,
+    /** App tự gắn (không do AI trả): câu trả lời phong cách Từng bước ⇒ giao diện lộ dần từng bước. */
+    val stepMode: Boolean = false
 ) {
     /** Ghép toàn bộ nội dung giải thích thành Markdown chuẩn để lưu vào `MessageEntity.content` (06, Mục 6.1). */
     fun toMarkdown(): String = buildString {

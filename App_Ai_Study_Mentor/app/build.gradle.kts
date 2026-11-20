@@ -1,3 +1,7 @@
+import java.net.URI
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
 import java.util.Properties
 
 plugins {
@@ -47,8 +51,11 @@ android {
             // Emulator gọi backend chạy trên máy (Server_Web_Ai_Study_Mentor: http://localhost:5231)
             buildConfigField("String", "API_BASE_URL", localProp("API_BASE_URL", "http://10.0.2.2:5231/"))
             // Chỉ bản debug được đọc khóa AI từ local.properties để chạy khi chưa có server (G5)
-            buildConfigField("String", "GEMINI_API_KEY", localProp("GEMINI_API_KEY"))
+            buildConfigField("String", "DEEPSEEK_KEY_MAIN", localProp("DEEPSEEK_KEY_MAIN"))
+            buildConfigField("String", "DEEPSEEK_KEY_CONTENT", localProp("DEEPSEEK_KEY_CONTENT"))
             buildConfigField("String", "OPENAI_API_KEY", localProp("OPENAI_API_KEY"))
+            buildConfigField("String", "IMAGE_API_KEY", localProp("IMAGE_API_KEY"))
+            buildConfigField("String", "IMAGE_MODEL", localProp("IMAGE_MODEL", "bh5/gemini-3.1-flash-lite-image"))
             // DỮ LIỆU GIẢ (chỉ bản debug): true = đăng nhập giả luôn thành công + bơm dữ liệu mẫu vào Room
             // (src/debug/java/com/aistudymentor/fakedata/). false = đăng nhập Supabase thật. Mọi code xử lý vẫn là code thật.
             buildConfigField("Boolean", "USE_FAKE_DATA", localProps.getProperty("USE_FAKE_DATA") ?: "true")
@@ -56,8 +63,11 @@ android {
         release {
             buildConfigField("String", "API_BASE_URL", localProp("API_BASE_URL_RELEASE", "https://api.aistudymentor.example/"))
             // Bản release KHÔNG chứa khóa AI — lấy từ cấu hình server (A6)
-            buildConfigField("String", "GEMINI_API_KEY", "\"\"")
+            buildConfigField("String", "DEEPSEEK_KEY_MAIN", "\"\"")
+            buildConfigField("String", "DEEPSEEK_KEY_CONTENT", "\"\"")
             buildConfigField("String", "OPENAI_API_KEY", "\"\"")
+            buildConfigField("String", "IMAGE_API_KEY", "\"\"")
+            buildConfigField("String", "IMAGE_MODEL", localProp("IMAGE_MODEL", "bh5/gemini-3.1-flash-lite-image"))
             buildConfigField("Boolean", "USE_FAKE_DATA", "false")   // bản release không có dữ liệu giả
             // R8 — rule ở src/main/keepRules/rules.keep
             optimization {
@@ -134,6 +144,14 @@ dependencies {
     implementation(libs.googleid)
 
     // Lưu cục bộ — Room + SQLCipher
+    // B: đọc chữ trong ảnh/PDF ngay trên máy (kiểm tra câu trùng không tốn lượt AI) — ML Kit Text Recognition, mô hình gói sẵn
+    implementation(libs.mlkit.text.recognition)
+    // B (Dịch thuật): đọc chữ Trung / Nhật / Hàn trên máy + dịch offline dự phòng khi hết lượt AI
+    implementation(libs.mlkit.text.recognition.chinese)
+    implementation(libs.mlkit.text.recognition.japanese)
+    implementation(libs.mlkit.text.recognition.korean)
+    implementation(libs.mlkit.translate)
+
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
@@ -181,3 +199,45 @@ dependencies {
     debugImplementation(libs.androidx.fragment.testing.manifest)
 
 }
+
+// Mermaid (vẽ sơ đồ trong khung chat) là thư viện bên thứ ba ⇒ chỉ KHAI BÁO phiên bản + SHA-256 ở đây,
+// build tự tải về assets, không đẩy file lên git (README mục 5.2).
+// - Đã có file đúng mã băm ⇒ không cần mạng (build offline vẫn chạy).
+// - Tải ra file tạm, đúng mã băm mới thay vào ⇒ tải dở / file hỏng không bao giờ bị coi là đã có.
+abstract class DownloadMermaid : DefaultTask() {
+    @get:Input abstract val version: Property<String>
+    @get:Input abstract val sha256: Property<String>
+    @get:OutputFile abstract val target: RegularFileProperty
+
+    private fun hashOf(file: File): String =
+        MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") { "%02x".format(it) }
+
+    @TaskAction
+    fun download() {
+        val file = target.get().asFile
+        val expected = sha256.get().lowercase()
+        if (file.isFile && hashOf(file) == expected) return
+        file.parentFile.mkdirs()
+        val part = File(file.parentFile, file.name + ".part")
+        val url = "https://cdn.jsdelivr.net/npm/mermaid@${version.get()}/dist/mermaid.min.js"
+        try {
+            URI(url).toURL().openStream().use { input -> part.outputStream().use { input.copyTo(it) } }
+        } catch (e: Exception) {
+            part.delete()
+            throw GradleException("Không tải được Mermaid ${version.get()} từ $url (cần mạng ở lần build đầu): ${e.message}", e)
+        }
+        val actual = hashOf(part)
+        if (actual != expected) {
+            part.delete()
+            throw GradleException("Mermaid tải về sai SHA-256 (mong đợi $expected, nhận $actual) — đã bỏ file tải về.")
+        }
+        Files.move(part.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
+    }
+}
+
+val downloadMermaid = tasks.register<DownloadMermaid>("downloadMermaid") {
+    version.set("10.9.1")
+    sha256.set("61b335a46df05a7ce1c98378f60e5f3e77a7fb608a1056997e8a649304a936d6")
+    target.set(layout.projectDirectory.file("src/main/assets/mermaid/mermaid.min.js"))
+}
+tasks.named("preBuild") { dependsOn(downloadMermaid) }

@@ -8,7 +8,7 @@
 | **API (v3)** | Đồng bộ **App-first**: 4 Api, 5 endpoint; bản ghi định danh bằng `uid`, gửi lại không sai, không mất dữ liệu — phía app: Mục 8 · hợp đồng API: `05`, Mục 5 |
 | **⚠️ Đồng bộ (QUAN TRỌNG)** | Thiết kế + giải pháp đồng bộ (10 tiêu chí, D1–D9): **`11_Dong_Bo_Du_Lieu.md`** — đọc trước khi viết bất kỳ phần nào ghi / sửa / xóa dữ liệu cần backup hoặc phần đồng bộ; Mục 8.5 chỉ cần đọc mục nào theo từng việc |
 | **Mục tiêu** | Cấu trúc MVVM đơn giản cho người mới: 1 module, ít package, luồng một chiều, mỗi nghiệp vụ là 1 UseCase, mỗi Repository phụ trách 1 nhóm chức năng |
-| **Công nghệ** | Kotlin · XML + ViewBinding · Fragment + Navigation · ViewModel + StateFlow · Hilt · Retrofit + kotlinx.serialization · Gemini / OpenAI (REST, gọi trực tiếp) · Supabase Auth + Storage (supabase-kt) · Room + SQLCipher · WorkManager · FCM |
+| **Công nghệ** | Kotlin · XML + ViewBinding · Fragment + Navigation · ViewModel + StateFlow · Hilt · Retrofit + kotlinx.serialization · DeepSeek / ChatGPT (REST, gọi trực tiếp) · Supabase Auth + Storage (supabase-kt) · Room + SQLCipher · WorkManager · FCM |
 | **IDE** | Android Studio (bản stable mới nhất) · `minSdk 26` |
 
 ---
@@ -17,7 +17,7 @@
 
 | | Trước (v1) | Nay (v2) |
 |---|---|---|
-| Gọi AI (Gemini / OpenAI) | App → server → AI | **App → AI trực tiếp** (`integration/ai/`) |
+| Gọi AI (DeepSeek / ChatGPT) | App → server → AI | **App → AI trực tiếp** (`integration/ai/`) |
 | Ảnh / PDF | App → server → Storage | Tệp giữ ở máy, gửi thẳng cho AI; `SyncWorker` upload **Supabase Storage** khi backup |
 | Nơi ghi dữ liệu đầu tiên | Server (app giữ bản cache) | **Room** (server giữ bản sao lưu) |
 | Nghiệp vụ: quota, prompt, XP, level, kiểm tra trùng | `Services/` của server | **UseCase** của app |
@@ -37,7 +37,7 @@
 ## 1. Vai trò của App trong hệ thống
 
 ```
-                          ┌──► Gemini / OpenAI      hỏi đáp, sinh câu hỏi, nhận xét  ┐
+                          ┌──► DeepSeek / ChatGPT      hỏi đáp, sinh câu hỏi, nhận xét  ┐
 Student ──► Android App ──┼──► Supabase Auth        đăng ký, đăng nhập, 2FA          ├─ gọi TRỰC TIẾP
              │  Room      ├──► Supabase Storage     lưu ảnh / PDF                    │
              │ (bản chính)└──◄ FCM                  nhận push                        ┘
@@ -50,7 +50,7 @@ Student ──► Android App ──┼──► Supabase Auth        đăng ký
 
 | Quy định | Hệ quả trong App |
 |---|---|
-| **AI và dịch vụ ngoài gọi trực tiếp từ app** | `integration/ai` (Gemini, lỗi thì OpenAI), `integration/storage`, Supabase Auth, FCM |
+| **AI và dịch vụ ngoài gọi trực tiếp từ app** | `integration/ai` (DeepSeek, lỗi thì ChatGPT), `integration/storage`, Supabase Auth, FCM |
 | **Ghi Room trước, đồng bộ sau** | Mọi dữ liệu (kể cả kết quả AI) ghi Room ⇒ UI đọc Room ⇒ Outbox ⇒ `SyncWorker` backup lên server |
 | **Server chỉ làm 2 việc với app:** backup và cấp cấu hình | `POST /sync/push` (backup) · `GET /sync/pull` (khôi phục) · `GET /config` (setting, prompt, quota — tải khi đăng nhập) — Mục 8 |
 | **Nghiệp vụ nằm ở app** | UseCase lo quota, dựng yêu cầu AI, chấm bài, cộng XP, lên cấp, kiểm tra câu hỏi trùng |
@@ -78,7 +78,7 @@ Student ──► Android App ──┼──► Supabase Auth        đăng ký
                                    │ gọi Repository (interface)
 ┌─────────────── DATA (data/) ─────▼──────────────────────────────────────────┐
 │ RepositoryImpl ──► Room Dao      ──► SQLite (SQLCipher)   ◄── GHI TRƯỚC     │
-│                ──► integration/  ──► Gemini/OpenAI · Supabase Auth, Storage │
+│                ──► integration/  ──► DeepSeek/ChatGPT · Supabase Auth, Storage │
 │                ──► Retrofit Api  ──► Server: cấu hình · backup · khôi phục  │
 │                ──► SyncScheduler ──► WorkManager (SyncWorker)               │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -104,7 +104,7 @@ Student ──► Android App ──┼──► Supabase Auth        đăng ký
 | A3 | **Chỉ Repository dùng Api, Dao, `integration/`, SyncScheduler** | `ChatRepositoryImpl`, `AiRepositoryImpl` | ViewModel hoặc UseCase gọi `AiGateway`, `SyncScheduler.enqueue()` |
 | A4 | **Ghi Room trước, đồng bộ sau**: kết quả AI và thao tác của user ⇒ ghi Room (+ Outbox) ⇒ UI đọc Room (Flow) ⇒ `SyncWorker` backup. App không chờ server | `ObserveMessagesUseCase` trả `Flow` lấy từ `chatRepository.observeMessages(id)` (Dao) | Chờ server trả 200 rồi mới hiện câu trả lời AI |
 | A5 | **Mọi kết quả gọi mạng trả về `AppResult`** (không ném exception lên ViewModel) | `AppResult.Success` / `AppResult.Error` | `try/catch` Retrofit trong ViewModel |
-| A6 | **Dịch vụ ngoài chỉ gọi qua `integration/`; khóa AI không nằm trong mã nguồn** (lấy từ cấu hình server, lưu trong Room mã hóa) | `aiRepository.ask(...)` ⇒ `AiGateway` | Ghi cứng khóa AI trong code; ViewModel tự gọi Gemini |
+| A6 | **Dịch vụ ngoài chỉ gọi qua `integration/`; khóa AI không nằm trong mã nguồn** (lấy từ cấu hình server, lưu trong Room mã hóa) | `aiRepository.ask(...)` ⇒ `AiGateway` | Ghi cứng khóa AI trong code; ViewModel tự gọi DeepSeek |
 | A7 | **UseCase chỉ gọi Repository (qua interface) và hàm thuần ở `utils/`**; không gọi UseCase khác, không giữ View/Context | `SubmitQuizUseCase` dùng `IGameRepository` + `QuizGrader` | UseCase tiêm `SyncApi`, `ConversationDao`, `Context` hoặc UseCase khác |
 
 ### 2.3 Áp dụng SOLID
@@ -147,7 +147,7 @@ sealed interface UiState<out T> {
 |---|---|---|---|---|---|---|
 | Đăng ký, đăng nhập, 2FA (F01, F02, F42, F43) | Supabase Auth | — | `usecase/auth/` | `IAuthRepository` | — | `auth/` |
 | Cấu hình *(mới)* | — | `ConfigApi` (do `ISyncRepository` gọi) | — (UseCase khác đọc) | `IConfigRepository` | `ConfigDao` | — |
-| Gọi AI *(mới)* (quota, F45) | `AiGateway` → Gemini / OpenAI | — | — (UseCase chat, game, progress gọi) | `IAiRepository` | `AiUsageDao`, `ConfigDao`, `ProfileDao`, `OutboxDao` | — |
+| Gọi AI *(mới)* (quota, F45) | `AiGateway` → DeepSeek / ChatGPT | — | — (UseCase chat, game, progress gọi) | `IAiRepository` | `AiUsageDao`, `ConfigDao`, `ProfileDao`, `OutboxDao` | — |
 | Hồ sơ (F03–F05) | — | — (tải về / backup qua `ISyncRepository`) | `usecase/profile/` | `IAccountRepository` | `ProfileDao`, `OutboxDao` | `profile/` |
 | Hỏi AI + đính kèm (F06–F15, F47) | AI (qua `IAiRepository`) | — | `usecase/chat/` | `IChatRepository` | `ConversationDao`, `OutboxDao` | `chat/` |
 | Lịch sử (F16–F20) | — | — | `usecase/history/` | `IHistoryRepository` | `ConversationDao`, `OutboxDao` | `history/` |
@@ -164,7 +164,7 @@ sealed interface UiState<out T> {
 |---|---|
 | `api/` | 4 Retrofit Api tới server: `ConfigApi` (`GET /config`) · `SyncApi` (`POST /sync/push`, `GET /sync/pull`) · `AccountApi` (`PUT /me/fcm-token`) · `LeaderboardApi` (`GET /leaderboard`) |
 | `dto/` | DTO cùng tên với server; `dto/record/` là phần `data` của 10 loại dữ liệu đồng bộ |
-| `integration/` | Dịch vụ app gọi trực tiếp: **`ai/`** (Gemini, OpenAI), **`storage/`** (Supabase Storage), Supabase Auth, FCM |
+| `integration/` | Dịch vụ app gọi trực tiếp: **`ai/`** (DeepSeek, ChatGPT), **`storage/`** (Supabase Storage), Supabase Auth, FCM |
 
 Mọi dữ liệu của user lên / xuống server đều qua **`SyncApi`** và chỉ `ISyncRepository` dùng nó. Thêm chức năng mới không cần thêm Api (trừ khi chỉ đọc online như `LeaderboardApi`).
 
@@ -173,7 +173,7 @@ Mọi dữ liệu của user lên / xuống server đều qua **`SyncApi`** và 
 | Trước ở server (`05`) | Nay ở app |
 |---|---|
 | `ChatService`, `GameService`, `HistoryService`, `ProgressService` | UseCase cùng nhóm (Mục 5.2) |
-| `AiGatewayService` + `AiPrompts` + `GeminiProvider`, `OpenAiProvider` | `IAiRepository` + `integration/ai/` (Mục 4.1); mẫu prompt lấy từ cấu hình |
+| `AiGatewayService` + `AiPrompts` + `DeepSeekProvider`, `OpenAiProvider` | `IAiRepository` + `integration/ai/` (Mục 4.1); mẫu prompt lấy từ cấu hình |
 | `GamificationService.AddXpAsync` | `IGamificationRepository.addXp()` + `utils/LevelCalculator` |
 | `SettingService` | `IConfigRepository` đọc bảng `app_settings` trong Room |
 | `UploadService` | `integration/storage/StorageClient` (`SyncWorker` upload khi backup) |
@@ -232,9 +232,9 @@ AIStudyMentorApp/
 │       │   │   │   │       │                              gọi server
 │       │   │   │   │       ├── SecureSessionManager.kt  # lưu session Supabase bằng SecureStorage
 │       │   │   │   │       │                              (mã hóa)
-│       │   │   │   │       ├── ai/                      # MỚI — gọi Gemini / OpenAI (Mục 4.1)
-│       │   │   │   │       │   ├── IAiProvider.kt · GeminiProvider.kt · OpenAiProvider.kt
-│       │   │   │   │       │   ├── AiGateway.kt         # Gemini; lỗi / timeout / sai JSON ⇒ OpenAI
+│       │   │   │   │       ├── ai/                      # MỚI — gọi DeepSeek / ChatGPT (Mục 4.1)
+│       │   │   │   │       │   ├── IAiProvider.kt · DeepSeekProvider.kt · OpenAiProvider.kt
+│       │   │   │   │       │   ├── AiGateway.kt         # DeepSeek; lỗi / timeout / sai JSON ⇒ ChatGPT
 │       │   │   │   │       │   ├── AiPrompts.kt         # ghép mẫu prompt (từ cấu hình) với dữ liệu
 │       │   │   │   │       │   └── AiDtos.kt            # AiRequestDto · AiResultDto · AiAnswerDto
 │       │   │   │   │       │                              AiQuestionDto
@@ -398,7 +398,7 @@ UseCase ─► IAiRepository.ask() · extractText() · improve() · generateQues
              1. Chặn nội dung không phù hợp (F45)       ─ `abuse.blocked_keywords`   ⇒ VALIDATION_ERROR
              2. Kiểm quota: đếm `ai_usage_logs` hôm nay  ─ so với `quota.*`           ⇒ QUOTA_EXCEEDED
              3. AiPrompts: mẫu `prompt.*` + hồ sơ (cấp học, phong cách giải thích) + ngữ cảnh
-             4. AiGateway ─► Gemini ─ lỗi / timeout / sai JSON ⇒ OpenAI ─ vẫn lỗi     ⇒ AI_UNAVAILABLE
+             4. AiGateway ─► DeepSeek ─ lỗi / timeout / sai JSON ⇒ ChatGPT ─ vẫn lỗi     ⇒ AI_UNAVAILABLE
              5. Ghi `ai_usage_logs` (feature, provider, model, token, status) + Outbox `ai_usage`
           ◄─ AppResult<…>      (bước 1, 2, 3, 5 chỉ đọc/ghi Room; riêng bước 4 ra mạng)
 ```
@@ -450,7 +450,7 @@ UseCase ─► IAiRepository.ask() · extractText() · improve() · generateQues
 |---|---|---|---|
 | `IAuthRepository` | Đăng ký, đăng nhập, đăng xuất, quên mật khẩu, 2FA TOTP qua Supabase · theo dõi trạng thái phiên · `authUid()` (id Supabase của phiên). **Không** tự xóa Room — việc đó do `ISyncRepository` làm theo Mục 8.3 | F01, F02, F43 | `SupabaseClient` |
 | `IConfigRepository` *(mới)* | Đọc cấu hình từ bảng `app_settings`: quota, số câu tối đa, mốc level, XP mỗi màn… (`getInt`, `getString`); chưa có thì trả mặc định. **Chỉ đọc** — việc tải về do `ISyncRepository` làm | Phía app của ADM03.03, ADM03.05 | `ConfigDao` |
-| `IAiRepository` *(mới)* | **Cổng duy nhất gọi AI** (Mục 4.1): chặn nội dung xấu ⇒ quota ⇒ prompt ⇒ Gemini (lỗi ⇒ OpenAI) ⇒ ghi `ai_usage_logs` + Outbox | F06–F14, F21–F26, F32, F45 | `AiGateway`, `AiUsageDao`, `ConfigDao`, `ProfileDao`, `OutboxDao` |
+| `IAiRepository` *(mới)* | **Cổng duy nhất gọi AI** (Mục 4.1): chặn nội dung xấu ⇒ quota ⇒ prompt ⇒ DeepSeek (lỗi ⇒ ChatGPT) ⇒ ghi `ai_usage_logs` + Outbox | F06–F14, F21–F26, F32, F45 | `AiGateway`, `AiUsageDao`, `ConfigDao`, `ProfileDao`, `OutboxDao` |
 | `IAccountRepository` | Hồ sơ trong Room (cấp học, môn, phong cách giải thích): sửa ⇒ ghi Room (`row_version + 1`) + Outbox `profile`. Hồ sơ có sẵn trên máy nhờ bước tải về lúc đăng nhập (`ISyncRepository.loadAfterLogin()`) | F03–F05 | `ProfileDao`, `OutboxDao`, `SyncScheduler` |
 | `IChatRepository` | Tạo hội thoại · lưu tệp đính kèm vào bộ nhớ app · lưu câu hỏi (`RECEIVED`) · lưu câu trả lời AI + summary + môn học + Outbox `message`, `conversation` (1 transaction) · tìm câu hỏi trùng trong `conversation_summary` · `observeMessages()` từ Room | F06–F15, F47 | `ConversationDao`, `OutboxDao`, `SyncScheduler` |
 | `IHistoryRepository` | Danh sách / tìm kiếm / lọc môn / chủ đề thường gặp — **đọc từ Room** · bookmark (Room + Outbox `message`) | F16–F20 | `ConversationDao`, `OutboxDao`, `SyncScheduler` |
@@ -787,8 +787,8 @@ danh mục; cần phân biệt chưa tải với danh mục rỗng có chủ đ�
 | Giới hạn request | `quota.chat_per_day` · `quota.game_per_day` | 30 · 10 |
 | Game | `game.max_questions` · `game.exam_minutes_per_question` | 20 · 1 |
 | XP | `xp.level_thresholds` · `xp.stage_reward` | Lv2 = 100, Lv3 = 250, Lv4 = 500, Lv5 = 1000, sau đó ×2 · 20 / 40 / 60 / 50 |
-| AI | `ai.primary_model` · `ai.fallback_model` · `ai.gemini_api_key` · `ai.openai_api_key` | Chốt ngày triển khai |
-| Prompt | `prompt.chat` · `prompt.image_extract` · `prompt.improve` · `prompt.questions` · `prompt.insight` | Bản mặc định trong `AiPrompts` |
+| AI | `ai.primary_model` · `ai.fallback_model` · `ai.deepseek_api_key` · `ai.openai_api_key` · `ai.image_api_key` | Model chính `deepseek-v4.1-flash`, dự phòng `vgpt/gpt-6.1-sol`; khóa chốt ngày triển khai |
+| Prompt | `prompt.chat` · `prompt.chat.step` · `prompt.chat.detail` · `prompt.chat.concise` · `prompt.image_extract` · `prompt.improve` · `prompt.questions` · `prompt.insight` | Bản mặc định trong `AiPrompts` / `ChatStylePrompts` (`prompt.chat.*` theo phong cách Từng bước / Chi tiết / Ngắn gọn; chưa có thì dùng `prompt.chat`) |
 | Chặn nội dung (F45) | `abuse.blocked_keywords` | Danh sách rỗng |
 
 Bản cấu hình đang có lưu ở khóa `config.version` trong `app_settings`, ghi cùng transaction với các setting khác.
@@ -1080,7 +1080,7 @@ ChatFragment ──btnSend──► ChatViewModel.send(text, fileUri?)
        └─ Room: MessageEntity (requestId = UUID, requestState = RECEIVED) ⇒ trả messageLocalId
   4. getAiAnswerUseCase(messageLocalId)
        ├─ Offline ⇒ giữ RECEIVED, chatRepository hẹn SyncScheduler  ("Sẽ gửi khi có mạng")
-       ├─ Online: message PROCESSING ⇒ aiRepository.ask(...)   ─► quota ─► prompt ─► Gemini (lỗi ⇒ OpenAI) — Mục 4.1
+       ├─ Online: message PROCESSING ⇒ aiRepository.ask(...)   ─► quota ─► prompt ─► DeepSeek (lỗi ⇒ ChatGPT) — Mục 4.1
        │     ├─ lỗi mạng ⇒ message về RECEIVED, chatRepository hẹn SyncScheduler
        │     └─ QUOTA_EXCEEDED / AI_UNAVAILABLE ⇒ message FAILED + trả AppResult.Error
        ├─ chatRepository.saveAnswer(...) — 1 transaction Room: message COMPLETED + tin nhắn AI + summary
@@ -1097,7 +1097,7 @@ Câu đầu kèm ảnh/PDF soạn lúc offline mà `SyncWorker` phát hiện tr�
 ```
 CreateGameDialog ─► GameListViewModel.create(...) ─► createGameUseCase(CreateGameRequestDto)
      ├─ kiểm tra topic, số câu ≤ game.max_questions (configRepository) ⇒ dựng danh sách màn
-     ├─ mỗi màn: aiRepository.generateQuestions(...)         ─► quota game_per_day ─► Gemini (lỗi ⇒ OpenAI)
+     ├─ mỗi màn: aiRepository.generateQuestions(...)         ─► quota game_per_day ─► DeepSeek (lỗi ⇒ ChatGPT)
      └─ gameRepository.saveBundle(game, quizzes, questions)  (1 transaction Room + Outbox `game`) ⇒ SyncScheduler.enqueue()
 
 QuizPlayFragment ─► QuizPlayViewModel.load(quizId) ─► getQuizUseCase(quizId) ─► gameRepository.getQuizWithQuestions(quizId) (Room)
@@ -1685,7 +1685,7 @@ object AppConstants {
 | UseCase | `<Động từ><Đối tượng>UseCase` — **class cụ thể, không có interface, không tiền tố `I`**; 1 hàm `operator fun invoke`; file trong `usecase/<nhóm>/` | `AskQuestionUseCase`, `SubmitQuizUseCase` |
 | Api (Retrofit) | `<Việc>Api` trong `data/remote/api/`; **không** tiền tố `I` — khớp `<Việc>ApiController` của backend | `SyncApi` ⇄ `SyncApiController` |
 | Sync handler | `<Loại>SyncHandler : ISyncHandler` trong `data/repository/sync/` — cùng tên với handler ở server | `FeedbackSyncHandler` |
-| Integration | `<Tên>Provider`, `<Tên>Client`, `AiGateway` trong `integration/<dịch vụ>/`; riêng interface nhà cung cấp AI có tiền tố `I` (nhóm tự viết, có nhiều lớp hiện thực — giống server) | `IAiProvider`, `GeminiProvider`, `StorageClient` |
+| Integration | `<Tên>Provider`, `<Tên>Client`, `AiGateway` trong `integration/<dịch vụ>/`; riêng interface nhà cung cấp AI có tiền tố `I` (nhóm tự viết, có nhiều lớp hiện thực — giống server) | `IAiProvider`, `DeepSeekProvider`, `StorageClient` |
 | DTO | **Giống hệt backend**: `<Hành động><Đối tượng>RequestDto`, `<Đối tượng>Dto` | `CreateGameRequestDto`, `GameBundleDto` |
 | Entity / Dao | Entity: `<Đối tượng>Entity` · Dao: `<Nhóm>Dao` (không có `I`) | `MessageEntity`, `ConversationDao` |
 | Lớp Fake (test) | `Fake<TênInterfaceBỏI>` | `FakeFeedbackRepository : IFeedbackRepository` |
@@ -1711,7 +1711,7 @@ object AppConstants {
 | Điều hướng | `androidx.navigation:navigation-fragment-ktx` · `navigation-ui-ktx` | `nav_main.xml`, BottomNav |
 | Bất đồng bộ | `org.jetbrains.kotlinx:kotlinx-coroutines-android` | `suspend`, `Flow`, `StateFlow` |
 | DI | `com.google.dagger:hilt-android` + `hilt-compiler` (KSP) · `androidx.hilt:hilt-work` + `androidx.hilt:hilt-compiler` | Tiêm UseCase vào ViewModel, Repository vào UseCase, Repository vào Worker |
-| Mạng | `com.squareup.retrofit2:retrofit` · `converter-kotlinx-serialization` · `com.squareup.okhttp3:okhttp` · `logging-interceptor` · `org.jetbrains.kotlinx:kotlinx-serialization-json` | Gọi server `/api/v1/*` và REST của Gemini / OpenAI |
+| Mạng | `com.squareup.retrofit2:retrofit` · `converter-kotlinx-serialization` · `com.squareup.okhttp3:okhttp` · `logging-interceptor` · `org.jetbrains.kotlinx:kotlinx-serialization-json` | Gọi server `/api/v1/*` và REST của DeepSeek / ChatGPT |
 | Auth & Storage | `io.github.jan-tennert.supabase:auth-kt` · `storage-kt` (+ BOM) · `io.ktor:ktor-client-okhttp` | F01, F02, F43 · upload ảnh/PDF (F07) |
 | Lưu cục bộ | `androidx.room:room-runtime` · `room-ktx` · `room-compiler` (KSP) · `net.zetetic:sqlcipher-android` · `androidx.sqlite:sqlite-ktx` | Cache, dữ liệu chờ đồng bộ, mã hóa |
 | Đồng bộ nền | `androidx.work:work-runtime-ktx` | `SyncWorker` |
@@ -1725,7 +1725,7 @@ object AppConstants {
 
 **Cấu hình thêm bắt buộc:**
 - `buildFeatures { viewBinding = true; buildConfig = true }`.
-- Đọc `API_BASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY` từ `local.properties` vào `buildConfigField`. Bản **debug** đọc thêm `GEMINI_API_KEY`, `OPENAI_API_KEY` (tùy chọn) để chạy khi chưa có server; bản release **không** chứa khóa AI.
+- Đọc `API_BASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY` từ `local.properties` vào `buildConfigField`. Bản **debug** đọc thêm `DEEPSEEK_KEY_MAIN`, `DEEPSEEK_KEY_CONTENT`, `OPENAI_API_KEY`, `IMAGE_API_KEY` (tùy chọn) để chạy khi chưa có server; bản release **không** chứa khóa AI.
 - `AiStudyMentorApp` implement `Configuration.Provider` (dùng `HiltWorkerFactory`) và tắt `WorkManagerInitializer` mặc định trong `AndroidManifest.xml`.
 - `android:allowBackup="false"` + `data_extraction_rules.xml` để không sao lưu DB/session.
 - Bản release bật R8 (`isMinifyEnabled = true`).
@@ -1826,7 +1826,7 @@ Giai đoạn 1 chỉ làm app (chưa cần server), chia 4 người — chi ti�
 
 | Tài liệu | Cần sửa |
 |---|---|
-| `00_System_Overview.md` | Sơ đồ và bảng điểm nối: thêm App → Gemini/OpenAI, App → Storage; (A) chỉ còn cấu hình + backup; bỏ câu "Android không bao giờ gọi thẳng AI"; luồng 7.1, 7.2, 7.4 |
+| `00_System_Overview.md` | Sơ đồ và bảng điểm nối: thêm App → DeepSeek/ChatGPT, App → Storage; (A) chỉ còn cấu hình + backup; bỏ câu "Android không bao giờ gọi thẳng AI"; luồng 7.1, 7.2, 7.4 |
 | `07_De_Xuat_Bang_Room_Android.md` | 17 bảng theo Mục 6 (16 bảng server + `outbox`): R3/R4/R11 mới, `uid` thay `server_id`, `row_version`, Outbox mới (`entity`, `entity_uid`, `queued_version`), 7 bảng mới |
 | `ERD_UML/` (ngoài `class_diagram_2_drawio.mmd` đã sửa) | `class_diagram_2.puml`, `class_diagram_2_mermaid.md` chép lại theo bản `.mmd`; `00_README.md` (luật 6, 9); sequence / activity 04, 05, 06, 08, 10–12 còn vẽ server gọi AI, chấm lại, `POST /sync` cũ |
 | `base/AI_Study_Mentor_SDD.md` + `ERD_UML/` | Ghi quyết định mới (đề xuất mã **OD-18**) thay cho "không lưu secret AI trên client", "mọi lệnh AI qua AI Gateway của backend" và "server chấm xác minh" (OD-14); sửa Mục 2.1, 3.1–3.6 và sơ đồ 04, 05, 06, 08, 10–12. `ERD_UML/01_erd.puml`: bảng đồng bộ thêm `uid`, `row_version`, `sync_seq`, `is_deleted`; bỏ `sync_requests`, thêm `sync_logs` |

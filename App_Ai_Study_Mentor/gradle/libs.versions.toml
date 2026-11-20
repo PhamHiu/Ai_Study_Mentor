@@ -45,6 +45,8 @@ firebaseBom = "35.2.0"
 # Ảnh · Nội dung AI · Biểu đồ
 coil = "3.6.3"
 markwon = "4.6.2"
+mlkitTextRecognition = "16.0.1"
+mlkitTranslate = "17.0.3"
 mpAndroidChart = "v3.1.0"
 # Test (C — QuizGraderTest, SubmitQuizUseCaseTest)
 junit = "4.13.2"
@@ -122,6 +124,11 @@ coil-network-okhttp = { group = "io.coil-kt.coil3", name = "coil-network-okhttp"
 
 # Nội dung AI (Markdown + công thức toán)
 markwon-core = { group = "io.noties.markwon", name = "core", version.ref = "markwon" }
+mlkit-translate = { group = "com.google.mlkit", name = "translate", version.ref = "mlkitTranslate" }
+mlkit-text-recognition = { group = "com.google.mlkit", name = "text-recognition", version.ref = "mlkitTextRecognition" }
+mlkit-text-recognition-chinese = { group = "com.google.mlkit", name = "text-recognition-chinese", version.ref = "mlkitTextRecognition" }
+mlkit-text-recognition-japanese = { group = "com.google.mlkit", name = "text-recognition-japanese", version.ref = "mlkitTextRecognition" }
+mlkit-text-recognition-korean = { group = "com.google.mlkit", name = "text-recognition-korean", version.ref = "mlkitTextRecognition" }
 markwon-ext-latex = { group = "io.noties.markwon", name = "ext-latex", version.ref = "markwon" }
 markwon-ext-tables = { group = "io.noties.markwon", name = "ext-tables", version.ref = "markwon" }
 

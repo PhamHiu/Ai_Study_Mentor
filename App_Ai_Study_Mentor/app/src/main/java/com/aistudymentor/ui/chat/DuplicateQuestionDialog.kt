@@ -30,17 +30,22 @@ class DuplicateQuestionDialog : DialogFragment() {
 
         val matchedId = requireArguments().getLong(ARG_MATCHED_ID, -1L)
         val title = requireArguments().getString(ARG_TITLE).orEmpty()
-            .ifBlank { "Giải phương trình x² − 5x + 6 = 0" }
-        val subject = requireArguments().getString(ARG_SUBJECT).orEmpty().ifBlank { "MATH" }
-        val messageCount = requireArguments().getInt(ARG_MSG_COUNT, 4)
-        val hasBookmark = requireArguments().getBoolean(ARG_HAS_BOOKMARK, true)
+            .ifBlank { getString(com.aistudymentor.R.string.chat_dup_fallback_title) }
+        val subject = requireArguments().getString(ARG_SUBJECT).orEmpty()
+        val messageCount = requireArguments().getInt(ARG_MSG_COUNT, 0)
+        val hasBookmark = requireArguments().getBoolean(ARG_HAS_BOOKMARK, false)
+        val updatedAt = requireArguments().getLong(ARG_UPDATED_AT, 0L)
 
         val subjectDisplay = MessageAdapter.displaySubjectName(subject)
         val subjectInitial = subjectDisplay.firstOrNull()?.uppercaseChar()?.toString() ?: "T"
         binding.tvDupSubjectTag.text = subjectInitial
         binding.tvDupTitle.text = title
         val bookmarkSuffix = if (hasBookmark) " · đã đánh dấu" else ""
-        binding.tvDupMeta.text = "$subjectDisplay · 07/11 · $messageCount tin nhắn$bookmarkSuffix"
+        binding.tvDupMeta.text = listOfNotNull(
+            subjectDisplay.takeIf { subject.isNotBlank() },
+            if (updatedAt > 0L) java.text.SimpleDateFormat("dd/MM", java.util.Locale.getDefault()).format(java.util.Date(updatedAt)) else null,
+            if (messageCount > 0) "$messageCount tin nhắn" else null
+        ).joinToString(" · ") + bookmarkSuffix
 
         binding.btnOpenOldConversation.setOnClickListener {
             dismissAllowingStateLoss()
@@ -71,20 +76,23 @@ class DuplicateQuestionDialog : DialogFragment() {
         private const val ARG_SUBJECT = "arg_subject"
         private const val ARG_MSG_COUNT = "arg_msg_count"
         private const val ARG_HAS_BOOKMARK = "arg_has_bookmark"
+        private const val ARG_UPDATED_AT = "arg_updated_at"
 
         fun newInstance(
             matchedConversationLocalId: Long,
             title: String,
             subject: String?,
             messageCount: Int,
-            hasBookmark: Boolean
+            hasBookmark: Boolean,
+            updatedAt: Long = 0L
         ): DuplicateQuestionDialog = DuplicateQuestionDialog().apply {
             arguments = bundleOf(
                 ARG_MATCHED_ID to matchedConversationLocalId,
                 ARG_TITLE to title,
                 ARG_SUBJECT to subject.orEmpty(),
                 ARG_MSG_COUNT to messageCount,
-                ARG_HAS_BOOKMARK to hasBookmark
+                ARG_HAS_BOOKMARK to hasBookmark,
+                ARG_UPDATED_AT to updatedAt
             )
         }
     }

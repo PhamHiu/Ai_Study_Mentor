@@ -1,18 +1,22 @@
 package com.aistudymentor.ui.chat
 
 import android.graphics.Color
+import com.aistudymentor.utils.Pal
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.OvershootInterpolator
 import android.widget.TextView
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import com.aistudymentor.R
 import com.aistudymentor.databinding.DialogPracticeSetupBinding
 import com.aistudymentor.utils.AppConstants
+import com.aistudymentor.utils.DifficultyStyle
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 
 /**
@@ -33,7 +37,10 @@ class PracticeSetupDialog : BottomSheetDialogFragment() {
     private val selectedTypes = mutableSetOf(AppConstants.QuestionType.MULTIPLE_CHOICE)
 
     /** Bấm "Tạo câu luyện tập": số câu · độ khó (nối bằng dấu phẩy) · loại câu hỏi · chủ đề người dùng chốt. */
-    var onStartPractice: ((questionCount: Int, difficulty: String, questionTypes: List<String>, topic: String) -> Unit)? = null
+    var onStartPractice: ((questionCount: Int, difficulty: String, questionTypes: List<String>, topic: String, focus: String?) -> Unit)? = null
+
+    /** Nạp chip trọng tâm do AI rút từ hội thoại (chạy nền khi mở hộp; lỗi / offline ⇒ rỗng, vẫn dùng được ô gõ tay). */
+    var focusLoader: (suspend () -> List<String>)? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -62,6 +69,8 @@ class PracticeSetupDialog : BottomSheetDialogFragment() {
             binding.edtPracticeTopic.text?.clear()
             binding.edtPracticeTopic.requestFocus()
         }
+
+        loadFocusChips()
 
         // Stepper - / + (1..20)
         binding.btnDecreaseCount.setOnClickListener { changeCount(-1) }
@@ -92,7 +101,8 @@ class PracticeSetupDialog : BottomSheetDialogFragment() {
                 return@setOnClickListener
             }
             dismissAllowingStateLoss()
-            onStartPractice?.invoke(selectedCount, selectedDifficulties.joinToString(","), selectedTypes.toList(), topic)
+            val focus = binding.edtPracticeFocus.text?.toString()?.trim()?.takeIf { it.isNotBlank() }
+            onStartPractice?.invoke(selectedCount, selectedDifficulties.joinToString(","), selectedTypes.toList(), topic, focus)
         }
 
         binding.btnCancelPractice.setOnClickListener {
@@ -138,6 +148,38 @@ class PracticeSetupDialog : BottomSheetDialogFragment() {
         binding.btnIncreaseCount.alpha = if (selectedCount < MAX_COUNT) 1f else 0.4f
     }
 
+    /** Chip "Bạn muốn luyện gì?": chạm chip ⇒ điền vào ô trọng tâm (chạm lại ⇒ bỏ chọn); vẫn tự gõ được. */
+    private fun loadFocusChips() {
+        val loader = focusLoader ?: return
+        binding.tvFocusLoading.isVisible = true
+        viewLifecycleOwner.lifecycleScope.launch {
+            val items = runCatching { loader() }.getOrDefault(emptyList())
+            val b = _binding ?: return@launch
+            b.tvFocusLoading.isVisible = false
+            if (items.isEmpty()) return@launch
+            b.scrollFocusChips.isVisible = true
+            val d = resources.displayMetrics.density
+            items.forEach { label ->
+                val chip = TextView(requireContext()).apply {
+                    text = label
+                    setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Small)
+                    setTextColor(Pal.INK)
+                    setBackgroundResource(R.drawable.bg_chat_quick_chip)
+                    setPadding((12 * d).toInt(), (8 * d).toInt(), (12 * d).toInt(), (8 * d).toInt())
+                    layoutParams = android.widget.LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                    ).apply { marginEnd = (8 * d).toInt() }
+                    setOnClickListener {
+                        val current = b.edtPracticeFocus.text?.toString()?.trim().orEmpty()
+                        b.edtPracticeFocus.setText(if (current == label) "" else label)
+                        b.edtPracticeFocus.setSelection(b.edtPracticeFocus.text?.length ?: 0)
+                    }
+                }
+                b.layoutFocusChips.addView(chip)
+            }
+        }
+    }
+
     private fun bindDifficultyBox(
         diff: String,
         box: View,
@@ -147,8 +189,11 @@ class PracticeSetupDialog : BottomSheetDialogFragment() {
         animate: Boolean
     ) {
         val selected = diff in selectedDifficulties
-        box.setBackgroundResource(if (selected) R.drawable.bg_chat_opt_selected else R.drawable.bg_chat_opt_unselected)
-        title.setTextColor(Color.parseColor(if (selected) "#5EEAD4" else "#E2F1EE"))
+        // Dễ = xanh · Trung bình = vàng · Khó = đỏ khi được chọn (xem DifficultyStyle).
+        val palette = DifficultyStyle.paletteFor(diff)
+        val density = resources.displayMetrics.density
+        box.background = DifficultyStyle.background(diff, density, 16f, selected)
+        title.setTextColor(if (selected) palette.text else Pal.INK)
 
         val perQuestion = pointsOf(diff)
         val newText = if (selected) {
@@ -161,7 +206,7 @@ class PracticeSetupDialog : BottomSheetDialogFragment() {
             sub.text = newText
             if (animate && selected) bump(sub)
         }
-        sub.setTextColor(Color.parseColor(if (selected) "#5EEAD4" else "#A2BCB7"))
+        sub.setTextColor(if (selected) palette.text else Pal.INK_2)
     }
 
     /** Hiệu ứng "nảy" nhẹ khi con số thay đổi. */
@@ -187,19 +232,19 @@ class PracticeSetupDialog : BottomSheetDialogFragment() {
         binding.chipTypeMcq.setBackgroundResource(
             if (mcqOn) R.drawable.bg_chat_chip_selected else R.drawable.bg_chat_chip_unselected
         )
-        binding.chipTypeMcq.setTextColor(Color.parseColor(if (mcqOn) "#5EEAD4" else "#A2BCB7"))
+        binding.chipTypeMcq.setTextColor(Color.parseColor(if (mcqOn) "#0B7A70" else "#47645F"))
 
         val fillOn = selectedTypes.contains(AppConstants.QuestionType.FILL_BLANK)
         binding.chipTypeFill.setBackgroundResource(
             if (fillOn) R.drawable.bg_chat_chip_selected else R.drawable.bg_chat_chip_unselected
         )
-        binding.chipTypeFill.setTextColor(Color.parseColor(if (fillOn) "#5EEAD4" else "#A2BCB7"))
+        binding.chipTypeFill.setTextColor(Color.parseColor(if (fillOn) "#0B7A70" else "#47645F"))
 
         val shortOn = selectedTypes.contains(AppConstants.QuestionType.SHORT_ANSWER)
         binding.chipTypeShort.setBackgroundResource(
             if (shortOn) R.drawable.bg_chat_chip_selected else R.drawable.bg_chat_chip_unselected
         )
-        binding.chipTypeShort.setTextColor(Color.parseColor(if (shortOn) "#5EEAD4" else "#A2BCB7"))
+        binding.chipTypeShort.setTextColor(Color.parseColor(if (shortOn) "#0B7A70" else "#47645F"))
     }
 
     override fun onDestroyView() {

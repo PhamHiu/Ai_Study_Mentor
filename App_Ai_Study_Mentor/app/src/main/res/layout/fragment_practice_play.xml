@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#091815">
+    android:background="@color/surface">
 
     <!-- ========================================================= -->
     <!-- MÀN 1: LÀM BÀI LUYỆN TẬP (QUIZ PLAY)                      -->
@@ -31,7 +31,7 @@
                 android:contentDescription="Đóng"
                 android:padding="8dp"
                 android:src="@drawable/ic_chat_close"
-                app:tint="#E2F1EE" />
+                app:tint="@color/ink" />
 
             <TextView
                 android:id="@+id/btnHeaderPrev"
@@ -41,9 +41,8 @@
                 android:background="@drawable/bg_chat_hbtn"
                 android:gravity="center"
                 android:text="←"
-                android:textColor="#2DD4BF"
-                android:textSize="16sp"
-                android:textStyle="bold" />
+                android:textColor="@color/teal"
+                android:textAppearance="@style/TextAppearance.App.Chat.Body.Bold" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -58,9 +57,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Câu 1/5"
-                    android:textColor="#A0B0AD"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
+                    android:textColor="@color/ink_3"
+                    android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
 
                 <ProgressBar
                     android:id="@+id/progressBar"
@@ -70,8 +68,8 @@
                     android:layout_marginTop="5dp"
                     android:max="100"
                     android:progress="20"
-                    android:progressBackgroundTint="#16302B"
-                    android:progressTint="#2DD4BF" />
+                    android:progressBackgroundTint="#D7E7E3"
+                    android:progressTint="@color/teal" />
             </LinearLayout>
 
             <TextView
@@ -82,9 +80,8 @@
                 android:background="@drawable/bg_chat_hbtn"
                 android:gravity="center"
                 android:text="→"
-                android:textColor="#2DD4BF"
-                android:textSize="16sp"
-                android:textStyle="bold" />
+                android:textColor="@color/teal"
+                android:textAppearance="@style/TextAppearance.App.Chat.Body.Bold" />
 
             <TextView
                 android:id="@+id/tvScoreBadge"
@@ -96,9 +93,8 @@
                 android:paddingEnd="10dp"
                 android:paddingBottom="6dp"
                 android:text="⭐ 0"
-                android:textColor="#FBBF24"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+                android:textColor="@color/sun_strong"
+                android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
         </LinearLayout>
 
         <!-- Main Content -->
@@ -138,9 +134,8 @@
                             android:paddingEnd="8dp"
                             android:paddingBottom="3dp"
                             android:text="Trắc nghiệm"
-                            android:textColor="#2DD4BF"
-                            android:textSize="11sp"
-                            android:textStyle="bold" />
+                            android:textColor="@color/teal"
+                            android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
 
                         <View
                             android:layout_width="0dp"
@@ -152,9 +147,8 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="20 điểm"
-                            android:textColor="#7FA39C"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
+                            android:textColor="@color/ink_3"
+                            android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
                     </LinearLayout>
 
                     <TextView
@@ -164,9 +158,8 @@
                         android:layout_marginTop="12dp"
                         android:lineSpacingExtra="4dp"
                         android:text="Đang tải câu hỏi AI..."
-                        android:textColor="#ECFDF5"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
+                        android:textColor="@color/ink"
+                        android:textAppearance="@style/TextAppearance.App.Chat.Body.Bold" />
                 </LinearLayout>
 
                 <!-- Multiple Choice Options (A, B, C, D) -->
@@ -195,16 +188,16 @@
                             android:background="@drawable/bg_chat_tag_teal"
                             android:gravity="center"
                             android:text="A"
-                            android:textColor="#2DD4BF"
-                            android:textStyle="bold" />
+                            android:textColor="@color/teal"
+                            android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
                         <TextView
                             android:id="@+id/tvOptionA"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="12dp"
-                            android:textColor="#E2F1EE"
-                            android:textSize="14sp" />
+                            android:textColor="@color/ink"
+                            android:textAppearance="@style/TextAppearance.App.Chat.Small" />
                     </LinearLayout>
 
                     <!-- Option B -->
@@ -225,16 +218,16 @@
                             android:background="@drawable/bg_chat_tag_teal"
                             android:gravity="center"
                             android:text="B"
-                            android:textColor="#2DD4BF"
-                            android:textStyle="bold" />
+                            android:textColor="@color/teal"
+                            android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
                         <TextView
                             android:id="@+id/tvOptionB"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="12dp"
-                            android:textColor="#E2F1EE"
-                            android:textSize="14sp" />
+                            android:textColor="@color/ink"
+                            android:textAppearance="@style/TextAppearance.App.Chat.Small" />
                     </LinearLayout>
 
                     <!-- Option C -->
@@ -255,16 +248,16 @@
                             android:background="@drawable/bg_chat_tag_teal"
                             android:gravity="center"
                             android:text="C"
-                            android:textColor="#2DD4BF"
-                            android:textStyle="bold" />
+                            android:textColor="@color/teal"
+                            android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
                         <TextView
                             android:id="@+id/tvOptionC"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="12dp"
-                            android:textColor="#E2F1EE"
-                            android:textSize="14sp" />
+                            android:textColor="@color/ink"
+                            android:textAppearance="@style/TextAppearance.App.Chat.Small" />
                     </LinearLayout>
 
                     <!-- Option D -->
@@ -285,16 +278,16 @@
                             android:background="@drawable/bg_chat_tag_teal"
                             android:gravity="center"
                             android:text="D"
-                            android:textColor="#2DD4BF"
-                            android:textStyle="bold" />
+                            android:textColor="@color/teal"
+                            android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
                         <TextView
                             android:id="@+id/tvOptionD"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="12dp"
-                            android:textColor="#E2F1EE"
-                            android:textSize="14sp" />
+                            android:textColor="@color/ink"
+                            android:textAppearance="@style/TextAppearance.App.Chat.Small" />
                     </LinearLayout>
                 </LinearLayout>
 
@@ -313,9 +306,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Nhập câu trả lời của bạn:"
-                        android:textColor="#9BB8B2"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
+                        android:textColor="@color/ink_3"
+                        android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
 
                     <EditText
                         android:id="@+id/edtTextAnswer"
@@ -327,9 +319,9 @@
                         android:imeOptions="actionDone"
                         android:inputType="text"
                         android:padding="12dp"
-                        android:textColor="#ECFDF5"
-                        android:textColorHint="#5E7E78"
-                        android:textSize="14sp" />
+                        android:textColor="@color/ink"
+                        android:textColorHint="@color/ink_3"
+                        android:textAppearance="@style/TextAppearance.App.Chat.Small" />
 
                     <TextView
                         android:id="@+id/btnSubmitTextAnswer"
@@ -339,9 +331,8 @@
                         android:background="@drawable/bg_chat_bubble_user"
                         android:gravity="center"
                         android:text="Kiểm tra đáp án"
-                        android:textColor="#04231F"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
+                        android:textColor="@color/teal_strong"
+                        android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
                 </LinearLayout>
 
                 <!-- Explanation & Bookmark Box (Shown after answering) -->
@@ -360,9 +351,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="💡 Lời giải &amp; Đáp án đúng:"
-                        android:textColor="#2DD4BF"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
+                        android:textColor="@color/teal"
+                        android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
                     <TextView
                         android:id="@+id/tvExplanationText"
@@ -370,8 +360,8 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
                         android:lineSpacingExtra="3dp"
-                        android:textColor="#E2F1EE"
-                        android:textSize="13sp" />
+                        android:textColor="@color/ink"
+                        android:textAppearance="@style/TextAppearance.App.Chat.Small" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -390,9 +380,8 @@
                             android:gravity="center"
                             android:paddingHorizontal="10dp"
                             android:text="🔖 Lưu câu khó"
-                            android:textColor="#A7F3D0"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
+                            android:textColor="@color/teal_strong"
+                            android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
 
                         <TextView
                             android:id="@+id/btnNextQuestion"
@@ -403,9 +392,8 @@
                             android:gravity="center"
                             android:paddingHorizontal="12dp"
                             android:text="Câu tiếp theo →"
-                            android:textColor="#04231F"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
+                            android:textColor="@color/teal_strong"
+                            android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
                     </LinearLayout>
                 </LinearLayout>
 
@@ -429,9 +417,8 @@
                 android:background="@drawable/bg_chat_action_btn"
                 android:gravity="center"
                 android:text="← Câu trước"
-                android:textColor="#E2F1EE"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+                android:textColor="@color/ink"
+                android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
             <TextView
                 android:id="@+id/btnSkipOrNextQuestion"
@@ -442,9 +429,8 @@
                 android:background="@drawable/bg_chat_bubble_user"
                 android:gravity="center"
                 android:text="Bỏ qua / Câu tiếp →"
-                android:textColor="#04231F"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+                android:textColor="@color/teal_strong"
+                android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
         </LinearLayout>
 
         <!-- Bottom Footer -->
@@ -454,8 +440,8 @@
             android:gravity="center"
             android:paddingTop="8dp"
             android:text="🛡 Chấm ngay trên máy · đồng bộ khi có mạng"
-            android:textColor="#6B8A84"
-            android:textSize="12sp" />
+            android:textColor="@color/ink_3"
+            android:textAppearance="@style/TextAppearance.App.Chat.Caption" />
     </LinearLayout>
 
     <!-- ========================================================= -->
@@ -485,7 +471,7 @@
                 android:contentDescription="Quay lại"
                 android:padding="8dp"
                 android:src="@drawable/ic_chat_back"
-                app:tint="#E2F1EE" />
+                app:tint="@color/ink" />
 
             <TextView
                 android:layout_width="0dp"
@@ -493,9 +479,8 @@
                 android:layout_marginStart="12dp"
                 android:layout_weight="1"
                 android:text="Kết quả tổng hợp"
-                android:textColor="#ECFDF5"
-                android:textSize="16sp"
-                android:textStyle="bold" />
+                android:textColor="@color/on_teal"
+                android:textAppearance="@style/TextAppearance.App.Chat.Body.Bold" />
 
             <TextView
                 android:id="@+id/btnRetryQuiz"
@@ -505,9 +490,8 @@
                 android:gravity="center"
                 android:paddingHorizontal="12dp"
                 android:text="Làm lại"
-                android:textColor="#2DD4BF"
-                android:textSize="12sp"
-                android:textStyle="bold" />
+                android:textColor="@color/teal"
+                android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
         </LinearLayout>
 
         <ScrollView
@@ -586,9 +570,8 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="80%"
-                                android:textColor="#FFFFFF"
-                                android:textSize="26sp"
-                                android:textStyle="bold" />
+                                android:textColor="@color/white"
+                                android:textAppearance="@style/TextAppearance.App.Chat.Large" />
 
                             <TextView
                                 android:id="@+id/tvResultPoints"
@@ -596,9 +579,8 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:text="160/200 đ"
-                                android:textColor="#8FB3AC"
-                                android:textSize="12sp"
-                                android:textStyle="bold" />
+                                android:textColor="@color/ink_3"
+                                android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
                         </LinearLayout>
                     </FrameLayout>
 
@@ -610,9 +592,8 @@
                         android:layout_marginTop="16dp"
                         android:gravity="center"
                         android:text="Bạn làm tốt lắm, Minh Anh! 🎉"
-                        android:textColor="#FFFFFF"
-                        android:textSize="18sp"
-                        android:textStyle="bold" />
+                        android:textColor="@color/white"
+                        android:textAppearance="@style/TextAppearance.App.Chat.Highlight" />
 
                     <!-- Thông điệp phụ kèm hiệu ứng cảm xúc -->
                     <TextView
@@ -623,8 +604,8 @@
                         android:gravity="center"
                         android:paddingHorizontal="8dp"
                         android:text="✨ Pháo hoa chúc mừng! Bạn đã nắm rất vững kiến thức bài học!"
-                        android:textColor="#5EEAD4"
-                        android:textSize="12.5sp" />
+                        android:textColor="@color/teal_strong"
+                        android:textAppearance="@style/TextAppearance.App.Chat.Caption" />
 
                     <!-- Hàng huy hiệu: Số câu đúng + Thời gian làm bài -->
                     <LinearLayout
@@ -642,9 +623,8 @@
                             android:paddingHorizontal="12dp"
                             android:paddingVertical="5dp"
                             android:text="8/10 câu đúng"
-                            android:textColor="#34D399"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
+                            android:textColor="@color/ok"
+                            android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
 
                         <TextView
                             android:id="@+id/tvResultTimeBadge"
@@ -655,9 +635,8 @@
                             android:paddingHorizontal="12dp"
                             android:paddingVertical="5dp"
                             android:text="⏱ 1 phút 20 giây"
-                            android:textColor="#9BB8B2"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
+                            android:textColor="@color/ink_3"
+                            android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
                     </LinearLayout>
 
                     <!-- Huy hiệu XP -->
@@ -670,9 +649,8 @@
                         android:paddingHorizontal="14dp"
                         android:paddingVertical="5dp"
                         android:text="⚡ +40 XP"
-                        android:textColor="#FBBF24"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
+                        android:textColor="@color/sun_strong"
+                        android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
                 </LinearLayout>
 
                 <!-- CARD 2: Kết quả lưu trên máy và thử chốt XP khi cần -->
@@ -695,9 +673,8 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:text="Trạng thái bài làm"
-                            android:textColor="#FFFFFF"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
+                            android:textColor="@color/white"
+                            android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
                         <TextView
                             android:id="@+id/tvSaveStatusBadge"
@@ -707,9 +684,8 @@
                             android:paddingHorizontal="10dp"
                             android:paddingVertical="4dp"
                             android:text="@string/practice_saved"
-                            android:textColor="#FBBF24"
-                            android:textSize="11sp"
-                            android:textStyle="bold" />
+                            android:textColor="@color/sun_strong"
+                            android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
                     </LinearLayout>
 
                     <TextView
@@ -719,8 +695,8 @@
                         android:layout_marginTop="8dp"
                         android:lineSpacingExtra="3dp"
                         android:text="@string/practice_saved_note"
-                        android:textColor="#8FB3AC"
-                        android:textSize="12.5sp" />
+                        android:textColor="@color/ink_3"
+                        android:textAppearance="@style/TextAppearance.App.Chat.Caption" />
 
                     <TextView
                         android:id="@+id/btnRetryXp"
@@ -731,9 +707,8 @@
                         android:gravity="center"
                         android:text="@string/practice_retry_xp"
                         android:visibility="gone"
-                        android:textColor="#04231F"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
+                        android:textColor="@color/teal_strong"
+                        android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
                 </LinearLayout>
 
                 <!-- SECTION 3: Xem lại câu trả lời -->
@@ -750,16 +725,15 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="Xem lại câu trả lời"
-                        android:textColor="#FFFFFF"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
+                        android:textColor="@color/white"
+                        android:textAppearance="@style/TextAppearance.App.Chat.Body.Bold" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Bật để thêm vào bộ ôn tập"
-                        android:textColor="#7FA39C"
-                        android:textSize="11.5sp" />
+                        android:textColor="@color/ink_3"
+                        android:textAppearance="@style/TextAppearance.App.Chat.Caption" />
                 </LinearLayout>
 
                 <!-- Danh sách câu hỏi xem lại (Chạm vào từng câu để xem cách giải & xin AI giải thích lại) -->

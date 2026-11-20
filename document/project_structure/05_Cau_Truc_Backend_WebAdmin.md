@@ -14,7 +14,7 @@
 ## 1. Vai trò của server
 
 ```
-Android App ──► Gemini / OpenAI · Supabase Auth · Supabase Storage      (gọi TRỰC TIẾP, không qua server)
+Android App ──► DeepSeek / ChatGPT · Supabase Auth · Supabase Storage      (gọi TRỰC TIẾP, không qua server)
 
 Android App ──► /api/v1/*  (JWT Supabase) ─┐
                                            ├─► AIStudyMentor (.NET 10) ─► PostgreSQL (Supabase)
@@ -186,7 +186,7 @@ AIStudyMentor/
 | `Controllers/Api/Pull` | `HistoryPullApiController`, `ProgressPullApiController` |
 | `Controllers/Api/Push` | `ChatPushApiController`, `UploadPushApiController`, `HistoryPushApiController`, `GamePushApiController`, `GamificationPushApiController`, `NotificationPushApiController`, `FeedbackPushApiController` |
 | `Services` (+ interface) | `AiGatewayService`, `UploadService`, `HistoryService`, `ProgressService` |
-| `Integrations` (+ interface) | `GeminiProvider`, `OpenAiProvider`, `SupabaseStorage` |
+| `Integrations` (+ interface) | `DeepSeekProvider`, `OpenAiProvider`, `SupabaseStorage` |
 | `Helpers` | `AiPrompts` (prompt nay là dữ liệu trong `app_settings`) |
 | `DTOs` | `Upload/`, `History/`, `Progress/`, `Ai/` và các DTO request của Chat, Game, Feedback |
 | **Bỏ ở v3 (API mới)** | `Controllers/Api/Pull/`, `Push/`, `Status/` (11 controller) ⇒ gộp thành 4 controller · `ChatService`, `GameService` ⇒ các `SyncHandler` · bảng `sync_requests`, `SyncRequestRepository`, `SyncCleanupJob` ⇒ thay bằng `uid` + `row_version` · `PagedResultDto`, `SyncStatusDto`, `SyncResultDto` (kèm `SyncIdDto`), `RewardDto` |
@@ -206,7 +206,7 @@ AIStudyMentor/
 
 - Có sẵn trong ASP.NET Core, không cần cài: Cookie Authentication (Admin), `HttpClient` (gọi Supabase Auth), `System.Text.Json`.
 - Giao diện Admin: CoreUI (Bootstrap 5) + Chart.js, đặt trong `wwwroot/mentor`.
-- **Không còn** gọi Gemini, OpenAI, Supabase Storage.
+- **Không còn** gọi DeepSeek, ChatGPT, Supabase Storage.
 
 `appsettings.json` chỉ còn: `ConnectionStrings:SupabaseDb` · `Supabase:Url`, `Supabase:AnonKey` · `Firebase:CredentialPath`. Secret đặt bằng User Secrets, không commit. Khóa và model AI **không** nằm ở đây: Admin nhập ở trang Setting, lưu trong `app_settings`.
 
@@ -290,7 +290,7 @@ App gọi ở đầu **mỗi** lượt đồng bộ, nên endpoint này trả lu
 // GET /api/v1/config?version=12
 { "changed": true, "version": 13,
   "settings": { "quota.chat_per_day": 30, "game.max_questions": 20, "prompt.chat": "…",
-                "ai.primary_model": "…", "ai.gemini_api_key": "…" },
+                "ai.primary_model": "…", "ai.deepseek_api_key": "…", "ai.openai_api_key": "…", "ai.image_api_key": "…" },
   "rewards":  [ { "rewardId": 1, "levelRequired": 2, "rewardName": "Avatar Cú mèo",
                   "rewardType": "avatar", "rewardValue": "owl" } ],
   "latestSeq": { "profile": 120, "conversation": 1490, "message": 1533, "game": 0, "attempt": 0,
