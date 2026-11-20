@@ -23,6 +23,11 @@ captures/
 
 # Ghi chú / kế hoạch cá nhân (không đưa lên repo nhóm)
 /mytask/
+/LUONG_AI_CHATBOT.md
+/PR_REPORTS.md
+
+# Bản nén sao lưu / xuất dự án (không đưa lên repo nhóm)
+*.zip
 
 # Thư viện front-end: tải bằng LibMan (libman.json) khi build
 Server_Web_Ai_Study_Mentor/wwwroot/lib/

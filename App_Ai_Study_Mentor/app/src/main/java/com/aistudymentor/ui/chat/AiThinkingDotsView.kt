@@ -1,6 +1,7 @@
 package com.aistudymentor.ui.chat
 
 import android.content.Context
+import com.aistudymentor.utils.Pal
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -22,7 +23,7 @@ class AiThinkingDotsView @JvmOverloads constructor(
     private val density = resources.displayMetrics.density
     private val dotRadius = 3.2f * density
     private val gap = 5f * density
-    private val dotColor = Color.parseColor("#2DD4BF")
+    private val dotColor = Pal.TEAL
     private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = dotColor }
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val startNanos = System.nanoTime()

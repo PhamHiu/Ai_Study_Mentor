@@ -83,6 +83,8 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 }
             }
         }
+        views.btnOpenTranslate.setOnClickListener { findNavController().navigate(R.id.action_home_to_translate) }
+        views.btnOpenCalculator.setOnClickListener { findNavController().navigate(R.id.action_home_to_calculator) }
 
         val savedScrollY = viewModel.scrollY
         var restoreScroll = true

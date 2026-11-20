@@ -35,13 +35,30 @@ interface IAiRepository {
         question: String,
         attachmentPath: String? = null,
         conversationSummary: String? = null,
-        styleOverride: String? = null
+        styleOverride: String? = null,
+        /** Khác `null` ⇒ nhận câu trả lời theo luồng: gọi với từng đoạn chữ mới (streaming). */
+        onDelta: (suspend (String) -> Unit)? = null,
+        /** Gọi khi một bậc AI lỗi giữa chừng và chuyển sang bậc kế ⇒ giao diện bỏ phần chữ đã nhận để nhận lại từ đầu. */
+        onRestart: (suspend () -> Unit)? = null,
+        /** Ghi chú trình bày theo loại câu hỏi (AnswerStylePolicy); `null` ⇒ không thêm hướng dẫn. */
+        answerPolicyNote: String? = null,
+        /**
+         * `true` ⇒ gọi bằng "AI số 3" (khóa `DEEPSEEK_KEY_CONTENT`) thay cho khóa chat chính.
+         * Khóa này có hạn mức riêng, ít nghẽn hơn nên phản hồi nhanh hơn — dùng cho phần giải thích Luyện tập.
+         */
+        useContentModel: Boolean = false
     ): AppResult<AiAnswerDto>
 
     /**
      * Trích xuất văn bản đề bài từ ảnh / PDF đính kèm (phục vụ kiểm tra câu hỏi trùng — 06, Mục 4.1).
      */
     suspend fun extractText(attachmentPath: String): AppResult<String>
+
+    /** Gợi ý tên chủ đề ngắn (3–6 từ) từ [transcript] cả hội thoại. Không tính vào hạn mức hỏi AI. */
+    suspend fun suggestTitle(transcript: String): AppResult<String>
+
+    /** Rút 2–4 trọng tâm luyện tập cụ thể từ [transcript] hội thoại (mỗi mục 4–10 từ) để người học chọn. Không tính hạn mức. */
+    suspend fun suggestPracticeFocus(transcript: String): AppResult<List<String>>
 
     /**
      * Cải thiện câu trả lời AI trước đó theo yêu cầu ("Giải thích thêm", "Ngắn gọn hơn"... — F11).
@@ -87,9 +104,44 @@ interface IAiRepository {
      */
     suspend fun insight(statsSummary: String): AppResult<InsightDto>
 
+    /** Đọc chữ trong ảnh TRÊN MÁY (ML Kit, không tốn lượt AI) theo hệ chữ [ocr]. Rỗng nếu ảnh không có chữ đọc được / hệ chữ chưa hỗ trợ. */
+    suspend fun recognizeText(imagePath: String, ocr: com.aistudymentor.utils.TranslateLanguage.Ocr = com.aistudymentor.utils.TranslateLanguage.Ocr.LATIN): String
+
+    /**
+     * Dịch [text] từ [from] sang [to] (một trong hai luôn là tiếng Việt). Thang bậc: AI (Gemini → model nhẹ → dự phòng) → ML Kit Translate
+     * trên máy. Không tính vào hạn mức hỏi AI. [TranslationOutput.onDevice] = true khi phải dùng bản dịch trên máy.
+     */
+    suspend fun translateText(
+        text: String,
+        from: com.aistudymentor.utils.TranslateLanguage,
+        to: com.aistudymentor.utils.TranslateLanguage
+    ): AppResult<TranslationOutput>
+
+    /** Nhờ AI NHÌN ẢNH rồi đọc + dịch từ [from] sang [to] (chữ viết tay / hệ chữ ML Kit chưa đọc được như Nga, Thái). */
+    suspend fun translateImage(
+        imagePath: String,
+        from: com.aistudymentor.utils.TranslateLanguage,
+        to: com.aistudymentor.utils.TranslateLanguage
+    ): AppResult<TranslationOutput>
+
     /**
      * Đếm số lượt hỏi AI đã dùng hôm nay và giới hạn tối đa trong ngày (hiển thị trên màn Đặt câu hỏi / Home).
      * @return `Pair(usedToday, maxPerDay)`
      */
     suspend fun getChatQuotaStatus(): Pair<Int, Int>
+
+    /** `true` khi đã có khóa tạo ảnh (cấu hình server, bản debug thêm `local.properties`); `false` ⇒ không nhận yêu cầu tạo ảnh. */
+    suspend fun canGenerateImage(): Boolean = false
+
+    /** Tạo ảnh minh họa từ [prompt] bằng model ảnh riêng; trả URL ảnh hoặc lỗi. */
+    suspend fun generateImage(prompt: String): AppResult<String> =
+        AppResult.Error(com.aistudymentor.utils.AppConstants.ErrorCode.AI_UNAVAILABLE, "Chưa hỗ trợ tạo ảnh.")
 }
+
+data class TranslationOutput(
+    /** Văn bản gốc đọc được (có thể rỗng khi AI nhìn ảnh và chỉ trả bản dịch). */
+    val original: String,
+    val translated: String,
+    /** `true` = bản dịch của ML Kit trên máy (chất lượng thấp hơn AI). */
+    val onDevice: Boolean = false
+)

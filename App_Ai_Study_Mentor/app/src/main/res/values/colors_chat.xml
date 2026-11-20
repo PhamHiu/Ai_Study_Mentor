@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Màu bổ sung của phần B (chat · luyện tập · dịch thuật · máy tính): khối thông tin xanh dương. Bản tối: values-night/colors_chat.xml -->
+    <color name="chat_blue">#0369A1</color>
+    <color name="chat_blue_soft">#E0F2FE</color>
+</resources>

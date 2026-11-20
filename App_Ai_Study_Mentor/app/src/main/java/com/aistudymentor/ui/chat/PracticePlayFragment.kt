@@ -1,6 +1,7 @@
 package com.aistudymentor.ui.chat
 
 import android.content.res.ColorStateList
+import com.aistudymentor.utils.Pal
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -65,6 +66,8 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
     )
 
     private var quizLocalId: Long = -1L
+    // Chủ đề bộ đề — truyền xuống phần giải thích để AI neo đúng môn (không đoán nhầm từ câu hỏi ngắn).
+    private var quizTitle: String? = null
     private var questions: List<QuestionEntity> = emptyList()
     private val attemptRecords = mutableListOf<QuestionAttemptRecord>()
     private var currentIndex = 0
@@ -73,6 +76,9 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
     private var hasAnsweredCurrentQuestion = false
     private var renderedAttemptId: Long? = null
     private var renderedResultAttemptId: Long? = null
+    // Khóa chống chạy lại hiệu ứng gõ chữ khi StateFlow phát lại nhiều lần cho CÙNG 1 câu + nội dung
+    // (trả lời ⇒ busy=true ⇒ refresh ⇒ busy=false ⇒ observeAttempt đều phát lại ⇒ gây giật/“load lại 2 lần”).
+    private var animatedExplanationKey: String? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -122,9 +128,12 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
     private fun renderSession(ui: PracticeSession) {
         val oldRecords = if (renderedAttemptId == ui.attempt.localId) attemptRecords.associateBy { it.question.localId }
             else emptyMap()
+        // Bài làm mới ⇒ cho phép hiệu ứng gõ chữ chạy lại từ đầu.
+        if (renderedAttemptId != ui.attempt.localId) animatedExplanationKey = null
         renderedAttemptId = ui.attempt.localId
         questions = ui.content.questions
         quizLocalId = ui.content.quiz.localId
+        quizTitle = ui.content.quiz.title
         quizStartTimeMillis = ui.attempt.startedAt
         currentScore = ui.score.toInt()
         currentIndex = ui.index
@@ -264,7 +273,7 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
         options.forEach { (container, badge) ->
             container.setBackgroundResource(R.drawable.bg_chat_card_ai)
             badge.setBackgroundResource(R.drawable.bg_chat_tag_teal)
-            badge.setTextColor(Color.parseColor("#2DD4BF"))
+            badge.setTextColor(Pal.TEAL)
         }
     }
 
@@ -280,20 +289,20 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
             cornerRadius = dp(14).toFloat()
             when {
                 isCorrectOption -> {
-                    setColor(Color.parseColor("#0D3327"))
-                    setStroke(dp(1), Color.parseColor("#34D399"))
+                    setColor(Color.parseColor("#DCFCE7"))
+                    setStroke(dp(1), Pal.OK)
                 }
                 isWrongSelection -> {
-                    setColor(Color.parseColor("#38161E"))
-                    setStroke(dp(1), Color.parseColor("#FB7185"))
+                    setColor(Color.parseColor("#FFE4E8"))
+                    setStroke(dp(1), Pal.CORAL)
                 }
             }
         }
         container.background = bg
         if (isCorrectOption) {
-            badge.setTextColor(Color.parseColor("#34D399"))
+            badge.setTextColor(Pal.OK)
         } else if (isWrongSelection) {
-            badge.setTextColor(Color.parseColor("#FB7185"))
+            badge.setTextColor(Pal.CORAL)
         }
     }
 
@@ -308,16 +317,25 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
         binding.layoutExplanation.isVisible = true
         if (rec.isCorrect) {
             binding.tvExplanationTitle.text = "✓ Chính xác! (+${rec.earnedPoints} điểm)"
-            binding.tvExplanationTitle.setTextColor(Color.parseColor("#34D399"))
+            binding.tvExplanationTitle.setTextColor(Pal.OK)
         } else {
             binding.tvExplanationTitle.text = "✕ Chưa đúng · Đáp án đúng: $correctAnswerDisplay"
-            binding.tvExplanationTitle.setTextColor(Color.parseColor("#FB7185"))
+            binding.tvExplanationTitle.setTextColor(Pal.CORAL)
         }
 
         val expText = rec.customAiExplanation
             ?: q.explanation?.takeIf { it.isNotBlank() }?.let { cleanDisplayString(it) }
             ?: "Đáp án đúng là: $correctAnswerDisplay"
-        animateTypewriterText(binding.tvExplanationText, expText)
+        // Chỉ chạy hiệu ứng gõ chữ MỘT LẦN cho mỗi (câu + nội dung). Các lần StateFlow phát lại sau đó
+        // chỉ gán thẳng văn bản ⇒ hết giật/khựng, không “phát lại 2 lần”.
+        val animKey = "${q.localId}|${expText.hashCode()}"
+        if (animatedExplanationKey == animKey) {
+            typewriterHandler.removeCallbacksAndMessages(binding.tvExplanationText)
+            binding.tvExplanationText.text = expText
+        } else {
+            animatedExplanationKey = animKey
+            animateTypewriterText(binding.tvExplanationText, expText)
+        }
     }
 
     /**
@@ -354,7 +372,7 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
         }
 
         binding.tvSaveStatusBadge.text = getString(R.string.practice_saved)
-        binding.tvSaveStatusBadge.setTextColor(Color.parseColor("#34D399"))
+        binding.tvSaveStatusBadge.setTextColor(Pal.OK)
         binding.tvSaveStatusBadge.setBackgroundResource(R.drawable.bg_chat_tag_teal)
         binding.tvSaveStatusDesc.text = getString(
             if (ui.xpPending) R.string.practice_xp_retry_note else R.string.practice_saved_note)
@@ -365,15 +383,15 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
         if (passed) {
             binding.ivResultEmblem.setImageResource(R.drawable.ic_result_trophy)
             binding.tvResultGreeting.text = "Bạn làm tốt lắm!"
-            binding.tvResultGreeting.setTextColor(Color.parseColor("#5EEAD4"))
+            binding.tvResultGreeting.setTextColor(Pal.TEAL_STRONG)
             binding.tvResultEmotionSub.text = "Bạn đã nắm vững kiến thức của bài học này."
-            binding.tvResultEmotionSub.setTextColor(Color.parseColor("#A7F3D0"))
+            binding.tvResultEmotionSub.setTextColor(Pal.TEAL_STRONG)
         } else {
             binding.ivResultEmblem.setImageResource(R.drawable.ic_result_rise)
             binding.tvResultGreeting.text = "Cố gắng thêm chút nữa nhé!"
-            binding.tvResultGreeting.setTextColor(Color.parseColor("#FDA4AF"))
+            binding.tvResultGreeting.setTextColor(Pal.CORAL_STRONG)
             binding.tvResultEmotionSub.text = "Xem lại lời giải bên dưới rồi bấm \"Làm lại\" — lần sau sẽ tốt hơn."
-            binding.tvResultEmotionSub.setTextColor(Color.parseColor("#FECDD3"))
+            binding.tvResultEmotionSub.setTextColor(Color.parseColor("#9F1239"))
         }
         val firstRender = renderedResultAttemptId != ui.attempt.localId
         if (firstRender) {
@@ -487,8 +505,8 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
             Color.WHITE
         )
         val trackColors = intArrayOf(
-            Color.parseColor("#2DD4BF"),
-            Color.parseColor("#27423D")
+            Pal.TEAL,
+            Color.parseColor("#D7E7E3")
         )
 
         attemptRecords.forEachIndexed { idx, rec ->
@@ -508,12 +526,12 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
                 setTypeface(typeface, Typeface.BOLD)
                 setTextColor(
-                    if (rec.isCorrect) Color.parseColor("#34D399") else Color.parseColor("#FB7185")
+                    if (rec.isCorrect) Pal.OK else Pal.CORAL
                 )
                 background = GradientDrawable().apply {
                     cornerRadius = dp(10).toFloat()
                     setColor(
-                        if (rec.isCorrect) Color.parseColor("#0E3325") else Color.parseColor("#3A1820")
+                        if (rec.isCorrect) Color.parseColor("#DCFCE7") else Color.parseColor("#FFE4E8")
                     )
                 }
             }
@@ -529,7 +547,7 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
 
             val tvTitle = TextView(ctx).apply {
                 text = cleanDisplayString(rec.question.questionText)
-                setTextColor(Color.WHITE)
+                setTextColor(Pal.INK)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
                 setTypeface(typeface, Typeface.BOLD)
                 maxLines = 1
@@ -539,7 +557,7 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
             val ptsLabel = if (rec.isCorrect) "+${rec.earnedPoints} điểm" else "0 điểm"
             val tvSub = TextView(ctx).apply {
                 text = "Câu ${idx + 1} · $ptsLabel · Chạm để xem cách giải"
-                setTextColor(Color.parseColor("#7FA39C"))
+                setTextColor(Pal.INK_3)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                 setPadding(0, dp(3), 0, 0)
             }
@@ -581,7 +599,7 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
                         marginStart = dp(14)
                         marginEnd = dp(14)
                     }
-                    setBackgroundColor(Color.parseColor("#183530"))
+                    setBackgroundColor(Color.parseColor("#E3EFEC"))
                 }
                 container.addView(divider)
             }
@@ -608,14 +626,14 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
 
         val scroll = ScrollView(ctx).apply {
             isFillViewport = true
-            setBackgroundColor(Color.parseColor("#0B1D1A"))
+            setBackgroundColor(Color.parseColor("#FFFFFF"))
         }
 
         val root = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(18), dp(20), dp(24))
             background = GradientDrawable().apply {
-                setColor(Color.parseColor("#0B1D1A"))
+                setColor(Color.parseColor("#FFFFFF"))
                 cornerRadii = floatArrayOf(
                     dp(22).toFloat(), dp(22).toFloat(),
                     dp(22).toFloat(), dp(22).toFloat(),
@@ -631,7 +649,7 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
             }
             background = GradientDrawable().apply {
                 cornerRadius = dp(2).toFloat()
-                setColor(Color.parseColor("#284943"))
+                setColor(Color.parseColor("#D7E7E3"))
             }
         }
         root.addView(handle)
@@ -645,13 +663,13 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
             text = statusLabel
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
             setTypeface(typeface, Typeface.BOLD)
-            setTextColor(if (rec.isCorrect) Color.parseColor("#34D399") else Color.parseColor("#FB7185"))
+            setTextColor(if (rec.isCorrect) Pal.OK else Pal.CORAL)
         }
         root.addView(headerBadge)
 
         val tvQuestion = TextView(ctx).apply {
             text = cleanDisplayString(q.questionText)
-            setTextColor(Color.WHITE)
+            setTextColor(Pal.INK)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
             setTypeface(typeface, Typeface.BOLD)
             setPadding(0, dp(10), 0, dp(12))
@@ -663,22 +681,22 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
             setPadding(dp(14), dp(12), dp(14), dp(12))
             background = GradientDrawable().apply {
                 cornerRadius = dp(12).toFloat()
-                setColor(Color.parseColor("#112925"))
-                setStroke(dp(1), Color.parseColor("#1F463F"))
+                setColor(Color.parseColor("#EEF6F4"))
+                setStroke(dp(1), Color.parseColor("#D7E7E3"))
             }
         }
 
         val tvUserAns = TextView(ctx).apply {
             val ua = rec.userAnswer.ifBlank { "(Đã bỏ qua / Chưa trả lời)" }
             text = "Câu trả lời của bạn: $ua"
-            setTextColor(if (rec.isCorrect) Color.parseColor("#A7F3D0") else Color.parseColor("#FDA4AF"))
+            setTextColor(if (rec.isCorrect) Pal.TEAL_STRONG else Pal.CORAL_STRONG)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
             setTypeface(typeface, Typeface.BOLD)
         }
 
         val tvCorrectAns = TextView(ctx).apply {
             text = "✓ Đáp án đúng: $correctDisplay"
-            setTextColor(Color.parseColor("#2DD4BF"))
+            setTextColor(Pal.TEAL)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             setTypeface(typeface, Typeface.BOLD)
             setPadding(0, dp(6), 0, 0)
@@ -699,14 +717,14 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
             setPadding(dp(14), dp(12), dp(14), dp(12))
             background = GradientDrawable().apply {
                 cornerRadius = dp(12).toFloat()
-                setColor(Color.parseColor("#0E2420"))
-                setStroke(dp(1), Color.parseColor("#23534A"))
+                setColor(Color.parseColor("#EEF6F4"))
+                setStroke(dp(1), Color.parseColor("#D7E7E3"))
             }
         }
 
         val tvSolutionHeader = TextView(ctx).apply {
             text = "📖 Cách giải đúng & Giải thích chi tiết:"
-            setTextColor(Color.parseColor("#2DD4BF"))
+            setTextColor(Pal.TEAL)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
             setTypeface(typeface, Typeface.BOLD)
         }
@@ -717,7 +735,7 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
 
         val tvSolutionBody = TextView(ctx).apply {
             text = initialSolutionText
-            setTextColor(Color.parseColor("#E2F1EE"))
+            setTextColor(Pal.INK)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
             setLineSpacing(dp(3).toFloat(), 1f)
             setPadding(0, dp(6), 0, 0)
@@ -736,7 +754,7 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
             }
             gravity = Gravity.CENTER
             text = "✨ Xem lại câu trả lời chi tiết và cách giải từ AI"
-            setTextColor(Color.parseColor("#04231F"))
+            setTextColor(Pal.TEAL_STRONG)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
             setTypeface(typeface, Typeface.BOLD)
             setBackgroundResource(R.drawable.bg_chat_bubble_user)
@@ -749,7 +767,9 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
                 when (val res = viewModel.explainPracticeQuestionWithAi(
                     questionText = q.questionText,
                     correctAnswer = correctDisplay,
-                    userAnswer = rec.userAnswer
+                    userAnswer = rec.userAnswer,
+                    topic = quizTitle,
+                    pregenExplanation = q.explanation
                 )) {
                     is AppResult.Success -> {
                         val cleanedSolution = cleanDisplayString(res.data)
@@ -781,7 +801,7 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
             } else {
                 "🔖 Lưu lại câu trả lời khó vào bộ ôn tập"
             }
-            setTextColor(Color.parseColor("#2DD4BF"))
+            setTextColor(Pal.TEAL)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
             setTypeface(typeface, Typeface.BOLD)
             setBackgroundResource(R.drawable.bg_chat_action_btn)
@@ -891,6 +911,8 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
 
     private fun cleanDisplayString(raw: String): String {
         return raw
+            // Khối hình minh họa của khung chat (ảnh, sơ đồ, đồ thị) không hiển thị được ở màn luyện tập ⇒ bỏ.
+            .replace(MEDIA_BLOCK, "")
             .replace(Regex("```[a-zA-Z]*"), "")
             .replace("```", "")
             .replace(Regex("(?m)^\\s*#+\\s*"), "")
@@ -951,5 +973,6 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
     private companion object {
         /** Đạt từ 60% điểm trở lên ⇒ pháo hoa chúc mừng; thấp hơn ⇒ hiệu ứng động viên. */
         const val PASS_PERCENT = 60
+        val MEDIA_BLOCK = Regex("<(photo|graph|diagram|image|genui)>.*?</\\1>", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
     }
 }

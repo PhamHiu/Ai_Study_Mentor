@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<!--
+  Trang vẽ sơ đồ Mermaid NHÚNG OFFLINE cho AI Study Mentor.
+  App nạp trang này qua file:///android_asset/mermaid/index.html với WebView đã khóa:
+  không mạng, không truy cập tệp, KHÔNG cầu nối JS (addJavascriptInterface).
+  Mã Mermaid do AI sinh được truyền vào bằng evaluateJavascript("renderDiagram(<chuỗi JSON>)")
+  — truyền như THAM SỐ chuỗi, không nối vào HTML. securityLevel:'strict' lọc HTML/script trong nhãn.
+-->
+<style>
+  html, body { margin: 0; padding: 0; background: transparent; }
+  body { padding: 4px; }
+  #d { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  #d svg { height: auto; display: block; margin: 0 auto; }
+  .mm-hidden { display: none; }
+  .mm-hint { font: 12px sans-serif; color: #5f7a76; text-align: center; margin-top: 4px; }
+</style>
+<script src="mermaid.min.js"></script>
+</head>
+<body>
+  <div id="d"></div>
+  <script>
+    // Trạng thái để phía app đọc lại (qua evaluateJavascript) — KHÔNG phải cầu nối, chỉ là biến toàn cục.
+    window.__mmStatus = "pending";
+    try {
+      mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: "neutral", flowchart: { useMaxWidth: true } });
+    } catch (e) { window.__mmStatus = "err"; }
+
+    // Co sơ đồ cho vừa màn hình nhưng KHÔNG nhỏ hơn mức này (dưới đó chữ không đọc được).
+    var MIN_SCALE = 0.8;
+    var HORIZONTAL_FLOW = /^(\s*(?:graph|flowchart))\s+(LR|RL)\b/m;
+
+    // App gọi hàm này với mã Mermaid (đã mã hóa chuỗi JSON). Vẽ xong đặt __mmStatus = "ok" | "err".
+    async function renderDiagram(code) {
+      var host = document.getElementById("d");
+      window.__mmStatus = "pending";
+      host.innerHTML = "";
+      document.querySelectorAll(".mm-hint").forEach(function (h) { h.remove(); });
+      try {
+        var source = String(code);
+        var svg = await draw(host, source);
+        // Lưu đồ NGANG quá rộng (vd chuỗi 8 mốc thời gian) ⇒ xoay thành DỌC để giữ chữ to, đọc từ trên xuống.
+        if (naturalWidth(svg) * MIN_SCALE > host.clientWidth && HORIZONTAL_FLOW.test(source)) {
+          svg = await draw(host, source.replace(HORIZONTAL_FLOW, "$1 TD"));
+        }
+        fitWidth(host, svg);
+        window.__mmStatus = "ok";
+      } catch (e) {
+        host.innerHTML = "";
+        window.__mmStatus = "err";
+      }
+      return window.__mmStatus;
+    }
+
+    async function draw(host, source) {
+      var out = await mermaid.render("g" + Date.now(), source);
+      host.innerHTML = out.svg;
+      return host.querySelector("svg");
+    }
+
+    function naturalWidth(svg) {
+      var vb = svg.viewBox && svg.viewBox.baseVal;
+      return vb && vb.width ? vb.width : svg.getBoundingClientRect().width;
+    }
+
+    // Vừa bề ngang nếu co không quá MIN_SCALE; rộng hơn nữa thì giữ cỡ chữ tối thiểu và cho vuốt ngang để xem.
+    function fitWidth(host, svg) {
+      var natural = naturalWidth(svg);
+      var scale = Math.max(Math.min(1, host.clientWidth / natural), MIN_SCALE);
+      svg.removeAttribute("width");
+      svg.style.maxWidth = "none";
+      svg.style.width = Math.round(natural * scale) + "px";
+      if (host.scrollWidth > host.clientWidth + 2) {
+        // Mở ở GIỮA (gốc sơ đồ cây thường nằm giữa) và nhắc học sinh vuốt ngang xem phần còn lại.
+        host.scrollLeft = (host.scrollWidth - host.clientWidth) / 2;
+        var hint = document.createElement("div");
+        hint.className = "mm-hint";
+        hint.textContent = "↔ Vuốt ngang để xem hết sơ đồ";
+        host.parentNode.appendChild(hint);
+      }
+    }
+  </script>
+</body>
+</html>
