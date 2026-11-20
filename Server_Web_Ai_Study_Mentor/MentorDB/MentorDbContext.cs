@@ -8,6 +8,11 @@ public class MentorDbContext(DbContextOptions<MentorDbContext> options) : DbCont
 {
     public DbSet<User> Users => Set<User>();
 
+    // ── Chat ──
+    public DbSet<Conversation> Conversations => Set<Conversation>();
+    public DbSet<Message> Messages => Set<Message>();
+    public DbSet<ConversationSummary> ConversationSummaries => Set<ConversationSummary>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -34,6 +39,45 @@ public class MentorDbContext(DbContextOptions<MentorDbContext> options) : DbCont
             // Trigger 03 gán sync_seq ⇒ EF không gửi, đọc lại sau khi lưu (users không xóa mềm nên không dùng ISyncRow)
             e.Property(x => x.SyncSeq).HasDefaultValue(0L).ValueGeneratedOnAddOrUpdate();
             e.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
+            e.Property(x => x.UpdatedAt).HasDefaultValueSql("now()");
+        });
+
+        // ── Chat (10_Co_So_Du_Lieu.md Mục 2, bảng 2–4) ──
+        modelBuilder.Entity<Conversation>(e =>
+        {
+            e.ToTable("conversations");
+            e.HasKey(x => x.ConversationId);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(x => x.Title).HasMaxLength(200);
+            e.Property(x => x.Subject).HasMaxLength(50);
+            e.Property(x => x.IsFavorite).HasDefaultValue(false);
+            e.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
+            e.Property(x => x.UpdatedAt).HasDefaultValueSql("now()");
+            e.ConfigureSyncColumns();
+            e.HasIndex(x => new { x.UserId, x.SyncSeq });
+        });
+
+        modelBuilder.Entity<Message>(e =>
+        {
+            e.ToTable("messages");
+            e.HasKey(x => x.MessageId);
+            e.HasOne<Conversation>().WithMany().HasForeignKey(x => x.ConversationId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(x => x.Sender).HasMaxLength(20);
+            e.Property(x => x.ImageUrl).HasMaxLength(500);
+            e.Property(x => x.Bookmark).HasDefaultValue(false);
+            e.Property(x => x.RequestState).HasMaxLength(20);
+            e.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
+            e.ConfigureSyncColumns();
+            e.HasIndex(x => new { x.ConversationId, x.RequestId }).IsUnique();
+        });
+
+        modelBuilder.Entity<ConversationSummary>(e =>
+        {
+            e.ToTable("conversation_summary");
+            e.HasKey(x => x.ConversationId);
+            e.Property(x => x.ConversationId).ValueGeneratedNever();
+            e.HasOne<Conversation>().WithOne().HasForeignKey<ConversationSummary>(x => x.ConversationId)
+                .OnDelete(DeleteBehavior.Cascade);
             e.Property(x => x.UpdatedAt).HasDefaultValueSql("now()");
         });
     }
