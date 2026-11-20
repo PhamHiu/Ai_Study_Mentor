@@ -71,8 +71,11 @@ internal sealed class PostgresDatabase : IAsyncDisposable
     }
 
     /// <summary>Chạy 1 file trong <c>MentorDB/Scripts/</c> (được chép sang thư mục <c>Scripts/</c> khi build test).</summary>
-    public async Task RunScriptAsync(string fileName) =>
-        await ExecAsync(await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Scripts", fileName)));
+    public async Task RunScriptAsync(string fileName) => await ExecAsync(ReadScript(fileName));
+
+    /// <summary>Nội dung 1 script — để chạy trên kết nối / transaction của test.</summary>
+    public static string ReadScript(string fileName) =>
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Scripts", fileName));
 
     /// <summary>Chạy <paramref name="action"/> trong 1 transaction rồi ROLLBACK — dữ liệu test không ở lại DB.</summary>
     public async Task ExecInRollbackAsync(Func<NpgsqlConnection, Task> action)
