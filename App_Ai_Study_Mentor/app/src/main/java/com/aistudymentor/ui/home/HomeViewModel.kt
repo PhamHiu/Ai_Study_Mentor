@@ -20,11 +20,15 @@ class HomeViewModel @Inject constructor(
     private val getHomeSummary: GetHomeSummaryUseCase,
     getProfile: GetProfileUseCase,
     searchHistory: SearchHistoryUseCase,
-    getHomeUsage: com.aistudymentor.usecase.home.GetHomeUsageUseCase
+    getHomeUsage: com.aistudymentor.usecase.home.GetHomeUsageUseCase,
+    getEquippedAvatar: com.aistudymentor.usecase.gamification.GetEquippedAvatarUseCase
 ) : ViewModel() {
     private val reload = MutableStateFlow(0)
     val usage = reload.flatMapLatest { getHomeUsage().map { it as com.aistudymentor.data.repository.HomeUsage? }
         .catch { emit(null) } }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+    val avatar = getEquippedAvatar().catch { emit(com.aistudymentor.usecase.gamification.EquippedAvatar()) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000),
+            com.aistudymentor.usecase.gamification.EquippedAvatar())
     val displayName = getProfile().map { it?.displayName?.trim()?.takeIf(String::isNotEmpty) }
         .catch { emit(null) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
     val recent = searchHistory().map { it.take(3) }.catch { emit(emptyList()) }

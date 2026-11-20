@@ -19,6 +19,8 @@ import androidx.navigation.navOptions
 import androidx.navigation.ui.setupWithNavController
 import com.aistudymentor.databinding.ActivityMainBinding
 import com.aistudymentor.usecase.auth.StartDestination
+import com.aistudymentor.utils.RewardTheme
+import com.aistudymentor.ui.theme.styleRes
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
@@ -42,16 +44,45 @@ class MainActivity : AppCompatActivity() {
     /** Đã gắn nav graph cho Activity này chưa (Activity mới sau khi xoay máy phải gắn lại). */
     private var graphReady = false
 
+    // D/F35: Activity mới dùng theme đã tải; recreate giữ ViewModel/back stack/view state.
+    private var activeTheme = RewardTheme.DEFAULT
+    private var themeRecreationRequested = false
+
     private val topLevelDestinations = setOf(
-        R.id.homeFragment, R.id.historyFragment, R.id.gameListFragment,
-        R.id.progressFragment, R.id.profileFragment
+        R.id.homeFragment, R.id.historyFragment, R.id.chatFragment,
+        R.id.gameListFragment, R.id.progressFragment
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Splash hệ thống chỉ hiện chớp nhoáng; splash động là welcomeFragment
-        installSplashScreen()
+        // D/F35: chờ theme đầu tiên rồi mới inflate. Recreate trước frame đầu có thể
+        // giữ splash vô hạn khi preference trả theme khác mặc định sau onCreate.
+        installSplashScreen().setKeepOnScreenCondition { !graphReady }
+
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // ViewModel sống qua recreate/xoay máy: tạo container ngay để khôi phục Fragment.
+        viewModel.theme.value?.let(::createContent)
+
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.theme.filterNotNull().collect { selected ->
+                    if (!::binding.isInitialized) {
+                        createContent(selected)
+                    } else if (selected != activeTheme && !themeRecreationRequested) {
+                        themeRecreationRequested = true
+                        recreate()
+                    }
+                }
+            }
+        }
+
+        if (savedInstanceState == null) handleDeeplink(intent)   // app mở lần đầu từ deep link
+    }
+
+    /** Áp dụng theme đã đọc trước khi tạo view; các lần đổi sau dùng recreate để giữ state. */
+    private fun createContent(theme: RewardTheme) {
+        activeTheme = theme
+        setTheme(theme.styleRes)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
@@ -79,7 +110,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        if (savedInstanceState == null) handleDeeplink(intent)   // app mở lần đầu từ deep link
     }
 
     override fun onNewIntent(intent: Intent) {

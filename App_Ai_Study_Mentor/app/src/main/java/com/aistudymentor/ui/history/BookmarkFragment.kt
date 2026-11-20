@@ -24,9 +24,9 @@ class BookmarkFragment : Fragment(R.layout.fragment_bookmark) {
         _binding = FragmentBookmarkBinding.bind(view)
         view.applyHistoryBottomInset()
         binding.toolbar.setNavigationOnClickListener { findNavController().navigateUp() }
-        val adapter = HistoryMessageAdapter(createHistoryMarkwon(), viewModel::toggle) {
+        val adapter = HistoryMessageAdapter(createHistoryMarkwon(), viewModel::toggle, open = {
             openHistoryConversation(it.conversationLocalId, it.uid)
-        }
+        })
         binding.rvMessages.layoutManager = LinearLayoutManager(requireContext())
         binding.rvMessages.adapter = adapter
         collectWhenStarted(viewModel.uiState) { state ->

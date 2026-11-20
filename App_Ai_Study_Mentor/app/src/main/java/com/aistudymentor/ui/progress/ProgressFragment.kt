@@ -58,6 +58,32 @@ class ProgressFragment : Fragment(R.layout.fragment_progress) {
                 else -> ProgressPeriod.WEEK
             })
         }
+        views.chartGroup.setOnCheckedChangeListener { _, id ->
+            viewModel.selectChart(when (id) {
+                R.id.chartSubjects -> 1
+                R.id.chartTypes -> 2
+                else -> 0
+            })
+        }
+        collectWhenStarted(viewModel.chartPage) { page ->
+            views.chartGroup.check(when (page) { 1 -> R.id.chartSubjects; 2 -> R.id.chartTypes; else -> R.id.chartActivity })
+            views.activityPanel.isVisible = page == 0
+            views.subjectsPanel.isVisible = page == 1
+            views.typesPanel.isVisible = page == 2
+        }
+        views.insightPanel.btnMore.setOnClickListener {
+            viewModel.toggleInsightExpanded()
+            renderInsight(viewModel.insightState.value)
+        }
+        fun showOverviewDetails() {
+            views.overviewDetails.isVisible = viewModel.overviewExpanded
+            views.btnOverviewDetails.setText(if (viewModel.overviewExpanded) R.string.d_v5_less else R.string.d_v5_details)
+        }
+        views.btnOverviewDetails.setOnClickListener {
+            viewModel.toggleOverviewExpanded()
+            showOverviewDetails()
+        }
+        showOverviewDetails()
         val savedY = viewModel.scrollY
         var restoring = true
         var leaving = false
@@ -68,6 +94,7 @@ class ProgressFragment : Fragment(R.layout.fragment_progress) {
         }
         views.cardRewards.setOnClickListener { views.btnRewards.performClick() }
         views.insightPanel.btnGenerate.setOnClickListener { viewModel.generateInsight() }
+        views.insightPanel.btnRetryCache.setOnClickListener { viewModel.retryInsightCache() }
         views.insightPanel.btnCreatePractice.setOnClickListener {
             val topic = viewModel.insightState.value.report?.suggestedTopic ?: return@setOnClickListener
             if (leaving) return@setOnClickListener
@@ -110,11 +137,23 @@ class ProgressFragment : Fragment(R.layout.fragment_progress) {
             ?: getString(R.string.state_empty)
         tvAnswerCounts.text = getString(R.string.d_first_answer_counts,
             numbers.format(stats.correctAnswers), numbers.format(stats.totalAnswers))
-        tvAttempts.text = numbers.format(stats.completedAttempts)
-        val seconds = stats.reviewTimeMillis / 1000
-        tvRetakeTime.text = if (seconds in 1..59) getString(R.string.d_short_seconds, numbers.format(seconds))
-            else getString(R.string.d_short_duration, numbers.format(seconds / 3600),
-                numbers.format(seconds % 3600 / 60))
+        tvAttempts.text = getString(R.string.d_completed_attempts_value, numbers.format(stats.completedAttempts))
+        tvPeriodXp.text = numbers.format(stats.totalXp)
+        tvPeriodXpTitle.setText(when (summary.period) {
+            ProgressPeriod.WEEK -> R.string.d_v5_xp
+            ProgressPeriod.MONTH -> R.string.d_v5_xp
+            ProgressPeriod.ALL -> R.string.d_v5_xp
+        })
+        renderComparison(summary)
+        fun duration(millis: Long): String {
+            val seconds = millis / 1000
+            return if (seconds in 1..59) getString(R.string.d_short_seconds, numbers.format(seconds))
+                else if (seconds < 3600) getString(R.string.d_v5_minutes, numbers.format(seconds / 60))
+                else getString(R.string.d_short_duration, numbers.format(seconds / 3600),
+                    numbers.format(seconds % 3600 / 60))
+        }
+        tvReviewTime.text = duration(stats.answerReviewTimeMillis)
+        tvRetakeTime.text = getString(R.string.d_retake_time_value, duration(stats.reviewTimeMillis))
         typeRows.removeAllViews()
         val byType = stats.questionTypeAccuracy.associateBy { it.questionType }
         val types = listOf(
@@ -146,17 +185,75 @@ class ProgressFragment : Fragment(R.layout.fragment_progress) {
             row.root.contentDescription = getString(R.string.progress_subject_count, row.tvSubject.text,
                 numbers.format(subject.questionCount))
             val barColor = when (index % 3) { 1 -> R.color.sun; 2 -> R.color.coral; else -> R.color.teal }
-            row.progressSubject.setIndicatorColor(ContextCompat.getColor(requireContext(), barColor))
+            row.progressSubject.setIndicatorColor(com.aistudymentor.utils.ThemeColors.getColor(requireContext(), barColor))
             row.progressSubject.setProgressCompat(
                 if (maximum == 0L) 0 else (subject.questionCount.toDouble() * 100 / maximum).toInt(), false)
             subjectRows.addView(row.root)
         }
     }
 
+    private fun renderComparison(summary: ProgressSummary) = with(binding) {
+        val show = summary.period != ProgressPeriod.ALL
+        tvQuestionDelta.isVisible = show
+        tvAccuracyDelta.isVisible = show
+        tvXpDelta.isVisible = show
+        tvComparisonScope.setText(when (summary.period) {
+            ProgressPeriod.WEEK -> R.string.d_compare_week_scope
+            ProgressPeriod.MONTH -> R.string.d_compare_month_scope
+            ProgressPeriod.ALL -> R.string.d_compare_all_scope
+        })
+        if (!show) return@with
+        val reference = getString(if (summary.period == ProgressPeriod.WEEK)
+            R.string.d_previous_week else R.string.d_previous_month)
+        fun color(view: android.widget.TextView, direction: Int?) {
+            val resource = when {
+                direction != null && direction > 0 -> R.color.ok
+                direction != null && direction < 0 -> R.color.warn
+                else -> R.color.ink_3
+            }
+            view.setTextColor(com.aistudymentor.utils.ThemeColors.getColor(requireContext(), resource))
+        }
+        fun count(view: android.widget.TextView, delta: Long?, xp: Boolean) {
+            color(view, delta?.compareTo(0L))
+            view.text = when {
+                delta == null -> getString(R.string.d_no_baseline)
+                delta == 0L -> getString(R.string.d_delta_unchanged, reference)
+                else -> getString(if (xp) R.string.d_delta_xp else R.string.d_delta_count,
+                    if (delta > 0) "↑" else "↓", numbers.format(kotlin.math.abs(delta)), reference)
+            }
+        }
+        count(tvQuestionDelta, summary.questionDelta, false)
+        count(tvXpDelta, summary.xpDelta, true)
+        val accuracy = summary.accuracyDelta
+        color(tvAccuracyDelta, accuracy?.compareTo(0.0))
+        tvAccuracyDelta.text = when {
+            summary.baseline == null -> getString(R.string.d_no_baseline)
+            accuracy == null -> getString(R.string.d_accuracy_no_baseline)
+            accuracy == 0.0 -> getString(R.string.d_delta_unchanged, reference)
+            else -> getString(R.string.d_delta_accuracy, if (accuracy > 0) "↑" else "↓",
+                if (kotlin.math.abs(accuracy) < 0.1) getString(R.string.d_delta_tiny)
+                else percentages.format(kotlin.math.abs(accuracy)), reference)
+        }
+    }
+
     private fun renderInsight(state: InsightPanelState) = with(binding.insightPanel) {
         val report = state.report
+        val expanded = viewModel.insightExpanded
+        extraInsight.isVisible = expanded
+        tvSummary.maxLines = if (expanded) Int.MAX_VALUE else 3
+        tvSummary.ellipsize = if (expanded) null else android.text.TextUtils.TruncateAt.END
+        btnMore.isVisible = report != null
+        btnMore.setText(if (expanded) R.string.d_v5_less else R.string.d_v5_more)
+        androidx.core.view.ViewCompat.setStateDescription(btnMore,
+            getString(if (expanded) R.string.d_v5_insight_expanded else R.string.d_v5_insight_collapsed))
+        btnGenerate.isVisible = report == null || expanded
         tvIntro.isVisible = report == null && state.error == null
-        loadingRow.isVisible = state.loading
+        loadingRow.isVisible = state.loading || state.cacheLoading
+        tvLoadingMessage.setText(if (state.cacheLoading) R.string.d_insight_cache_loading else R.string.progress_insight_loading)
+        tvCacheError.isVisible = state.cacheError != null || state.unsaved
+        tvCacheError.text = state.cacheError ?: if (state.unsaved) getString(R.string.d_insight_unsaved) else ""
+        btnRetryCache.isVisible = state.cacheError != null || state.unsaved
+        btnRetryCache.setText(if (state.unsaved) R.string.d_insight_retry_save else R.string.d_insight_retry_load)
         content.isVisible = report != null
         tvStale.isVisible = state.stale
         tvError.isVisible = state.error != null
@@ -208,13 +305,19 @@ class ProgressFragment : Fragment(R.layout.fragment_progress) {
         }
         tvDailyHint.isVisible = dates.size > 10
         val counts = dates.map { byDate[it] ?: 0 }
-        val color = ContextCompat.getColor(requireContext(), R.color.ink_2)
+        val color = com.aistudymentor.utils.ThemeColors.getColor(requireContext(), R.color.ink_2)
+        val caption = android.widget.TextView(requireContext()).apply {
+            setTextAppearance(R.style.TextAppearance_PartD_Caption)
+        }
+        // MPAndroidChart nhận dp; đổi từ kích thước caption đã áp dụng fontScale của hệ thống.
+        val captionDp = caption.textSize / resources.displayMetrics.density
         val dataSet = BarDataSet(counts.mapIndexed { i, count -> BarEntry(i.toFloat(), count.toFloat()) },
             getString(R.string.progress_questions)).apply {
-            colors = dates.map { date -> ContextCompat.getColor(requireContext(),
+            colors = dates.map { date -> com.aistudymentor.utils.ThemeColors.getColor(requireContext(),
                 if (date == DateUtils.toVnDate(System.currentTimeMillis())) R.color.coral else R.color.teal) }
             valueTextColor = color
-            valueTextSize = 11f
+            valueTextSize = captionDp
+            valueTypeface = caption.typeface
             valueFormatter = object : ValueFormatter() {
                 override fun getFormattedValue(value: Float): String = numbers.format(value.toLong())
             }
@@ -232,6 +335,8 @@ class ProgressFragment : Fragment(R.layout.fragment_progress) {
             }
             xAxis.apply {
                 setDrawAxisLine(false)
+                textSize = captionDp
+                typeface = caption.typeface
                 position = XAxis.XAxisPosition.BOTTOM
                 granularity = 1f
                 textColor = color
@@ -254,6 +359,15 @@ class ProgressFragment : Fragment(R.layout.fragment_progress) {
             contentDescription = getString(R.string.progress_daily_title)
             invalidate()
         }
+        androidx.core.content.res.ResourcesCompat.getFont(requireContext(), R.font.be_vietnam_pro_regular,
+            object : androidx.core.content.res.ResourcesCompat.FontCallback() {
+                override fun onFontRetrieved(typeface: android.graphics.Typeface) {
+                    dataSet.valueTypeface = typeface
+                    chartQuestions.xAxis.typeface = typeface
+                    chartQuestions.invalidate()
+                }
+                override fun onFontRetrievalFailed(reason: Int) = Unit
+            }, null)
         // Giá trị dạng chữ để đọc bằng TalkBack và không phụ thuộc thao tác trên biểu đồ.
         chartQuestions.contentDescription = if (dates.isEmpty()) getString(R.string.progress_subject_empty) else
             dates.indices.joinToString("; ") { i ->

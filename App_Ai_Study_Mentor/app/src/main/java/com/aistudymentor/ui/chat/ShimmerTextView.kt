@@ -24,7 +24,7 @@ class ShimmerTextView @JvmOverloads constructor(
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         val base = currentTextColor
-        val highlight = 0xFFCCFBF1.toInt()   // teal-50
+        val highlight = com.aistudymentor.utils.ThemeColors.shimmerColor(context)
         shader = LinearGradient(
             0f, 0f, w.coerceAtLeast(1) * 0.6f, 0f,
             intArrayOf(base, highlight, base),

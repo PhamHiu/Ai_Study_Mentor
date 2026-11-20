@@ -7,6 +7,7 @@ import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
 import com.aistudymentor.R
 import com.aistudymentor.databinding.FragmentProfileBinding
+import com.aistudymentor.ui.gamification.drawableRes
 import com.aistudymentor.utils.collectWhenStarted
 import com.aistudymentor.utils.showToast
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -27,6 +28,9 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentProfileBinding.bind(view)
 
+        collectWhenStarted(viewModel.avatar) { equipped ->
+            binding.imgAvatar.setImageResource(equipped.avatar?.drawableRes ?: R.drawable.ic_user)
+        }
         binding.btnEditProfile.setOnClickListener {
             findNavController().navigate(R.id.action_profile_to_profileSetup)
         }

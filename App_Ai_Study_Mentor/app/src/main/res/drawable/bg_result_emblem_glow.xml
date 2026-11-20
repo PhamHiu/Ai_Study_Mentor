@@ -3,9 +3,9 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="oval">
     <gradient
-        android:centerColor="#1A2DD4BF"
-        android:endColor="#002DD4BF"
+        android:centerColor="?attr/mentor_legacy_1a2dd4bf"
+        android:endColor="?attr/mentor_legacy_002dd4bf"
         android:gradientRadius="50%p"
-        android:startColor="#552DD4BF"
+        android:startColor="?attr/mentor_legacy_552dd4bf"
         android:type="radial" />
 </shape>

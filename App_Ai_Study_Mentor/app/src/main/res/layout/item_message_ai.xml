@@ -17,7 +17,7 @@
         android:paddingTop="2dp"
         android:paddingBottom="2dp">
 
-        <!-- Header (.ai-head): .ai-dot + AI Study Mentor + .tag.sun (+5 XP) -->
+        <!-- Header prototype: AI Study Mentor + nhãn XP thực từ ledger (D/F33). -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -36,7 +36,7 @@
                     android:layout_gravity="center"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_chat_sparkle"
-                    app:tint="@color/teal_strong" />
+                    app:tint="?attr/mentor_teal_strong" />
             </FrameLayout>
 
             <TextView
@@ -46,10 +46,12 @@
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
                 android:text="@string/chat_ai_sender"
-                android:textColor="@color/ink_2"
+                android:textColor="?attr/mentor_ink_2"
                 android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
 
             <LinearLayout
+                android:id="@+id/layoutAiXpBadge"
+                android:visibility="gone"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_chat_tag_sun"
@@ -71,7 +73,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="4dp"
-                    android:text="+5 XP"
+                    tools:text="+5 XP"
                     android:textColor="@color/sun_strong"
                     android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
             </LinearLayout>
@@ -108,7 +110,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="4dp"
                     tools:text="Toán"
-                    android:textColor="@color/teal_strong"
+                    android:textColor="?attr/mentor_teal_strong"
                     android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
             </LinearLayout>
 
@@ -139,7 +141,7 @@
                 android:paddingEnd="9dp"
                 android:paddingBottom="3dp"
                 tools:text="Phương trình bậc hai"
-                android:textColor="@color/ink_2"
+                android:textColor="?attr/mentor_ink_2"
                 android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
         </LinearLayout>
 
@@ -151,7 +153,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:lineSpacingExtra="6dp"
-            android:textColor="@color/ink"
+            android:textColor="?attr/mentor_ink"
             android:textAppearance="@style/TextAppearance.App.Chat.Body"
             android:visibility="gone" />
 
@@ -172,7 +174,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:lineSpacingExtra="6dp"
-            android:textColor="@color/ink"
+            android:textColor="?attr/mentor_ink"
             android:textAppearance="@style/TextAppearance.App.Chat.Body" />
 
         <!-- Generative UI: các khối có cấu trúc (markdown/công thức/bảng/lưu ý/gợi ý) do AI trả về,
@@ -210,7 +212,7 @@
                     android:layout_height="14dp"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_chat_wand"
-                    app:tint="@color/teal_strong" />
+                    app:tint="?attr/mentor_teal_strong" />
 
                 <!-- Tiêu đề đổi theo trạng thái: "Đang soạn giải thích thêm…" / "Giải thích thêm" (MessageAdapter) -->
                 <TextView
@@ -219,7 +221,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
                     android:text="@string/chat_action_more_detail"
-                    android:textColor="@color/teal_strong"
+                    android:textColor="?attr/mentor_teal_strong"
                     android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
             </LinearLayout>
 
@@ -231,7 +233,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:lineSpacingExtra="5dp"
-                android:textColor="@color/ink"
+                android:textColor="?attr/mentor_ink"
                 android:textAppearance="@style/TextAppearance.App.Chat.Body" />
         </LinearLayout>
 
@@ -325,7 +327,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:lineSpacingExtra="5dp"
-                android:textColor="@color/ink"
+                android:textColor="?attr/mentor_ink"
                 android:textAppearance="@style/TextAppearance.App.Chat.Body" />
         </LinearLayout>
 
@@ -368,7 +370,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:lineSpacingExtra="5dp"
-                android:textColor="@color/ink"
+                android:textColor="?attr/mentor_ink"
                 android:textAppearance="@style/TextAppearance.App.Chat.Body" />
         </LinearLayout>
 
@@ -381,7 +383,7 @@
             android:layout_height="1dp"
             android:layout_marginTop="2dp"
             android:visibility="gone"
-            android:background="@color/line" />
+            android:background="?attr/mentor_line" />
 
         <!-- Hàng nút thao tác dưới tin nhắn AI (.ai-actions): Lưu · Giải thích thêm · Ngắn gọn hơn · Báo sai -->
         <HorizontalScrollView
@@ -419,7 +421,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="5dp"
                         android:text="@string/chat_action_bookmark"
-                        android:textColor="@color/ink_2"
+                        android:textColor="?attr/mentor_ink_2"
                         android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold"
                         android:visibility="gone" />
                 </LinearLayout>
@@ -448,7 +450,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="5dp"
                         android:text="@string/chat_action_more_detail"
-                        android:textColor="@color/ink_2"
+                        android:textColor="?attr/mentor_ink_2"
                         android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold"
                         android:visibility="gone" />
                 </LinearLayout>
@@ -477,7 +479,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="5dp"
                         android:text="@string/chat_action_shorter"
-                        android:textColor="@color/ink_2"
+                        android:textColor="?attr/mentor_ink_2"
                         android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold"
                         android:visibility="gone" />
                 </LinearLayout>
@@ -506,7 +508,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="5dp"
                         android:text="@string/chat_action_report"
-                        android:textColor="@color/ink_2"
+                        android:textColor="?attr/mentor_ink_2"
                         android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold"
                         android:visibility="gone" />
                 </LinearLayout>

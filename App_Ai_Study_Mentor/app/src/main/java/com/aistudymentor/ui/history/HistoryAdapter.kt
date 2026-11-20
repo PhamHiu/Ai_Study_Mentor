@@ -11,7 +11,7 @@ import com.aistudymentor.data.remote.dto.history.HistoryItemDto
 import com.aistudymentor.databinding.ItemHistoryBinding
 
 /** Dòng gọn có biểu tượng môn và trạng thái bookmark/offline theo prototype m-history. */
-class HistoryAdapter(private val open: (HistoryItemDto) -> Unit) :
+class HistoryAdapter(private val compact: Boolean = false, private val open: (HistoryItemDto) -> Unit) :
     ListAdapter<HistoryItemDto, HistoryAdapter.Holder>(DIFF) {
     init { stateRestorationPolicy = StateRestorationPolicy.PREVENT_WHEN_EMPTY }
 
@@ -24,8 +24,17 @@ class HistoryAdapter(private val open: (HistoryItemDto) -> Unit) :
         with(holder.binding) {
             val context = root.context
             tvSubjectIcon.bindHistorySubject(item.subject)
+            tvSubjectIcon.isVisible = !compact
+            ivOffline.isVisible = !compact
+            (tvTitle.parent as android.view.View).let { titleGroup ->
+                val margins = titleGroup.layoutParams as android.view.ViewGroup.MarginLayoutParams
+                margins.marginStart = if (compact) 0 else (12 * root.resources.displayMetrics.density).toInt()
+                titleGroup.layoutParams = margins
+            }
             tvTitle.text = item.title?.takeIf { it.isNotBlank() } ?: context.getString(R.string.history_title_fallback)
-            tvMeta.text = context.getString(R.string.history_row_meta,
+            tvMeta.text = if (compact) context.getString(R.string.d_v5_home_meta,
+                context.historySubjectLabel(item.subject), context.historyDateLabel(item.updatedAt))
+            else context.getString(R.string.history_row_meta,
                 context.historySubjectLabel(item.subject), context.historyDateLabel(item.updatedAt), item.messageCount)
             ivBookmark.isVisible = item.hasBookmark
             divider.isVisible = position < itemCount - 1

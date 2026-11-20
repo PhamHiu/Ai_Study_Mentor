@@ -5,7 +5,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
+    android:background="?attr/mentor_bg"
     android:orientation="vertical">
 
     <!-- ── Thanh trạng thái Ngoại tuyến toàn cục (.offbar trong index.html) ── -->
@@ -55,7 +55,7 @@
         android:id="@+id/layoutAppBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/bg"
+        android:background="?attr/mentor_bg"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="16dp"
@@ -71,7 +71,7 @@
             android:contentDescription="@string/action_back"
             android:padding="9dp"
             android:src="@drawable/ic_chat_back"
-            app:tint="@color/ink" />
+            app:tint="?attr/mentor_ink" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -88,7 +88,7 @@
                 android:ellipsize="end"
                 android:singleLine="true"
                 android:text="@string/chat_title_new"
-                android:textColor="@color/ink"
+                android:textColor="?attr/mentor_ink"
                 android:textAppearance="@style/TextAppearance.App.Chat.TitleSmall" />
 
             <TextView
@@ -98,7 +98,7 @@
                 android:ellipsize="end"
                 android:singleLine="true"
                 android:text="@string/chat_subtitle_auto"
-                android:textColor="@color/ink_2"
+                android:textColor="?attr/mentor_ink_2"
                 android:textAppearance="@style/TextAppearance.App.Chat.Caption" />
         </LinearLayout>
 
@@ -111,7 +111,7 @@
             android:padding="9dp"
             android:src="@drawable/ic_chat_bookmark"
             android:visibility="gone"
-            app:tint="@color/ink" />
+            app:tint="?attr/mentor_ink" />
     </LinearLayout>
 
     <!-- ── Cảnh báo chặn nội dung không phù hợp / tệp không hợp lệ (.feedback.bad — F45) ── -->
@@ -271,7 +271,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Đã dùng hết 30/30 câu hỏi hôm nay"
-                    android:textColor="@color/ink"
+                    android:textColor="?attr/mentor_ink"
                     android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
                 <TextView
@@ -279,7 +279,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text="Lượt hỏi mới mở lại lúc 00:00"
-                    android:textColor="@color/ink_2"
+                    android:textColor="?attr/mentor_ink_2"
                     android:textAppearance="@style/TextAppearance.App.Chat.Caption" />
             </LinearLayout>
         </LinearLayout>
@@ -296,7 +296,7 @@
             android:layout_marginTop="10dp"
             android:lineSpacingExtra="2dp"
             android:text="Trong lúc chờ, bạn vẫn có thể xem lịch sử, ôn câu trả lời đã lưu và làm game đã tạo."
-            android:textColor="@color/ink_2"
+            android:textColor="?attr/mentor_ink_2"
             android:textAppearance="@style/TextAppearance.App.Chat.Small" />
 
         <LinearLayout
@@ -311,12 +311,12 @@
                 android:layout_height="38dp"
                 android:layout_marginEnd="4dp"
                 android:layout_weight="1"
-                android:backgroundTint="@color/teal"
+                android:backgroundTint="?attr/mentor_teal"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:text="Ôn đã lưu"
                 android:textAllCaps="false"
-                android:textColor="@color/on_teal"
+                android:textColor="?attr/mentor_on_teal"
                 android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold"
                 app:cornerRadius="11dp" />
 
@@ -327,15 +327,15 @@
                 android:layout_height="38dp"
                 android:layout_marginStart="4dp"
                 android:layout_weight="1"
-                android:backgroundTint="@color/surface"
+                android:backgroundTint="?attr/mentor_surface"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:text="Làm game"
                 android:textAllCaps="false"
-                android:textColor="@color/ink"
+                android:textColor="?attr/mentor_ink"
                 android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold"
                 app:cornerRadius="11dp"
-                app:strokeColor="@color/line"
+                app:strokeColor="?attr/mentor_line"
                 app:strokeWidth="1dp" />
         </LinearLayout>
     </LinearLayout>
@@ -348,7 +348,7 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:background="@color/bg"
+        android:background="?attr/mentor_bg"
         android:orientation="vertical">
 
         <androidx.core.widget.NestedScrollView
@@ -392,7 +392,7 @@
                         android:layout_weight="1"
                         android:lineSpacingExtra="2dp"
                         android:text="Câu hỏi được lưu an toàn trên máy và tự gửi khi có mạng. Khi chờ, bạn vẫn xem lại hội thoại và làm các game đã tải."
-                        android:textColor="@color/ink_2"
+                        android:textColor="?attr/mentor_ink_2"
                         android:textAppearance="@style/TextAppearance.App.Chat.Caption" />
                 </LinearLayout>
 
@@ -508,7 +508,7 @@
                         android:layout_height="wrap_content"
                         android:text="VẪN DÙNG ĐƯỢC KHI OFFLINE"
                         android:textAllCaps="true"
-                        android:textColor="@color/ink_3"
+                        android:textColor="?attr/mentor_ink_3"
                         android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
 
                     <LinearLayout
@@ -545,7 +545,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Xem lại hội thoại đã lưu"
-                                android:textColor="@color/ink"
+                                android:textColor="?attr/mentor_ink"
                                 android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
                             <TextView
@@ -553,7 +553,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:text="Xem lại các hội thoại trên máy"
-                                android:textColor="@color/ink_2"
+                                android:textColor="?attr/mentor_ink_2"
                                 android:textAppearance="@style/TextAppearance.App.Chat.Caption" />
                         </LinearLayout>
 
@@ -598,7 +598,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Làm game đã tải"
-                                android:textColor="@color/ink"
+                                android:textColor="?attr/mentor_ink"
                                 android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
 
                             <TextView
@@ -606,7 +606,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:text="Chấm ngay trên máy, đồng bộ sau"
-                                android:textColor="@color/ink_2"
+                                android:textColor="?attr/mentor_ink_2"
                                 android:textAppearance="@style/TextAppearance.App.Chat.Caption" />
                         </LinearLayout>
 
@@ -666,7 +666,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:text="Đang phân tích câu hỏi…"
-                android:textColor="@color/teal"
+                android:textColor="?attr/mentor_teal"
                 android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
         </LinearLayout>
 
@@ -675,7 +675,7 @@
             android:id="@+id/layoutComposerAttachment"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/surface_2"
+            android:background="?attr/mentor_surface_2"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingStart="16dp"
@@ -719,20 +719,20 @@
                 android:layout_weight="1"
                 android:ellipsize="middle"
                 android:singleLine="true"
-                android:textColor="@color/teal_strong"
+                android:textColor="?attr/mentor_teal_strong"
                 android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
         </LinearLayout>
 
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
-            android:background="@color/line" />
+            android:background="?attr/mentor_line" />
 
         <!-- Thanh nhập tin nhắn ở dưới cùng (.composer) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/surface"
+            android:background="?attr/mentor_surface"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingStart="12dp"
@@ -748,7 +748,7 @@
                 android:contentDescription="@string/chat_attach_title"
                 android:padding="11dp"
                 android:src="@drawable/ic_chat_image"
-                app:tint="@color/ink_2" />
+                app:tint="?attr/mentor_ink_2" />
 
             <!-- Khung nhập tin nhắn liền mạch chứa ô gõ + nút chọn phong cách trong suốt -->
             <LinearLayout
@@ -777,8 +777,8 @@
                     android:paddingTop="9dp"
                     android:paddingEnd="6dp"
                     android:paddingBottom="9dp"
-                    android:textColor="@color/ink"
-                    android:textColorHint="@color/ink_3"
+                    android:textColor="?attr/mentor_ink"
+                    android:textColorHint="?attr/mentor_ink_3"
                     android:textAppearance="@style/TextAppearance.App.Chat.Small" />
 
                 <LinearLayout
@@ -800,7 +800,7 @@
                         android:layout_height="15dp"
                         android:contentDescription="@null"
                         android:src="@drawable/ic_chat_sparkle"
-                        app:tint="@color/teal" />
+                        app:tint="?attr/mentor_teal" />
 
                     <TextView
                         android:id="@+id/tvComposerStyleName"
@@ -808,7 +808,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="4dp"
                         android:text="Ngắn gọn"
-                        android:textColor="@color/teal_strong"
+                        android:textColor="?attr/mentor_teal_strong"
                         android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
                 </LinearLayout>
             </LinearLayout>
@@ -821,7 +821,7 @@
                 android:contentDescription="@string/chat_send_cta"
                 android:padding="11dp"
                 android:src="@drawable/ic_chat_send"
-                app:tint="@color/on_teal" />
+                app:tint="?attr/mentor_on_teal" />
         </LinearLayout>
 
     </LinearLayout>

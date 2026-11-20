@@ -836,7 +836,12 @@ class AiRepositoryImpl @Inject constructor(
             aiUsageDao.insert(log)
             outboxDao.enqueue(AppConstants.SyncEntity.AI_USAGE, log.uid, version = 1, now = now)
         }
-        syncScheduler.enqueue()
+        try { syncScheduler.enqueue() }
+        catch (error: kotlinx.coroutines.CancellationException) { throw error }
+        catch (_: Exception) {
+            // Log/Outbox đã commit: lỗi hẹn backup không được biến kết quả AI thành thất bại.
+            android.util.Log.w("AiRepository", "Đã lưu lượt AI; chưa hẹn được backup.")
+        }
     }
 
     private suspend fun loadAttachment(path: String?): Pair<ByteArray, String>? = withContext(Dispatchers.IO) {

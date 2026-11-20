@@ -6,17 +6,15 @@
         android:layout_height="wrap_content" android:minHeight="72dp" android:paddingVertical="12dp"
         android:orientation="horizontal" android:gravity="center_vertical"
         android:background="?attr/selectableItemBackground" android:clickable="true" android:focusable="true">
-        <TextView android:id="@+id/tvSubjectIcon" android:layout_width="32dp" android:layout_height="32dp"
-            android:gravity="center" android:textSize="14sp" android:textStyle="bold"
+        <TextView style="@style/TextAppearance.PartD.Small.Bold" android:id="@+id/tvSubjectIcon" android:layout_width="32dp" android:layout_height="32dp"
+            android:gravity="center"
             android:importantForAccessibility="no" />
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
             android:layout_weight="1" android:orientation="vertical" android:layout_marginHorizontal="12dp">
-            <TextView android:id="@+id/tvTitle" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:maxLines="1" android:ellipsize="end" android:textColor="@color/ink"
-                android:fontFamily="sans-serif-medium" android:textSize="13.5sp" />
-            <TextView android:id="@+id/tvMeta" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="3dp" android:maxLines="2" android:ellipsize="end"
-                android:textSize="12sp" android:textColor="@color/ink_3" />
+            <TextView style="@style/TextAppearance.PartD.Body.Bold" android:id="@+id/tvTitle" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:maxLines="2" android:ellipsize="end" android:textColor="?attr/mentor_ink" />
+            <TextView style="@style/TextAppearance.PartD.Caption" android:id="@+id/tvMeta" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="3dp" android:maxLines="2" android:ellipsize="end" android:textColor="?attr/mentor_ink_3" />
         </LinearLayout>
         <LinearLayout android:layout_width="20dp" android:layout_height="wrap_content"
             android:orientation="vertical" android:gravity="center_horizontal">
@@ -24,11 +22,11 @@
                 android:layout_width="18dp" android:layout_height="18dp" android:layout_marginBottom="4dp"
                 android:contentDescription="@string/history_bookmarks"
                 app:srcCompat="@drawable/ic_chat_bookmark" app:tint="@color/sun_strong" />
-            <androidx.appcompat.widget.AppCompatImageView android:layout_width="18dp" android:layout_height="18dp"
+            <androidx.appcompat.widget.AppCompatImageView android:id="@+id/ivOffline" android:layout_width="18dp" android:layout_height="18dp"
                 android:contentDescription="@string/history_available_offline"
-                app:srcCompat="@drawable/ic_history_download" app:tint="@color/ink_3" />
+                app:srcCompat="@drawable/ic_history_download" app:tint="?attr/mentor_ink_3" />
         </LinearLayout>
     </LinearLayout>
     <View android:id="@+id/divider" android:layout_width="match_parent" android:layout_height="1dp"
-        android:background="@color/line" android:importantForAccessibility="no" />
+        android:background="?attr/mentor_line" android:importantForAccessibility="no" />
 </LinearLayout>

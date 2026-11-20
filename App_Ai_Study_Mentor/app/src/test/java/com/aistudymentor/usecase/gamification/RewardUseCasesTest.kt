@@ -16,6 +16,16 @@ import org.junit.Test
 class RewardUseCasesTest {
     private val repository = FakeRepository()
 
+    @Test fun performanceBadgesAreNotDuplicatedInTheLevelRewardCollection(): Unit = runBlocking {
+        repository.catalog.value = listOf(
+            reward(3, 4).copy(rewardType = "badge", rewardValue = "badge_diligent"),
+            reward(3601, 1).copy(rewardType = "badge", rewardValue = "badge_streak_7"),
+            reward(8, 3).copy(rewardType = "badge", rewardValue = "server_level_badge"))
+        repository.owned.value = listOf(owned(3601, "claimed"))
+        assertEquals(listOf(8L, 3L), GetRewardsUseCase(repository)().first().map { it.reward.rewardId })
+        assertTrue(repository.claims.isEmpty())
+    }
+
     @Test fun combinesThreeStatesAndSortsByLevelThenId() = runBlocking {
         repository.catalog.value = listOf(reward(3, 4), reward(2, 2), reward(1, 2))
         repository.owned.value = listOf(owned(1, "unclaimed"), owned(3, "claimed"))

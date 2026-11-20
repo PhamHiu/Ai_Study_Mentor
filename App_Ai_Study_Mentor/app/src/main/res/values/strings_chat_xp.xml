@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="d_chat_xp_badge">+%1$d XP</string>
+    <string name="d_chat_xp_received_description">Đã nhận %1$d XP từ câu trả lời này</string>
+</resources>

@@ -1,23 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="5dp" android:paddingTop="4dp" android:paddingBottom="6dp">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp" android:background="@drawable/bg_d_xp">
-        <androidx.appcompat.widget.AppCompatImageView android:layout_width="72dp" android:layout_height="72dp" android:layout_gravity="center_horizontal" android:padding="16dp" android:background="@drawable/bg_d_avatar" app:srcCompat="@drawable/ic_user" app:tint="@color/d_avatar_ink" android:contentDescription="@null"/>
-        <TextView android:id="@+id/tvLevel" style="@style/TextAppearance.PartD.Value" android:layout_width="match_parent" android:layout_height="wrap_content"  android:textSize="28sp" android:gravity="center" android:textColor="@color/on_teal" android:layout_marginTop="12dp"/>
-        <TextView android:id="@+id/tvTotalXp" style="@style/TextAppearance.PartD.Body" android:layout_width="match_parent" android:layout_height="wrap_content"  android:gravity="center" android:textColor="@color/on_teal" android:layout_marginTop="4dp"/>
+        <androidx.appcompat.widget.AppCompatImageView android:id="@+id/imgAvatar" android:layout_width="72dp" android:layout_height="72dp" android:layout_gravity="center_horizontal" android:padding="16dp" android:background="@drawable/bg_d_avatar" app:srcCompat="@drawable/ic_user" app:tint="?attr/mentor_d_avatar_ink" android:contentDescription="@null"/>
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnResetAvatar" style="@style/Widget.PartD.TextLink" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center_horizontal" android:text="@string/d_avatar_default" android:textColor="?attr/mentor_on_teal" android:visibility="gone"/>
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnResetTheme" style="@style/Widget.PartD.TextLink" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center_horizontal" android:text="@string/d_theme_default" android:textColor="?attr/mentor_on_teal" android:visibility="gone"/>
+        <TextView android:id="@+id/tvLevel" style="@style/TextAppearance.PartD.Value" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:textColor="?attr/mentor_on_teal" android:layout_marginTop="12dp"/>
+        <TextView android:id="@+id/tvTotalXp" style="@style/TextAppearance.PartD.Body" android:layout_width="match_parent" android:layout_height="wrap_content"  android:gravity="center" android:textColor="?attr/mentor_on_teal" android:layout_marginTop="4dp"/>
         <com.google.android.material.progressindicator.LinearProgressIndicator android:id="@+id/progressXp" app:trackStopIndicatorSize="0dp" app:indicatorTrackGapSize="0dp" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" app:indicatorColor="@color/sun" app:trackColor="#40FFFFFF" app:trackCornerRadius="4dp" app:trackThickness="6dp"/>
-        <TextView android:id="@+id/tvNextLevel" android:visibility="gone" style="@style/TextAppearance.PartD.Small" android:layout_width="match_parent" android:layout_height="wrap_content"  android:gravity="center" android:textColor="@color/on_teal" android:layout_marginTop="8dp"/>
+        <TextView android:id="@+id/tvNextLevel" style="@style/TextAppearance.PartD.Caption" android:layout_width="match_parent" android:layout_height="wrap_content"  android:gravity="center" android:textColor="?attr/mentor_on_teal" android:layout_marginTop="8dp"/>
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="horizontal" android:layout_marginTop="8dp">
-            <TextView android:id="@+id/tvMinXp" style="@style/TextAppearance.PartD.Small"
-                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textColor="@color/on_teal"/>
-            <TextView android:id="@+id/tvMaxXp" style="@style/TextAppearance.PartD.Small"
+            <TextView android:id="@+id/tvMinXp" style="@style/TextAppearance.PartD.Caption"
+                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textColor="?attr/mentor_on_teal"/>
+            <TextView android:id="@+id/tvMaxXp" style="@style/TextAppearance.PartD.Caption"
                 android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-                android:gravity="end" android:textColor="@color/on_teal"/>
+                android:gravity="end" android:textColor="?attr/mentor_on_teal"/>
         </LinearLayout>
     </LinearLayout>
     <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Widget.PartD.Card" android:layout_marginTop="16dp">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp">
-            <TextView  style="@style/TextAppearance.PartD.Section" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/d_xp_sources" />
+            <TextView  style="@style/TextAppearance.PartD.SectionTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/d_xp_sources" />
             <LinearLayout android:id="@+id/xpSources" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="8dp"/>
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/TextAppearance.PartD.Small" android:text="@string/d_xp_default_note" android:layout_marginTop="4dp"/>
         </LinearLayout>

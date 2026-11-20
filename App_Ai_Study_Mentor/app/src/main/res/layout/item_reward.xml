@@ -3,12 +3,22 @@
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center_horizontal" android:paddingHorizontal="6dp" android:paddingVertical="12dp">
         <FrameLayout android:layout_width="match_parent" android:layout_height="60dp">
             <androidx.appcompat.widget.AppCompatImageView android:id="@+id/imgReward" android:layout_width="52dp" android:layout_height="52dp" android:layout_gravity="center" android:background="@drawable/bg_ico" android:padding="10dp" android:contentDescription="@null"/>
-            <androidx.appcompat.widget.AppCompatImageView android:id="@+id/imgLocked" android:layout_width="14dp" android:layout_height="14dp" android:layout_gravity="top|end" app:srcCompat="@drawable/ic_lock" app:tint="@color/ink_3" android:contentDescription="@null"/>
+            <androidx.appcompat.widget.AppCompatImageView android:id="@+id/imgLocked" android:layout_width="14dp" android:layout_height="14dp" android:layout_gravity="top|end" app:srcCompat="@drawable/ic_lock" app:tint="?attr/mentor_ink_3" android:contentDescription="@null"/>
         </FrameLayout>
-        <TextView android:id="@+id/tvName" style="@style/TextAppearance.PartD.Section" android:layout_width="match_parent" android:layout_height="wrap_content"  android:gravity="center" android:textSize="12sp" android:minLines="2" android:maxLines="2" android:ellipsize="end" android:layout_marginTop="6dp"/>
+        <TextView android:id="@+id/tvName" style="@style/TextAppearance.PartD.Section" android:layout_width="match_parent" android:layout_height="wrap_content"  android:gravity="center" android:minLines="2" android:maxLines="3" android:ellipsize="end" android:layout_marginTop="6dp"/>
         <TextView android:id="@+id/tvRequirement" style="@style/TextAppearance.PartD.Small" android:layout_width="match_parent" android:layout_height="wrap_content"  android:gravity="center" android:layout_marginTop="2dp"/>
         <TextView android:id="@+id/tvDescription" style="@style/TextAppearance.PartD.Small" android:layout_width="match_parent" android:layout_height="wrap_content"  android:visibility="gone"/>
-        <TextView android:id="@+id/tvStatus" style="@style/TextAppearance.PartD.Small" android:layout_width="match_parent" android:layout_height="wrap_content"  android:gravity="center" android:layout_marginTop="8dp" android:paddingVertical="4dp" android:background="@drawable/bg_tag"/>
-        <com.google.android.material.button.MaterialButton android:id="@+id/btnClaim" style="@style/Widget.PartD.Button" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:paddingHorizontal="4dp" android:layout_marginTop="4dp" android:text="@string/d_claim" app:backgroundTint="@color/coral" android:textColor="@color/on_coral"/>
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/progressAchievement" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="8dp" android:visibility="gone"
+            app:indicatorColor="?attr/mentor_teal" app:trackColor="?attr/mentor_surface_3"
+            app:trackThickness="4dp" app:trackCornerRadius="2dp"
+            app:trackStopIndicatorSize="0dp" app:indicatorTrackGapSize="0dp"/>
+        <TextView android:id="@+id/tvAchievementProgress" style="@style/TextAppearance.PartD.Small"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:gravity="center" android:visibility="gone"/>
+        <TextView android:id="@+id/tvStatus" style="@style/TextAppearance.PartD.Caption" android:layout_width="match_parent" android:layout_height="wrap_content"  android:gravity="center" android:layout_marginTop="8dp" android:paddingVertical="4dp" android:background="@drawable/bg_tag"/>
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnClaim" style="@style/Widget.PartD.Button" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:paddingHorizontal="4dp" android:layout_marginTop="4dp" android:text="@string/d_claim" app:backgroundTint="?attr/mentor_teal" android:textColor="?attr/mentor_on_teal"/>
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnUse" style="@style/Widget.PartD.Button.Ghost" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:paddingHorizontal="4dp" android:layout_marginTop="4dp" android:text="@string/d_avatar_use" android:visibility="gone"/>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

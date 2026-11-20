@@ -2,6 +2,7 @@ package com.aistudymentor.ui.chat
 
 import android.graphics.BitmapFactory
 import com.aistudymentor.utils.Pal
+import coil3.request.error
 import android.graphics.Color
 import android.graphics.Typeface
 import android.net.Uri
@@ -47,7 +48,8 @@ class MessageAdapter(
     private val onRetryClick: (messageLocalId: Long) -> Unit,
     private val onOpenSavedClick: () -> Unit = {},
     private val onOpenGameClick: () -> Unit = {},
-    private val onSuggestedClick: (prompt: String) -> Unit = {}
+    private val onSuggestedClick: (prompt: String) -> Unit = {},
+    private val onAttachmentClick: ((MessageEntity) -> Unit)? = null
 ) : ListAdapter<MessageEntity, RecyclerView.ViewHolder>(DiffCallback) {
 
     /** Bộ dựng Generative UI (Markwon riêng có LaTeX + bảng); tạo 1 lần từ context lúc bind đầu tiên. */
@@ -55,6 +57,24 @@ class MessageAdapter(
 
     /** (hộiThoạiId, thờiĐiểmTạo) ⇒ tin AI này vừa được nhận theo luồng (streaming) nên KHÔNG gõ chữ giả lần hai. */
     var wasStreamed: (conversationLocalId: Long, createdAt: Long) -> Boolean = { _, _ -> false }
+
+    // D/F33: bản đọc ledger riêng, không gắn XP dự kiến vào MessageEntity.
+    private var xpByMessageUid: Map<String, Long> = emptyMap()
+    private val xpPayload = Any()
+
+    /** Chỉ cập nhật nhãn XP để không chạy lại hiệu ứng nội dung hoặc làm mất vị trí đọc. */
+    fun submitXp(xp: Map<String, Long>) {
+        val next = xp.filterValues { it > 0 }.mapKeys { it.key.lowercase(Locale.ROOT) }
+        val previous = xpByMessageUid
+        if (previous == next) return
+        xpByMessageUid = next
+        currentList.forEachIndexed { index, item ->
+            val uid = item.uid.lowercase(Locale.ROOT)
+            if (item.sender == ChatRepositoryImpl.SENDER_AI && previous[uid] != next[uid]) {
+                notifyItemChanged(index, xpPayload)
+            }
+        }
+    }
 
     /** Tin nhắn đang chờ AI soạn "Giải thích thêm" (hiện hộp ở trạng thái đang soạn). */
     private val pendingExtraIds = mutableSetOf<Long>()
@@ -157,6 +177,14 @@ class MessageAdapter(
         }
     }
 
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int, payloads: MutableList<Any>) {
+        if (holder is AiMessageViewHolder && payloads.isNotEmpty() && payloads.all { it === xpPayload }) {
+            holder.bindXp(getItem(position))
+        } else {
+            super.onBindViewHolder(holder, position, payloads)
+        }
+    }
+
     override fun onViewRecycled(holder: RecyclerView.ViewHolder) {
         super.onViewRecycled(holder)
         // View tái sử dụng giữa lúc đang chạy hiệu ứng xuất hiện ⇒ trả về trạng thái hiển thị bình thường
@@ -169,6 +197,8 @@ class MessageAdapter(
         if (holder is AiMessageViewHolder) {
             holder.cancelTypewriter()
             holder.releaseGenUi()
+        } else if (holder is UserMessageViewHolder) {
+            holder.clearAttachment()
         }
     }
 
@@ -176,7 +206,10 @@ class MessageAdapter(
         private val binding: ItemMessageUserBinding
     ) : RecyclerView.ViewHolder(binding.root) {
 
+        fun clearAttachment() { binding.ivUserAttachment.load(null) }
+
         fun bind(item: MessageEntity) {
+            clearAttachment()
             val content = item.content
             maybePlayEnter(binding.root, item, fromRight = true)
 
@@ -187,7 +220,7 @@ class MessageAdapter(
                 binding.layoutUserBubble.isVisible = true
                 binding.layoutUserBubble.setBackgroundResource(R.drawable.bg_chat_bubble_user)
                 binding.tvUserContent.text = masked
-                binding.tvUserContent.setTextColor(Pal.ON_TEAL)
+                binding.tvUserContent.setTextColor(com.aistudymentor.utils.ThemeColors.getColor(binding.root.context, com.aistudymentor.R.color.on_teal))
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
                     binding.layoutUserBubble.setRenderEffect(
                         android.graphics.RenderEffect.createBlurEffect(
@@ -198,7 +231,7 @@ class MessageAdapter(
                     )
                 }
                 binding.layoutUserBubble.alpha = 0.85f
-                binding.tvUserContent.setShadowLayer(8f, 0f, 0f, Pal.ON_TEAL)
+                binding.tvUserContent.setShadowLayer(8f, 0f, 0f, com.aistudymentor.utils.ThemeColors.getColor(binding.root.context, com.aistudymentor.R.color.on_teal))
                 binding.cardUserImage.isVisible = false
                 binding.layoutPdfBadge.isVisible = false
                 binding.layoutUserMetaRow.isVisible = false
@@ -257,12 +290,17 @@ class MessageAdapter(
 
             if (isPendingOffline || isFailed) {
                 binding.layoutUserBubble.setBackgroundResource(R.drawable.bg_chat_bubble_user_pending)
-                binding.tvUserContent.setTextColor(Pal.INK)
+                binding.tvUserContent.setTextColor(com.aistudymentor.utils.ThemeColors.getColor(binding.root.context, com.aistudymentor.R.color.ink))
             } else {
                 binding.layoutUserBubble.setBackgroundResource(R.drawable.bg_chat_bubble_user)
-                binding.tvUserContent.setTextColor(Pal.ON_TEAL)
+                binding.tvUserContent.setTextColor(com.aistudymentor.utils.ThemeColors.getColor(binding.root.context, com.aistudymentor.R.color.on_teal))
             }
 
+            // D: dùng chung trình xem với Lịch sử/Ôn tập, truyền UID; không truyền đường dẫn tùy ý.
+            binding.cardUserImage.setOnClickListener { onAttachmentClick?.invoke(item) }
+            binding.layoutPdfBadge.setOnClickListener { onAttachmentClick?.invoke(item) }
+            binding.cardUserImage.contentDescription = binding.root.context.getString(R.string.d_attachment_open)
+            binding.layoutPdfBadge.contentDescription = binding.root.context.getString(R.string.d_attachment_open)
             // Hiển thị tệp đính kèm (ảnh JPG/PNG hoặc PDF)
             val attachmentPath = item.localAttachmentUri ?: item.imageUrl
             if (!attachmentPath.isNullOrBlank()) {
@@ -275,16 +313,13 @@ class MessageAdapter(
                 } else {
                     binding.layoutPdfBadge.isVisible = false
                     binding.cardUserImage.isVisible = true
-                    val file = File(attachmentPath)
-                    if (file.exists()) {
-                        val bmp = BitmapFactory.decodeFile(file.absolutePath)
-                        if (bmp != null) {
-                            binding.ivUserAttachment.setImageBitmap(bmp)
-                        } else {
-                            binding.ivUserAttachment.setImageURI(Uri.fromFile(file))
-                        }
-                    } else {
-                        binding.ivUserAttachment.setImageURI(Uri.parse(attachmentPath))
+                    // Giải mã thumbnail bằng Coil trên IO, có giới hạn; không tải Storage/HTTP.
+                    val local = item.localAttachmentUri?.takeIf {
+                        it.startsWith(File(binding.root.context.filesDir, "attachments").path + File.separator)
+                    }?.let(::File)
+                    binding.ivUserAttachment.load(local) {
+                        size(720)
+                        error(R.drawable.ic_chat_file)
                     }
                 }
             } else {
@@ -304,7 +339,7 @@ class MessageAdapter(
                 when (item.requestState) {
                     AppConstants.RequestState.RECEIVED -> Pal.SUN_STRONG
                     AppConstants.RequestState.FAILED -> Pal.BAD
-                    else -> Pal.INK_3
+                    else -> com.aistudymentor.utils.ThemeColors.getColor(binding.root.context, com.aistudymentor.R.color.ink_3)
                 }
             )
 
@@ -358,7 +393,7 @@ class MessageAdapter(
             com.aistudymentor.utils.AnswerMedia.pieces(text, media).forEachIndexed { i, piece ->
                 val view = when (piece) {
                     is com.aistudymentor.utils.AnswerMedia.Piece.Text -> TextView(ctx).apply {
-                        setTextColor(Pal.INK)
+                        setTextColor(com.aistudymentor.utils.ThemeColors.getColor(binding.root.context, com.aistudymentor.R.color.ink))
                         setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Body)
                         setLineSpacing(6 * density, 1f)
                         justify(this)
@@ -379,7 +414,7 @@ class MessageAdapter(
             is com.aistudymentor.utils.AnswerMedia.Media.Diagram -> renderer().diagramView(ctx, item.code)
             is com.aistudymentor.utils.AnswerMedia.Media.Code -> AnswerTextStyle.codeCard(ctx, item)
             is com.aistudymentor.utils.AnswerMedia.Media.Table -> TextView(ctx).apply {
-                setTextColor(Pal.INK)
+                setTextColor(com.aistudymentor.utils.ThemeColors.getColor(binding.root.context, com.aistudymentor.R.color.ink))
                 setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Body)
                 markwon.setMarkdown(this, com.aistudymentor.utils.MathText.toReadable(item.markdown))
             }
@@ -421,13 +456,13 @@ class MessageAdapter(
             val source = "Nguồn: " + (if (credit.isBlank()) "" else "$credit · ") + "Wikimedia Commons"
             val captionView = TextView(ctx).apply {
                 setTextAppearance(com.aistudymentor.R.style.TextAppearance_App_Chat_Small)
-                setTextColor(Pal.INK)
+                setTextColor(com.aistudymentor.utils.ThemeColors.getColor(binding.root.context, com.aistudymentor.R.color.ink))
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                     topMargin = (6 * density).toInt()
                 }
                 text = android.text.SpannableStringBuilder("$caption\n$source").apply {
                     setSpan(android.text.style.StyleSpan(Typeface.BOLD), 0, caption.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                    setSpan(android.text.style.ForegroundColorSpan(Pal.INK_2), caption.length, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    setSpan(android.text.style.ForegroundColorSpan(com.aistudymentor.utils.ThemeColors.getColor(binding.root.context, com.aistudymentor.R.color.ink_2)), caption.length, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     setSpan(android.text.style.RelativeSizeSpan(0.88f), caption.length, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 }
                 if (photo.page.isNotBlank()) setOnClickListener { v ->
@@ -457,8 +492,18 @@ class MessageAdapter(
             renderer.render(binding.layoutGenUi, response) { onSuggestedClick(it) }
         }
 
+        fun bindXp(item: MessageEntity) {
+            val amount = xpByMessageUid[item.uid.lowercase(Locale.ROOT)] ?: 0L
+            binding.layoutAiXpBadge.isVisible = amount > 0
+            binding.tvAiXpBadge.text = if (amount > 0)
+                binding.root.context.getString(R.string.d_chat_xp_badge, amount) else ""
+            binding.tvAiXpBadge.contentDescription = if (amount > 0)
+                binding.root.context.getString(R.string.d_chat_xp_received_description, amount) else null
+        }
+
         fun bind(item: MessageEntity) {
             cancelTypewriter()
+            bindXp(item)
             // Tin AI đã hiện sống trong thẻ streaming ⇒ item chính thức xuất hiện LIỀN MẠCH, KHÔNG trượt lại
             // (nếu không sẽ trông như "load lại màn hình rồi hiển thị lại"). Tin chào hỏi/ảnh (không stream) vẫn trượt 1 lần.
             if (!wasStreamed(item.conversationLocalId, item.createdAt)) {
@@ -477,8 +522,7 @@ class MessageAdapter(
                 ?.let { com.aistudymentor.usecase.chat.genui.GenUiSchemaValidator.validate(it) }
 
             binding.tvAiSubjectTag.text = displaySubjectName(parsed.subject)
-            // Trả lời chào hỏi tại chỗ (chủ đề "Trò chuyện") không cộng XP ⇒ ẩn huy hiệu +XP.
-            (binding.tvAiXpBadge.parent as? android.view.View)?.isVisible = parsed.summary != "Trò chuyện"
+            // Huy hiệu chỉ theo ledger ở bindXp(); không suy diễn XP từ chủ đề/nội dung câu trả lời.
             binding.tvAiDifficultyTag.text = "Độ khó: ${displayDifficultyName(parsed.difficulty)}"
             // Dễ xanh · Trung bình vàng · Khó đỏ
             DifficultyStyle.paletteFor(parsed.difficulty).let { palette ->
@@ -551,7 +595,7 @@ class MessageAdapter(
                 binding.layoutBtnBookmark.setBackgroundResource(R.drawable.bg_chat_action_btn_on)
             } else {
                 binding.btnMsgBookmark.text = "Lưu"
-                binding.btnMsgBookmark.setTextColor(Pal.INK_2)
+                binding.btnMsgBookmark.setTextColor(com.aistudymentor.utils.ThemeColors.getColor(binding.root.context, com.aistudymentor.R.color.ink_2))
                 binding.ivMsgBookmark.setImageResource(R.drawable.ic_chat_bookmark)
                 binding.layoutBtnBookmark.setBackgroundResource(R.drawable.bg_chat_action_btn)
             }

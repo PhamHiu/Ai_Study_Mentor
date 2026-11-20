@@ -40,6 +40,30 @@ class SecureStorage @Inject constructor(@ApplicationContext context: Context) {
     }
 
     /**
+     * D/F35: lưu preference và đợi ghi đĩa để báo lỗi chính xác trước khi đổi theme.
+     * Caller Repository phải chạy trên Dispatchers.IO, không gọi từ UI/main thread.
+     */
+    fun putStringCommitted(key: String, value: String): Boolean {
+        val cipher = Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, getOrCreateKey()) }
+        val encrypted = cipher.iv + cipher.doFinal(value.toByteArray(Charsets.UTF_8))
+        val previous = prefs.getString(key, null)
+        fun restorePrevious() {
+            val editor = prefs.edit()
+            if (previous == null) editor.remove(key) else editor.putString(key, previous)
+            editor.commit()
+        }
+        val committed = try {
+            prefs.edit().putString(key, Base64.encodeToString(encrypted, Base64.NO_WRAP)).commit()
+        } catch (error: Exception) {
+            restorePrevious()
+            throw error
+        }
+        // SharedPreferences thay RAM trước khi ghi đĩa; trả lỗi thì khôi phục cả giá trị trong RAM.
+        if (!committed) restorePrevious()
+        return committed
+    }
+
+    /**
      * Đọc và giải mã giá trị theo [key].
      * @return chuỗi gốc, hoặc `null` nếu chưa có / không giải mã được (vd khóa Keystore bị xóa
      *   khi người dùng đổi khóa màn hình) — khi đó coi như chưa từng lưu.

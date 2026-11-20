@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Home · Lịch sử · Game · Tiến độ · Hồ sơ — id trùng id destination trong nav_main.xml -->
+<!-- Prototype: Home · Lịch sử · Hỏi AI · Game · Tiến độ; Hồ sơ mở từ avatar Home. -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:id="@+id/homeFragment" android:icon="@drawable/ic_nav_home" android:title="@string/nav_home" />
     <item android:id="@+id/historyFragment" android:icon="@drawable/ic_nav_history" android:title="@string/nav_history" />
+    <item android:id="@+id/chatFragment" android:icon="@drawable/ic_spark" android:title="@string/nav_chat" />
     <item android:id="@+id/gameListFragment" android:icon="@drawable/ic_nav_game" android:title="@string/nav_game" />
     <item android:id="@+id/progressFragment" android:icon="@drawable/ic_nav_progress" android:title="@string/nav_progress" />
-    <item android:id="@+id/profileFragment" android:icon="@drawable/ic_nav_profile" android:title="@string/nav_profile" />
 </menu>

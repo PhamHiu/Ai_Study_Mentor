@@ -58,8 +58,8 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="5dp"
                 android:max="100"
-                app:indicatorColor="@color/game_teal"
-                app:trackColor="@color/game_surface_2"
+                app:indicatorColor="?attr/mentor_teal"
+                app:trackColor="?attr/mentor_surface_2"
                 app:trackCornerRadius="3dp"
                 app:trackThickness="6dp" />
         </LinearLayout>
@@ -249,9 +249,9 @@
                         android:layout_width="match_parent"
                         android:layout_height="56dp"
                         android:layout_marginTop="10dp"
-                        android:backgroundTint="@color/game_teal"
+                        android:backgroundTint="?attr/mentor_teal"
                         android:text="@string/quiz_check_answer"
-                        android:textColor="@color/game_on_teal" />
+                        android:textColor="?attr/mentor_on_teal" />
                 </LinearLayout>
 
                 <!-- Phản hồi ngay: đúng / sai + giải thích -->
@@ -322,8 +322,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="56dp"
                     android:layout_marginTop="12dp"
-                    android:backgroundTint="@color/game_teal"
-                    android:textColor="@color/game_on_teal" />
+                    android:backgroundTint="?attr/mentor_teal"
+                    android:textColor="?attr/mentor_on_teal" />
 
                 <TextView
                     android:id="@+id/tvNote"
@@ -384,8 +384,8 @@
             android:layout_height="52dp"
             android:layout_marginStart="8dp"
             android:layout_weight="1"
-            android:backgroundTint="@color/game_teal"
+            android:backgroundTint="?attr/mentor_teal"
             android:text="@string/quiz_submit"
-            android:textColor="@color/game_on_teal" />
+            android:textColor="?attr/mentor_on_teal" />
     </LinearLayout>
 </LinearLayout>
