@@ -20,6 +20,11 @@ public class MentorDbContext(DbContextOptions<MentorDbContext> options) : DbCont
     public DbSet<QuizAttempt> QuizAttempts => Set<QuizAttempt>();
     public DbSet<QuizAnswer> QuizAnswers => Set<QuizAnswer>();
 
+    // ── XP + Reward ──
+    public DbSet<XpLedger> XpLedger => Set<XpLedger>();
+    public DbSet<LevelReward> LevelRewards => Set<LevelReward>();
+    public DbSet<UserLevelReward> UserLevelRewards => Set<UserLevelReward>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -150,6 +155,41 @@ public class MentorDbContext(DbContextOptions<MentorDbContext> options) : DbCont
             e.HasOne<Question>().WithMany().HasForeignKey(x => x.QuestionId).OnDelete(DeleteBehavior.Cascade);
             e.Property(x => x.PointsEarned).HasPrecision(5, 2);
             e.Property(x => x.NeedRemember).HasDefaultValue(false);
+        });
+
+        // ── XP + Reward (10_Co_So_Du_Lieu.md Mục 2, bảng 10–12) ──
+        modelBuilder.Entity<XpLedger>(e =>
+        {
+            e.ToTable("xp_ledger");
+            e.HasKey(x => x.Id);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(x => x.SourceType).HasMaxLength(20);
+            e.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
+            e.ConfigureSyncColumns();
+            e.HasIndex(x => new { x.UserId, x.SyncSeq });
+        });
+
+        modelBuilder.Entity<LevelReward>(e =>
+        {
+            e.ToTable("level_rewards");
+            e.HasKey(x => x.RewardId);
+            e.Property(x => x.RewardName).HasMaxLength(100);
+            e.Property(x => x.RewardType).HasMaxLength(50);
+            e.Property(x => x.RewardValue).HasMaxLength(255);
+            e.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
+        });
+
+        modelBuilder.Entity<UserLevelReward>(e =>
+        {
+            e.ToTable("user_level_rewards");
+            e.HasKey(x => x.Id);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            // Reward đang có người nhận thì không xóa được khỏi danh mục
+            e.HasOne<LevelReward>().WithMany().HasForeignKey(x => x.RewardId).OnDelete(DeleteBehavior.Restrict);
+            e.Property(x => x.Status).HasMaxLength(20).HasDefaultValue("unclaimed");
+            e.ConfigureSyncColumns();
+            e.HasIndex(x => new { x.UserId, x.RewardId }).IsUnique();
+            e.HasIndex(x => new { x.UserId, x.SyncSeq });
         });
     }
 }
