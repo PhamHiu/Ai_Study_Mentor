@@ -92,7 +92,6 @@ class AiGateway @Inject constructor(
                             "DeepSeek thất bại (code=${primaryRes.code}, http=${primaryRes.httpStatus}): ${primaryRes.message} -> Tự động chuyển sang OpenAI (ChatGPT)"
                         )
                         onFailedAttempt?.invoke(deepSeekProvider.providerName, primaryModel, primaryRes.message)
-                        onRestart?.invoke()
                         lastError = primaryRes
                     }
                 }
@@ -104,6 +103,9 @@ class AiGateway @Inject constructor(
                 onFailedAttempt?.invoke(deepSeekProvider.providerName, primaryModel, errMsg)
                 lastError = AppResult.Error(AppConstants.ErrorCode.AI_UNAVAILABLE, errMsg)
             }
+            // Lượt này thất bại (lỗi API, sai cấu trúc hoặc đứt mạng giữa chừng) ⇒ xóa chữ dở dang đã stream
+            // trước khi thử lượt sau, để câu trả lời mới không nối tiếp vào phần cũ.
+            onRestart?.invoke()
           }
         }
 
