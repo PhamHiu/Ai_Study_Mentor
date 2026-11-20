@@ -414,9 +414,9 @@ UseCase ─► IAiRepository.ask() · extractText() · improve() · generateQues
 | # | Quy tắc |
 |---|---|
 | G1 | Chỉ `AiRepositoryImpl` dùng `AiGateway`; ViewModel, UseCase và Repository khác **không** gọi provider trực tiếp |
-| G2 | `integration/ai` dùng `OkHttpClient` **riêng**, không gắn `AuthInterceptor` ⇒ không gửi token Supabase cho Google / OpenAI |
+| G2 | `integration/ai` dùng `OkHttpClient` **riêng**, không gắn `AuthInterceptor` ⇒ không gửi token Supabase cho nhà cung cấp AI |
 | G3 | AI phải trả JSON đúng cấu trúc (`AiAnswerDto`, `AiQuestionDto`); sai cấu trúc ⇒ coi là lỗi, thử nhà cung cấp kế tiếp |
-| G4 | Khóa AI, model, prompt, quota đọc từ `app_settings` **mỗi lần gọi** ⇒ Admin đổi trên Web Admin, app áp dụng từ lần đồng bộ kế, không cần phát hành lại |
+| G4 | Provider, URL, model, khóa AI (`ai.<vị trí>_*`), prompt, quota đọc từ `app_settings` **mỗi lần gọi**; URL **không** ghi cứng trong code ⇒ Admin đổi trên Web Admin, app áp dụng từ lần đồng bộ kế, không cần phát hành lại |
 | G5 | Chưa tải được cấu hình ⇒ dùng `AppConstants.Defaults` và prompt mặc định trong `AiPrompts`; riêng bản **debug** được đọc khóa AI từ `local.properties` để chạy khi chưa có server |
 | G6 | Ảnh / PDF gửi thẳng cho AI từ tệp trong máy, không cần upload trước |
 | G7 | Offline không gọi AI: câu hỏi giữ `RECEIVED`, `SyncWorker` gọi `GetAiAnswerUseCase` khi có mạng |
@@ -787,7 +787,7 @@ danh mục; cần phân biệt chưa tải với danh mục rỗng có chủ đ�
 | Giới hạn request | `quota.chat_per_day` · `quota.game_per_day` | 30 · 10 |
 | Game | `game.max_questions` · `game.exam_minutes_per_question` | 20 · 1 |
 | XP | `xp.level_thresholds` · `xp.stage_reward` | Lv2 = 100, Lv3 = 250, Lv4 = 500, Lv5 = 1000, sau đó ×2 · 20 / 40 / 60 / 50 |
-| AI | `ai.primary_model` · `ai.fallback_model` · `ai.deepseek_api_key` · `ai.openai_api_key` · `ai.image_api_key` | Model chính `deepseek-v4.1-flash`, dự phòng `vgpt/gpt-6.1-sol`; khóa chốt ngày triển khai |
+| AI (3 vị trí `primary` · `fallback` · `image`, mỗi vị trí 4 khóa) | `ai.primary_provider` · `ai.primary_base_url` · `ai.primary_model` · `ai.primary_api_key` · `ai.fallback_provider` · `ai.fallback_base_url` · `ai.fallback_model` · `ai.fallback_api_key` · `ai.image_provider` · `ai.image_base_url` · `ai.image_model` · `ai.image_api_key` | Chính `deepseek` / `https://api.vilao.ai/v1` / `deepseek-v4.1-flash`; dự phòng `vilao` / `https://api.vilao.ai/v1` / `vgpt/gpt-6.1-sol`; khóa chốt ngày triển khai. Provider phải tương thích chuẩn OpenAI; `ai_usage_logs.provider` ghi giá trị `_provider` của vị trí đã trả lời |
 | Prompt | `prompt.chat` · `prompt.chat.step` · `prompt.chat.detail` · `prompt.chat.concise` · `prompt.image_extract` · `prompt.improve` · `prompt.questions` · `prompt.insight` | Bản mặc định trong `AiPrompts` / `ChatStylePrompts` (`prompt.chat.*` theo phong cách Từng bước / Chi tiết / Ngắn gọn; chưa có thì dùng `prompt.chat`) |
 | Chặn nội dung (F45) | `abuse.blocked_keywords` | Danh sách rỗng |
 
@@ -845,7 +845,7 @@ fun provideDatabase(@ApplicationContext context: Context, secureStorage: SecureS
 
 ### 6.4 Áp dụng dữ liệu tải về — không ghi đè dữ liệu chưa backup
 
-Handler áp dụng theo `uid` + `rowVersion`: còn dòng Outbox ⇒ giữ bản máy · `deleted = true` ⇒ xóa thắng sửa · **không** dùng `OnConflictStrategy.REPLACE` cho bảng cha · mỗi trang 1 transaction rồi mới lưu con trỏ. ⚠️ Bảng các trường hợp và lưu ý: **`11_Dong_Bo_Du_Lieu.md`** Mục 3.1, 3.7, 3.10.
+Handler áp dụng theo `uid` + `rowVersion`: còn dòng Outbox ⇒ giữ bản máy · `deleted = true` ⇒ xóa thắng sửa · **không** dùng `OnConflictStrategy.REPLACE` cho bảng cha · mỗi trang 1 transaction rồi mới lưu con trỏ · `last_sync_at` cũ hơn `TOMBSTONE_DAYS` ⇒ tải lại toàn bộ + đối chiếu. ⚠️ Bảng các trường hợp và lưu ý: **`11_Dong_Bo_Du_Lieu.md`** Mục 3.1, 3.7, 3.10.
 
 ### 6.5 Mẫu code Entity
 
@@ -1090,7 +1090,7 @@ ChatFragment ──btnSend──► ChatViewModel.send(text, fileUri?)
        ⇒ tin nhắn chờ, câu trả lời AI tự hiện ra khi Room thay đổi
 ```
 
-Câu đầu kèm ảnh/PDF soạn lúc offline mà `SyncWorker` phát hiện trùng (`duplicate_of_local_id != null`) ⇒ khi mở `ChatFragment`, hiện ngay `DuplicateQuestionDialog`: "Mở hội thoại cũ" thì xóa bản nháp cục bộ; "Tiếp tục" thì xóa cờ trùng và gọi `getAiAnswerUseCase`.
+Câu đầu kèm ảnh/PDF soạn lúc offline mà `SyncWorker` phát hiện trùng (`duplicate_of_local_id != null`) ⇒ khi mở `ChatFragment`, hiện ngay `DuplicateQuestionDialog`: "Mở hội thoại cũ" thì xóa bản nháp (như mọi thao tác xóa: xóa Room + tombstone Outbox, `11` Mục 3.7); "Tiếp tục" thì xóa cờ trùng và gọi `getAiAnswerUseCase`.
 
 ### 9.3 Làm bài và đồng bộ (F21–F27)
 
@@ -1665,7 +1665,8 @@ object AppConstants {
                        const val GAME = "game"; const val PRACTICE = "practice"; const val INSIGHT = "insight" }
     object Xp       { const val CHAT = 5; const val PRACTICE_PER_CORRECT = 5; const val REVIEW = 2; const val RETAKE = 2 }
     object Defaults { const val CHAT_PER_DAY = 30; const val GAME_PER_DAY = 10; const val MAX_QUESTIONS = 20 }   // dùng khi chưa tải được cấu hình
-    object Sync     { const val MAX_RETRY = 5; const val PUSH_BATCH = 100; const val PULL_LIMIT = 200 }
+    object Sync     { const val MAX_RETRY = 5; const val PUSH_BATCH = 100; const val PULL_LIMIT = 200
+                      const val TOMBSTONE_DAYS = 30 }   // = server: dấu xóa giữ 30 ngày; quá hạn ⇒ tải lại toàn bộ + đối chiếu (11, Mục 3.7)
     object NavArgs { const val CONVERSATION_LOCAL_ID = "conversationLocalId"; const val GAME_ID = "gameId"; const val QUIZ_ID = "quizId"; const val ATTEMPT_LOCAL_ID = "attemptLocalId" }
 }
 ```
@@ -1829,7 +1830,7 @@ Giai đoạn 1 chỉ làm app (chưa cần server), chia 4 người — chi ti�
 | `00_System_Overview.md` | Sơ đồ và bảng điểm nối: thêm App → DeepSeek/ChatGPT, App → Storage; (A) chỉ còn cấu hình + backup; bỏ câu "Android không bao giờ gọi thẳng AI"; luồng 7.1, 7.2, 7.4 |
 | `07_De_Xuat_Bang_Room_Android.md` | 17 bảng theo Mục 6 (16 bảng server + `outbox`): R3/R4/R11 mới, `uid` thay `server_id`, `row_version`, Outbox mới (`entity`, `entity_uid`, `queued_version`), 7 bảng mới |
 | `ERD_UML/` (ngoài `class_diagram_2_drawio.mmd` đã sửa) | `class_diagram_2.puml`, `class_diagram_2_mermaid.md` chép lại theo bản `.mmd`; `00_README.md` (luật 6, 9); sequence / activity 04, 05, 06, 08, 10–12 còn vẽ server gọi AI, chấm lại, `POST /sync` cũ |
-| `base/AI_Study_Mentor_SDD.md` + `ERD_UML/` | Ghi quyết định mới (đề xuất mã **OD-18**) thay cho "không lưu secret AI trên client", "mọi lệnh AI qua AI Gateway của backend" và "server chấm xác minh" (OD-14); sửa Mục 2.1, 3.1–3.6 và sơ đồ 04, 05, 06, 08, 10–12. `ERD_UML/01_erd.puml`: bảng đồng bộ thêm `uid`, `row_version`, `sync_seq`, `is_deleted`; bỏ `sync_requests`, thêm `sync_logs` |
+| `base/AI_Study_Mentor_SDD.md` + `ERD_UML/` | Ghi quyết định mới (đề xuất mã **OD-18**) thay cho "không lưu secret AI trên client", "mọi lệnh AI qua AI Gateway của backend" và "server chấm xác minh" (OD-14); sửa Mục 2.1, 3.1–3.6 và sơ đồ 04, 05, 06, 08, 10–12. `ERD_UML/01_erd.puml`: bảng đồng bộ thêm `uid`, `row_version`, `sync_seq`, `is_deleted`, `deleted_at`; bỏ `sync_requests`, thêm `sync_logs` |
 
 | # | Điểm cần chốt | Đề xuất |
 |---|---|---|

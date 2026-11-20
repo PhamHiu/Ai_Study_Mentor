@@ -4,7 +4,7 @@
 |---|---|
 | **Dùng khi** | Làm bất kỳ phần nào ghi / sửa / xóa dữ liệu cần backup, hoặc phần đồng bộ: Outbox, `SyncWorker`, `SyncRepositoryImpl`, `*SyncHandler` (app + server), `SyncService`, trạng thái đồng bộ, bảo mật API đồng bộ |
 | **Phạm vi** | App Android (Room, WorkManager) + Server (ASP.NET Core, PostgreSQL Supabase) |
-| **Giữ nguyên** | 5 endpoint · bảng / cột / index / migration (Room + PostgreSQL) · tên và field DTO |
+| **Giữ nguyên** | 5 endpoint · bảng / cột / index / migration (Room + PostgreSQL) · tên và field DTO. Ngoại lệ đã duyệt (chỉ server, app không đổi): cột `deleted_at` ở các bảng đồng bộ (3.7) · bảng `ai_models` + cột `ai_usage_logs.model_id` (`10` Mục 2) |
 | **Trạng thái** | ⚠️ **QUAN TRỌNG** — đã duyệt, là tài liệu gốc cho mọi việc đồng bộ |
 
 ---
@@ -48,7 +48,7 @@ Thao tác ──► Room (bản CHÍNH) + 1 dòng outbox ──► UI đọc Roo
 - **10 loại dữ liệu** (`entity`), đi theo thứ tự **cha → con** cả khi push lẫn pull:
   `profile → conversation → message → game → attempt → xp → ai_usage → user_reward → notification → feedback`.
 - Gói đi kèm cha: `conversation` + `conversation_summary` · `game` + `quizzes` + `questions` · `attempt` + `quiz_answers`.
-- **Field server sở hữu** (app gửi lên thì server bỏ qua): `users.email, role, status, total_xp` · `feedback.status, admin_note` · mọi field `notifications` trừ `is_read` · `ai_usage_logs.cost_usd`.
+- **Field server sở hữu** (app gửi lên thì server bỏ qua): `users.email, role, status, total_xp` · `feedback.status, admin_note` · mọi field `notifications` trừ `is_read` · `ai_usage_logs.cost_usd`, `model_id` (server tra `provider` + `model` trong bảng `ai_models`).
 
 ### 2.2 Định danh và đánh dấu thay đổi
 
@@ -59,6 +59,7 @@ Thao tác ──► Room (bản CHÍNH) + 1 dòng outbox ──► UI đọc Roo
 | `row_version` | App + Server | Số phiên bản của bản ghi sửa được (`users`, `conversations`, `messages`, `quiz_attempts`, `user_level_rewards`, `notifications`). Bảng chỉ thêm luôn gửi `1` |
 | `sync_seq` | Server | Số thứ tự toàn cục, **trigger** gán mỗi lần INSERT / UPDATE. Pull đọc theo con trỏ `after` |
 | `is_deleted` | Server | Xóa mềm. App xóa thật khi pull nhận `deleted = true` |
+| `deleted_at` | Server | Thời điểm xóa mềm (NULL = chưa xóa). Chỉ dùng cho `SyncPurgeJob` (3.7); không có trong DTO, không có ở Room |
 
 - Bảng con đi kèm cha (`conversation_summary`, `quiz_answers`) không có cột đồng bộ riêng. `quizzes`, `questions` chỉ cần `uid` (đi trong gói `game`, không sửa sau khi tạo).
 
@@ -90,10 +91,11 @@ Thao tác ──► Room (bản CHÍNH) + 1 dòng outbox ──► UI đọc Roo
 
 ### 2.4 Bảng và cơ chế ở server
 
-- Mỗi bảng đồng bộ có thêm 4 cột `uid UNIQUE`, `row_version`, `sync_seq`, `is_deleted` + chỉ mục `(user_id, sync_seq)`.
+- Mỗi bảng đồng bộ có thêm 5 cột `uid UNIQUE`, `row_version`, `sync_seq`, `is_deleted`, `deleted_at` + chỉ mục `(user_id, sync_seq)`.
 - `Scripts/03_sync_seq.sql`: sequence `sync_seq` + trigger `BEFORE INSERT OR UPDATE ⇒ NEW.sync_seq := nextval('sync_seq')`. Code C# không tự gán.
 - **Khóa theo user:** mọi lệnh ghi vào dữ liệu của 1 user (push, Admin sửa phản hồi, gửi thông báo) chạy qua `unitOfWork.ExecuteForUserAsync(userId, action)` = transaction + `pg_advisory_xact_lock(userId)`. Lý do: `sync_seq` cấp lúc **ghi**, không phải lúc commit; 2 transaction của cùng user chạy song song thì bản lấy seq nhỏ có thể commit sau ⇒ app đã pull qua seq lớn hơn và bỏ sót mãi. Khóa theo user ⇒ ghi lần lượt, `sync_seq` tăng đúng thứ tự commit. Admin gửi thông báo cho nhiều user ⇒ mỗi user 1 transaction ngắn, không khóa nhiều user cùng lúc.
 - **Bảng `sync_logs`** — nhật ký push, chỉ để Admin xem (không chặn trùng): `user_id`, `item_count`, `applied_count`, `ignored_count`, `retry_count`, `rejected_count`, `errors` (jsonb: mục `RETRY` / `REJECTED` kèm `errorCode`), `http_status`, `duration_ms`, `created_at`. Ghi 1 dòng / request trong transaction riêng; giữ 30 ngày (`SyncLogCleanupJob`).
+- **Dọn dấu xóa:** `SyncPurgeJob` (Hangfire, mỗi ngày) xóa thật bản ghi có `deleted_at` cũ hơn **30 ngày** (`TOMBSTONE_DAYS`), chi tiết ở 3.7.
 
 ### 2.5 WorkManager — `SyncScheduler` và `SyncWorker`
 
@@ -116,7 +118,7 @@ WorkManager.enqueueUniqueWork("sync", ExistingWorkPolicy.APPEND_OR_REPLACE, requ
 | 2. FCM | `PUT /me/fcm-token` nếu có token chờ |
 | 3. Hỏi AI | Mỗi tin nhắn `RECEIVED` ⇒ gọi AI trực tiếp (đặt trước push để câu trả lời được backup ngay lượt này). Chưa có khóa AI (chưa tải được cấu hình) ⇒ giữ `RECEIVED`. Câu đầu kèm ảnh / PDF chưa kiểm tra trùng ⇒ kiểm tra trước; trùng ⇒ lưu `duplicate_of_local_id`, dừng hội thoại đó (popup hiện khi user mở) |
 | 4. Push | Tin nhắn có tệp mà chưa có `image_url` ⇒ upload Storage `<authUid>/<uid>.<đuôi>` (`upsert = true`), lỗi ⇒ để dòng đó `PENDING` ⇒ lấy ≤ 100 dòng `PENDING` theo thứ tự cha → con rồi `created_at` ⇒ `SYNCING` ⇒ `handler.loadChange(uid)` dựng snapshot (không còn bản ghi ⇒ gửi xóa, xem 3.7) ⇒ `POST /sync/push` ⇒ xử lý kết quả từng mục; lặp tới khi hết `PENDING` hoặc chỉ còn mục `RETRY` |
-| 5. Pull | Từng loại cha → con, **bỏ qua** loại có `latestSeq ≤ pull_cursor` ⇒ `GET /sync/pull` ⇒ áp dụng cả trang trong 1 transaction ⇒ lưu con trỏ |
+| 5. Pull | `last_sync_at` cũ hơn `TOMBSTONE_DAYS` ⇒ **tải lại toàn bộ + đối chiếu** (3.7). Còn lại: từng loại cha → con, **bỏ qua** loại có `latestSeq ≤ pull_cursor` ⇒ `GET /sync/pull` ⇒ áp dụng cả trang trong 1 transaction ⇒ lưu con trỏ |
 | 6. Kết thúc | Lưu `last_sync_at`, `last_sync_error` ⇒ `Result.success()` hoặc `Result.retry()` (backoff) |
 
 ### 2.6 Khung API đồng bộ
@@ -230,9 +232,13 @@ Thêm loại dữ liệu mới = thêm 1 handler mỗi bên + 1 dòng đăng ký
 | `entity` | Field | Server ghi |
 |---|---|---|
 | `notification` | `isRead` | `stored OR sent` |
-| `user_reward` | `status`, `claimedAt` | Bậc cao hơn (`LOCKED < UNLOCKED < CLAIMED`); `claimedAt` lấy bản có giá trị |
+| `user_reward` | `status`, `claimedAt` | Bậc cao hơn (`unclaimed < claimed`, giá trị `AppConstants.RewardStatus` của app); `claimedAt` lấy bản có giá trị |
 
-**Kiểm tra:** B sửa 5 lần offline, A sửa 1 lần và lên trước ⇒ A thắng · A đọc thông báo, B chưa đọc nhưng version cao hơn ⇒ server vẫn `isRead = true`.
+**Cùng 1 reward, 2 `uid`** (A và B cùng lên cấp khi offline, mỗi máy tạo 1 dòng `user_level_rewards` với `uid` riêng; cả Room lẫn server UNIQUE theo reward):
+- Server: không thấy `uid` ⇒ tìm theo (`user_id`, `rewardId`) ⇒ có dòng khác `uid` ⇒ gộp D3 vào dòng đó, `row_version = max`, trả `APPLIED` (không tạo dòng mới).
+- App, khi pull `user_reward`: khớp theo `rewardId`; máy đang giữ `uid` khác ⇒ thay bằng `uid` server, gộp D3 với bản máy, xóa dòng Outbox của `uid` cũ (nếu bản máy cao hơn thì enqueue lại theo `uid` mới).
+
+**Kiểm tra:** B sửa 5 lần offline, A sửa 1 lần và lên trước ⇒ A thắng · A đọc thông báo, B chưa đọc nhưng version cao hơn ⇒ server vẫn `isRead = true` · A, B cùng mở reward 1 khi offline ⇒ server 1 dòng, sau 1 lượt pull cả 2 máy cùng `uid`.
 
 ### 3.3 Offline Support — dùng được khi mất mạng
 
@@ -312,21 +318,33 @@ Thêm loại dữ liệu mới = thêm 1 handler mỗi bên + 1 dòng đăng ký
 | Trên server | Làm gì | Trả |
 |---|---|---|
 | Chưa có `uid` (bản nháp chưa từng backup) | Không tạo | `IGNORED` |
-| Có, chưa xóa | `is_deleted = true`, `row_version = max(đang lưu, gửi lên)`, **xóa mềm luôn bản ghi con** đồng bộ riêng (vd `messages` của `conversation`) | `APPLIED` |
+| Có, chưa xóa | `is_deleted = true`, `deleted_at = now()`, `row_version = max(đang lưu, gửi lên)`, **xóa mềm luôn bản ghi con** đồng bộ riêng (vd `messages` của `conversation`) | `APPLIED` |
 | Đã xóa | — | `IGNORED` |
 
+- Áp dụng cho **mọi** thao tác xóa (hội thoại kể cả bản nháp, game…): app luôn đi theo bước 1–2 ở trên, không xóa thẳng Room mà bỏ qua Outbox.
 - Bản ghi đã `is_deleted` nhận bản **sửa** ⇒ `IGNORED` + chạm (D1) ⇒ máy gửi pull về và xóa theo.
 - Admin xóa thông báo ⇒ xóa mềm qua `ExecuteForUserAsync`, không xóa cứng.
-- **Giữ dấu xóa vĩnh viễn** ở MVP (dòng nhỏ, không phải xử lý máy lâu không đồng bộ).
 
-**Kiểm tra:** xóa hội thoại ở A ⇒ server `is_deleted` cả hội thoại lẫn tin nhắn; B pull thì mất hội thoại; máy mới đăng nhập không thấy.
+**Dọn dấu xóa — `SyncPurgeJob`** (server, Hangfire, mỗi ngày):
+- Xóa thật các dòng `is_deleted = true AND deleted_at < now() - TOMBSTONE_DAYS` (**30 ngày**), kèm bảng con không có cột đồng bộ riêng (`conversation_summary`, `quizzes`, `questions`, `quiz_answers`).
+- Đây là thao tác hệ thống, không phải dữ liệu mới của user ⇒ không cần `ExecuteForUserAsync`, không cấp `sync_seq`.
+- `TOMBSTONE_DAYS = 30` là hằng số **giống nhau ở 2 bên** (`AppConstants` server + app).
+
+**Máy không đồng bộ quá `TOMBSTONE_DAYS` — tải lại toàn bộ + đối chiếu** (app, bước 5 của `SyncWorker`):
+- **Vấn đề:** dấu xóa đã bị dọn ⇒ máy offline lâu không bao giờ pull được `deleted = true` ⇒ bản ghi đã xóa ở máy khác vẫn còn trên máy này.
+- **Điều kiện:** `last_sync_at` cũ hơn `TOMBSTONE_DAYS` (hoặc chưa có `last_sync_at` nhưng đã có `pull_cursor`).
+- **Cách làm:** đưa mọi `pull_cursor` về `0` ⇒ pull đủ từng loại (áp dụng như 3.1) và gom các `uid` server trả về ⇒ pull xong **trọn** 1 loại thì xóa ở máy các bản ghi của loại đó **không có trong danh sách** và **không còn dòng Outbox** ⇒ lưu `last_sync_at` khi xong cả lượt.
+- **Chỉ đối chiếu loại có thể bị xóa:** `conversation`, `message`, `game`, `attempt`, `notification`. Bỏ qua `profile`, `user_reward` và loại chỉ thêm (`xp`, `ai_usage`, `feedback`); riêng `ai_usage` server chỉ trả 2 ngày gần nhất nên đối chiếu sẽ xóa nhầm.
+- Lượt bị ngắt giữa chừng ⇒ chưa lưu `last_sync_at` ⇒ lượt sau làm lại từ đầu, không sai.
+
+**Kiểm tra:** xóa hội thoại ở A ⇒ server `is_deleted` cả hội thoại lẫn tin nhắn; B pull thì mất hội thoại; máy mới đăng nhập không thấy · đặt `deleted_at` lùi 31 ngày ⇒ job xóa thật dòng đó · máy C offline > 30 ngày còn hội thoại đã bị xóa ⇒ đồng bộ lại thì hội thoại mất trên C.
 
 ### 3.8 Security — chỉ chủ dữ liệu đọc / ghi
 
 **Thiết kế:**
 - `/api/v1/*` dùng JWT Supabase; policy `Student` (có `user_id`, `status = active`; bị khóa ⇒ 403 `ACCOUNT_LOCKED`).
 - Mọi truy vấn lọc theo `CurrentUserId`; bản ghi / cha thuộc user khác ⇒ `REJECTED` + `FORBIDDEN`.
-- App: Room mã hóa SQLCipher; session trong Keystore; gọi AI bằng `OkHttpClient` riêng, không gửi token Supabase cho Google / OpenAI.
+- App: Room mã hóa SQLCipher; session trong Keystore; gọi AI bằng `OkHttpClient` riêng, không gửi token Supabase cho nhà cung cấp AI.
 
 **Giải pháp D7:**
 

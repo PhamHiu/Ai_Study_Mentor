@@ -10,7 +10,7 @@
 | Người | Phụ trách | Công việc | Xong khi |
 |---|---|---|---|
 | **A** | **Khung + nền tảng + tài khoản** | • Tạo project, Hilt, `nav_main.xml`, BottomNav 5 tab, theme, layout loading / empty / error<br>• `utils/`, `di/`, `AppDatabase` + SQLCipher, `IConfigRepository` (trả giá trị mặc định), `SyncScheduler`<br>• `auth/`: đăng ký, đăng nhập, quên mật khẩu, 2FA, đăng xuất<br>• `profile/`: thiết lập và sửa hồ sơ; `MainViewModel` chọn màn đầu<br>• `feedback/`: chức năng mẫu theo Mục 10 của `06` (ghi Room + `outbox`) để cả nhóm làm theo | Đăng ký → đăng nhập → chọn cấp học → vào Home; gửi phản hồi thì Room có dòng `feedback` + `outbox` |
-| **B** | **AI + Hỏi đáp** | • `integration/ai/`: Gemini, OpenAI, `AiGateway` (lỗi thì đổi nhà cung cấp), `AiPrompts`<br>• `IAiRepository`: chặn nội dung xấu, quota, ghi `ai_usage_logs`<br>• `chat/`: hỏi text / ảnh / PDF, câu trả lời từng bước, cải thiện câu trả lời, kiểm tra câu hỏi trùng<br>• `SyncWorker` bản tối thiểu: tự trả lời câu hỏi chờ khi có mạng lại | Hỏi text / ảnh có câu trả lời; vượt quota thì báo lỗi; mất mạng thì câu hỏi chờ và tự gửi khi có mạng |
+| **B** | **AI + Hỏi đáp** | • `integration/ai/`: DeepSeek, OpenAI (qua Vilao), `AiGateway` (lỗi thì đổi nhà cung cấp), `AiPrompts`<br>• `IAiRepository`: chặn nội dung xấu, quota, ghi `ai_usage_logs`<br>• `chat/`: hỏi text / ảnh / PDF, câu trả lời từng bước, cải thiện câu trả lời, kiểm tra câu hỏi trùng<br>• `SyncWorker` bản tối thiểu: tự trả lời câu hỏi chờ khi có mạng lại | Hỏi text / ảnh có câu trả lời; vượt quota thì báo lỗi; mất mạng thì câu hỏi chờ và tự gửi khi có mạng |
 | **C** | **Game + làm bài** | • `QuizGrader` + unit test<br>• `IGameRepository`: lưu game AI sinh, lượt làm, câu trả lời, nộp bài<br>• Tạo game STANDARD / EXAM và Practice từ hội thoại<br>• 4 màn: thư viện game, danh sách màn, làm bài (3 loại câu hỏi, đồng hồ EXAM), kết quả | Tạo game 3 màn; làm bài khi tắt mạng, đúng / sai hiện ngay, có điểm và XP |
 | **D** | **XP + các màn tổng hợp** | • `IGamificationRepository.addXp()`, `LevelCalculator`, streak, mở và nhận reward<br>• `history/`: danh sách, tìm kiếm, lọc môn, bookmark, ôn tập (+2 XP)<br>• `progress/`: số liệu từ Room, biểu đồ, nhận xét AI<br>• `home/`: XP / level / streak, chủ đề nên ôn | Hỏi AI hoặc nộp bài xong thì XP, level tăng; lịch sử và tiến độ xem được khi tắt mạng |
 
@@ -70,7 +70,7 @@ A xong sớm hơn thì nhận phần đồng bộ ở giai đoạn sau (A đang 
 | Dịch vụ | Dùng cho | Khai báo ở `local.properties` |
 |---|---|---|
 | Supabase (chỉ phần **Auth**: Email + TOTP) | Đăng ký, đăng nhập, quên mật khẩu, 2FA | `SUPABASE_URL`, `SUPABASE_ANON_KEY` |
-| Gemini API (OpenAI nếu muốn thử dự phòng) | Hỏi AI, sinh câu hỏi, nhận xét | `GEMINI_API_KEY`, `OPENAI_API_KEY` |
+| AI chuẩn OpenAI qua Vilao: DeepSeek (chính), ChatGPT (dự phòng) | Hỏi AI, sinh câu hỏi, nhận xét | `DEEPSEEK_KEY_MAIN`, `DEEPSEEK_KEY_CONTENT`, `OPENAI_API_KEY` (chỉ debug; bản release lấy `ai.*` từ `GET /config`) |
 
 Chưa cần: database trên Supabase, Supabase Storage, Firebase.
 
