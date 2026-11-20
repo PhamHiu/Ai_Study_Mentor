@@ -1,8 +1,6 @@
 package com.aistudymentor.ui.game
 
-import android.content.res.ColorStateList
 import android.os.Bundle
-import android.view.LayoutInflater
 import android.view.View
 import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
@@ -11,12 +9,9 @@ import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.navOptions
 import com.aistudymentor.R
-import com.aistudymentor.data.local.entity.QuestionEntity
 import com.aistudymentor.databinding.FragmentQuizResultBinding
-import com.aistudymentor.databinding.ItemResultAnswerBinding
 import com.aistudymentor.utils.AppConstants
 import com.aistudymentor.utils.AppConstants.GameMode
-import com.aistudymentor.utils.AppConstants.QuestionType
 import com.aistudymentor.utils.UiState
 import com.aistudymentor.utils.collectWhenStarted
 import com.aistudymentor.utils.renderState
@@ -87,8 +82,15 @@ class QuizResultFragment : Fragment(R.layout.fragment_quiz_result) {
         binding.tvCorrectTag.text = getString(R.string.result_correct_count, correct, detail.questions.size)
         GameUi.styleTag(binding.tvCorrectTag, R.color.game_ok_soft, R.color.game_ok)
 
-        val seconds = ((attempt.completedAt ?: attempt.startedAt) - attempt.startedAt).coerceAtLeast(0) / 1000
-        binding.tvDurationTag.text = getString(R.string.result_duration, (seconds / 60).toInt(), (seconds % 60).toInt())
+        val rawSeconds = ((attempt.completedAt ?: attempt.startedAt) - attempt.startedAt).coerceAtLeast(0) / 1000
+        val durationSeconds = if (detail.quiz.timeLimitMinutes != null) {
+            val maxExamSeconds = (detail.quiz.timeLimitMinutes * 60L).coerceAtLeast(60L)
+            rawSeconds.coerceAtMost(maxExamSeconds)
+        } else {
+            val reasonableCapSeconds = (detail.questions.size * 180L).coerceAtLeast(300L)
+            if (rawSeconds > 7200L) reasonableCapSeconds else rawSeconds
+        }
+        binding.tvDurationTag.text = GameUi.formatDuration(durationSeconds)
         GameUi.styleTag(binding.tvDurationTag, R.color.game_surface_2, R.color.game_teal_strong, R.drawable.ic_game_timer)
 
         val xp = attempt.xpEarned ?: 0
@@ -96,32 +98,12 @@ class QuizResultFragment : Fragment(R.layout.fragment_quiz_result) {
         binding.tvXpTag.text = getString(R.string.game_xp_plus, xp)
         GameUi.styleTag(binding.tvXpTag, R.color.game_sun_soft, R.color.game_sun_strong, R.drawable.ic_game_zap)
 
-        // Xem lại từng câu (Exam: đáp án lần đầu được hiện ở đây)
-        binding.layoutAnswers.removeAllViews()
-        detail.questions.forEachIndexed { i, question ->
-            val row = ItemResultAnswerBinding.inflate(LayoutInflater.from(context), binding.layoutAnswers, false)
-            val answer = answers[question.localId]
-            val ok = answer?.isCorrect == true
-            row.imgResult.setImageResource(if (ok) R.drawable.ic_game_check else R.drawable.ic_game_close)
-            row.imgResult.backgroundTintList = ColorStateList.valueOf(GameUi.color(context, if (ok) R.color.game_ok_soft else R.color.game_coral_soft))
-            row.imgResult.imageTintList = ColorStateList.valueOf(GameUi.color(context, if (ok) R.color.game_ok else R.color.game_coral_strong))
-            row.tvQuestion.text = QuizTextRenderer.render(context, question.questionText)
-            row.tvLine.text = getString(
-                R.string.result_answer_line, i + 1,
-                if (ok) "+${GameUi.points(answer?.pointsEarned ?: 0.0)}" else "0"
-            )
-            row.tvYourAnswer.text = QuizTextRenderer.render(
-                context,
-                answer?.selectedAnswer?.let { getString(R.string.result_your_answer, displayAnswer(question, it)) }
-                    ?: getString(R.string.result_no_answer)
-            )
-            row.tvCorrectAnswer.isVisible = !ok
-            row.tvCorrectAnswer.text = QuizTextRenderer.render(context, getString(R.string.quiz_correct_answer, displayAnswer(question, question.correctAnswer)))
-            row.tvExplanation.isVisible = !question.explanation.isNullOrBlank()
-            row.tvExplanation.text = QuizTextRenderer.render(context, getString(R.string.quiz_explanation, question.explanation.orEmpty()))
-            row.switchRemember.isChecked = answer?.needRemember == true
-            row.switchRemember.setOnCheckedChangeListener { _, checked -> viewModel.toggleRemember(question.localId, checked) }
-            binding.layoutAnswers.addView(row.root)
+        // Xem lại từng câu (Exam: đáp án lần đầu được hiện ở đây): gom vào 1 nút, bấm ⇒ popup
+        binding.btnReview.text = getString(R.string.result_review_button, correct, detail.questions.size)
+        binding.btnReview.setOnClickListener {
+            if (childFragmentManager.findFragmentByTag(ResultAnswersSheet.TAG) == null) {
+                ResultAnswersSheet().show(childFragmentManager, ResultAnswersSheet.TAG)
+            }
         }
 
         // Nút: làm lại · màn tiếp theo / về danh sách
@@ -133,15 +115,6 @@ class QuizResultFragment : Fragment(R.layout.fragment_quiz_result) {
             if (next != null) openQuiz(next)
             else if (!findNavController().popBackStack(R.id.gameListFragment, false)) findNavController().navigateUp()
         }
-    }
-
-    /** Trắc nghiệm hiện "B. nội dung lựa chọn"; dạng chữ giữ nguyên. */
-    private fun displayAnswer(question: QuestionEntity, value: String): String {
-        if (question.questionType != QuestionType.MULTIPLE_CHOICE) return value
-        val letter = value.trim().uppercase()
-        val options = listOf(question.optionA, question.optionB, question.optionC, question.optionD)
-        val text = options.getOrNull(listOf("A", "B", "C", "D").indexOf(letter))
-        return if (text.isNullOrBlank()) value else "$letter. $text"
     }
 
     /** Vào làm bài (làm lại / màn kế) — bỏ màn Kết quả khỏi back stack. */

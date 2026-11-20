@@ -111,44 +111,19 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- Xem lại câu trả lời -->
-                <LinearLayout
+                <!-- Xem lại câu trả lời: gom vào 1 nút, bấm ⇒ popup ResultAnswersSheet -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnReview"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="20dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/result_review_title"
-                        android:textAppearance="?attr/textAppearanceTitleSmall"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:alpha="0.6"
-                        android:text="@string/result_review_hint"
-                        android:textSize="12sp" />
-                </LinearLayout>
-
-                <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.Game.Card"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    app:contentPaddingBottom="2dp"
-                    app:contentPaddingTop="2dp">
-
-                    <LinearLayout
-                        android:id="@+id/layoutAnswers"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical" />
-                </com.google.android.material.card.MaterialCardView>
+                    android:layout_height="56dp"
+                    android:layout_marginTop="16dp"
+                    android:text="@string/result_review_title"
+                    android:textColor="@color/game_teal_strong"
+                    app:cornerRadius="14dp"
+                    app:icon="@drawable/ic_game_layers"
+                    app:iconTint="@color/game_teal_strong"
+                    app:strokeColor="@color/game_teal" />
 
                 <LinearLayout
                     android:layout_width="match_parent"

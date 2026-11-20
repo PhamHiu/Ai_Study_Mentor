@@ -130,10 +130,14 @@ object AiPrompts {
         2. Với "MULTIPLE_CHOICE":
            - optionA, optionB, optionC, optionD: 4 phương án trả lời rõ ràng, phân loại tốt (KHÔNG ghi tiền tố 'A.', 'B.', 'C.', 'D.' trong nội dung).
            - BẮT BUỘC có DUY NHẤT 1 phương án đúng hoàn toàn.
+           - KHÔNG được có 2 phương án bằng nhau về giá trị hoặc ý nghĩa, kể cả khi viết khác dạng: phân số chưa rút gọn và đã rút gọn (12/10 và 6/5); phân số, số thập phân, phần trăm, hỗn số (1/2, 0,5, 50%); biểu thức tương đương (2x + 2 và 2(x + 1)); cùng đại lượng khác đơn vị (1 m và 100 cm); từ đồng nghĩa.
+           - Phương án nhiễu phải SAI thật, dựa trên lỗi học sinh hay mắc (ví dụ 6/10 + 6/10 mà cộng cả tử và mẫu ra 12/20).
+           - Trước khi trả kết quả, tự tính / rút gọn giá trị từng phương án; nếu một phương án nhiễu bằng đáp án đúng hoặc 2 phương án bằng nhau thì thay bằng một đáp án sai khác.
            - correctAnswer BẮT BUỘC là "A", "B", "C", hoặc "D" trỏ CHÍNH XÁC vào phương án đúng.
            - explanation: Giải thích chi tiết, thuyết phục vì sao phương án đó là đúng và các phương án kia sai.
         3. Với "FILL_BLANK": trong questionText có ký hiệu ____; correctAnswer là từ/cụm từ chính xác cần điền.
         4. Với "SHORT_ANSWER": correctAnswer là đáp án ngắn gọn, chuẩn xác.
+        5. Với "FILL_BLANK" và "SHORT_ANSWER": ghi vào acceptedAnswers mọi cách viết đúng tương đương của correctAnswer (ví dụ correctAnswer "2/10" thì acceptedAnswers gồm "1/5", "0,2", "0.2"). Riêng câu yêu cầu "rút gọn" / "tối giản" thì CHỈ chấp nhận dạng tối giản, KHÔNG ghi dạng chưa rút gọn vào acceptedAnswers.
         
         BẮT BUỘC trả về DUY NHẤT một đối tượng JSON hợp lệ (không kèm văn bản ngoài JSON):
         {

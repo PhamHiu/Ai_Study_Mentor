@@ -4,13 +4,14 @@ import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import androidx.activity.addCallback
 import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.navOptions
-import androidx.recyclerview.widget.GridLayoutManager
 import com.aistudymentor.R
 import com.aistudymentor.data.local.entity.QuestionEntity
 import com.aistudymentor.databinding.FragmentQuizPlayBinding
@@ -37,7 +38,6 @@ class QuizPlayFragment : Fragment(R.layout.fragment_quiz_play) {
     private var _binding: FragmentQuizPlayBinding? = null
     private val binding get() = _binding!!
 
-    private val navAdapter = ExamNavAdapter { index -> saveDraft(); viewModel.goTo(index) }
 
     /** Câu đang hiện trong ô nhập — chỉ đặt lại chữ khi đổi câu (tránh nhảy con trỏ khi đang gõ). */
     private var shownQuestionId: Long? = null
@@ -47,12 +47,16 @@ class QuizPlayFragment : Fragment(R.layout.fragment_quiz_play) {
         _binding = FragmentQuizPlayBinding.bind(view)
         shownQuestionId = null
 
-        binding.rvExamNav.layoutManager = GridLayoutManager(requireContext(), NAV_COLUMNS)
-        binding.rvExamNav.adapter = navAdapter
+        binding.cardExamNav.setOnClickListener {
+            if (childFragmentManager.findFragmentByTag(ExamNavSheet.TAG) == null) {
+                ExamNavSheet().show(childFragmentManager, ExamNavSheet.TAG)
+            }
+        }
 
         binding.btnExit.setOnClickListener { saveDraft(); findNavController().navigateUp() }
         options().forEachIndexed { i, button -> button.setOnClickListener { viewModel.choose(LETTERS[i]) } }
         binding.btnCheck.setOnClickListener { viewModel.submitText(binding.edtAnswer.text?.toString().orEmpty()) }
+        binding.edtAnswer.doAfterTextChanged { viewModel.onDraftChanged(it?.toString().orEmpty()) }
         binding.edtAnswer.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_DONE) {
                 viewModel.submitText(binding.edtAnswer.text?.toString().orEmpty()); true
@@ -63,7 +67,15 @@ class QuizPlayFragment : Fragment(R.layout.fragment_quiz_play) {
         binding.btnFlag.setOnClickListener { viewModel.toggleFlag() }
         binding.btnPrev.setOnClickListener { saveDraft(); viewModel.previous() }
         binding.btnNextQuestion.setOnClickListener { saveDraft(); viewModel.goTo(currentIndex() + 1) }
-        binding.btnSubmit.setOnClickListener { saveDraft(); viewModel.requestSubmit() }
+        binding.btnSubmit.setOnClickListener {
+            val draft = if (binding.layoutTextAnswer.isVisible) binding.edtAnswer.text?.toString() else null
+            viewModel.requestSubmit(draft)
+        }
+
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner) {
+            saveDraft()
+            findNavController().navigateUp()
+        }
 
         collectWhenStarted(viewModel.uiState) { state ->
             renderState(
@@ -71,7 +83,8 @@ class QuizPlayFragment : Fragment(R.layout.fragment_quiz_play) {
                 onRetry = viewModel::load
             )
             val ui = (state as? UiState.Success)?.data
-            binding.layoutExamActions.isVisible = ui?.isTimed == true
+            // Mọi chế độ (Exam · Standard · Practice) dùng chung thanh nút dưới: Câu trước · Câu sau · Nộp bài
+            binding.layoutExamActions.isVisible = ui != null
             if (ui != null) render(ui)
         }
         collectWhenStarted(viewModel.events) { event ->
@@ -102,7 +115,7 @@ class QuizPlayFragment : Fragment(R.layout.fragment_quiz_play) {
             GameMode.EXAM -> getString(R.string.quiz_exam_label, total)
             else -> getString(R.string.quiz_practice_label, total)
         }
-        val done = if (timed) ui.answeredCount else ui.index + if (ui.revealed) 1 else 0
+        val done = ui.answeredCount
         binding.progressQuiz.setProgressCompat(if (total > 0) done * 100 / total else 0, true)
 
         binding.tvScoreTag.isVisible = !timed
@@ -119,14 +132,12 @@ class QuizPlayFragment : Fragment(R.layout.fragment_quiz_play) {
             R.drawable.ic_game_timer
         )
 
-        // ── Exam: bảng số câu ──
-        binding.cardExamNav.isVisible = timed
-        if (timed) {
-            binding.tvExamProgress.text = getString(R.string.quiz_exam_progress, ui.answeredCount, total)
-            navAdapter.submitList(ui.questions.mapIndexed { i, q ->
-                ExamNavCell(i + 1, ui.isAnswered(q), i == ui.index, q.localId in ui.flagged)
-            })
-        }
+        // ── Thanh "Đã làm x/y · Câu n/y" (bấm ⇒ popup bảng số câu ExamNavSheet) — giống nhau ở mọi chế độ ──
+        binding.cardExamNav.isVisible = true
+        val progress = getString(R.string.quiz_exam_progress, ui.answeredCount, total)
+        binding.tvExamProgress.text =
+            if (ui.flagged.isEmpty()) progress else getString(R.string.quiz_exam_flagged_count, progress, ui.flagged.size)
+        binding.tvExamNavCurrent.text = getString(R.string.quiz_exam_nav_current, ui.index + 1, total)
 
         // ── Câu hỏi ──
         if (timed) {
@@ -154,16 +165,14 @@ class QuizPlayFragment : Fragment(R.layout.fragment_quiz_play) {
 
         // ── Phản hồi ngay (Standard / Practice) ──
         renderFeedback(ui)
-        binding.btnNext.isVisible = ui.revealed
-        binding.btnNext.isEnabled = !ui.submitting
-        binding.btnNext.text = getString(if (ui.isLast) R.string.quiz_see_result else R.string.quiz_next)
+        binding.btnNext.isVisible = false   // "Câu tiếp theo" cũ ⇒ thay bằng thanh nút dưới giống Exam
 
         binding.tvNote.text = getString(if (timed) R.string.quiz_exam_note else R.string.quiz_graded_on_device)
         binding.tvNote.setCompoundDrawablesRelativeWithIntrinsicBounds(
             if (timed) R.drawable.ic_game_info else R.drawable.ic_game_shield, 0, 0, 0
         )
 
-        // ── Exam: nút dưới ──
+        // ── Nút dưới (mọi chế độ) ──
         binding.btnPrev.isEnabled = ui.index > 0
         binding.btnNextQuestion.isEnabled = !ui.isLast
         binding.btnSubmit.isEnabled = !ui.submitting
@@ -184,22 +193,12 @@ class QuizPlayFragment : Fragment(R.layout.fragment_quiz_play) {
 
             // Chỉ lộ đáp án đúng khi đã trả lời ở chế độ phản hồi ngay (Exam: chỉ tô lựa chọn đang chọn)
             val style = when {
-                ui.revealed && LETTERS[i] == correct -> OptionStyle(R.color.game_ok_soft, R.color.game_ok, R.drawable.ic_game_check)
-                ui.revealed && LETTERS[i] == picked -> OptionStyle(R.color.game_bad_soft, R.color.game_bad, R.drawable.ic_game_close)
-                !ui.revealed && LETTERS[i] == picked -> OptionStyle(R.color.game_teal_soft, R.color.game_teal, null)
+                ui.revealed && LETTERS[i] == correct -> GameUi.OPTION_CORRECT
+                ui.revealed && LETTERS[i] == picked -> GameUi.OPTION_WRONG
+                !ui.revealed && LETTERS[i] == picked -> GameUi.OPTION_PICKED
                 else -> null
             }
-            button.backgroundTintList = ColorStateList.valueOf(
-                if (style != null) GameUi.color(context, style.fill) else android.graphics.Color.TRANSPARENT
-            )
-            button.strokeColor = ColorStateList.valueOf(GameUi.color(context, style?.stroke ?: R.color.game_line))
-            if (style?.icon != null) {
-                button.setIconResource(style.icon)
-                button.iconGravity = MaterialButton.ICON_GRAVITY_END
-                button.iconTint = ColorStateList.valueOf(GameUi.color(context, style.stroke))
-            } else {
-                button.icon = null
-            }
+            GameUi.styleOption(button, style)
         }
     }
 
@@ -216,7 +215,7 @@ class QuizPlayFragment : Fragment(R.layout.fragment_quiz_play) {
             if (question.questionType == QuestionType.FILL_BLANK) R.drawable.ic_game_edit else R.drawable.ic_game_message
         )
         binding.edtAnswer.isEnabled = !ui.revealed && !ui.submitting
-        binding.btnCheck.isVisible = !ui.revealed
+        binding.btnCheck.isVisible = !ui.revealed && !ui.isTimed   // Exam: tự lưu khi chuyển câu / nộp bài ⇒ không cần nút "Lưu câu tr
         binding.btnCheck.isEnabled = !ui.submitting
         binding.btnCheck.text = getString(if (ui.isTimed) R.string.quiz_save_answer else R.string.quiz_check_answer)
     }
@@ -250,12 +249,22 @@ class QuizPlayFragment : Fragment(R.layout.fragment_quiz_play) {
     }
 
     private fun confirmSubmit(event: QuizPlayEvent.ConfirmSubmit) {
+        val draft = if (_binding?.layoutTextAnswer?.isVisible == true) _binding?.edtAnswer?.text?.toString() else null
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(getString(R.string.quiz_submit_confirm_title, event.unanswered))
-            .setMessage(getString(R.string.quiz_submit_confirm_desc, GameUi.clock(event.remainingSeconds ?: 0)))
-            .setPositiveButton(R.string.quiz_submit) { _, _ -> viewModel.submit() }
+            .setMessage(
+                event.remainingSeconds?.let { getString(R.string.quiz_submit_confirm_desc, GameUi.clock(it)) }
+                    ?: getString(R.string.quiz_submit_confirm_desc_untimed)
+            )
+            .setPositiveButton(R.string.quiz_submit) { _, _ -> viewModel.submit(draftText = draft) }
             .setNegativeButton(R.string.quiz_keep_going, null)
             .show()
+    }
+
+    /** Bấm 1 số trong popup [ExamNavSheet]: lưu câu đang gõ rồi chuyển câu. */
+    fun jumpTo(index: Int) {
+        saveDraft()
+        viewModel.goTo(index)
     }
 
     /** Exam: lưu câu dạng chữ đang gõ trước khi rời câu. */
@@ -269,16 +278,18 @@ class QuizPlayFragment : Fragment(R.layout.fragment_quiz_play) {
     private fun options(): List<MaterialButton> =
         listOf(binding.btnOptionA, binding.btnOptionB, binding.btnOptionC, binding.btnOptionD)
 
+    /** Exam: ra màn hình chính / tắt màn hình ⇒ lưu câu đang gõ (hệ thống có thể đóng app khi chạy nền). */
+    override fun onStop() {
+        if ((viewModel.uiState.value as? UiState.Success)?.data?.isTimed == true) saveDraft()
+        super.onStop()
+    }
+
     override fun onDestroyView() {
         super.onDestroyView()
-        binding.rvExamNav.adapter = null
         _binding = null
     }
 
-    private data class OptionStyle(val fill: Int, val stroke: Int, val icon: Int?)
-
     private companion object {
         val LETTERS = listOf("A", "B", "C", "D")
-        const val NAV_COLUMNS = 8
     }
 }

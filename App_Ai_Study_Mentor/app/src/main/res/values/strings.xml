@@ -225,8 +225,8 @@
     <string name="game_topic_help">Ví dụ: \"Thì hiện tại hoàn thành\", \"Định luật II Newton\"</string>
     <string name="game_question_type_label">Loại câu hỏi</string>
     <string name="game_question_count_label">Số câu</string>
-    <string name="game_time_label">Thời gian</string>
-    <string name="game_minutes_value">%1$d′</string>
+    <string name="game_time_label">Thời gian (phút)</string>
+    <string name="game_minutes_value">%1$d</string>
     <string name="game_exam_info_difficulty">Độ khó: AI tự trộn Dễ, Trung bình, Khó</string>
     <string name="game_exam_info_points">Điểm theo độ khó từng câu: 10 / 20 / 30</string>
     <string name="game_exam_info_xp">Hoàn thành lần đầu: +%1$d XP</string>
@@ -281,6 +281,10 @@
     <string name="quiz_graded_on_device">Chấm ngay trên máy · đồng bộ khi có mạng</string>
     <string name="quiz_exam_progress">Đã làm %1$d/%2$d</string>
     <string name="quiz_exam_nav_hint">Bấm số để chuyển câu</string>
+    <string name="quiz_exam_nav_title">Danh sách câu hỏi</string>
+    <string name="quiz_exam_nav_current">Câu %1$d/%2$d</string>
+    <string name="quiz_exam_flagged_count">%1$s · %2$d cần xem lại</string>
+    <string name="quiz_exam_nav_legend">Xanh đậm: đang xem · Xanh nhạt: đã làm · Viền vàng: cần xem lại</string>
     <string name="quiz_flag">Xem lại</string>
     <string name="quiz_flagged">Đã đánh dấu xem lại</string>
     <string name="quiz_exam_note">Chế độ kiểm tra: đáp án và giải thích hiện sau khi nộp bài.</string>
@@ -289,6 +293,7 @@
     <string name="quiz_submit">Nộp bài</string>
     <string name="quiz_submit_confirm_title">Nộp bài khi còn %1$d câu chưa làm?</string>
     <string name="quiz_submit_confirm_desc">Câu chưa làm được tính 0 điểm. Bạn còn %1$s để làm tiếp.</string>
+    <string name="quiz_submit_confirm_desc_untimed">Câu chưa làm được tính 0 điểm.</string>
     <string name="quiz_keep_going">Làm tiếp</string>
     <string name="quiz_time_up">Hết giờ — bài đã được nộp tự động</string>
     <string name="quiz_resumed">Tiếp tục lượt làm dở</string>
@@ -302,7 +307,8 @@
     <string name="result_correct_count">%1$d/%2$d câu đúng</string>
     <string name="result_duration">%1$d phút %2$d giây</string>
     <string name="result_review_title">Xem lại câu trả lời</string>
-    <string name="result_review_hint">Bật để thêm vào bộ ôn tập</string>
+    <string name="result_review_hint">Bấm Lưu để thêm câu vào bộ ôn tập</string>
+    <string name="result_review_button">Xem lại câu trả lời (%1$d/%2$d câu đúng)</string>
     <string name="result_answer_line">Câu %1$d · %2$s điểm</string>
     <string name="result_your_answer">Bạn trả lời: %1$s</string>
     <string name="result_no_answer">Chưa trả lời</string>
@@ -311,6 +317,8 @@
     <string name="result_next_stage">Màn tiếp theo</string>
     <string name="result_back_to_games">Về danh sách game</string>
     <string name="result_remember_desc">Cần ghi nhớ</string>
+    <string name="result_save">Lưu</string>
+    <string name="result_saved">Đã lưu</string>
 
     <!-- ── D ── -->
 </resources>

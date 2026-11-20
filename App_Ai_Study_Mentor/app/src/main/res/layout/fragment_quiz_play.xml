@@ -92,48 +92,57 @@
                 android:orientation="vertical"
                 android:padding="@dimen/spacing_md">
 
-                <!-- Exam: bảng điều hướng câu hỏi -->
+                <!-- Exam: thanh "Đã làm x/y · Câu n/y" — bấm ⇒ popup bảng số câu (ExamNavSheet) -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardExamNav"
                     style="@style/Widget.Game.Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="12dp"
-                    app:contentPadding="12dp">
+                    android:clickable="true"
+                    android:contentDescription="@string/quiz_exam_nav_title"
+                    android:focusable="true"
+                    app:contentPaddingBottom="10dp"
+                    app:contentPaddingTop="10dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical">
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
-                        <LinearLayout
-                            android:layout_width="match_parent"
+                        <ImageView
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_game_layers"
+                            app:tint="@color/game_teal_strong" />
+
+                        <TextView
+                            android:id="@+id/tvExamProgress"
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:orientation="horizontal">
+                            android:layout_marginStart="8dp"
+                            android:layout_weight="1"
+                            android:maxLines="1"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
 
-                            <TextView
-                                android:id="@+id/tvExamProgress"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:textSize="12sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:alpha="0.6"
-                                android:text="@string/quiz_exam_nav_hint"
-                                android:textSize="12sp" />
-                        </LinearLayout>
-
-                        <androidx.recyclerview.widget.RecyclerView
-                            android:id="@+id/rvExamNav"
-                            android:layout_width="match_parent"
+                        <TextView
+                            android:id="@+id/tvExamNavCurrent"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
-                            android:nestedScrollingEnabled="false"
-                            android:overScrollMode="never" />
+                            android:textColor="@color/game_teal_strong"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <ImageView
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:layout_marginStart="4dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_game_chevron_right"
+                            app:tint="@color/game_teal_strong" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
@@ -355,8 +364,11 @@
         android:id="@+id/layoutExamActions"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
         android:orientation="horizontal"
         android:padding="12dp">
+        <!-- 3 nút cùng cao, chữ 1 dòng: đệm ngang nhỏ + icon sát chữ (textStart / textEnd) -->
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnPrev"
@@ -364,8 +376,13 @@
             android:layout_width="0dp"
             android:layout_height="52dp"
             android:layout_weight="1"
+            android:maxLines="1"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
             android:text="@string/quiz_prev"
-            app:icon="@drawable/ic_game_chevron_left" />
+            app:icon="@drawable/ic_game_chevron_left"
+            app:iconGravity="textStart"
+            app:iconPadding="4dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnNextQuestion"
@@ -374,9 +391,13 @@
             android:layout_height="52dp"
             android:layout_marginStart="8dp"
             android:layout_weight="1"
+            android:maxLines="1"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
             android:text="@string/quiz_next_short"
             app:icon="@drawable/ic_game_chevron_right"
-            app:iconGravity="end" />
+            app:iconGravity="textEnd"
+            app:iconPadding="4dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSubmit"
@@ -385,6 +406,9 @@
             android:layout_marginStart="8dp"
             android:layout_weight="1"
             android:backgroundTint="@color/game_teal"
+            android:maxLines="1"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
             android:text="@string/quiz_submit"
             android:textColor="@color/game_on_teal" />
     </LinearLayout>

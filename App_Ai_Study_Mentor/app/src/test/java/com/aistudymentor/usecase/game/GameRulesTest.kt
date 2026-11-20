@@ -6,6 +6,7 @@ import com.aistudymentor.utils.AppConstants.Difficulty
 import com.aistudymentor.utils.AppConstants.QuestionType
 import com.aistudymentor.utils.QuizGrader
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
@@ -55,6 +56,26 @@ class GameRulesTest {
             choice(paris, "Marseille")                                       // không khớp lựa chọn nào
         )
         assertEquals(0, GameRules.toQuestions(bad, Difficulty.EASY).size)
+    }
+
+    @Test fun `bo trac nghiem co 2 lua chon cung gia tri`() {
+        val sum = "Tính 6/10 + 6/10 = ?"
+        val bad = listOf(
+            choice(listOf("12/10", "6/20", "36/10", "6/5"), "A", text = sum),             // 12/10 = 6/5
+            choice(listOf("1/2", "0,5", "1/3", "1/4"), "A", text = "Một nửa bằng?"),      // 1/2 = 0,5
+            choice(listOf("50%", "0.5", "25%", "75%"), "A", text = "Một nửa là bao nhiêu phần trăm?")
+        )
+        assertEquals(0, GameRules.toQuestions(bad, Difficulty.EASY).size)
+
+        val good = choice(listOf("12/10", "6/20", "36/10", "12/20"), "A", text = sum)
+        assertEquals(1, GameRules.toQuestions(listOf(good), Difficulty.EASY).size)
+    }
+
+    @Test fun `hasEquivalentOptions`() {
+        assertTrue(GameRules.hasEquivalentOptions(listOf("12/10", "6/20", "36/10", "6/5")))
+        assertTrue(GameRules.hasEquivalentOptions(listOf("Paris", "paris", "Nice", "Lille")))
+        assertFalse(GameRules.hasEquivalentOptions(paris))
+        assertFalse(GameRules.hasEquivalentOptions(listOf("12/10", "6/20", "36/10", "12/20")))
     }
 
     @Test fun `dien cho trong phai co cho trong`() {
