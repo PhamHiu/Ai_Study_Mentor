@@ -17,7 +17,8 @@ public class InfrastructureS3Tests(SeededDbFixture fx)
         Assert.Equal(5, await LongAsync(c, "SELECT count(*) FROM level_rewards"));
         // trigger 03 có mặt: sửa level_rewards ⇒ config.version tăng
         await ExecAsync(c, "UPDATE level_rewards SET reward_name = reward_name WHERE reward_id = 1");
-        Assert.Equal(2, await LongAsync(c, "SELECT setting_value::bigint FROM app_settings WHERE setting_key = 'config.version'"));
+        // nextval không bị rollback ⇒ test khác có thể đã đẩy sequence ⇒ chỉ kiểm "tăng"
+        Assert.True(await LongAsync(c, "SELECT setting_value::bigint FROM app_settings WHERE setting_key = 'config.version'") > 1);
     });
 
     [Fact]
