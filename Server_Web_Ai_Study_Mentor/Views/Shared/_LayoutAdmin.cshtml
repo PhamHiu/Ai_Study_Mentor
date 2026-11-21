@@ -1,0 +1,27 @@
+@{
+    var login = ViewData["AdminLogin"] is true;
+    var original = ViewData["OriginalDashboard"] is true;
+}
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>@ViewData["Title"] · AI Study Mentor Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@@400;500;600;700;800&amp;family=Lexend:wght@@500;600;700;800&amp;family=JetBrains+Mono:wght@@500;700&amp;display=swap" />
+<link rel="stylesheet" href="~/css/admin-v71.css" asp-append-version="true" /></head>
+<body class="admin-preview">
+<a class="skip-link" href="#admin-content">Bỏ qua điều hướng</a>
+@if (login) {
+    <main id="admin-content" class="admin-login"><partial name="Partials/_AlertMessage" />@RenderBody()</main>
+} else {
+    <div class="admin @(original ? "" : "admin-v7")">
+        <partial name="Partials/_Sidebar" />
+        <div class="amain"><partial name="Partials/_Header" />
+            <main class="apage" id="admin-content"><partial name="Partials/_AlertMessage" />@RenderBody()</main>
+            <partial name="Partials/_Footer" />
+        </div>
+    </div>
+}
+<dialog id="ui-confirm" aria-labelledby="ui-confirm-title"><div class="confirm-well"><h2 id="ui-confirm-title">Xem trước hộp xác nhận</h2><p>Đây là giao diện xác nhận. Thao tác nghiệp vụ chưa được triển khai.</p><div class="row"><button class="abtn ghost" type="button" data-ui-close>Đóng</button><button class="abtn" type="button" disabled>Chưa kết nối xử lý</button></div></div></dialog>
+<script src="~/js/admin-ui.js" asp-append-version="true" defer></script>
+</body></html>
