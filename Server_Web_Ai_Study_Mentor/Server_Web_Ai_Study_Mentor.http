@@ -48,3 +48,57 @@ Authorization: Bearer {{token}}
 
 ### GET /config — không token ⇒ 401
 GET {{host}}/api/v1/config
+
+### POST /sync/push — 1 lô hội thoại + tin nhắn (cha trước con) ⇒ cả 2 APPLIED; gửi lại y hệt ⇒ cả 2 IGNORED, không trùng
+### Chạy lại từ đầu trên DB khác ⇒ đổi các uid (GUID bất kỳ)
+POST {{host}}/api/v1/sync/push
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "changes": [
+  { "entity": "conversation", "uid": "8f6c1a52-0d4e-4c8a-9a51-3b1f5e2d7c01", "rowVersion": 1,
+    "data": { "title": "Phương trình bậc 2", "subject": "math", "createdAt": "2026-11-22T08:00:00Z", "updatedAt": "2026-11-22T08:00:00Z" } },
+  { "entity": "message", "uid": "8f6c1a52-0d4e-4c8a-9a51-3b1f5e2d7c02", "rowVersion": 1,
+    "data": { "conversationUid": "8f6c1a52-0d4e-4c8a-9a51-3b1f5e2d7c01", "sender": "user", "content": "Giải x² - 4 = 0",
+              "createdAt": "2026-11-22T08:00:01Z" } }
+] }
+
+### POST /sync/push — tin nhắn trước hội thoại (uid mới) ⇒ message RETRY PARENT_MISSING, conversation APPLIED; gửi lại message ⇒ APPLIED
+POST {{host}}/api/v1/sync/push
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "changes": [
+  { "entity": "message", "uid": "8f6c1a52-0d4e-4c8a-9a51-3b1f5e2d7c04", "rowVersion": 1,
+    "data": { "conversationUid": "8f6c1a52-0d4e-4c8a-9a51-3b1f5e2d7c03", "sender": "user", "content": "Xin chào", "createdAt": "2026-11-22T08:01:00Z" } },
+  { "entity": "conversation", "uid": "8f6c1a52-0d4e-4c8a-9a51-3b1f5e2d7c03", "rowVersion": 1,
+    "data": { "createdAt": "2026-11-22T08:01:00Z", "updatedAt": "2026-11-22T08:01:00Z" } }
+] }
+
+### POST /sync/push — xóa hội thoại ⇒ APPLIED; conversations + messages của nó is_deleted, deleted_at; gửi lại ⇒ IGNORED
+POST {{host}}/api/v1/sync/push
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "changes": [ { "entity": "conversation", "uid": "8f6c1a52-0d4e-4c8a-9a51-3b1f5e2d7c01", "rowVersion": 2, "deleted": true, "data": {} } ] }
+
+### POST /sync/push — dữ liệu sai (feedback content rỗng) ⇒ HTTP 200, mục REJECTED VALIDATION_ERROR; có 1 dòng sync_logs
+POST {{host}}/api/v1/sync/push
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "changes": [ { "entity": "feedback", "uid": "8f6c1a52-0d4e-4c8a-9a51-3b1f5e2d7c05", "rowVersion": 1,
+                 "data": { "category": "bug", "content": "", "createdAt": "2026-11-22T08:02:00Z" } } ] }
+
+### POST /sync/push — thiếu changes ⇒ 400 VALIDATION_ERROR (vẫn ghi sync_logs http_status = 400)
+POST {{host}}/api/v1/sync/push
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ }
+
+### POST /sync/push — không token ⇒ 401
+POST {{host}}/api/v1/sync/push
+Content-Type: application/json
+
+{ "changes": [] }
