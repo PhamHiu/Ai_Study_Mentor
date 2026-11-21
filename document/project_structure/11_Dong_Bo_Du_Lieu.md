@@ -187,10 +187,12 @@ interface ISyncHandler {
 // Server: Services/Sync/Handlers/ — SyncService gom theo Entity
 public interface ISyncHandler {
     string Entity { get; }
-    Task<SyncChangeResultDto> ApplyAsync(long userId, SyncChangeDto change);
-    Task<SyncPullResponseDto> PullAsync(long userId, long after, int limit);
+    Task<SyncChangeResultDto> ApplyAsync(long userId, SyncChangeDto change, CancellationToken ct);
+    Task<SyncPullResponseDto> PullAsync(long userId, long after, int limit, CancellationToken ct);
 }
 ```
+
+Server: lỗi dữ liệu trong `ApplyAsync` ⇒ ném `AppException` (`PARENT_MISSING` ⇒ `SyncService` trả `RETRY`; `FORBIDDEN`, `VALIDATION_ERROR` ⇒ `REJECTED`), nên handler chỉ trả `APPLIED` / `IGNORED`. Phần dùng chung: `SyncRules`, `SyncData` (đọc + kiểm `data`), `SyncRowRepository<T>`.
 
 Thêm loại dữ liệu mới = thêm 1 handler mỗi bên + 1 dòng đăng ký DI. **Không** thêm endpoint, không sửa `SyncService` / `SyncRepositoryImpl`.
 
@@ -244,6 +246,8 @@ Thêm loại dữ liệu mới = thêm 1 handler mỗi bên + 1 dòng đăng ký
 |---|---|---|
 | `notification` | `isRead` | `stored OR sent` |
 | `user_reward` | `status`, `claimedAt` | Bậc cao hơn (`unclaimed < claimed`, giá trị `AppConstants.RewardStatus` của app); `claimedAt` lấy bản có giá trị |
+
+Gộp xong server **luôn chạm** bản ghi (D1): gộp có thể không đổi field nào (vd máy gửi `isRead = false`) ⇒ không có `sync_seq` mới ⇒ máy gửi không bao giờ pull lại bản đúng.
 
 **Cùng 1 reward, 2 `uid`** (A và B cùng lên cấp khi offline, mỗi máy tạo 1 dòng `user_level_rewards` với `uid` riêng; cả Room lẫn server UNIQUE theo reward):
 - Server: không thấy `uid` ⇒ tìm theo (`user_id`, `rewardId`) ⇒ có dòng khác `uid` ⇒ gộp D3 vào dòng đó, `row_version = max`, trả `APPLIED` (không tạo dòng mới).
@@ -363,7 +367,7 @@ Thêm loại dữ liệu mới = thêm 1 handler mỗi bên + 1 dòng đăng ký
 |---|---|---|
 | a | **Bật RLS** cho mọi bảng schema `public`, **không tạo policy** ⇒ anon key trong APK không đọc / ghi bảng qua PostgREST. Server kết nối bằng owner nên không ảnh hưởng | Script `Scripts/04_security.sql` (không đổi bảng / cột) |
 | b | **Quyền bucket Storage:** chỉ đọc / ghi khi `(storage.foldername(name))[1] = auth.uid()::text`; app upload đúng đường dẫn `<authUid>/<uid>.<đuôi>` | Cùng script `04` |
-| c | **Kiểm tra giới hạn** khi nhận push, sai ⇒ `REJECTED` + `VALIDATION_ERROR`: `score ≤ totalPoints` · `xpAmount` trong khoảng theo `app_settings` `xp.*` · `createdAt ≤ now + 5 phút` · độ dài `content`, `title`. Chỉ chặn giá trị vô lý, **không** tính lại | `*SyncHandler` (server) |
+| c | **Kiểm tra giới hạn** khi nhận push, sai ⇒ `REJECTED` + `VALIDATION_ERROR`: `score ≤ totalPoints` · `1 ≤ xpAmount ≤ max(max(xp.stage_reward), 5 × game.max_questions)` (XP PRACTICE = 5 × số câu đúng) · `createdAt ≤ now + 5 phút` · độ dài chuỗi, giới hạn cột `numeric` · trùng khóa UNIQUE (`requestId`, `uid` quiz / câu hỏi đã có) — kiểm trước, không để lỗi DB thành `RETRY` mãi. Chỉ chặn giá trị vô lý, **không** tính lại | `*SyncHandler` (server) |
 | d | **Rate limit** theo user cho `/api/v1/sync/*` (vd 60 request / phút) bằng `AddRateLimiter` ⇒ `429`. App coi `429` như mất mạng | `Program.cs` · `SyncWorker` |
 | e | **Khóa AI:** giới hạn theo package + SHA-1 của app, đặt hạn mức chi tiêu, đổi định kỳ ở trang Setting. Ẩn hẳn khóa cần proxy AI ⇒ ngoài phạm vi MVP | Cấu hình ngoài code |
 
