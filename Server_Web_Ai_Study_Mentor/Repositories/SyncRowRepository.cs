@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Server_Web_Ai_Study_Mentor.Interfaces.Repositories;
 using Server_Web_Ai_Study_Mentor.MentorDB;
@@ -22,4 +23,8 @@ public class SyncRowRepository<T>(MentorDbContext db) : ISyncRowRepository<T> wh
         row.DeletedAt = DateTime.UtcNow;
         row.RowVersion = Math.Max(row.RowVersion, rowVersion);
     }
+
+    public Task<List<T>> GetPageAsync(Expression<Func<T, bool>> ofUser, long after, int take, CancellationToken ct = default) =>
+        db.Set<T>().AsNoTracking().Where(ofUser).Where(x => x.SyncSeq > after)
+            .OrderBy(x => x.SyncSeq).Take(take).ToListAsync(ct);
 }

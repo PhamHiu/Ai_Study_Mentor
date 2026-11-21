@@ -42,4 +42,33 @@ public class GameRepository(MentorDbContext db) : IGameRepository
         db.QuizAnswers.Where(a => a.AttemptId == attemptId).ExecuteDeleteAsync(ct);
 
     public void AddAnswers(IEnumerable<QuizAnswer> answers) => db.QuizAnswers.AddRange(answers);
+
+    public async Task<GameDetails> GetGameDetailsAsync(IReadOnlyCollection<Game> games, CancellationToken ct = default)
+    {
+        var gameIds = games.Select(g => g.GameId).ToList();
+        var conversationIds = games.Where(g => g.ConversationId != null).Select(g => g.ConversationId!.Value).Distinct().ToList();
+        // Hội thoại đã xóa mềm ⇒ coi như không có cha (null) — trả uid đã xóa thì app chờ cha mãi, dừng pull game
+        var conversationUids = await db.Conversations.AsNoTracking().Where(c => conversationIds.Contains(c.ConversationId) && !c.IsDeleted)
+            .ToDictionaryAsync(c => c.ConversationId, c => c.Uid, ct);
+        var quizzes = await db.Quizzes.AsNoTracking().Where(q => gameIds.Contains(q.GameId))
+            .OrderBy(q => q.QuizId).ToListAsync(ct);
+        var quizIds = quizzes.Select(q => q.QuizId).ToList();
+        var questions = await db.Questions.AsNoTracking().Where(q => quizIds.Contains(q.QuizId))
+            .OrderBy(q => q.Position).ThenBy(q => q.QuestionId).ToListAsync(ct);
+        return new GameDetails(conversationUids, quizzes, questions);
+    }
+
+    public async Task<AttemptDetails> GetAttemptDetailsAsync(IReadOnlyCollection<QuizAttempt> attempts, CancellationToken ct = default)
+    {
+        var attemptIds = attempts.Select(a => a.AttemptId).ToList();
+        var quizIds = attempts.Select(a => a.QuizId).Distinct().ToList();
+        var quizUids = await db.Quizzes.AsNoTracking().Where(q => quizIds.Contains(q.QuizId))
+            .ToDictionaryAsync(q => q.QuizId, q => q.Uid, ct);
+        var answers = await (from a in db.QuizAnswers.AsNoTracking()
+                             join q in db.Questions on a.QuestionId equals q.QuestionId
+                             where attemptIds.Contains(a.AttemptId)
+                             orderby q.Position, a.AnswerId
+                             select new AnswerRow(a, q.Uid)).ToListAsync(ct);
+        return new AttemptDetails(quizUids, answers);
+    }
 }

@@ -102,3 +102,19 @@ POST {{host}}/api/v1/sync/push
 Content-Type: application/json
 
 { "changes": [] }
+
+### GET /sync/pull — máy mới đăng nhập: after=0 ⇒ mọi bản ghi của user (gồm bản đã xóa: deleted = true, data = {}), tăng dần theo seq
+### hasMore = true ⇒ gọi tiếp với after = nextAfter. entity ∈ profile, conversation, message, game, attempt, xp, ai_usage, user_reward, notification, feedback
+GET {{host}}/api/v1/sync/pull?entity=message&after=0
+Authorization: Bearer {{token}}
+
+### GET /sync/pull — gọi lại với after = nextAfter vừa nhận ⇒ items rỗng, hasMore = false (thay số bên dưới)
+GET {{host}}/api/v1/sync/pull?entity=message&after=0&limit=200
+Authorization: Bearer {{token}}
+
+### GET /sync/pull — entity lạ ⇒ 400 VALIDATION_ERROR
+GET {{host}}/api/v1/sync/pull?entity=khong_co
+Authorization: Bearer {{token}}
+
+### GET /sync/pull — không token ⇒ 401
+GET {{host}}/api/v1/sync/pull?entity=message

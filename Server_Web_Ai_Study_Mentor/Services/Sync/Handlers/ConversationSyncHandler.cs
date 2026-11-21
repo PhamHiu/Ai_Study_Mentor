@@ -71,4 +71,14 @@ public class ConversationSyncHandler(
         }
         return SyncRules.Result(change, PushStatus.Applied);
     }
+
+    /// <summary>Kèm <c>summary</c> (đọc theo lô cho cả trang — không N+1).</summary>
+    public async Task<SyncPullResponseDto> PullAsync(long userId, long after, int limit, CancellationToken ct = default)
+    {
+        var page = SyncPage<Conversation>.From(await conversations.GetPageAsync(c => c.UserId == userId, after, limit + 1, ct), limit);
+        var summaries = await chat.GetSummariesAsync(page.Rows.Where(c => !c.IsDeleted).Select(c => c.ConversationId).ToList(), ct);
+        return page.ToResponse(after, c => c.SyncSeq, rows => rows.Select(c => SyncRules.Item(c, () =>
+            new ConversationDto(SyncTime.Format(c.CreatedAt), SyncTime.Format(c.UpdatedAt), c.Title, c.Subject, c.IsFavorite,
+                summaries.GetValueOrDefault(c.ConversationId)))));
+    }
 }

@@ -54,4 +54,19 @@ public class ProfileSyncHandler(IUserRepository users, IUnitOfWork unitOfWork) :
         await unitOfWork.SaveChangesAsync(ct);
         return SyncRules.Result(change, PushStatus.Applied);
     }
+
+    /// <summary>
+    /// 1 mục (dòng <c>users</c> của chính người gọi) nếu <c>sync_seq &gt; after</c>; <c>uid = auth_user_id</c>.
+    /// Kèm <c>email</c>, <c>totalXp</c> do server sở hữu (J3 — app chỉ đọc).
+    /// </summary>
+    public async Task<SyncPullResponseDto> PullAsync(long userId, long after, int limit, CancellationToken ct = default)
+    {
+        var user = await users.GetByIdAsync(userId, ct) ?? throw SyncRules.Forbidden();
+        if (user.SyncSeq <= after) return new SyncPullResponseDto([], after, false);
+        var dto = new ProfileDto(
+            SyncTime.Format(user.UpdatedAt), user.DisplayName, user.EducationLevel, user.ExplanationStyle,
+            user.Subjects is null ? [] : JsonSerializer.Deserialize<List<string>>(user.Subjects) ?? [],
+            user.UrlAvt, user.Level, user.CurrentStreak, user.LongestStreak, user.Email, user.TotalXp);
+        return new SyncPullResponseDto([new SyncItemDto(user.AuthUserId.ToString(), user.RowVersion, user.SyncSeq, dto)], user.SyncSeq, false);
+    }
 }

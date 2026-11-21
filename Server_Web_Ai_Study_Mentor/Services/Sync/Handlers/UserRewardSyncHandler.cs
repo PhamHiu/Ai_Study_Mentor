@@ -73,4 +73,9 @@ public class UserRewardSyncHandler(
         await rewards.TouchAsync(row.Uid, ct);
         return SyncRules.Result(change, PushStatus.Applied);
     }
+
+    public async Task<SyncPullResponseDto> PullAsync(long userId, long after, int limit, CancellationToken ct = default) =>
+        SyncPage<UserLevelReward>.From(await rewards.GetPageAsync(r => r.UserId == userId, after, limit + 1, ct), limit)
+            .ToResponse(after, r => r.SyncSeq, rows => rows.Select(r => SyncRules.Item(r, () =>
+                new UserRewardDto(r.RewardId, r.Status, SyncTime.Format(r.UnlockedAt), SyncTime.Format(r.ClaimedAt)))));
 }

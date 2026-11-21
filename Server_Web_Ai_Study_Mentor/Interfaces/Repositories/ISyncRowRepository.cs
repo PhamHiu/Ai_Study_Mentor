@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Server_Web_Ai_Study_Mentor.MentorDB.Entities;
 
 namespace Server_Web_Ai_Study_Mentor.Interfaces.Repositories;
@@ -18,4 +19,10 @@ public interface ISyncRowRepository<T> where T : class, ISyncRow
 
     /// <summary>Xóa mềm (D5, 11 Mục 3.7): <c>is_deleted</c>, <c>deleted_at = now</c>, <c>row_version = max(đang lưu, gửi)</c>. Cần <c>SaveChanges</c>.</summary>
     void SoftDelete(T row, long rowVersion);
+
+    /// <summary>
+    /// Pull (11 Mục 2.6): tối đa <paramref name="take"/> dòng của user (<paramref name="ofUser"/> — L6) có <c>sync_seq &gt; after</c>,
+    /// tăng dần, gồm cả dòng đã xóa. Chỉ đọc.
+    /// </summary>
+    Task<List<T>> GetPageAsync(Expression<Func<T, bool>> ofUser, long after, int take, CancellationToken ct = default);
 }

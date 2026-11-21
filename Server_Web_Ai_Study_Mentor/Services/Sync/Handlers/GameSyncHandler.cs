@@ -115,4 +115,26 @@ public class GameSyncHandler(
         Points = SyncData.Range(q.Points, "question.points", 0m, PointsMax),
         Position = SyncData.Range(q.Position, "question.position", 0, int.MaxValue),
     };
+
+    /// <summary>Trả trọn gói (quizzes + questions theo <c>position</c>); hội thoại đã xóa / SET NULL ⇒ <c>conversationUid = null</c>.</summary>
+    public async Task<SyncPullResponseDto> PullAsync(long userId, long after, int limit, CancellationToken ct = default)
+    {
+        var page = SyncPage<Game>.From(await games.GetPageAsync(g => g.UserId == userId, after, limit + 1, ct), limit);
+        var d = await gameData.GetGameDetailsAsync(page.Rows.Where(g => !g.IsDeleted).ToList(), ct);
+        var questionsByQuiz = d.Questions.ToLookup(q => q.QuizId);
+        var quizzesByGame = d.Quizzes.ToLookup(q => q.GameId);
+        return page.ToResponse(after, g => g.SyncSeq, rows => rows.Select(g => SyncRules.Item(g, () => new GameBundleDto(
+            g.GameMode,
+            SyncTime.Format(g.CreatedAt),
+            quizzesByGame[g.GameId].Select(q => ToDto(q, questionsByQuiz[q.QuizId])).ToList(),
+            g.ConversationId is { } cid && d.ConversationUids.TryGetValue(cid, out var cu) ? cu.ToString() : null,
+            g.Topic))));
+    }
+
+    private static GameBundleDto.QuizDto ToDto(Quiz q, IEnumerable<Question> questions) => new(
+        q.Uid.ToString(), q.TotalPoints, q.DifficultyQuizzes, q.XpReward, SyncTime.Format(q.CreatedAt),
+        questions.Select(x => new GameBundleDto.QuestionDto(
+            x.Uid.ToString(), x.QuestionText, x.QuestionType, x.CorrectAnswer, x.DifficultyQuestions, x.Points, x.Position,
+            x.OptionA, x.OptionB, x.OptionC, x.OptionD, JsonSerializer.Deserialize<List<string>>(x.AcceptedAnswers) ?? [], x.Explanation)).ToList(),
+        q.Title, q.TimeLimitMinutes);
 }

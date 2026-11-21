@@ -23,4 +23,16 @@ public class ConversationRepository(MentorDbContext db) : IConversationRepositor
 
     public Task<bool> RequestIdExistsAsync(long conversationId, Guid requestId, CancellationToken ct = default) =>
         db.Messages.AnyAsync(m => m.ConversationId == conversationId && m.RequestId == requestId, ct);
+
+    public Task<Dictionary<long, string>> GetSummariesAsync(IReadOnlyCollection<long> conversationIds, CancellationToken ct = default) =>
+        db.ConversationSummaries.AsNoTracking().Where(s => conversationIds.Contains(s.ConversationId))
+            .ToDictionaryAsync(s => s.ConversationId, s => s.Summary, ct);
+
+    public Task<List<MessageRow>> GetMessagePageAsync(long userId, long after, int take, CancellationToken ct = default) =>
+        (from m in db.Messages.AsNoTracking()
+         join c in db.Conversations on m.ConversationId equals c.ConversationId
+         where c.UserId == userId && m.SyncSeq > after
+         orderby m.SyncSeq
+         select new MessageRow(m, c.Uid))
+        .Take(take).ToListAsync(ct);
 }

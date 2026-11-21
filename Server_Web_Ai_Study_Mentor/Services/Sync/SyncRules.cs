@@ -1,5 +1,6 @@
 using Server_Web_Ai_Study_Mentor.DTOs.Sync;
 using Server_Web_Ai_Study_Mentor.Helpers;
+using Server_Web_Ai_Study_Mentor.MentorDB.Entities;
 
 namespace Server_Web_Ai_Study_Mentor.Services.Sync;
 
@@ -18,4 +19,8 @@ public static class SyncRules
         new(StatusCodes.Status409Conflict, AppConstants.ErrorCodes.ParentMissing, "Chưa có bản ghi cha");
 
     public static SyncChangeResultDto Result(SyncChangeDto change, string status) => new(change.Entity, change.Uid, status);
+
+    /// <summary>1 mục pull: dòng đã xóa ⇒ <c>Deleted = true</c>, <c>Data = {}</c> (không dựng DTO — 11 Mục 3.7).</summary>
+    public static SyncItemDto Item(ISyncRow row, Func<object> data) =>
+        new(row.Uid.ToString(), row.RowVersion, row.SyncSeq, row.IsDeleted ? new { } : data(), row.IsDeleted);
 }

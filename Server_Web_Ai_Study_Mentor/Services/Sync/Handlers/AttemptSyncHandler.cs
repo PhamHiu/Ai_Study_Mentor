@@ -97,4 +97,22 @@ public class AttemptSyncHandler(
         await unitOfWork.SaveChangesAsync(ct);
         return SyncRules.Result(change, PushStatus.Applied);
     }
+
+    /// <summary>Kèm <c>quizUid</c> + <c>answers[]</c> (<c>questionUid</c>), đọc theo lô cho cả trang.</summary>
+    public async Task<SyncPullResponseDto> PullAsync(long userId, long after, int limit, CancellationToken ct = default)
+    {
+        var page = SyncPage<QuizAttempt>.From(await attempts.GetPageAsync(a => a.UserId == userId, after, limit + 1, ct), limit);
+        var d = await gameData.GetAttemptDetailsAsync(page.Rows.Where(a => !a.IsDeleted).ToList(), ct);
+        var answersByAttempt = d.Answers.ToLookup(r => r.Answer.AttemptId);
+        return page.ToResponse(after, a => a.SyncSeq, rows => rows.Select(a => SyncRules.Item(a, () => new AttemptDto(
+            d.QuizUids[a.QuizId].ToString(),
+            a.Status,
+            a.RequestId.ToString(),
+            SyncTime.Format(a.StartedAt),
+            answersByAttempt[a.AttemptId].Select(r => new AttemptDto.AnswerDto(
+                r.QuestionUid.ToString(), r.Answer.IsCorrect, r.Answer.PointsEarned, r.Answer.SelectedAnswer, r.Answer.NeedRemember)).ToList(),
+            a.Score,
+            a.IsXpRewarded,
+            SyncTime.Format(a.CompletedAt)))));
+    }
 }

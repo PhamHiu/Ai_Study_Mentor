@@ -89,4 +89,9 @@ public class XpSyncHandler(
             return DefaultMaxXp; // Admin nhập sai kiểu ⇒ không chặn nhầm dữ liệu thật
         }
     }
+
+    public async Task<SyncPullResponseDto> PullAsync(long userId, long after, int limit, CancellationToken ct = default) =>
+        SyncPage<XpLedger>.From(await ledger.GetPageAsync(x => x.UserId == userId, after, limit + 1, ct), limit)
+            .ToResponse(after, x => x.SyncSeq, rows => rows.Select(x => SyncRules.Item(x, () =>
+                new XpEntryDto(x.SourceType, x.SourceRefUid.ToString(), x.XpAmount, SyncTime.Format(x.CreatedAt)))));
 }

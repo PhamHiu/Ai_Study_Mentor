@@ -38,6 +38,16 @@ public class SyncService(
         return new SyncPushResultDto(results);
     }
 
+    public Task<SyncPullResponseDto> PullAsync(long userId, string? entity, long after, int? limit, CancellationToken ct = default)
+    {
+        if (entity is null || !_handlers.TryGetValue(entity, out var handler))
+            throw new AppException(StatusCodes.Status400BadRequest, ErrorCodes.Validation, $"entity không hợp lệ: {entity}");
+        if (after < 0)
+            throw new AppException(StatusCodes.Status400BadRequest, ErrorCodes.Validation, "after phải ≥ 0");
+        var take = Math.Clamp(limit ?? AppConstants.Sync.PullLimit, 1, AppConstants.Sync.PullLimit);
+        return handler.PullAsync(userId, after, take, ct);
+    }
+
     private string? FrameError(List<SyncChangeDto>? changes)
     {
         if (changes is null || changes.Count == 0) return "Thiếu changes";

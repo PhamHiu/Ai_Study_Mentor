@@ -57,4 +57,10 @@ public class FeedbackSyncHandler(ISyncRowRepository<Feedback> feedback, IUnitOfW
         await unitOfWork.SaveChangesAsync(ct);
         return SyncRules.Result(change, PushStatus.Applied);
     }
+
+    /// <summary>Trả cả <c>status</c>, <c>adminNote</c> do Admin ghi.</summary>
+    public async Task<SyncPullResponseDto> PullAsync(long userId, long after, int limit, CancellationToken ct = default) =>
+        SyncPage<Feedback>.From(await feedback.GetPageAsync(f => f.UserId == userId, after, limit + 1, ct), limit)
+            .ToResponse(after, f => f.SyncSeq, rows => rows.Select(f => SyncRules.Item(f, () =>
+                new FeedbackDto(f.Category, f.Content, SyncTime.Format(f.CreatedAt), f.Status, f.AdminNote))));
 }

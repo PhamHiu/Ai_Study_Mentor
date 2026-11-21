@@ -94,4 +94,11 @@ public class MessageSyncHandler(
             ? imageUrl
             : throw SyncData.Invalid("imageUrl không thuộc thư mục của bạn");
     }
+
+    /// <summary>Lọc qua hội thoại của user (JOIN), kèm <c>conversationUid</c>.</summary>
+    public async Task<SyncPullResponseDto> PullAsync(long userId, long after, int limit, CancellationToken ct = default) =>
+        SyncPage<MessageRow>.From(await chat.GetMessagePageAsync(userId, after, limit + 1, ct), limit)
+            .ToResponse(after, r => r.Message.SyncSeq, rows => rows.Select(r => SyncRules.Item(r.Message, () =>
+                new MessageDto(r.ConversationUid.ToString(), r.Message.Sender, r.Message.Content, SyncTime.Format(r.Message.CreatedAt),
+                    r.Message.ImageUrl, r.Message.Bookmark, r.Message.RequestId?.ToString()))));
 }
