@@ -7,7 +7,6 @@
 
     <!-- 01 Splash động -->
     <string name="splash_title">Khởi động</string>
-    <string name="splash_door">LỚP</string>
     <string name="splash_loading">Đang tải</string>
     <string name="splash_status_run">Đang chuẩn bị…</string>
     <string name="splash_status_fast">Tăng tốc nào!</string>

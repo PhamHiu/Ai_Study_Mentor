@@ -129,6 +129,20 @@ internal object GameRules {
     }
 
     /**
+     * Luyện tập từ Chat (lưu qua `savePracticeFromChat`, mở bằng màn Game): màn Game chấm trắc nghiệm theo chữ cái
+     * ⇒ quy `correctAnswer` về `A`–`D`. Câu trắc nghiệm thiếu / trùng lựa chọn hoặc không xác định được đáp án ⇒ bỏ.
+     * Câu dạng khác giữ nguyên. Thứ tự lựa chọn giữ nguyên (không trộn).
+     */
+    fun normalizeChoiceAnswers(items: List<AiQuestionDto>): List<AiQuestionDto> = items.mapNotNull { item ->
+        val type = item.questionType.trim().uppercase().ifEmpty { QuestionType.MULTIPLE_CHOICE }
+        if (type != QuestionType.MULTIPLE_CHOICE) return@mapNotNull item
+        val four = item.options.map { it.trim() }.filter { it.isNotEmpty() }.take(OPTION_COUNT)
+        if (four.size < OPTION_COUNT || hasEquivalentOptions(four)) return@mapNotNull null
+        val index = correctIndex(item.correctAnswer, four) ?: return@mapNotNull null
+        item.copy(questionType = type, options = four, correctAnswer = LETTERS[index])
+    }
+
+    /**
      * Có 2 lựa chọn trùng nhau: giống chữ sau [QuizGrader.normalize], hoặc cùng giá trị số
      * (`12/10` – `6/5`, `1/2` – `0,5` – `50%`).
      */

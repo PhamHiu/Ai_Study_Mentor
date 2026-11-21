@@ -76,6 +76,10 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
     private var hasLearningAnswer: Boolean = false
     private var quickChipsForChitChat: Boolean = false
     private var quickChipsSignature: String = ""
+    /** Hội thoại đang hiện trên header (có tin nhắn thật) — dùng cho menu "⋯"; `null` ⇒ ẩn nút "⋯". */
+    private var headerConversation: ConversationEntity? = null
+    /** Bảng lịch sử nhanh: mục "Đã lưu" đang mở rộng (hiện hết) hay chỉ 5 thẻ. */
+    private var panelSavedExpanded = false
 
     /** Xin quyền Máy ảnh (CAMERA) trước khi chụp ảnh đề bài. */
     private val requestCameraPermissionLauncher = registerForActivityResult(
@@ -137,6 +141,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
         setupWindowInsets()
         setupRecyclerView()
         setupClickListeners()
+        setupHistoryPanel()
         observeViewModel()
         collectWhenStarted(viewModel.conversationLocalId) { reviewTime.open(it) }
         collectWhenStarted(reviewTime.saveFailed) { failed ->
@@ -154,7 +159,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
      * đồng thời giữ khoảng cách an toàn với thanh điều hướng cử chỉ của hệ thống.
      */
     private fun setupWindowInsets() {
-        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
+        ViewCompat.setOnApplyWindowInsetsListener(binding.chatContent) { v, insets ->
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
             val sys = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             val bottom = if (ime.bottom > 0) ime.bottom else sys.bottom
@@ -170,7 +175,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
         }
 
         ViewCompat.setWindowInsetsAnimationCallback(
-            binding.root,
+            binding.chatContent,
             object : WindowInsetsAnimationCompat.Callback(DISPATCH_MODE_STOP) {
                 override fun onProgress(
                     insets: WindowInsetsCompat,
@@ -179,12 +184,12 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
                     val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
                     val sys = insets.getInsets(WindowInsetsCompat.Type.systemBars())
                     val bottom = if (ime.bottom > 0) ime.bottom else sys.bottom
-                    _binding?.root?.setPadding(0, 0, 0, bottom)
+                    _binding?.chatContent?.setPadding(0, 0, 0, bottom)
                     return insets
                 }
             }
         )
-        ViewCompat.requestApplyInsets(binding.root)
+        ViewCompat.requestApplyInsets(binding.chatContent)
     }
 
     override fun onResume() {
@@ -228,13 +233,9 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
     }
 
     private fun setupClickListeners() {
-        binding.btnBack.setOnClickListener {
-            findNavController().navigateUp()
-        }
+        binding.btnHistoryPanel.setOnClickListener { binding.chatDrawer.openDrawer(androidx.core.view.GravityCompat.START) }
 
-        binding.btnConversationFavorite.setOnClickListener {
-            viewModel.toggleConversationFavorite()
-        }
+        binding.btnConversationMore.setOnClickListener(::showConversationMenu)
 
         // Bấm "Bật mạng" trên thanh ngoại tuyến ⇒ Điều hướng sang Cài đặt mạng của hệ thống
         binding.btnSyncPendingNow.setOnClickListener {
@@ -458,17 +459,34 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
     }
 
     /**
-     * Bật / tắt khả năng đổi tên chủ đề ở header: có biểu tượng bút + chạm tiêu đề mở hộp thoại sửa tên.
+     * Bật / tắt khả năng đổi tên chủ đề ở header. Đổi tên chính nằm trong menu "⋯"; chạm tiêu đề vẫn mở hộp thoại
+     * sửa tên như lối tắt (không còn biểu tượng bút cạnh tiêu đề cho gọn).
      * [conv] = `null` ⇒ chưa có hội thoại thật (chưa có tin nhắn hợp lệ) nên chưa cho sửa.
      */
     private fun setTitleRenamable(conv: ConversationEntity?) {
-        binding.tvToolbarTitle.setCompoundDrawablesRelativeWithIntrinsicBounds(
-            0, 0, if (conv != null) R.drawable.ic_chat_edit else 0, 0
-        )
-        binding.tvToolbarTitle.compoundDrawablePadding = (6 * resources.displayMetrics.density).toInt()
+        headerConversation = conv
+        binding.btnConversationMore.isVisible = conv != null
+        binding.btnNewChat.isVisible = conv != null   // đang ở hội thoại mới trống thì không cần nút này
         binding.tvToolbarTitle.contentDescription = if (conv != null) getString(R.string.chat_rename_a11y) else null
         binding.tvToolbarTitle.setOnClickListener(if (conv != null) View.OnClickListener { showRenameDialog(conv) } else null)
         binding.tvToolbarTitle.isClickable = conv != null
+    }
+
+    /** Menu "⋯" trên header: Lưu / Bỏ lưu hội thoại · Đổi tên hội thoại. */
+    private fun showConversationMenu(anchor: View) {
+        val conv = headerConversation ?: return
+        android.widget.PopupMenu(requireContext(), anchor).apply {
+            menu.add(0, MENU_SAVE, 0, if (conv.isFavorite) R.string.chat_menu_unsave else R.string.chat_menu_save)
+            menu.add(0, MENU_RENAME, 1, R.string.chat_menu_rename)
+            setOnMenuItemClickListener { item ->
+                when (item.itemId) {
+                    MENU_SAVE -> viewModel.toggleConversationFavorite()
+                    MENU_RENAME -> showRenameDialog(conv)
+                }
+                true
+            }
+            show()
+        }
     }
 
     /** Hộp thoại sửa tên chủ đề: điền sẵn tên hiện tại, tối đa [ConversationTopic.MAX_TITLE_LENGTH] ký tự. */
@@ -532,7 +550,6 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
             } else {
                 getString(R.string.chat_subtitle_auto)
             }
-            binding.btnConversationFavorite.isVisible = false
             setTitleRenamable(null)
         } else {
             val realMessages = messages.filterNot { ChatRepositoryImpl.isGuardMessage(it.content) }
@@ -543,18 +560,13 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
             if (realMessages.isEmpty()) {
                 binding.tvToolbarTitle.text = ConversationTopic.TITLE_GUARD
                 binding.tvToolbarSubtitle.text = listOfNotNull(subjectLabel, statusSuffix).joinToString(" · ")
-                binding.btnConversationFavorite.isVisible = false
-                setTitleRenamable(null)
+                    setTitleRenamable(null)
             } else {
                 binding.tvToolbarTitle.text = conv.title?.takeIf { it.isNotBlank() }
                     ?: getString(R.string.chat_title_new)
                 binding.tvToolbarSubtitle.text =
                     listOfNotNull(subjectLabel, "${realMessages.size} tin nhắn", statusSuffix).joinToString(" · ")
                 setTitleRenamable(conv)
-                binding.btnConversationFavorite.isVisible = true
-                binding.btnConversationFavorite.setImageResource(
-                    if (conv.isFavorite) R.drawable.ic_chat_bookmark_filled else R.drawable.ic_chat_bookmark
-                )
             }
         }
     }
@@ -929,9 +941,108 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
         }
     }
 
+    /**
+     * Bảng lịch sử nhanh (☰): rộng 2/3 màn hình, đè lên màn Chat. Tên app ⇒ Trang chủ · Hội thoại mới ·
+     * "Đã lưu" (5 gần nhất) · "Lịch sử" (mới nhất trước). Back khi bảng đang mở ⇒ đóng bảng trước.
+     */
+    private fun setupHistoryPanel() {
+        val panel = binding.historyPanel
+        panel.root.layoutParams = panel.root.layoutParams.apply {
+            width = resources.displayMetrics.widthPixels * 2 / 3
+        }
+        val open: (com.aistudymentor.data.remote.dto.history.HistoryItemDto) -> Unit = { openConversation(it.localId) }
+        val savedAdapter = ChatPanelAdapter(open)
+        val historyAdapter = ChatPanelAdapter(open)
+        panel.rvPanelSaved.layoutManager = LinearLayoutManager(requireContext())
+        panel.rvPanelSaved.adapter = savedAdapter
+        panel.rvPanelHistory.layoutManager = LinearLayoutManager(requireContext())
+        panel.rvPanelHistory.adapter = historyAdapter
+        panel.panelHome.setOnClickListener { goHome() }
+        panel.panelNewChat.setOnClickListener { openConversation(-1L) }
+        binding.btnNewChat.setOnClickListener { openConversation(-1L) }
+
+        // Nút tìm kiếm cạnh tên app: hiện / ẩn ô tìm; gõ tới đâu lọc tới đó (cả "Đã lưu" và "Lịch sử")
+        val ime = androidx.core.view.WindowInsetsControllerCompat(requireActivity().window, panel.edtPanelSearch)
+        panel.btnPanelSearch.setOnClickListener {
+            val show = !panel.edtPanelSearch.isVisible
+            panel.edtPanelSearch.isVisible = show
+            if (show) {
+                panel.edtPanelSearch.requestFocus()
+                ime.show(WindowInsetsCompat.Type.ime())
+            } else {
+                panel.edtPanelSearch.setText("")
+                ime.hide(WindowInsetsCompat.Type.ime())
+            }
+        }
+        panel.edtPanelSearch.doOnTextChanged { text, _, _, _ -> viewModel.setPanelQuery(text?.toString().orEmpty()) }
+        panel.edtPanelSearch.setOnEditorActionListener { _, _, _ -> ime.hide(WindowInsetsCompat.Type.ime()); true }
+        val emptyText = { normal: Int ->
+            getString(if (viewModel.isPanelSearching()) R.string.chat_panel_search_empty else normal)
+        }
+
+        // "Đã lưu": mặc định 5 thẻ; quá 5 ⇒ nút "Xem thêm (n)" / "Thu gọn"
+        fun renderSaved(all: List<com.aistudymentor.data.remote.dto.history.HistoryItemDto>) {
+            savedAdapter.submitList(if (panelSavedExpanded) all else all.take(PANEL_SAVED_LIMIT))
+            panel.tvPanelSavedEmpty.isVisible = all.isEmpty()
+            panel.tvPanelSavedEmpty.text = emptyText(R.string.chat_panel_saved_empty)
+            panel.btnPanelSavedMore.isVisible = all.size > PANEL_SAVED_LIMIT
+            panel.btnPanelSavedMore.text = if (panelSavedExpanded) getString(R.string.chat_panel_saved_less)
+                else getString(R.string.chat_panel_saved_more, all.size - PANEL_SAVED_LIMIT)
+        }
+        panel.btnPanelSavedMore.setOnClickListener {
+            panelSavedExpanded = !panelSavedExpanded
+            renderSaved(viewModel.panelSaved.value)
+        }
+        collectWhenStarted(viewModel.panelSaved) { renderSaved(it) }
+        collectWhenStarted(viewModel.panelHistory) {
+            historyAdapter.submitList(it)
+            panel.tvPanelHistoryEmpty.isVisible = it.isEmpty()
+            panel.tvPanelHistoryEmpty.text = emptyText(R.string.chat_panel_history_empty)
+        }
+        collectWhenStarted(viewModel.conversationLocalId) {   // tô nền hội thoại đang mở
+            savedAdapter.currentLocalId = it
+            historyAdapter.currentLocalId = it
+        }
+
+        val closePanelOnBack = object : androidx.activity.OnBackPressedCallback(false) {
+            override fun handleOnBackPressed() { _binding?.chatDrawer?.closeDrawer(androidx.core.view.GravityCompat.START) }
+        }
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, closePanelOnBack)
+        binding.chatDrawer.addDrawerListener(object : androidx.drawerlayout.widget.DrawerLayout.SimpleDrawerListener() {
+            override fun onDrawerOpened(drawerView: View) { closePanelOnBack.isEnabled = true }
+            override fun onDrawerClosed(drawerView: View) { closePanelOnBack.isEnabled = false }
+        })
+    }
+
+    /** Mở hội thoại [localId] (`-1` = hội thoại mới) THAY màn Chat hiện tại, không chồng thêm màn. */
+    private fun openConversation(localId: Long) {
+        binding.chatDrawer.closeDrawer(androidx.core.view.GravityCompat.START)
+        if (localId > 0 && localId == viewModel.conversationLocalId.value) return
+        if (localId <= 0 && headerConversation == null) return   // đang ở hội thoại mới trống rồi
+        findNavController().navigate(
+            R.id.chatFragment,
+            bundleOf(AppConstants.NavArgs.CONVERSATION_LOCAL_ID to localId),
+            androidx.navigation.navOptions { popUpTo(R.id.chatFragment) { inclusive = true } }
+        )
+    }
+
+    /** Bấm tên app trong bảng lịch sử ⇒ về Trang chủ. */
+    private fun goHome() {
+        binding.chatDrawer.closeDrawer(androidx.core.view.GravityCompat.START)
+        findNavController().navigate(
+            R.id.homeFragment, null,
+            androidx.navigation.navOptions { popUpTo(R.id.homeFragment) { inclusive = true } }
+        )
+    }
+
     override fun onDestroyView() {
         super.onDestroyView()
         messageAdapter = null
         _binding = null
+    }
+
+    private companion object {
+        const val MENU_SAVE = 1
+        const val MENU_RENAME = 2
     }
 }

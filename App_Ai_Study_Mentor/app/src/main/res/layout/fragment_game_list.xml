@@ -35,14 +35,6 @@
                 android:text="@string/game_hub_subtitle"
                 android:textAppearance="?attr/textAppearanceBodySmall" />
         </LinearLayout>
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnCreate"
-            style="@style/Widget.Material3.Button.IconButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:contentDescription="@string/game_create_new"
-            app:icon="@drawable/ic_game_plus" />
     </LinearLayout>
 
     <!-- Thẻ "Tạo trò chơi mới" -->
@@ -54,52 +46,76 @@
         android:layout_marginTop="@dimen/spacing_sm"
         android:layout_marginEnd="@dimen/spacing_md"
         android:clickable="true"
+        android:contentDescription="@string/game_create_new"
         android:focusable="true"
-        app:cardBackgroundColor="@color/game_coral"
-        app:cardCornerRadius="18dp"
+        app:cardBackgroundColor="@android:color/transparent"
+        app:cardCornerRadius="22dp"
         app:cardElevation="0dp"
-        app:contentPadding="16dp"
         app:strokeWidth="0dp">
 
-        <LinearLayout
+        <!-- Banner chú bò: nền là ảnh gốc; 2 bàn tay + nút "Tạo ngay" là lớp cắt từ chính ảnh đó,
+             đặt đúng vị trí theo tỉ lệ (bias = x / (1 − rộng)) để hoạt ảnh trong GameListFragment -->
+        <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:layout_height="wrap_content">
 
             <ImageView
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:background="@drawable/bg_game_circle"
-                android:backgroundTint="#99FFFFFF"
-                android:contentDescription="@null"
-                android:padding="8dp"
-                android:src="@drawable/ic_game_plus"
-                app:tint="@color/game_on_coral" />
-
-            <LinearLayout
+                android:id="@+id/imgCreateBanner"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                android:layout_height="0dp"
+                android:contentDescription="@null"
+                android:scaleType="fitXY"
+                android:src="@drawable/bg_game_create_banner"
+                app:layout_constraintDimensionRatio="1707:740"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/game_create_new"
-                    android:textColor="@color/game_on_coral"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
+            <ImageView
+                android:id="@+id/imgCowHandLeft"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:contentDescription="@null"
+                android:src="@drawable/img_game_cow_hand_left"
+                app:layout_constraintBottom_toBottomOf="@id/imgCreateBanner"
+                app:layout_constraintDimensionRatio="98:108"
+                app:layout_constraintEnd_toEndOf="@id/imgCreateBanner"
+                app:layout_constraintHorizontal_bias="0.2076"
+                app:layout_constraintStart_toStartOf="@id/imgCreateBanner"
+                app:layout_constraintTop_toTopOf="@id/imgCreateBanner"
+                app:layout_constraintVertical_bias="0.6977"
+                app:layout_constraintWidth_percent="0.0574" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/game_create_card_desc"
-                    android:textColor="@color/game_on_coral"
-                    android:textSize="12sp" />
-            </LinearLayout>
-        </LinearLayout>
+            <ImageView
+                android:id="@+id/imgCowHandRight"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:contentDescription="@null"
+                android:src="@drawable/img_game_cow_hand_right"
+                app:layout_constraintBottom_toBottomOf="@id/imgCreateBanner"
+                app:layout_constraintDimensionRatio="80:104"
+                app:layout_constraintEnd_toEndOf="@id/imgCreateBanner"
+                app:layout_constraintHorizontal_bias="0.3184"
+                app:layout_constraintStart_toStartOf="@id/imgCreateBanner"
+                app:layout_constraintTop_toTopOf="@id/imgCreateBanner"
+                app:layout_constraintVertical_bias="0.6902"
+                app:layout_constraintWidth_percent="0.0469" />
+
+            <ImageView
+                android:id="@+id/imgCreateButton"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:contentDescription="@null"
+                android:src="@drawable/img_game_create_button"
+                app:layout_constraintBottom_toBottomOf="@id/imgCreateBanner"
+                app:layout_constraintDimensionRatio="736:214"
+                app:layout_constraintEnd_toEndOf="@id/imgCreateBanner"
+                app:layout_constraintHorizontal_bias="0.9188"
+                app:layout_constraintStart_toStartOf="@id/imgCreateBanner"
+                app:layout_constraintTop_toTopOf="@id/imgCreateBanner"
+                app:layout_constraintVertical_bias="0.9145"
+                app:layout_constraintWidth_percent="0.4312" />
+        </androidx.constraintlayout.widget.ConstraintLayout>
     </com.google.android.material.card.MaterialCardView>
 
     <!-- Lọc theo kiểu game -->

@@ -122,7 +122,7 @@ object AppConstants {
     object Defaults {
         const val CHAT_PER_DAY = 30
         const val GAME_PER_DAY = 10
-        const val MAX_QUESTIONS = 100
+        const val MAX_QUESTIONS = 20
         const val EXAM_MINUTES_PER_QUESTION = 1
         /** Mốc XP lên Lv2, Lv3, Lv4, Lv5; sau Lv5 mỗi mốc ×2 (LevelCalculator của D xử lý). */
         val LEVEL_THRESHOLDS = listOf(100, 250, 500, 1000)

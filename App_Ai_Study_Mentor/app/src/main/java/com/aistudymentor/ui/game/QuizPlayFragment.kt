@@ -173,10 +173,12 @@ class QuizPlayFragment : Fragment(R.layout.fragment_quiz_play) {
         renderFeedback(ui)
         binding.btnNext.isVisible = false   // "Câu tiếp theo" cũ ⇒ thay bằng thanh nút dưới giống Exam
 
-        binding.tvNote.text = getString(if (timed) R.string.quiz_exam_note else R.string.quiz_graded_on_device)
-        binding.tvNote.setCompoundDrawablesRelativeWithIntrinsicBounds(
-            if (timed) R.drawable.ic_game_info else R.drawable.ic_game_shield, 0, 0, 0
-        )
+        // Chỉ Exam hiện ghi chú (đáp án hiện sau khi nộp); bỏ nhãn "Chấm ngay trên máy" ở Standard / Practice
+        binding.tvNote.isVisible = timed
+        if (timed) {
+            binding.tvNote.setText(R.string.quiz_exam_note)
+            binding.tvNote.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_game_info, 0, 0, 0)
+        }
 
         // ── Nút dưới (mọi chế độ) ──
         binding.btnPrev.isEnabled = ui.index > 0

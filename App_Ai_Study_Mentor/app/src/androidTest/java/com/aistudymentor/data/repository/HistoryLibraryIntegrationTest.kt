@@ -11,8 +11,13 @@ import com.aistudymentor.data.local.entity.MessageEntity
 import com.aistudymentor.ui.history.HistoryScreen
 import com.aistudymentor.ui.history.HistoryTab
 import com.aistudymentor.ui.history.HistoryViewModel
+import com.aistudymentor.usecase.history.GetBookmarksUseCase
 import com.aistudymentor.usecase.history.GetHistoryLibraryUseCase
+import com.aistudymentor.usecase.history.ObserveBookmarkReviewStatusUseCase
 import com.aistudymentor.usecase.history.SearchHistoryUseCase
+import com.aistudymentor.usecase.history.ToggleBookmarkUseCase
+import com.aistudymentor.usecase.history.ToggleConversationFavoriteUseCase
+import java.time.Clock
 import com.aistudymentor.utils.ConversationTopic
 import com.aistudymentor.utils.UiState
 import kotlinx.coroutines.*
@@ -155,7 +160,14 @@ class HistoryLibraryIntegrationTest {
     }
 
     private suspend fun createViewModel(saved: SavedStateHandle) = withContext(Dispatchers.Main) {
-        HistoryViewModel(saved, SearchHistoryUseCase(repository), GetHistoryLibraryUseCase(repository))
+        val xp = GamificationRepositoryImpl(db, db.gamificationDao(), db.profileDao(), db.configDao(),
+            db.outboxDao(), Clock.systemUTC()) {}
+        // Test này không lưu hội thoại ⇒ IChatRepository giả: gọi hàm nào cũng báo lỗi rõ ràng
+        val chat = java.lang.reflect.Proxy.newProxyInstance(IChatRepository::class.java.classLoader,
+            arrayOf(IChatRepository::class.java)) { _, method, _ -> error("Không dùng trong test: ${method.name}") } as IChatRepository
+        HistoryViewModel(saved, SearchHistoryUseCase(repository), GetHistoryLibraryUseCase(repository),
+            GetBookmarksUseCase(repository), ToggleBookmarkUseCase(repository),
+            ObserveBookmarkReviewStatusUseCase(repository, xp), ToggleConversationFavoriteUseCase(chat))
     }
     private suspend fun awaitScreen(vm: HistoryViewModel, predicate: (HistoryScreen) -> Boolean = { true }): HistoryScreen =
         withTimeout(5000) { vm.uiState.mapNotNull { (it as? UiState.Success)?.data }.first(predicate) }

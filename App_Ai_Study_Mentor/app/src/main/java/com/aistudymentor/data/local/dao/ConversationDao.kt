@@ -159,7 +159,8 @@ interface ConversationDao {
                (SELECT COUNT(*) FROM messages m WHERE m.conversation_local_id = c.local_id AND m.sender = 'user') AS questionCount,
                c.created_at AS createdAt, c.updated_at AS updatedAt,
                (SELECT COUNT(*) FROM messages m WHERE m.conversation_local_id = c.local_id) AS messageCount,
-               EXISTS(SELECT 1 FROM messages m WHERE m.conversation_local_id = c.local_id AND m.sender = 'ai' AND m.bookmark = 1) AS hasBookmark
+               EXISTS(SELECT 1 FROM messages m WHERE m.conversation_local_id = c.local_id AND m.sender = 'ai' AND m.bookmark = 1) AS hasBookmark,
+               c.is_favorite AS isFavorite
         FROM conversations c LEFT JOIN conversation_summary s ON s.conversation_local_id = c.local_id
         WHERE (:subject IS NULL OR c.subject = :subject)
           AND (:pattern = '' OR c.title LIKE :pattern ESCAPE '\' OR EXISTS(
@@ -175,7 +176,8 @@ interface ConversationDao {
                (SELECT COUNT(*) FROM messages m WHERE m.conversation_local_id = c.local_id AND m.sender = 'user') AS questionCount,
                c.created_at AS createdAt, c.updated_at AS updatedAt,
                (SELECT COUNT(*) FROM messages m WHERE m.conversation_local_id = c.local_id) AS messageCount,
-               EXISTS(SELECT 1 FROM messages m WHERE m.conversation_local_id = c.local_id AND m.sender = 'ai' AND m.bookmark = 1) AS hasBookmark
+               EXISTS(SELECT 1 FROM messages m WHERE m.conversation_local_id = c.local_id AND m.sender = 'ai' AND m.bookmark = 1) AS hasBookmark,
+               c.is_favorite AS isFavorite
         FROM conversations c LEFT JOIN conversation_summary s ON s.conversation_local_id = c.local_id
         WHERE c.local_id = :localId
     """)
@@ -186,7 +188,8 @@ interface ConversationDao {
                (SELECT COUNT(*) FROM messages m WHERE m.conversation_local_id = c.local_id AND m.sender = 'user') AS questionCount,
                c.created_at AS createdAt, c.updated_at AS updatedAt,
                (SELECT COUNT(*) FROM messages m WHERE m.conversation_local_id = c.local_id) AS messageCount,
-               EXISTS(SELECT 1 FROM messages m WHERE m.conversation_local_id = c.local_id AND m.sender = 'ai' AND m.bookmark = 1) AS hasBookmark
+               EXISTS(SELECT 1 FROM messages m WHERE m.conversation_local_id = c.local_id AND m.sender = 'ai' AND m.bookmark = 1) AS hasBookmark,
+               c.is_favorite AS isFavorite
         FROM conversations c LEFT JOIN conversation_summary s ON s.conversation_local_id = c.local_id
         WHERE EXISTS(SELECT 1 FROM messages m WHERE m.conversation_local_id = c.local_id AND m.sender = 'user')
         ORDER BY questionCount DESC, c.updated_at DESC, c.local_id DESC LIMIT :limit

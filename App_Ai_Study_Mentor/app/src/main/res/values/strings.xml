@@ -120,6 +120,22 @@
     <string name="chat_rename_cancel">Hủy</string>
     <string name="chat_rename_saved">Đã đổi tên chủ đề</string>
     <string name="chat_rename_a11y">Đổi tên chủ đề hội thoại</string>
+    <string name="chat_more_actions">Tùy chọn hội thoại</string>
+    <string name="chat_menu_save">Lưu hội thoại</string>
+    <string name="chat_menu_unsave">Bỏ lưu hội thoại</string>
+    <string name="chat_menu_rename">Đổi tên hội thoại</string>
+    <string name="chat_open_history">Mở lịch sử hội thoại</string>
+    <string name="chat_new_conversation">Hội thoại mới</string>
+    <string name="chat_go_home">Về Trang chủ</string>
+    <string name="chat_panel_saved">Đã lưu</string>
+    <string name="chat_panel_history">Lịch sử</string>
+    <string name="chat_panel_saved_empty">Chưa có hội thoại đã lưu</string>
+    <string name="chat_panel_saved_more">Xem thêm (%1$d)</string>
+    <string name="chat_panel_saved_less">Thu gọn</string>
+    <string name="chat_panel_search">Tìm kiếm hội thoại</string>
+    <string name="chat_panel_search_hint">Tìm hội thoại…</string>
+    <string name="chat_panel_search_empty">Không tìm thấy hội thoại phù hợp</string>
+    <string name="chat_panel_history_empty">Chưa có hội thoại nào</string>
     <string name="chat_title_new">Câu hỏi mới</string>
     <string name="chat_subtitle_auto">AI tự nhận diện môn học và độ khó</string>
     <string name="chat_subtitle_offline">Ngoại tuyến · lưu trên máy</string>
@@ -199,7 +215,6 @@
     <string name="game_hub_title">Game &amp; Luyện tập</string>
     <string name="game_hub_subtitle">Tạo trò chơi theo chủ đề bạn muốn</string>
     <string name="game_create_new">Tạo trò chơi mới</string>
-    <string name="game_create_card_desc">Nhập chủ đề, AI tạo 3 màn Dễ → Khó hoặc 1 bài Exam có giờ</string>
     <string name="game_filter_all">Tất cả</string>
     <string name="game_filter_standard">Standard</string>
     <string name="game_filter_exam">Exam</string>
@@ -286,7 +301,6 @@
     <string name="quiz_remembered">Đã đánh dấu cần ghi nhớ</string>
     <string name="quiz_next">Câu tiếp theo</string>
     <string name="quiz_see_result">Xem kết quả</string>
-    <string name="quiz_graded_on_device">Chấm ngay trên máy · đồng bộ khi có mạng</string>
     <string name="quiz_exam_progress">Đã làm %1$d/%2$d</string>
     <string name="quiz_exam_nav_hint">Bấm số để chuyển câu</string>
     <string name="quiz_exam_nav_title">Danh sách câu hỏi</string>
@@ -390,7 +404,13 @@
     <!-- ── D: lịch sử · bookmark · ôn tập ── -->
     <string name="history_title">Lịch sử &amp; Thư viện</string>
     <string name="history_bookmarks">Đã đánh dấu</string>
-    <string name="history_search_hint">Tìm câu hỏi đã hỏi…</string>
+    <string name="history_save_conversation">Lưu hội thoại</string>
+    <string name="history_unsave_conversation">Bỏ lưu hội thoại</string>
+    <string name="history_search_hint">Tìm đoạn chat đã hỏi…</string>
+    <string name="history_search_hint_questions">Tìm câu hỏi đã lưu…</string>
+    <string name="history_search_mode_chats">Đoạn chat</string>
+    <string name="history_search_mode_questions">Câu hỏi</string>
+    <string name="history_empty_questions_search">Không có câu hỏi đã lưu nào khớp từ khóa.</string>
     <string name="history_subject_label">Môn học</string>
     <string name="history_all_subjects">Tất cả môn học</string>
     <string name="history_unknown_subject">Chưa xác định môn</string>
@@ -427,7 +447,6 @@
     <string name="history_library_count">%1$d hội thoại · tự động lưu</string>
     <string name="history_subject_count">%1$d hội thoại</string>
     <string name="history_row_meta">%1$s · %2$s · %3$d tin</string>
-    <string name="history_available_offline">Có sẵn ngoại tuyến</string>
     <string name="history_today">Hôm nay</string>
     <string name="history_yesterday">Hôm qua</string>
     <string name="history_subject_other_short">Môn khác</string>
