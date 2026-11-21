@@ -115,4 +115,8 @@ public class GameSyncHandler(
         Points = SyncData.Range(q.Points, "question.points", 0m, PointsMax),
         Position = SyncData.Range(q.Position, "question.position", 0, int.MaxValue),
     };
+
+    /// <summary>Làm ở S5 (M2–M5).</summary>
+    public Task<SyncPullResponseDto> PullAsync(long userId, long after, int limit, CancellationToken ct = default) =>
+        throw new NotImplementedException("S5: pull chưa làm cho loại này");
 }

@@ -27,6 +27,8 @@ public class M8_SyncApiTests
             Call = (userId, request);
             return Task.FromResult(Result);
         }
+
+        public Task<SyncPullResponseDto> PullAsync(long userId, string? entity, long after, int? limit, CancellationToken ct = default) => throw new NotSupportedException();
     }
 
     private static readonly Type[] HandlerTypes = typeof(ISyncHandler).Assembly.GetTypes()

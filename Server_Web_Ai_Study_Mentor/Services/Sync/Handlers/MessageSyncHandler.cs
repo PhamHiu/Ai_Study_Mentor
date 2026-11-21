@@ -94,4 +94,8 @@ public class MessageSyncHandler(
             ? imageUrl
             : throw SyncData.Invalid("imageUrl không thuộc thư mục của bạn");
     }
+
+    /// <summary>Làm ở S5 (M2–M5).</summary>
+    public Task<SyncPullResponseDto> PullAsync(long userId, long after, int limit, CancellationToken ct = default) =>
+        throw new NotImplementedException("S5: pull chưa làm cho loại này");
 }

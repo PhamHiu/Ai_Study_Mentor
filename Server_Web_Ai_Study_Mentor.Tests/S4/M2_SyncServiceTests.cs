@@ -41,6 +41,8 @@ public class M2_SyncServiceTests(SeededDbFixture fx) : IClassFixture<SeededDbFix
             await uow.SaveChangesAsync(ct);
             return new SyncChangeResultDto(entity, change.Uid, act == "ignore" ? C.PushStatus.Ignored : C.PushStatus.Applied);
         }
+
+        public Task<SyncPullResponseDto> PullAsync(long userId, long after, int limit, CancellationToken ct = default) => throw new NotSupportedException();
     }
 
     private sealed record Run(SyncService Service, List<string> Calls, MentorDbContext Db);
