@@ -62,6 +62,10 @@ interface IAuthRepository {
      */
     fun handleDeeplink(intent: Intent): AuthDeeplink
 
+    /** Xác minh mật khẩu hiện tại khi cập nhật bằng phiên đang đăng nhập. */
+    suspend fun changePassword(userUid: String, current: String, new: String): AppResult<Unit> =
+        AppResult.Error(com.aistudymentor.utils.AppConstants.ErrorCode.UNAUTHORIZED, "Phiên hiện tại chưa hỗ trợ đổi mật khẩu.")
+
     /** Đăng xuất khỏi Supabase (không xóa dữ liệu Room). */
     suspend fun signOut(): AppResult<Unit>
 }

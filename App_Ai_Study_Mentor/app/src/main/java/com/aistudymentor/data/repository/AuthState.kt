@@ -16,5 +16,5 @@ sealed interface AuthState {
      * Đã đăng nhập.
      * @param userUid id Supabase Auth — cũng là `users.user_uid` trong Room và `uid` khi đồng bộ `profile`.
      */
-    data class LoggedIn(val userUid: String, val email: String) : AuthState
+    data class LoggedIn(val userUid: String, val email: String, val displayName: String? = null) : AuthState
 }

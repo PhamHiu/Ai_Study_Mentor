@@ -45,7 +45,8 @@ class AuthRepositoryImpl @Inject constructor(
                 when (status) {
                     is SessionStatus.Initializing -> AuthState.Loading
                     is SessionStatus.Authenticated -> status.session.user
-                        ?.let { AuthState.LoggedIn(it.id, it.email.orEmpty()) }
+                        ?.let { AuthState.LoggedIn(it.id, it.email.orEmpty(),
+                            (it.userMetadata?.get("display_name") as? kotlinx.serialization.json.JsonPrimitive)?.content) }
                         ?: AuthState.LoggedOut
                     // Hết phiên / làm mới thất bại ⇒ về màn đăng nhập, GIỮ Room (06, Mục 8.3)
                     is SessionStatus.NotAuthenticated, is SessionStatus.RefreshFailure -> AuthState.LoggedOut
@@ -105,6 +106,19 @@ class AuthRepositoryImpl @Inject constructor(
     override suspend fun updatePassword(newPassword: String): AppResult<Unit> = call {
         supabase.auth.updateUser { password = newPassword }
         Unit
+    }
+
+    override suspend fun changePassword(userUid: String, current: String, new: String): AppResult<Unit> {
+        if (supabase.auth.currentUserOrNull()?.id != userUid) {
+            return AppResult.Error(AppConstants.ErrorCode.UNAUTHORIZED, "Phiên đã thay đổi, vui lòng đăng nhập lại.")
+        }
+        return call {
+            supabase.auth.updateUser {
+                currentPassword = current
+                password = new
+            }
+            Unit
+        }
     }
 
     override fun handleDeeplink(intent: Intent): AuthDeeplink {

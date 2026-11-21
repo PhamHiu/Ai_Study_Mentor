@@ -46,24 +46,31 @@ class ProfileSetupFragment : Fragment(R.layout.fragment_profile_setup) {
 
         addLevelOptions()
         addSubjectChips()
+        binding.levelOptions.isEnabled = false
+        levelViews.values.forEach { it.root.isEnabled = false }
         styleButtons.forEach { (code, v) -> v().setOnClickListener { viewModel.selectStyle(code) } }
         listOf(binding.dot0, binding.dot1, binding.dot2).forEachIndexed { i, dot -> dot.setOnClickListener { viewModel.goTo(i) } }
 
         binding.btnBack.setOnClickListener { if (!viewModel.prev()) findNavController().navigateUp() }
         binding.btnSave.setOnClickListener {
-            if (viewModel.step.value < ProfileSetupViewModel.LAST_STEP) viewModel.next() else viewModel.finish()
+            when {
+                viewModel.loadState.value == ProfileSetupViewModel.LoadState.FAILED -> viewModel.retryLoad()
+                viewModel.step.value < ProfileSetupViewModel.LAST_STEP -> viewModel.next()
+                else -> viewModel.finish()
+            }
         }
 
-        collectWhenStarted(viewModel.profile) { profile ->
-            if (profile != null) viewModel.prefill(profile)
+        collectWhenStarted(viewModel.loadState) { state ->
+            val ready = state == ProfileSetupViewModel.LoadState.READY
+            binding.levelOptions.isEnabled = ready
+            levelViews.values.forEach { it.root.isEnabled = ready }
+            renderStep(viewModel.step.value)
+            renderStatus()
         }
         collectWhenStarted(viewModel.form) { renderForm(it) }
         collectWhenStarted(viewModel.step) { renderStep(it) }
         collectWhenStarted(viewModel.uiState) { state ->
-            binding.progressBar.isVisible = state is UiState.Loading
-            renderButton()
-            binding.tvError.isVisible = state is UiState.Error
-            binding.tvError.text = (state as? UiState.Error)?.message
+            renderStatus()
             // Mở từ tab Hồ sơ (có màn trước) ⇒ lưu xong quay lại. Lần đầu: MainViewModel tự chuyển sang Home.
             if (state is UiState.Success && findNavController().previousBackStackEntry != null) findNavController().navigateUp()
         }
@@ -130,7 +137,12 @@ class ProfileSetupFragment : Fragment(R.layout.fragment_profile_setup) {
         binding.stepSubjects.isVisible = step == 1
         binding.stepStyle.isVisible = step == 2
         binding.tvStepNo.text = getString(R.string.au_setup_step_no, step + 1)
-        binding.btnSave.setText(if (step < ProfileSetupViewModel.LAST_STEP) R.string.au_setup_next else R.string.au_setup_done)
+        binding.btnSave.setText(when {
+            viewModel.loadState.value == ProfileSetupViewModel.LoadState.FAILED -> R.string.state_retry
+            step < ProfileSetupViewModel.LAST_STEP -> R.string.au_setup_next
+            findNavController().previousBackStackEntry?.destination?.id == R.id.profileFragment -> R.string.pf_save_changes
+            else -> R.string.au_setup_done
+        })
         binding.authBg.show(AuthBackgroundLayouts.setupKey(step))
         backToPrevStep.isEnabled = step > 0
         renderButton()
@@ -148,7 +160,23 @@ class ProfileSetupFragment : Fragment(R.layout.fragment_profile_setup) {
 
     /** Nút đáy: tắt khi bước hiện tại chưa đủ (cấp học / ≥ 1 môn) hoặc đang lưu. */
     private fun renderButton() {
-        binding.btnSave.isEnabled = viewModel.isStepComplete(viewModel.step.value) && viewModel.uiState.value !is UiState.Loading
+        binding.btnSave.isEnabled = when (viewModel.loadState.value) {
+            ProfileSetupViewModel.LoadState.LOADING -> false
+            ProfileSetupViewModel.LoadState.FAILED -> true
+            ProfileSetupViewModel.LoadState.READY ->
+                viewModel.isStepComplete(viewModel.step.value) && viewModel.uiState.value !is UiState.Loading
+        }
+    }
+
+    private fun renderStatus() {
+        val load = viewModel.loadState.value
+        val save = viewModel.uiState.value
+        binding.progressBar.isVisible = load == ProfileSetupViewModel.LoadState.LOADING || save is UiState.Loading
+        val message = if (load == ProfileSetupViewModel.LoadState.FAILED) getString(R.string.pf_load_error)
+            else (save as? UiState.Error)?.message
+        binding.tvError.text = message
+        binding.tvError.isVisible = message != null
+        renderButton()
     }
 
     private val styleButtons get() = listOf(

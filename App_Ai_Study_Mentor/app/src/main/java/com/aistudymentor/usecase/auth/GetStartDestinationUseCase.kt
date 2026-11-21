@@ -41,7 +41,7 @@ class GetStartDestinationUseCase @Inject constructor(
                 when (session) {
                     is AuthState.LoggedIn -> flow {
                         syncRepository.prepareForUser(session.userUid)
-                        accountRepository.ensureLocalProfile(session.userUid, session.email)
+                        accountRepository.ensureLocalProfile(session.userUid, session.email, session.displayName)
                         emitAll(accountRepository.observeProfile().map { profile ->
                             if (profile?.educationLevel == null) StartDestination.PROFILE_SETUP else StartDestination.HOME
                         })

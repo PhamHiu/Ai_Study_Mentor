@@ -75,9 +75,10 @@ object UiFlows {
 
     /** Tab Cá nhân ⇒ Đăng xuất (còn dữ liệu chưa sao lưu thì xác nhận "Vẫn đăng xuất") ⇒ màn Đăng nhập. */
     fun logoutFromProfile(s: ActivityScenario<MainActivity>) {
-        onView(withId(R.id.profileFragment)).perform(click())          // mục Cá nhân trên BottomNav
-        waitUntil(5_000) { onView(withId(R.id.btnLogout)).check(matches(isDisplayed())) }
-        onView(withId(R.id.btnLogout)).perform(click())                 // màn Cá nhân không có ScrollView
+        onView(withId(R.id.btnProfile)).perform(click())               // avatar ở Trang chủ (BottomNav không còn tab Cá nhân)
+        // Màn Cá nhân cuộn được ⇒ cuộn tới nút Đăng xuất ở cuối trước khi bấm.
+        waitUntil(5_000) { onView(withId(R.id.btnLogout)).perform(scrollTo()).check(matches(isDisplayed())) }
+        onView(withId(R.id.btnLogout)).perform(click())
         waitUntil(15_000) {
             if (destination(s) == R.id.loginFragment) return@waitUntil
             onView(withText(R.string.logout_confirm)).inRoot(isDialog()).perform(click())

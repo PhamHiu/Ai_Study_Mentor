@@ -1,6 +1,7 @@
 package com.aistudymentor.data.repository
 
 import androidx.room.withTransaction
+import com.aistudymentor.data.local.Converters
 import com.aistudymentor.data.local.AppDatabase
 import com.aistudymentor.data.local.dao.OutboxDao
 import com.aistudymentor.data.local.dao.ProfileDao
@@ -21,9 +22,11 @@ class AccountRepositoryImpl @Inject constructor(
 
     override fun observeProfile(): Flow<ProfileEntity?> = profileDao.observe()
 
-    override suspend fun ensureLocalProfile(userUid: String, email: String): ProfileEntity {
+    override suspend fun ensureLocalProfile(userUid: String, email: String, displayName: String?): ProfileEntity {
         // insert dùng IGNORE: hồ sơ đã có thì không ghi đè (giữ XP, cấp học… đang có)
-        profileDao.insert(ProfileEntity(userUid = userUid, email = email, updatedAt = System.currentTimeMillis()))
+        val name = displayName?.trim()?.takeIf { it.isNotEmpty() }
+        profileDao.insert(ProfileEntity(userUid = userUid, email = email, displayName = name, updatedAt = System.currentTimeMillis()))
+        if (name != null) profileDao.fillMissingName(userUid, name)
         // Không ghi Outbox: dòng `users` trên server do trigger Supabase tạo; chỉ khi user SỬA hồ sơ mới cần backup.
         return checkNotNull(profileDao.get()) { "Không tạo được hồ sơ trong Room" }
     }
@@ -34,23 +37,24 @@ class AccountRepositoryImpl @Inject constructor(
         subjects: List<String>,
         explanationStyle: String?
     ): AppResult<ProfileEntity> {
-        val current = profileDao.get()
-            ?: return AppResult.Error(AppConstants.ErrorCode.UNAUTHORIZED, "Chưa đăng nhập")
-        val now = System.currentTimeMillis()
-        val updated = current.copy(
-            displayName = displayName,
-            educationLevel = educationLevel,
-            subjects = subjects,
-            explanationStyle = explanationStyle,
-            updatedAt = now,
-            rowVersion = current.rowVersion + 1          // R11: mỗi lần sửa +1
-        )
-        // Dữ liệu + Outbox trong 1 transaction (06, Mục 6.1 — quy tắc 1)
-        db.withTransaction {
-            profileDao.update(updated)
-            outboxDao.enqueue(AppConstants.SyncEntity.PROFILE, updated.userUid, updated.rowVersion, now)
+        val saved = db.withTransaction {
+            val current = profileDao.get() ?: return@withTransaction null
+            profileDao.updateLearningProfile(
+                current.userUid, displayName ?: current.displayName, educationLevel,
+                Converters().fromList(subjects), explanationStyle, System.currentTimeMillis()
+            )
+            val updated = checkNotNull(profileDao.get())
+            outboxDao.enqueue(AppConstants.SyncEntity.PROFILE, updated.userUid, updated.rowVersion, updated.updatedAt)
+            updated
+        } ?: return AppResult.Error(AppConstants.ErrorCode.UNAUTHORIZED, "Chưa đăng nhập")
+
+        try {
+            syncScheduler.enqueue()
+        } catch (cancel: kotlinx.coroutines.CancellationException) {
+            throw cancel
+        } catch (error: Exception) {
+            android.util.Log.w("AccountRepository", "Đã lưu hồ sơ, Outbox còn chờ xử lý", error)
         }
-        syncScheduler.enqueue()
-        return AppResult.Success(updated)
+        return AppResult.Success(saved)
     }
 }

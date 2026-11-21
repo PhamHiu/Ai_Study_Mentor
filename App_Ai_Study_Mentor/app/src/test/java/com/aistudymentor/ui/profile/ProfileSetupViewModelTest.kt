@@ -2,18 +2,18 @@ package com.aistudymentor.ui.profile
 
 import com.aistudymentor.data.local.entity.ProfileEntity
 import com.aistudymentor.data.repository.IAccountRepository
-import com.aistudymentor.usecase.profile.GetProfileUseCase
+import com.aistudymentor.usecase.profile.LoadSetupProfileUseCase
 import com.aistudymentor.usecase.profile.SaveProfileUseCase
 import com.aistudymentor.utils.AppConstants
 import com.aistudymentor.utils.AppResult
 import com.aistudymentor.utils.UiState
 import io.mockk.coEvery
 import io.mockk.coVerify
-import io.mockk.every
+
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.flowOf
+
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -32,10 +32,23 @@ class ProfileSetupViewModelTest {
 
     private val dispatcher = StandardTestDispatcher()
     private val save = mockk<SaveProfileUseCase>()
-    private fun vm() = ProfileSetupViewModel(mockk<GetProfileUseCase> { every { this@mockk.invoke() } returns flowOf(null) }, save)
+    private fun vm() = ProfileSetupViewModel(mockk<LoadSetupProfileUseCase> { coEvery { this@mockk.invoke() } returns ProfileEntity(userUid = "u", email = "e", updatedAt = 0) }, save)
 
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
     @After fun tearDown() = Dispatchers.resetMain()
+
+    @Test fun retryRestoresExistingSelectionsAfterReadFailure() = runTest(dispatcher) {
+        val load = mockk<LoadSetupProfileUseCase>()
+        coEvery { load() } throws IllegalStateException()
+        val vm = ProfileSetupViewModel(load, save)
+        runCurrent()
+        assertEquals(ProfileSetupViewModel.LoadState.FAILED, vm.loadState.value)
+        coEvery { load() } returns ProfileEntity(userUid = "u", email = "e", educationLevel = "THPT", updatedAt = 0)
+        vm.retryLoad()
+        runCurrent()
+        assertEquals(ProfileSetupViewModel.LoadState.READY, vm.loadState.value)
+        assertEquals("THPT", vm.form.value.level)
+    }
 
     @Test fun cannotPassStep1WithoutLevel() {
         val vm = vm()
