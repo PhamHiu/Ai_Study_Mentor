@@ -36,19 +36,20 @@
         </LinearLayout>
 
         <TextView
+            android:fontFamily="@font/be_vietnam_pro_bold"
             android:id="@+id/tvTopic"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:textSize="15sp"
-            android:textStyle="bold" />
+            android:textSize="16sp" />
 
         <TextView
+            android:fontFamily="@font/be_vietnam_pro_regular"
             android:id="@+id/tvType"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:alpha="0.7"
-            android:textSize="12sp" />
+            android:textSize="14sp" />
 
         <!-- STANDARD: tiến độ 3 màn -->
         <LinearLayout
@@ -75,11 +76,12 @@
                     app:trackThickness="6dp" />
 
                 <TextView
+                    android:fontFamily="@font/be_vietnam_pro_regular"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:alpha="0.6"
                     android:text="@string/game_difficulty_easy"
-                    android:textSize="11sp" />
+                    android:textSize="12sp" />
             </LinearLayout>
 
             <LinearLayout
@@ -100,11 +102,12 @@
                     app:trackThickness="6dp" />
 
                 <TextView
+                    android:fontFamily="@font/be_vietnam_pro_regular"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:alpha="0.6"
                     android:text="@string/game_difficulty_medium"
-                    android:textSize="11sp" />
+                    android:textSize="12sp" />
             </LinearLayout>
 
             <LinearLayout
@@ -125,11 +128,12 @@
                     app:trackThickness="6dp" />
 
                 <TextView
+                    android:fontFamily="@font/be_vietnam_pro_regular"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:alpha="0.6"
                     android:text="@string/game_difficulty_hard"
-                    android:textSize="11sp" />
+                    android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
 
@@ -143,13 +147,14 @@
             android:orientation="horizontal">
 
             <TextView
+                android:fontFamily="@font/be_vietnam_pro_regular"
                 android:id="@+id/tvBest"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:alpha="0.75"
                 android:drawablePadding="6dp"
                 android:gravity="center_vertical"
-                android:textSize="12sp"
+                android:textSize="14sp"
                 app:drawableStartCompat="@drawable/ic_game_star" />
 
             <Space

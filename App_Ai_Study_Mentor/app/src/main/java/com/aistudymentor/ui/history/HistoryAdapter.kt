@@ -42,8 +42,9 @@ class HistoryAdapter(
                 context.historySubjectLabel(item.subject), context.historyDateLabel(item.updatedAt))
             else context.getString(R.string.history_row_meta,
                 context.historySubjectLabel(item.subject), context.historyDateLabel(item.updatedAt), item.messageCount)
-            // Trang Lịch sử: luôn hiện — đã lưu ⇒ tô kín, chưa lưu ⇒ chỉ khung. Danh sách gọn (Home): chỉ hiện khi đã lưu.
-            ivBookmark.isVisible = !compact || item.isSaved
+            // Trang Lịch sử: luôn hiện — đã lưu ⇒ tô kín, chưa lưu ⇒ chỉ khung. Danh sách gọn (Home): nút ▶ thay bookmark.
+            ivBookmark.isVisible = !compact
+            ivContinue.isVisible = compact
             ivBookmark.setImageResource(if (item.isSaved) R.drawable.ic_chat_bookmark_filled else R.drawable.ic_chat_bookmark)
             ivBookmark.imageTintList = ColorStateList.valueOf(ThemeColors.getColor(context, R.color.teal))
             val toggle = onBookmark
