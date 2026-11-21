@@ -90,7 +90,8 @@ public class XpSyncHandler(
         }
     }
 
-    /// <summary>Làm ở S5 (M2–M5).</summary>
-    public Task<SyncPullResponseDto> PullAsync(long userId, long after, int limit, CancellationToken ct = default) =>
-        throw new NotImplementedException("S5: pull chưa làm cho loại này");
+    public async Task<SyncPullResponseDto> PullAsync(long userId, long after, int limit, CancellationToken ct = default) =>
+        SyncPage<XpLedger>.From(await ledger.GetPageAsync(x => x.UserId == userId, after, limit + 1, ct), limit)
+            .ToResponse(after, x => x.SyncSeq, rows => rows.Select(x => SyncRules.Item(x, () =>
+                new XpEntryDto(x.SourceType, x.SourceRefUid.ToString(), x.XpAmount, SyncTime.Format(x.CreatedAt)))));
 }

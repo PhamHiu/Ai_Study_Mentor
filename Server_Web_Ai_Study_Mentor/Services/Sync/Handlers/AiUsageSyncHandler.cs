@@ -78,7 +78,12 @@ public class AiUsageSyncHandler(
         return SyncRules.Result(change, PushStatus.Applied);
     }
 
-    /// <summary>Làm ở S5 (M2–M5).</summary>
-    public Task<SyncPullResponseDto> PullAsync(long userId, long after, int limit, CancellationToken ct = default) =>
-        throw new NotImplementedException("S5: pull chưa làm cho loại này");
+    /// <summary>Chỉ <c>AppConstants.Sync.AiUsagePullDays</c> (2) ngày gần nhất — lọc SAU khi quét (P1: con trỏ vẫn đi qua dòng cũ).</summary>
+    public async Task<SyncPullResponseDto> PullAsync(long userId, long after, int limit, CancellationToken ct = default)
+    {
+        var since = DateTime.UtcNow.AddDays(-Helpers.AppConstants.Sync.AiUsagePullDays);
+        return SyncPage<AiUsageLog>.From(await usages.GetPageAsync(x => x.UserId == userId, after, limit + 1, ct), limit)
+            .ToResponse(after, x => x.SyncSeq, rows => rows.Where(x => x.CreatedAt >= since).Select(x => SyncRules.Item(x, () =>
+                new AiUsageLogDto(x.Feature, x.Provider, x.Model, x.Status, SyncTime.Format(x.CreatedAt), x.InputTokens, x.OutputTokens, x.ErrorMessage))));
+    }
 }

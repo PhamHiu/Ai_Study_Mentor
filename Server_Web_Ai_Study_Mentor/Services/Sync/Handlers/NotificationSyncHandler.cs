@@ -35,7 +35,12 @@ public class NotificationSyncHandler(ISyncRowRepository<Notification> notificati
         return SyncRules.Result(change, row.IsDeleted ? PushStatus.Ignored : PushStatus.Applied);
     }
 
-    /// <summary>Làm ở S5 (M2–M5).</summary>
-    public Task<SyncPullResponseDto> PullAsync(long userId, long after, int limit, CancellationToken ct = default) =>
-        throw new NotImplementedException("S5: pull chưa làm cho loại này");
+    /// <summary>= cột <c>notifications.status</c> khi đã gửi (Admin / job đặt).</summary>
+    public const string SentStatus = "sent";
+
+    /// <summary>Chỉ thông báo đã gửi — lọc SAU khi quét (P1); hẹn giờ ⇒ lúc gửi có seq mới ⇒ lượt sau pull được.</summary>
+    public async Task<SyncPullResponseDto> PullAsync(long userId, long after, int limit, CancellationToken ct = default) =>
+        SyncPage<Notification>.From(await notifications.GetPageAsync(n => n.UserId == userId, after, limit + 1, ct), limit)
+            .ToResponse(after, n => n.SyncSeq, rows => rows.Where(n => n.Status == SentStatus).Select(n => SyncRules.Item(n, () =>
+                new NotificationDto(n.Type, n.Title, n.Body, SyncTime.Format(n.CreatedAt), n.IsRead, SyncTime.Format(n.SentAt)))));
 }

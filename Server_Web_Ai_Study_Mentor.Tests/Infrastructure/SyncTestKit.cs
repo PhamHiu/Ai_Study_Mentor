@@ -40,6 +40,34 @@ internal sealed class SyncTestKit(PostgresDatabase db)
         return await service.PushAsync(userId, new SyncPushRequestDto([.. changes]));
     }
 
+    /// <summary>1 request pull như thật (context mới). <paramref name="limit"/> null ⇒ mặc định 200.</summary>
+    public async Task<SyncPullResponseDto> PullAsync(long userId, string entity, long after = 0, int? limit = null)
+    {
+        await using var ctx = NewContext();
+        var uow = new UnitOfWork(ctx);
+        var service = new SyncService(Handlers(ctx, uow), uow, new SyncLogRepository(ctx), NullLogger<SyncService>.Instance);
+        return await service.PullAsync(userId, entity, after, limit);
+    }
+
+    /// <summary>Pull hết các trang như <c>SyncWorker</c> (gọi tới khi <c>hasMore = false</c>) ⇒ (mọi mục, con trỏ cuối, số trang).</summary>
+    public async Task<(List<SyncItemDto> Items, long Cursor, int Pages)> PullAllAsync(long userId, string entity, long after = 0, int? limit = null)
+    {
+        var items = new List<SyncItemDto>();
+        var pages = 0;
+        while (true)
+        {
+            var page = await PullAsync(userId, entity, after, limit);
+            pages++;
+            items.AddRange(page.Items);
+            after = page.NextAfter;
+            if (!page.HasMore) return (items, after, pages);
+        }
+    }
+
+    /// <summary>Đọc <c>data</c> của 1 mục pull như app (JSON Web camelCase ⇒ DTO record).</summary>
+    public static T Data<T>(SyncItemDto item) =>
+        JsonSerializer.SerializeToElement(item.Data, TestJson.Options).Deserialize<T>(TestJson.Options)!;
+
     /// <summary>Đăng ký handler giống <c>Program.cs</c> — thêm dần theo module S4.</summary>
     private static IEnumerable<ISyncHandler> Handlers(MentorDbContext ctx, IUnitOfWork uow) =>
     [

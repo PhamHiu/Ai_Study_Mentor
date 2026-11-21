@@ -74,7 +74,8 @@ public class UserRewardSyncHandler(
         return SyncRules.Result(change, PushStatus.Applied);
     }
 
-    /// <summary>Làm ở S5 (M2–M5).</summary>
-    public Task<SyncPullResponseDto> PullAsync(long userId, long after, int limit, CancellationToken ct = default) =>
-        throw new NotImplementedException("S5: pull chưa làm cho loại này");
+    public async Task<SyncPullResponseDto> PullAsync(long userId, long after, int limit, CancellationToken ct = default) =>
+        SyncPage<UserLevelReward>.From(await rewards.GetPageAsync(r => r.UserId == userId, after, limit + 1, ct), limit)
+            .ToResponse(after, r => r.SyncSeq, rows => rows.Select(r => SyncRules.Item(r, () =>
+                new UserRewardDto(r.RewardId, r.Status, SyncTime.Format(r.UnlockedAt), SyncTime.Format(r.ClaimedAt)))));
 }
