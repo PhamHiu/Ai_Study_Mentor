@@ -8,13 +8,15 @@ public class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : IExcepti
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext context, Exception exception, CancellationToken ct)
     {
-        if (!context.Request.Path.StartsWithSegments("/api")) return false;
+        // ExceptionHandlerMiddleware đã đổi Request.Path sang trang lỗi trước khi gọi handler ⇒ lấy đường dẫn gốc từ feature
+        var path = context.Features.Get<IExceptionHandlerFeature>()?.Path ?? context.Request.Path.Value;
+        if (path is null || !new PathString(path).StartsWithSegments("/api")) return false;
 
         var (status, body) = exception is AppException app
             ? (app.StatusCode, ApiResponse<object>.Fail(app.Message, app.ErrorCode))
             : (StatusCodes.Status500InternalServerError, ApiResponse<object>.Fail("Lỗi máy chủ", AppConstants.ErrorCodes.Server));
 
-        if (exception is not AppException) logger.LogError(exception, "Lỗi không lường trước ở {Path}", context.Request.Path);
+        if (exception is not AppException) logger.LogError(exception, "Lỗi không lường trước ở {Path}", path);
 
         context.Response.StatusCode = status;
         await context.Response.WriteAsJsonAsync(body, ct);

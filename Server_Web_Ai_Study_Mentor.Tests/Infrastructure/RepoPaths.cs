@@ -16,4 +16,7 @@ internal static class RepoPaths
     /// <summary>Gốc mã nguồn Kotlin của app: <c>App_Ai_Study_Mentor/app/src/main/java/com/aistudymentor</c>.</summary>
     public static string AppSourceRoot =>
         Path.Combine(Root.Value, AppFolder, "app", "src", "main", "java", "com", "aistudymentor");
+
+    /// <summary>Thư mục mã nguồn server: <c>Server_Web_Ai_Study_Mentor</c>.</summary>
+    public static string ServerSourceRoot => Path.Combine(Root.Value, "Server_Web_Ai_Study_Mentor");
 }

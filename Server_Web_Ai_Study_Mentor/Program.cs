@@ -12,7 +12,10 @@ using Server_Web_Ai_Study_Mentor.Interfaces.Repositories;
 using Server_Web_Ai_Study_Mentor.Interfaces.Services;
 using Server_Web_Ai_Study_Mentor.MentorDB;
 using Server_Web_Ai_Study_Mentor.Repositories;
+using Server_Web_Ai_Study_Mentor.Interfaces.Sync;
 using Server_Web_Ai_Study_Mentor.Services;
+using Server_Web_Ai_Study_Mentor.Services.Sync;
+using Server_Web_Ai_Study_Mentor.Services.Sync.Handlers;
 
 namespace Server_Web_Ai_Study_Mentor
 {
@@ -66,11 +69,29 @@ namespace Server_Web_Ai_Study_Mentor
             builder.Services.AddScoped<IUserRepository, UserRepository>();
             builder.Services.AddScoped<ISettingRepository, SettingRepository>();
             builder.Services.AddScoped<ISyncStatsRepository, SyncStatsRepository>();
+            builder.Services.AddScoped(typeof(ISyncRowRepository<>), typeof(SyncRowRepository<>));
+            builder.Services.AddScoped<ISyncLogRepository, SyncLogRepository>();
+            builder.Services.AddScoped<IConversationRepository, ConversationRepository>();
+            builder.Services.AddScoped<IGameRepository, GameRepository>();
+            builder.Services.AddScoped<IUserRewardRepository, UserRewardRepository>();
 
             // ===== Service =====
             builder.Services.AddScoped<IAuthService, AuthService>();
             builder.Services.AddScoped<IAccountService, AccountService>();
             builder.Services.AddScoped<ISettingService, SettingService>();
+            builder.Services.AddScoped<ISyncService, SyncService>();
+
+            // ===== Đồng bộ: 1 handler / loại dữ liệu (11 Mục 2.7) — thêm loại mới = thêm 1 dòng =====
+            builder.Services.AddScoped<ISyncHandler, ProfileSyncHandler>();
+            builder.Services.AddScoped<ISyncHandler, ConversationSyncHandler>();
+            builder.Services.AddScoped<ISyncHandler, MessageSyncHandler>();
+            builder.Services.AddScoped<ISyncHandler, GameSyncHandler>();
+            builder.Services.AddScoped<ISyncHandler, AttemptSyncHandler>();
+            builder.Services.AddScoped<ISyncHandler, XpSyncHandler>();
+            builder.Services.AddScoped<ISyncHandler, AiUsageSyncHandler>();
+            builder.Services.AddScoped<ISyncHandler, UserRewardSyncHandler>();
+            builder.Services.AddScoped<ISyncHandler, NotificationSyncHandler>();
+            builder.Services.AddScoped<ISyncHandler, FeedbackSyncHandler>();
 
             // ===== TODO: Policy Admin + Login, Hangfire, FCM =====
 
