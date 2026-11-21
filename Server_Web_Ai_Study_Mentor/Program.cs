@@ -74,12 +74,15 @@ namespace Server_Web_Ai_Study_Mentor
             builder.Services.AddScoped<IConversationRepository, ConversationRepository>();
             builder.Services.AddScoped<IGameRepository, GameRepository>();
             builder.Services.AddScoped<IUserRewardRepository, UserRewardRepository>();
+            builder.Services.AddScoped<ILeaderboardRepository, LeaderboardRepository>();
 
             // ===== Service =====
             builder.Services.AddScoped<IAuthService, AuthService>();
             builder.Services.AddScoped<IAccountService, AccountService>();
             builder.Services.AddScoped<ISettingService, SettingService>();
             builder.Services.AddScoped<ISyncService, SyncService>();
+            builder.Services.AddScoped<IGamificationService, GamificationService>();
+            builder.Services.AddSingleton(TimeProvider.System); // GamificationService: tuần hiện tại (test thay giờ cố định)
 
             // ===== Đồng bộ: 1 handler / loại dữ liệu (11 Mục 2.7) — thêm loại mới = thêm 1 dòng =====
             builder.Services.AddScoped<ISyncHandler, ProfileSyncHandler>();
