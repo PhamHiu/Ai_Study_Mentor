@@ -162,6 +162,17 @@ SyncPullResponseDto(items: List<SyncItemDto>, nextAfter: Long, hasMore: Boolean)
 
 Phần `data` của từng loại nằm ở `dto/record/` (app) và `DTOs/Records/` (server): `ProfileDto`, `ConversationDto`, `MessageDto`, `GameBundleDto`, `AttemptDto`, `XpEntryDto`, `AiUsageLogDto`, `UserRewardDto`, `NotificationDto`, `FeedbackDto`.
 
+**Quy tắc JSON 2 bên.** App dùng `AppJson` (`ignoreUnknownKeys`, `explicitNulls = false`, `coerceInputValues`, không `encodeDefaults`), server dùng mặc định Web của ASP.NET. Hệ quả:
+
+- **J1.** App không gửi field bằng giá trị mặc định (`false`, `0`, `"new"`, `[]`…), nên DTO server phải có cùng default. List rỗng là tham số nullable + `?? []`, không bao giờ null.
+- **J2.** App không gửi field null: field nullable ở app thì nullable ở server.
+- **J3.** App bỏ qua field lạ, nên server được trả thêm field.
+- **J4.** Field app không nullable và không default thì server không bao giờ trả null.
+- **J5.** Tên field là camelCase theo thuộc tính Kotlin, không dùng `@SerialName` hay `[JsonPropertyName]`.
+- **J6.** Thời gian là chuỗi ISO 8601 UTC. Số thực app `Double` tương ứng `decimal` ở server.
+
+Test hợp đồng `Server_Web_Ai_Study_Mentor.Tests/S2/M6_ContractTests.cs` đọc thẳng DTO Kotlin để tự kiểm tên, nullable, kiểu và default. Thêm DTO đồng bộ mới thì thêm 1 dòng cặp vào test đó.
+
 ### 2.7 Handler — 1 lớp / 1 loại dữ liệu (cả 2 bên)
 
 ```kotlin
