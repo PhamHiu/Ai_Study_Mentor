@@ -35,4 +35,18 @@ public interface IGameRepository
     Task DeleteAnswersAsync(long attemptId, CancellationToken ct = default);
 
     void AddAnswers(IEnumerable<QuizAnswer> answers);
+
+    /// <summary>Pull <c>game</c>: con của các game trong trang (theo lô — không N+1). Chỉ đọc.</summary>
+    Task<GameDetails> GetGameDetailsAsync(IReadOnlyCollection<Game> games, CancellationToken ct = default);
+
+    /// <summary>Pull <c>attempt</c>: <c>uid</c> quiz + câu trả lời (kèm <c>uid</c> câu hỏi) của các lượt trong trang. Chỉ đọc.</summary>
+    Task<AttemptDetails> GetAttemptDetailsAsync(IReadOnlyCollection<QuizAttempt> attempts, CancellationToken ct = default);
 }
+
+/// <param name="ConversationUids"><c>conversation_id</c> ⇒ <c>uid</c> hội thoại <b>chưa xóa</b> (cho <c>conversationUid</c>; đã xóa ⇒ null).</param>
+public record GameDetails(Dictionary<long, Guid> ConversationUids, List<Quiz> Quizzes, List<Question> Questions);
+
+/// <param name="QuizUids"><c>quiz_id</c> ⇒ <c>uid</c> quiz.</param>
+public record AttemptDetails(Dictionary<long, Guid> QuizUids, List<AnswerRow> Answers);
+
+public record AnswerRow(QuizAnswer Answer, Guid QuestionUid);
