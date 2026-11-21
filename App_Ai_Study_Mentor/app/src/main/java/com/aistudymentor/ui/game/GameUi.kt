@@ -11,6 +11,7 @@ import com.aistudymentor.R
 import com.aistudymentor.data.remote.dto.game.CreateGameRequestDto
 import com.aistudymentor.utils.AppConstants.Difficulty
 import com.aistudymentor.utils.AppConstants.QuestionType
+import com.google.android.material.button.MaterialButton
 import kotlin.math.roundToLong
 
 /**
@@ -51,6 +52,32 @@ internal object GameUi {
         else -> R.color.game_teal_soft to R.color.game_teal_strong
     }
 
+    /** Màu 1 nút lựa chọn / ô câu trả lời: nền nhạt, viền + icon đậm. */
+    data class OptionStyle(@ColorRes val fill: Int, @ColorRes val stroke: Int, @DrawableRes val icon: Int?)
+
+    val OPTION_CORRECT = OptionStyle(R.color.game_ok_soft, R.color.game_ok, R.drawable.ic_game_check)
+    val OPTION_WRONG = OptionStyle(R.color.game_bad_soft, R.color.game_bad, R.drawable.ic_game_close)
+    val OPTION_PICKED = OptionStyle(R.color.game_teal_soft, R.color.game_teal, null)
+
+    /**
+     * Tô nút lựa chọn (Widget.Game.Option) — dùng chung màn làm bài và màn Kết quả để 2 màn luôn giống nhau.
+     * `style = null` ⇒ nút thường: nền trong suốt, viền xám, không icon.
+     */
+    fun styleOption(button: MaterialButton, style: OptionStyle?) {
+        val context = button.context
+        button.backgroundTintList = ColorStateList.valueOf(
+            if (style != null) color(context, style.fill) else android.graphics.Color.TRANSPARENT
+        )
+        button.strokeColor = ColorStateList.valueOf(color(context, style?.stroke ?: R.color.game_line))
+        if (style?.icon != null) {
+            button.setIconResource(style.icon)
+            button.iconGravity = MaterialButton.ICON_GRAVITY_END
+            button.iconTint = ColorStateList.valueOf(color(context, style.stroke))
+        } else {
+            button.icon = null
+        }
+    }
+
     /** Biến TextView thành nhãn bo tròn (tag) với màu nền / chữ và icon đầu (tùy chọn). */
     fun styleTag(view: TextView, @ColorRes background: Int, @ColorRes foreground: Int, @DrawableRes icon: Int? = null) {
         val context = view.context
@@ -70,9 +97,25 @@ internal object GameUi {
 
     fun color(context: Context, @ColorRes id: Int): Int = com.aistudymentor.utils.ThemeColors.getColor(context, id)
 
-    /** Giây ⇒ "mm:ss". */
+    /** Giây ⇒ "hh:mm:ss" nếu >= 1 giờ, hoặc "mm:ss" nếu < 1 giờ. */
     fun clock(seconds: Long): String {
         val s = seconds.coerceAtLeast(0)
-        return "%02d:%02d".format(s / 60, s % 60)
+        val h = s / 3600
+        val m = (s % 3600) / 60
+        val sec = s % 60
+        return if (h > 0) "%02d:%02d:%02d".format(h, m, sec) else "%02d:%02d".format(m, sec)
+    }
+
+    /** Giây ⇒ "X giờ Y phút", "X phút Y giây", hoặc "X giây". */
+    fun formatDuration(seconds: Long): String {
+        val s = seconds.coerceAtLeast(0)
+        val h = s / 3600
+        val m = (s % 3600) / 60
+        val sec = s % 60
+        return when {
+            h > 0 -> if (m > 0) "$h giờ $m phút" else "$h giờ"
+            m > 0 -> "$m phút $sec giây"
+            else -> "$sec giây"
+        }
     }
 }

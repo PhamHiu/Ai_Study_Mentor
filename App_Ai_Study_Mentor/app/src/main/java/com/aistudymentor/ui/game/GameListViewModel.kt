@@ -130,6 +130,11 @@ class GameListViewModel @Inject constructor(
     /** Mở popup: xóa lỗi / trạng thái cũ. */
     fun startCreate() { _createState.value = UiState.Idle }
 
+    /** Người dùng sửa chủ đề ⇒ ẩn lỗi cũ ("Vui lòng nhập chủ đề", AI không tạo được câu…). Đang tạo thì giữ nguyên. */
+    fun clearCreateError() {
+        if (_createState.value is UiState.Error) _createState.value = UiState.Idle
+    }
+
     fun setMode(mode: String) = _form.update { form ->
         // Standard không có loại "Trộn"
         val type = if (mode == GameMode.STANDARD && form.questionType == CreateGameRequestDto.TYPE_MIXED) {
@@ -144,8 +149,16 @@ class GameListViewModel @Inject constructor(
         clamp(form.copy(questionCount = form.questionCount + delta), _settings.value)
     }
 
+    fun setCount(count: Int) = _form.update { form ->
+        clamp(form.copy(questionCount = count), _settings.value)
+    }
+
     fun changeMinutes(delta: Int) = _form.update { form ->
         clamp(form.copy(minutes = form.minutes + delta, minutesTouched = true), _settings.value)
+    }
+
+    fun setMinutes(minutes: Int) = _form.update { form ->
+        clamp(form.copy(minutes = minutes, minutesTouched = true), _settings.value)
     }
 
     fun create(topic: String) {

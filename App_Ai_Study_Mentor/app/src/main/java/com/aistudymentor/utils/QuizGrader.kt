@@ -30,11 +30,79 @@ object QuizGrader {
         if (answer.isNullOrBlank()) return false
         return when (question.questionType) {
             AppConstants.QuestionType.MULTIPLE_CHOICE -> isCorrectChoice(question, answer)
-            else -> normalize(answer) in (listOf(question.correctAnswer) + question.acceptedAnswers)
-                .map(::normalize)
-                .filter { it.isNotEmpty() }
+            else -> isCorrectText(question, answer)
         }
     }
+
+    /**
+     * Điền chỗ trống / trả lời ngắn: khớp chữ sau [normalize], HOẶC cùng giá trị số với đáp án
+     * (`1/5` = `2/10` = `0,2` = `20%`).
+     * Đề yêu cầu "rút gọn" / "tối giản" ⇒ phân số chưa tối giản (`4/8`) không được tính đúng theo giá trị.
+     */
+    private fun isCorrectText(question: QuestionEntity, answer: String): Boolean {
+        val candidates = (listOf(question.correctAnswer) + question.acceptedAnswers)
+            .map(::normalize)
+            .filter { it.isNotEmpty() }
+        val user = normalize(answer)
+        if (user in candidates) return true
+
+        val value = numericValue(user) ?: return false
+        if (asksSimplestForm(question) && !isSimplestForm(user)) return false
+        return candidates.any { candidate -> numericValue(candidate)?.let { sameNumber(it, value) } == true }
+    }
+
+    /**
+     * Giá trị số của câu trả lời: số nguyên / thập phân (`0.5`, `0,5`), phân số (`2/10`, `-3/4`),
+     * hỗn số (`1 1/5`), phần trăm (`50%`). Không phải dạng số ⇒ `null`.
+     */
+    fun numericValue(text: String): Double? {
+        val s = normalize(text)
+        PERCENT.matchEntire(s)?.let { return number(it.groupValues[1])?.div(100) }
+        MIXED.matchEntire(s)?.let { m ->
+            val whole = m.groupValues[2].toDouble()
+            val num = m.groupValues[3].toDouble()
+            val den = m.groupValues[4].toDouble()
+            if (den == 0.0) return null
+            val value = whole + num / den
+            return if (m.groupValues[1] == "-") -value else value
+        }
+        FRACTION.matchEntire(s)?.let { m ->
+            val num = number(m.groupValues[1]) ?: return null
+            val den = number(m.groupValues[2]) ?: return null
+            return if (den == 0.0) null else num / den
+        }
+        return if (NUMBER.matches(s)) number(s) else null
+    }
+
+    /** 2 câu trả lời dạng số có cùng giá trị (`12/10` và `6/5`). Một trong 2 không phải số ⇒ `false`. */
+    fun sameValue(a: String, b: String): Boolean {
+        val x = numericValue(a) ?: return false
+        val y = numericValue(b) ?: return false
+        return sameNumber(x, y)
+    }
+
+    private fun sameNumber(a: Double, b: Double): Boolean =
+        kotlin.math.abs(a - b) <= 1e-9 * maxOf(1.0, kotlin.math.abs(a), kotlin.math.abs(b))
+
+    private fun number(text: String): Double? = text.replace(',', '.').toDoubleOrNull()
+
+    private fun asksSimplestForm(question: QuestionEntity): Boolean {
+        val text = normalize(question.questionText)
+        return "rut gon" in text || "toi gian" in text
+    }
+
+    /** Số nguyên, hoặc phân số / hỗn số có phần phân số đã tối giản. Số thập phân, phần trăm ⇒ không tính. */
+    private fun isSimplestForm(normalized: String): Boolean {
+        if (INTEGER.matches(normalized)) return true
+        val parts = MIXED.matchEntire(normalized)?.let { it.groupValues[3] to it.groupValues[4] }
+            ?: INT_FRACTION.matchEntire(normalized)?.let { it.groupValues[1] to it.groupValues[2] }
+            ?: return false
+        val num = parts.first.toLongOrNull()?.let { kotlin.math.abs(it) } ?: return false
+        val den = parts.second.toLongOrNull()?.let { kotlin.math.abs(it) } ?: return false
+        return den > 1 && gcd(num, den) == 1L
+    }
+
+    private tailrec fun gcd(a: Long, b: Long): Long = if (b == 0L) a else gcd(b, a % b)
 
     /** Chữ cái của lựa chọn đúng (`A`–`D`) hoặc `null` nếu câu không phải trắc nghiệm hợp lệ. */
     fun correctLetter(question: QuestionEntity): String? =
@@ -47,21 +115,31 @@ object QuizGrader {
 
     private fun isCorrectChoice(question: QuestionEntity, answer: String): Boolean {
         val picked = answer.trim()
-        if (picked.equals(question.correctAnswer.trim(), ignoreCase = true)) return true
-        // Người dùng / AI gửi nguyên nội dung lựa chọn thay cho chữ cái
         val letter = correctLetter(question) ?: return false
+        if (picked.equals(letter, ignoreCase = true)) return true
+
+        // Kiểm tra tiền tố chữ cái: "B", "B.", "B)", "B -", "Đáp án B: ..."
+        val match = LETTER_PREFIX_REGEX.matchEntire(picked)
+        if (match != null && match.groupValues[1].equals(letter, ignoreCase = true)) {
+            return true
+        }
+
+        // Người dùng / AI gửi nguyên nội dung lựa chọn thay cho chữ cái
         val correctText = options(question).getOrNull(LETTERS.indexOf(letter)) ?: return false
-        return normalize(picked) == normalize(correctText)
+        val content = match?.groupValues?.getOrNull(2)?.trim()?.takeIf { it.isNotEmpty() } ?: picked
+        return normalize(content) == normalize(correctText)
     }
 
     /**
      * Chuẩn hóa để so sánh câu trả lời dạng chữ:
-     * chữ thường · bỏ dấu tiếng Việt (`đ` ⇒ `d`) · `²` ⇒ `^2`, `³` ⇒ `^3` · dấu trừ unicode ⇒ `-`
+     * chữ thường · bỏ dấu tiếng Việt (`đ` ⇒ `d`) · bỏ ký hiệu LaTeX ($) và Markdown (`)
+     * · `²` ⇒ `^2`, `³` ⇒ `^3` · dấu trừ unicode ⇒ `-`
      * · bỏ khoảng trắng quanh dấu toán · gộp khoảng trắng · bỏ dấu chấm cuối câu.
      */
     fun normalize(text: String): String {
         val lower = text.trim().lowercase()
             .replace('đ', 'd')
+            .replace("$", "").replace("`", "")
             .replace("²", "^2").replace("³", "^3")
             .replace('−', '-').replace('–', '-').replace('×', '*').replace('·', '*')
         return Normalizer.normalize(lower, Normalizer.Form.NFD)
@@ -74,7 +152,17 @@ object QuizGrader {
     }
 
     private val LETTERS = listOf("A", "B", "C", "D")
+    private val LETTER_PREFIX_REGEX = Regex("""(?iu)^(?:(?:đáp án|dap an|phương án|phuong an|answer)\s*:?\s*)?([A-D])(?:\s*[.):\-]\s*(.*))?$""")
     private val DIACRITICS = Regex("\\p{Mn}+")
     private val SPACE_AROUND_OPERATOR = Regex("\\s*([-+*/=^(),])\\s*")
     private val MULTI_SPACE = Regex("\\s+")
+
+    // Dạng số (áp dụng trên chuỗi đã normalize: không dấu cách quanh `/`, `-`)
+    private const val NUM = """-?\d+(?:[.,]\d+)?"""
+    private val NUMBER = Regex(NUM)
+    private val INTEGER = Regex("""-?\d+""")
+    private val FRACTION = Regex("""($NUM)/($NUM)""")
+    private val INT_FRACTION = Regex("""(-?\d+)/(-?\d+)""")
+    private val MIXED = Regex("""(-?)(\d+) (\d+)/(\d+)""")
+    private val PERCENT = Regex("""($NUM) ?%""")
 }

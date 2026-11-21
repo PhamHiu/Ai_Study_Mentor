@@ -65,7 +65,8 @@ sealed interface QuizPlayEvent {
 /**
  * [Bước 8 — ViewModel] Làm bài 1 màn (F24–F27; prototype "Làm bài" + "Bài kiểm tra Exam").
  *
- * - Standard / Practice: trả lời ⇒ chấm ngay ⇒ hiện đúng / sai + giải thích ⇒ "Câu tiếp theo" ⇒ câu cuối "Xem kết quả".
+ * - Standard / Practice: trả lời ⇒ chấm ngay ⇒ hiện đúng / sai + giải thích. Chuyển câu / nộp bài giống Exam:
+ *   thanh "Đã làm x/y" (popup bảng số câu) + nút dưới Câu trước · Câu sau · Nộp bài (còn câu bỏ trống ⇒ hỏi xác nhận).
  * - Exam (có giờ): chọn đáp án tự lưu (sửa được), bảng số câu để nhảy câu, cờ "Xem lại", đồng hồ đếm ngược,
  *   hết giờ tự nộp; nộp khi còn câu bỏ trống ⇒ hỏi xác nhận. Đáp án hiện ở màn Kết quả.
  * - Thoát giữa chừng: lượt làm vẫn `IN_PROGRESS` trong Room ⇒ mở lại là làm tiếp đúng câu đang dở.
@@ -92,6 +93,8 @@ class QuizPlayViewModel @Inject constructor(
     /** Câu đang được lưu ⇒ bỏ qua lần bấm thứ 2 (bấm nhanh 2 lựa chọn không ghi đè nhau). */
     private var savingQuestion: Long? = null
     private var submitted = false
+    /** Exam: chữ đang gõ ở câu hiện tại (chưa lưu, không còn nút "Lưu câu trả lời") ⇒ hết giờ thì lưu trước khi tự nộp. */
+    private var pendingDraft: String? = null
 
     init { load() }
 
@@ -143,36 +146,49 @@ class QuizPlayViewModel @Inject constructor(
     }
 
     /** Exam: lưu câu dạng chữ đang gõ trước khi chuyển câu (nếu khác câu đã lưu). */
+    /** Ô nhập đổi chữ (gồm cả lúc đổi câu, ô nhập được nạp lại câu trả lời đã lưu). */
+    fun onDraftChanged(text: String) {
+        pendingDraft = text
+    }
+
     fun saveDraft(text: String) {
+        viewModelScope.launch { saveDraftInternal(text) }
+    }
+
+    private suspend fun saveDraftInternal(text: String?) {
         val ui = current() ?: return
-        if (!ui.isTimed || ui.submitting || ui.question.questionType == AppConstants.QuestionType.MULTIPLE_CHOICE) return
-        val draft = text.trim()
+        if (ui.submitting || ui.question.questionType == AppConstants.QuestionType.MULTIPLE_CHOICE) return
+        val draft = text?.trim().orEmpty()
         if (draft.isEmpty() || draft == ui.currentAnswer?.selectedAnswer) return
-        answer(ui.question, draft)
+        performAnswer(ui.question, draft)
+    }
+
+    private suspend fun performAnswer(question: QuestionEntity, value: String) {
+        val attemptLocalId = current()?.attemptLocalId ?: return
+        val result = answerQuestionUseCase(attemptLocalId, question, value)
+        when (result) {
+            is AppResult.Success -> update { ui ->
+                val old = ui.answers[question.localId]
+                val saved = QuizAnswerEntity(
+                    attemptLocalId = attemptLocalId, questionLocalId = question.localId,
+                    selectedAnswer = value.trim(), isCorrect = result.data.isCorrect,
+                    pointsEarned = result.data.pointsEarned, needRemember = old?.needRemember == true
+                )
+                ui.copy(answers = ui.answers + (question.localId to saved))
+            }
+            is AppResult.Error -> {
+                _events.send(QuizPlayEvent.Message(result.message))
+                if (result.message == AnswerQuestionUseCase.MSG_TIME_UP) submit(timeUp = true)
+            }
+        }
     }
 
     private fun answer(question: QuestionEntity, value: String) {
-        val attemptLocalId = current()?.attemptLocalId ?: return
         if (savingQuestion == question.localId) return
         savingQuestion = question.localId
         viewModelScope.launch {
-            val result = answerQuestionUseCase(attemptLocalId, question, value)
+            performAnswer(question, value)
             savingQuestion = null
-            when (result) {
-                is AppResult.Success -> update { ui ->
-                    val old = ui.answers[question.localId]
-                    val saved = QuizAnswerEntity(
-                        attemptLocalId = attemptLocalId, questionLocalId = question.localId,
-                        selectedAnswer = value.trim(), isCorrect = result.data.isCorrect,
-                        pointsEarned = result.data.pointsEarned, needRemember = old?.needRemember == true
-                    )
-                    ui.copy(answers = ui.answers + (question.localId to saved))
-                }
-                is AppResult.Error -> {
-                    _events.send(QuizPlayEvent.Message(result.message))
-                    if (result.message == AnswerQuestionUseCase.MSG_TIME_UP) submit(timeUp = true)
-                }
-            }
         }
     }
 
@@ -209,22 +225,27 @@ class QuizPlayViewModel @Inject constructor(
 
     // ── Nộp bài ──
 
-    /** Bấm "Nộp bài": còn câu bỏ trống ⇒ hỏi lại trước. */
-    fun requestSubmit() {
-        val ui = current() ?: return
-        if (submitted || ui.submitting) return
-        val unanswered = ui.questions.size - ui.answeredCount
-        if (unanswered > 0) _events.trySend(QuizPlayEvent.ConfirmSubmit(unanswered, ui.remainingSeconds))
-        else submit()
+    /** Bấm "Nộp bài": lưu draft trước, còn câu bỏ trống ⇒ hỏi lại trước. */
+    fun requestSubmit(draftText: String? = null) {
+        viewModelScope.launch {
+            if (!draftText.isNullOrBlank()) saveDraftInternal(draftText)
+            val ui = current() ?: return@launch
+            if (submitted || ui.submitting) return@launch
+            val unanswered = ui.questions.size - ui.answeredCount
+            if (unanswered > 0) _events.send(QuizPlayEvent.ConfirmSubmit(unanswered, ui.remainingSeconds))
+            else submit()
+        }
     }
 
     /** Nộp bài thật (đã xác nhận, câu cuối, hoặc hết giờ). */
-    fun submit(timeUp: Boolean = false) {
+    fun submit(timeUp: Boolean = false, draftText: String? = null) {
         val ui = current() ?: return
         if (submitted || ui.submitting) return
         update { it.copy(submitting = true) }
         viewModelScope.launch {
-            when (val result = submitQuizUseCase(ui.attemptLocalId)) {
+            if (!draftText.isNullOrBlank()) saveDraftInternal(draftText)
+            val latestUi = current() ?: return@launch
+            when (val result = submitQuizUseCase(latestUi.attemptLocalId)) {
                 is AppResult.Success -> {
                     submitted = true
                     timerJob?.cancel()
@@ -254,7 +275,8 @@ class QuizPlayViewModel @Inject constructor(
                 val left = ((endElapsed - SystemClock.elapsedRealtime()) / 1000).coerceAtLeast(0)
                 update { it.copy(remainingSeconds = left) }
                 if (left == 0L) {
-                    submit(timeUp = true)
+                    // Lưu luôn câu đang gõ dở (chưa chuyển câu) rồi mới nộp — vẫn trong EXAM_GRACE_MILLIS
+                    submit(timeUp = true, draftText = pendingDraft)
                     break
                 }
                 delay(1_000)

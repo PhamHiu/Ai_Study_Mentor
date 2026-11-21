@@ -225,13 +225,21 @@
                             android:contentDescription="@string/action_decrease"
                             app:icon="@drawable/ic_game_minus" />
 
-                        <TextView
-                            android:id="@+id/tvCount"
+                        <EditText
+                            android:id="@+id/edtCount"
                             android:layout_width="0dp"
-                            android:layout_height="wrap_content"
+                            android:layout_height="44dp"
                             android:layout_weight="1"
+                            android:layout_marginHorizontal="6dp"
+                            android:background="@drawable/bg_game_pill"
+                            android:backgroundTint="@color/game_surface_2"
                             android:gravity="center"
-                            android:textSize="18sp"
+                            android:imeOptions="actionDone"
+                            android:inputType="number"
+                            android:maxLength="3"
+                            android:selectAllOnFocus="true"
+                            android:textColor="?attr/colorOnSurface"
+                            android:textSize="17sp"
                             android:textStyle="bold" />
 
                         <com.google.android.material.button.MaterialButton
@@ -271,13 +279,21 @@
                             android:contentDescription="@string/action_decrease"
                             app:icon="@drawable/ic_game_minus" />
 
-                        <TextView
-                            android:id="@+id/tvMinutes"
+                        <EditText
+                            android:id="@+id/edtMinutes"
                             android:layout_width="0dp"
-                            android:layout_height="wrap_content"
+                            android:layout_height="44dp"
                             android:layout_weight="1"
+                            android:layout_marginHorizontal="6dp"
+                            android:background="@drawable/bg_game_pill"
+                            android:backgroundTint="@color/game_surface_2"
                             android:gravity="center"
-                            android:textSize="18sp"
+                            android:imeOptions="actionDone"
+                            android:inputType="number"
+                            android:maxLength="3"
+                            android:selectAllOnFocus="true"
+                            android:textColor="?attr/colorOnSurface"
+                            android:textSize="17sp"
                             android:textStyle="bold" />
 
                         <com.google.android.material.button.MaterialButton

@@ -51,7 +51,8 @@ internal object GameRules {
      *
      * Bỏ câu không đúng mẫu AI được yêu cầu (`AiPrompts`; 06, Mục 9.3) — thà thiếu câu còn hơn chấm sai:
      * - thiếu đề / thiếu đáp án, hoặc loại câu nằm ngoài [allowedTypes] (Standard: đúng 1 loại người dùng chọn);
-     * - trắc nghiệm: phải đủ 4 lựa chọn KHÁC NHAU, đáp án đúng chỉ được trỏ vào 1 lựa chọn;
+     * - trắc nghiệm: phải đủ 4 lựa chọn KHÁC NHAU (kể cả khác về giá trị số: không có `12/10` và `6/5` cùng lúc),
+     *   đáp án đúng chỉ được trỏ vào 1 lựa chọn;
      * - điền chỗ trống: đề phải có chỗ trống `____`;
      * - đề trùng nội dung với câu trước trong cùng màn.
      *
@@ -100,8 +101,8 @@ internal object GameRules {
             val raw = item.options.map { it.trim() }.filter { it.isNotEmpty() }
             if (raw.size < OPTION_COUNT) return null
             val four = raw.take(OPTION_COUNT)
-            // 2 lựa chọn giống nhau ⇒ người chọn lựa chọn "kia" bị chấm sai dù đúng
-            if (four.map { QuizGrader.normalize(it) }.toSet().size < OPTION_COUNT) return null
+            // 2 lựa chọn giống nhau / cùng giá trị (12/10 và 6/5) ⇒ người chọn lựa chọn "kia" bị chấm sai dù đúng
+            if (hasEquivalentOptions(four)) return null
             val correctIndex = correctIndex(item.correctAnswer, four) ?: return null
             val order = four.indices.shuffled(random)
             options = order.map { four[it] }
@@ -125,6 +126,18 @@ internal object GameRules {
             points = pointsFor(difficulty),
             position = 0
         )
+    }
+
+    /**
+     * Có 2 lựa chọn trùng nhau: giống chữ sau [QuizGrader.normalize], hoặc cùng giá trị số
+     * (`12/10` – `6/5`, `1/2` – `0,5` – `50%`).
+     */
+    fun hasEquivalentOptions(options: List<String>): Boolean {
+        if (options.map { QuizGrader.normalize(it) }.toSet().size < options.size) return true
+        for (i in options.indices) for (j in i + 1 until options.size) {
+            if (QuizGrader.sameValue(options[i], options[j])) return true
+        }
+        return false
     }
 
     /**

@@ -9,6 +9,7 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.viewModels
 import com.aistudymentor.R
 import com.aistudymentor.data.remote.dto.game.CreateGameRequestDto
@@ -72,6 +73,31 @@ class CreateGameDialog : BottomSheetDialogFragment() {
         binding.btnCountPlus.setOnClickListener { viewModel.changeCount(+1) }
         binding.btnMinutesMinus.setOnClickListener { viewModel.changeMinutes(-1) }
         binding.btnMinutesPlus.setOnClickListener { viewModel.changeMinutes(+1) }
+
+        binding.edtCount.doAfterTextChanged { text ->
+            if (rendering) return@doAfterTextChanged
+            val num = text?.toString()?.toIntOrNull() ?: return@doAfterTextChanged
+            if (num > 0) viewModel.setCount(num)
+        }
+        binding.edtCount.setOnFocusChangeListener { _, hasFocus ->
+            if (!hasFocus && binding.edtCount.text.isNullOrBlank()) {
+                viewModel.setCount(1)
+            }
+        }
+
+        binding.edtMinutes.doAfterTextChanged { text ->
+            if (rendering) return@doAfterTextChanged
+            val num = text?.toString()?.toIntOrNull() ?: return@doAfterTextChanged
+            if (num > 0) viewModel.setMinutes(num)
+        }
+        binding.edtMinutes.setOnFocusChangeListener { _, hasFocus ->
+            if (!hasFocus && binding.edtMinutes.text.isNullOrBlank()) {
+                viewModel.setMinutes(1)
+            }
+        }
+
+        binding.edtTopic.doAfterTextChanged { viewModel.clearCreateError() }
+
         binding.btnCreateGame.setOnClickListener {
             viewModel.create(binding.edtTopic.text?.toString().orEmpty())
         }
@@ -109,8 +135,17 @@ class CreateGameDialog : BottomSheetDialogFragment() {
         )
         binding.layoutExam.isVisible = exam
         binding.cardStandardInfo.isVisible = !exam
-        binding.tvCount.text = form.questionCount.toString()
-        binding.tvMinutes.text = getString(R.string.game_minutes_value, form.minutes)
+
+        val countStr = form.questionCount.toString()
+        if (binding.edtCount.text?.toString() != countStr) {
+            binding.edtCount.setText(countStr)
+            binding.edtCount.setSelection(countStr.length)
+        }
+        val minStr = form.minutes.toString()
+        if (binding.edtMinutes.text?.toString() != minStr) {
+            binding.edtMinutes.setText(minStr)
+            binding.edtMinutes.setSelection(minStr.length)
+        }
         rendering = false
     }
 

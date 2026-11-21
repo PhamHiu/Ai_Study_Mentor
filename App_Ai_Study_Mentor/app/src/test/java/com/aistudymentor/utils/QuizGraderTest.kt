@@ -74,4 +74,60 @@ class QuizGraderTest {
     @Test fun `normalize - chu d va dau tieng Viet`() {
         assertEquals("dao ham bang 0", QuizGrader.normalize("  Đạo   hàm bằng 0. "))
     }
+
+    @Test fun `trac nghiem - gui kem tien to B dot va B ngoac`() {
+        val q = question(QuestionType.MULTIPLE_CHOICE, "B")
+        assertTrue(QuizGrader.isCorrect(q, "B. Một nghiệm kép x = 2"))
+        assertTrue(QuizGrader.isCorrect(q, "B) Một nghiệm kép x = 2"))
+        assertTrue(QuizGrader.isCorrect(q, "Đáp án B"))
+        assertTrue(QuizGrader.isCorrect(q, "b."))
+        assertFalse(QuizGrader.isCorrect(q, "A. Vô nghiệm"))
+    }
+
+    // ── Cùng giá trị số ──
+
+    private fun fill(correct: String, text: String = "1/10 + 1/10 = ____", accepted: List<String> = emptyList()) =
+        question(QuestionType.FILL_BLANK, correct, accepted).copy(questionText = text)
+
+    @Test fun `dien cho trong - phan so tuong duong duoc tinh dung`() {
+        val q = fill("2/10")
+        listOf("2/10", "1/5", "0,2", "0.2", "20%", "2 / 10").forEach { assertTrue("phải đúng: $it", QuizGrader.isCorrect(q, it)) }
+        listOf("1/10", "2/5", "0,3", "1/0", "hai phần mười").forEach { assertFalse("phải sai: $it", QuizGrader.isCorrect(q, it)) }
+    }
+
+    @Test fun `dien cho trong - hon so va so am`() {
+        assertTrue(QuizGrader.isCorrect(fill("12/10"), "1 1/5"))
+        assertTrue(QuizGrader.isCorrect(fill("12/10"), "6/5"))
+        assertTrue(QuizGrader.isCorrect(fill("-3/4"), "-0,75"))
+        assertFalse(QuizGrader.isCorrect(fill("-3/4"), "3/4"))
+    }
+
+    @Test fun `rut gon - khong nhan phan so chua toi gian`() {
+        val q = question(QuestionType.SHORT_ANSWER, "1/2", accepted = listOf("0.5", "0,5")).copy(questionText = "Rút gọn 4/8")
+        assertTrue(QuizGrader.isCorrect(q, "1/2"))
+        assertTrue(QuizGrader.isCorrect(q, "0,5"))          // có trong accepted_answers
+        assertFalse(QuizGrader.isCorrect(q, "4/8"))
+        assertFalse(QuizGrader.isCorrect(q, "2/4"))
+        assertFalse(QuizGrader.isCorrect(q, "50%"))         // không phải dạng tối giản, không có trong accepted
+    }
+
+    @Test fun `numericValue va sameValue`() {
+        assertEquals(0.2, QuizGrader.numericValue("1/5")!!, 1e-12)
+        assertEquals(1.2, QuizGrader.numericValue("1 1/5")!!, 1e-12)
+        assertEquals(0.5, QuizGrader.numericValue("50 %")!!, 1e-12)
+        assertEquals(null, QuizGrader.numericValue("x = 2"))
+        assertEquals(null, QuizGrader.numericValue("3/0"))
+        assertTrue(QuizGrader.sameValue("12/10", "6/5"))
+        assertFalse(QuizGrader.sameValue("12/10", "12/20"))
+        assertFalse(QuizGrader.sameValue("Paris", "Paris"))  // không phải số ⇒ không so theo giá trị
+    }
+
+    @Test fun `dien cho trong - ky hieu LaTeX dollar va Markdown backtick`() {
+        val q = question(QuestionType.FILL_BLANK, "\$x = 2\$")
+        assertTrue(QuizGrader.isCorrect(q, "x = 2"))
+        assertTrue(QuizGrader.isCorrect(q, "\$x = 2\$"))
+
+        val q2 = question(QuestionType.SHORT_ANSWER, "`sin(x)`")
+        assertTrue(QuizGrader.isCorrect(q2, "sin(x)"))
+    }
 }

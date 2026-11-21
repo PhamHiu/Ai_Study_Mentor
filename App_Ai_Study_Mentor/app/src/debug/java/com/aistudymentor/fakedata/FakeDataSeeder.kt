@@ -223,7 +223,8 @@ class FakeDataSeeder @Inject constructor(
         val sum = "${2 * n}/10"
         return when (n % 3) {
             0 -> QuestionEntity(quizLocalId = quizId, questionText = "Tính $n/10 + $n/10 = ?", questionType = QuestionType.MULTIPLE_CHOICE,
-                optionA = sum, optionB = "$n/20", optionC = "${n * n}/10", optionD = "$n/5", correctAnswer = "A",
+                // D = lỗi hay gặp "cộng cả tử và mẫu"; KHÔNG dùng "$n/5" vì $n/5 = ${2 * n}/10 (2 đáp án đúng)
+                optionA = sum, optionB = "$n/20", optionC = "${n * n}/10", optionD = "${2 * n}/20", correctAnswer = "A",
                 explanation = "Cùng mẫu thì cộng tử: $n + $n = ${2 * n}.", difficultyQuestions = difficulty, points = points, position = n)
             1 -> QuestionEntity(quizLocalId = quizId, questionText = "$n/10 + $n/10 = ____", questionType = QuestionType.FILL_BLANK,
                 correctAnswer = sum, explanation = "Giữ mẫu 10, cộng tử số.", difficultyQuestions = difficulty, points = points, position = n)
