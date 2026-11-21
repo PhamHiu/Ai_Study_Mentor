@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Tab Hồ sơ: sửa hồ sơ học tập, gửi phản hồi, đăng xuất. Sau thêm: thông tin tài khoản, 2FA. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Tab Cá nhân (prototype m-profile): thẻ tài khoản · Học tập · Ứng dụng (2 công tắc thông báo, giao diện, đồng bộ) ·
+     Bảo mật & hỗ trợ · Đăng xuất. Nội dung các dòng gán trong ProfileFragment. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/scrollProfile"
     android:layout_width="match_parent"
