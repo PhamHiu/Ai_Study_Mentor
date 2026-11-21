@@ -14,17 +14,17 @@
     <string name="splash_status_door">Vào lớp thôi!</string>
 
     <!-- 02 Đăng nhập -->
-    <string name="au_login_button">Đăng nhập  →</string>
+    <string name="au_login_button">Đăng nhập</string>
 
     <!-- 03 Đăng ký -->
-    <string name="au_register_button">Tạo tài khoản  →</string>
+    <string name="au_register_button">Tạo tài khoản</string>
     <string name="au_have_account">Đã có tài khoản?</string>
-    <string name="au_back_to_login_button">Quay lại đăng nhập  →</string>
+    <string name="au_back_to_login_button">Quay lại đăng nhập</string>
 
     <!-- 04 Quên mật khẩu + 05 Xác nhận OTP -->
-    <string name="au_forgot_send">Gửi mã OTP  →</string>
+    <string name="au_forgot_send">Gửi mã OTP</string>
     <string name="au_otp_title">Xác nhận mã OTP</string>
-    <string name="au_otp_verify">Xác nhận  →</string>
+    <string name="au_otp_verify">Xác nhận</string>
     <string name="au_resend_in">Gửi lại mã sau %1$d giây</string>
 
     <!-- 05.1 Đặt mật khẩu mới -->
@@ -32,15 +32,15 @@
     <string name="au_newpw_your_account">tài khoản của bạn</string>
     <string name="au_newpw_confirm">Nhập lại mật khẩu mới</string>
     <string name="au_newpw_mismatch">Mật khẩu nhập lại chưa khớp.</string>
-    <string name="au_newpw_save">Cập nhật mật khẩu  →</string>
+    <string name="au_newpw_save">Cập nhật mật khẩu</string>
 
     <!-- 06 Thiết lập hồ sơ (wizard 3 bước) -->
     <string name="au_setup_step_no">Bước %1$d/3</string>
     <string name="au_setup_step_dot_1">Bước 1: cấp học</string>
     <string name="au_setup_step_dot_2">Bước 2: môn quan tâm</string>
     <string name="au_setup_step_dot_3">Bước 3: phong cách giải thích</string>
-    <string name="au_setup_next">Tiếp tục  →</string>
-    <string name="au_setup_done">Bắt đầu học  →</string>
+    <string name="au_setup_next">Tiếp tục</string>
+    <string name="au_setup_done">Bắt đầu học</string>
     <string name="au_setup_level_title">Bạn đang học cấp nào?</string>
     <string name="au_setup_level_sub">AI sẽ điều chỉnh cách giải thích cho phù hợp.</string>
     <string name="au_level_thcs_title">THCS · Lớp 6 – 9</string>
