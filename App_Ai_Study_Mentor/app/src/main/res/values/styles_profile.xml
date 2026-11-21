@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Profile: cỡ chữ & font theo document/prototype/Quy_Chuan_Font_Size.md.
+     Tiêu đề: Lexend · Nội dung: Be Vietnam Pro. Màu chữ đặt ở từng view. -->
+<resources>
+
+    <!-- 24sp — tiêu đề màn -->
+    <style name="TextAppearance.App.Profile.Title" parent="">
+        <item name="android:textSize">24sp</item>
+        <item name="android:fontFamily">@font/lexend_extrabold</item>
+    </style>
+
+    <!-- 18sp — tên người dùng trên thẻ tài khoản -->
+    <style name="TextAppearance.App.Profile.Name" parent="">
+        <item name="android:textSize">18sp</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro_bold</item>
+    </style>
+
+    <!-- 16sp — tên dòng cài đặt, ô nhập -->
+    <style name="TextAppearance.App.Profile.Body" parent="">
+        <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro_regular</item>
+    </style>
+    <style name="TextAppearance.App.Profile.Body.SemiBold">
+        <item name="android:fontFamily">@font/be_vietnam_pro_semibold</item>
+    </style>
+
+    <!-- 14sp — giá trị bên phải dòng, mô tả phụ -->
+    <style name="TextAppearance.App.Profile.Small" parent="">
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro_regular</item>
+    </style>
+
+    <!-- 12sp — nhãn nhóm (HỌC TẬP…), tag, ghi chú -->
+    <style name="TextAppearance.App.Profile.Caption" parent="">
+        <item name="android:textSize">12sp</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro_regular</item>
+    </style>
+    <style name="TextAppearance.App.Profile.Caption.Bold">
+        <item name="android:fontFamily">@font/be_vietnam_pro_bold</item>
+    </style>
+    <style name="TextAppearance.App.Profile.Section" parent="TextAppearance.App.Profile.Caption.Bold">
+        <item name="android:letterSpacing">0.06</item>
+        <item name="android:textAllCaps">true</item>
+    </style>
+
+    <!-- Thẻ trắng bo 16dp chứa các dòng cài đặt (prototype .card.list) -->
+    <style name="Widget.App.Profile.Card" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">@drawable/bg_profile_card</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+    </style>
+</resources>

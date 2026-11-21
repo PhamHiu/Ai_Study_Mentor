@@ -69,7 +69,7 @@ class ProfileSetupE2ETest {
         waitUntil(15_000) { assertEquals(R.id.homeFragment, destination(s)) }
 
         // Sửa từ tab Cá nhân: điền sẵn, bấm chấm bước 3 nhảy thẳng tới phong cách
-        onView(withId(R.id.profileFragment)).perform(click())
+        onView(withId(R.id.btnProfile)).perform(click())                              // avatar ở Trang chủ (BottomNav không còn tab Cá nhân)
         waitUntil(5_000) { onView(withId(R.id.btnEditProfile)).check(matches(isDisplayed())) }
         onView(withId(R.id.btnEditProfile)).perform(click())
         waitUntil(5_000) { assertEquals(R.id.profileSetupFragment, destination(s)) }

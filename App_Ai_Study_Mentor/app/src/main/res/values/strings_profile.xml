@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chuỗi màn Cá nhân & Bảo mật (prototype m-profile, m-security) -->
+<resources>
+    <string name="pf_title">Cá nhân</string>
+    <string name="pf_loading">Đang tải hồ sơ…</string>
+    <string name="pf_missing">Chưa có hồ sơ trên máy. Hãy thiết lập hồ sơ học tập.</string>
+    <string name="pf_no_name">Chưa đặt tên</string>
+    <string name="pf_level_tag">Cấp %1$d</string>
+    <string name="pf_edit">Sửa</string>
+
+    <string name="pf_section_study">Học tập</string>
+    <string name="pf_row_level">Cấp học</string>
+    <string name="pf_row_subjects">Môn quan tâm</string>
+    <string name="pf_row_style">Phong cách giải thích</string>
+    <string name="pf_not_set">Chưa chọn</string>
+    <string name="pf_subjects_more">%1$s +%2$d</string>
+    <string name="pf_level_thcs">THCS</string>
+    <string name="pf_level_thpt">THPT</string>
+    <string name="pf_level_daihoc">Đại học</string>
+
+    <string name="pf_section_app">Ứng dụng</string>
+    <string name="pf_notify_all">Thông báo</string>
+    <string name="pf_notify_all_desc">Lưu lựa chọn thông báo cho tài khoản trên máy này</string>
+    <string name="pf_notify_reminder">Thông báo nhắc ôn tập</string>
+    <string name="pf_notify_reminder_off_parent">Đang tắt vì công tắc Thông báo tắt</string>
+    <string name="pf_notify_os_blocked">Máy đang chặn thông báo của ứng dụng. Chạm để mở cài đặt.</string>
+    <string name="pf_notify_device_only">Lựa chọn được lưu trên máy. Chức năng gửi nhắc ôn sẽ có ở phiên bản sau.</string>
+    <string name="pf_dark">Giao diện tối</string>
+    <string name="pf_dark_unavailable">Chưa hỗ trợ — ứng dụng đang dùng giao diện sáng</string>
+    <string name="pf_theme_avatar">Giao diện &amp; avatar</string>
+    <string name="pf_sync">Đồng bộ &amp; ngoại tuyến</string>
+    <string name="pf_sync_done">Không có mục chờ sao lưu</string>
+    <string name="pf_sync_pending">%1$d mục chờ sao lưu</string>
+
+    <string name="pf_section_security">Bảo mật &amp; hỗ trợ</string>
+    <string name="pf_security">Mật khẩu &amp; xác thực 2 lớp</string>
+    <string name="pf_terms">Điều khoản &amp; quyền riêng tư</string>
+    <string name="pf_terms_unavailable">Đang cập nhật</string>
+    <string name="pf_version">AI Study Mentor · phiên bản %1$s</string>
+    <string name="pf_permission_denied">Chưa được phép hiện thông báo. Bạn có thể bật lại trong cài đặt máy.</string>
+
+    <!-- Bảo mật (m-security) -->
+    <string name="sec_title">Bảo mật</string>
+    <string name="sec_change_password">Đổi mật khẩu</string>
+    <string name="sec_current_password">Mật khẩu hiện tại</string>
+    <string name="sec_new_password">Mật khẩu mới</string>
+    <string name="sec_confirm_password">Nhập lại mật khẩu mới</string>
+    <string name="sec_update_password">Cập nhật mật khẩu</string>
+    <string name="sec_password_updated">Đã đổi mật khẩu</string>
+    <string name="sec_2fa_title">Xác thực 2 lớp (2FA)</string>
+    <string name="sec_2fa_desc">Yêu cầu mã từ ứng dụng Authenticator khi đăng nhập</string>
+    <string name="sec_2fa_unavailable">Chưa khả dụng: máy chủ chưa hỗ trợ xác thực 2 lớp.</string>
+    <string name="sec_protect_title">Dữ liệu của bạn được bảo vệ thế nào</string>
+    <string name="sec_protect_db">Dữ liệu ngoại tuyến trên máy được mã hóa toàn bộ (SQLCipher)</string>
+    <string name="sec_protect_session">Phiên đăng nhập lưu mã hóa bằng Android Keystore</string>
+    <string name="pf_save_changes">Lưu thay đổi</string>
+    <string name="pf_load_error">Chưa tải được hồ sơ của tài khoản đang đăng nhập. Vui lòng thử lại.</string>
+</resources>

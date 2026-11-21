@@ -3,16 +3,16 @@ package com.aistudymentor.ui.profile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aistudymentor.data.local.entity.ProfileEntity
-import com.aistudymentor.usecase.profile.GetProfileUseCase
+import com.aistudymentor.usecase.profile.LoadSetupProfileUseCase
 import com.aistudymentor.usecase.profile.SaveProfileUseCase
 import com.aistudymentor.utils.AppResult
 import com.aistudymentor.utils.UiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.stateIn
+
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -26,7 +26,7 @@ import javax.inject.Inject
  */
 @HiltViewModel
 class ProfileSetupViewModel @Inject constructor(
-    getProfileUseCase: GetProfileUseCase,
+    private val loadSetupProfile: LoadSetupProfileUseCase,
     private val saveProfileUseCase: SaveProfileUseCase
 ) : ViewModel() {
 
@@ -39,7 +39,10 @@ class ProfileSetupViewModel @Inject constructor(
     )
 
     /** Hồ sơ hiện tại để điền sẵn form khi sửa. */
-    val profile: StateFlow<ProfileEntity?> = getProfileUseCase().stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    enum class LoadState { LOADING, READY, FAILED }
+
+    private val _loadState = MutableStateFlow(LoadState.LOADING)
+    val loadState = _loadState.asStateFlow()
 
     private val _form = MutableStateFlow(Form())
     val form: StateFlow<Form> = _form.asStateFlow()
@@ -52,6 +55,26 @@ class ProfileSetupViewModel @Inject constructor(
     val uiState: StateFlow<UiState<Unit>> = _uiState.asStateFlow()
 
     private var prefilled = false
+
+    init { loadProfile() }
+
+    fun retryLoad() {
+        if (_loadState.value == LoadState.FAILED) loadProfile()
+    }
+
+    private fun loadProfile() {
+        _loadState.value = LoadState.LOADING
+        viewModelScope.launch {
+            try {
+                prefill(loadSetupProfile())
+                _loadState.value = LoadState.READY
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                _loadState.value = LoadState.FAILED
+            }
+        }
+    }
 
     /** Điền sẵn form từ hồ sơ đã có (chỉ 1 lần). */
     fun prefill(profile: ProfileEntity) {
