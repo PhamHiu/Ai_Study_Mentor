@@ -70,6 +70,8 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             })
         }
         views.btnAskCamera.setOnClickListener(openCamera)
+        views.usagePanel.cardUsageChat.setOnClickListener { findNavController().navigate(R.id.action_home_to_chat) }
+        views.usagePanel.cardUsageGame.setOnClickListener { openTab(R.id.gameListFragment) }
         views.usagePanel.tvUsageError.setOnClickListener { viewModel.retry() }
         collectWhenStarted(viewModel.usage) { usage ->
             with(views.usagePanel) {
@@ -151,7 +153,8 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         tvTopicsEmpty.isVisible = summary.topics.isEmpty()
         val topic = summary.topics.firstOrNull()
         tvSuggestedTopic.text = topic?.let { getString(R.string.d_v5_topic, it.title) }
-        tvSuggestedTopic.isVisible = topic != null
+        rowSuggestedTopic.isVisible = topic != null
+        rowSuggestedTopic.setOnClickListener { topic?.let { openHistoryConversation(it.localId) } }
         topicActions.isVisible = topic != null
         btnTopicOpen.setOnClickListener { topic?.let { openHistoryConversation(it.localId) } }
         btnTopicPractice.setOnClickListener {
