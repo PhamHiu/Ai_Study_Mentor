@@ -1,21 +1,37 @@
 package com.aistudymentor.ui.profile
 
+import android.Manifest
+import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.View
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.ColorRes
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
+import com.aistudymentor.BuildConfig
 import com.aistudymentor.R
+import com.aistudymentor.data.local.entity.ProfileEntity
+import com.aistudymentor.data.repository.NotificationPreferences
 import com.aistudymentor.databinding.FragmentProfileBinding
+import com.aistudymentor.databinding.ItemProfileRowBinding
+import com.aistudymentor.databinding.ItemProfileSwitchBinding
 import com.aistudymentor.ui.gamification.drawableRes
+import com.aistudymentor.utils.AppConstants
 import com.aistudymentor.utils.collectWhenStarted
 import com.aistudymentor.utils.showToast
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 
 /**
- * Tab Hồ sơ: mở "Sửa hồ sơ học tập" (F03–F05), "Gửi phản hồi" (F59), đăng xuất (F02).
- * Sau thêm: thông tin tài khoản, bật / tắt 2FA (06, Mục 7.1).
+ * Tab Cá nhân (prototype `m-profile`): hồ sơ học tập (F03–F05), 2 công tắc thông báo, avatar & giao diện (F35, của D),
+ * đồng bộ, bảo mật (F42), phản hồi (F59), đăng xuất (F02).
  */
 @AndroidEntryPoint
 class ProfileFragment : Fragment(R.layout.fragment_profile) {
@@ -24,29 +40,189 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
     private var _binding: FragmentProfileBinding? = null
     private val binding get() = _binding!!
 
+    /** Đã mở hộp xin quyền thông báo trong lần hiển thị này. */
+    private var askedOnce = false
+
+    /** Bỏ qua sự kiện công tắc do code gán lại trạng thái (không phải người dùng bấm). */
+    private var bindingSwitches = false
+
+    private val notificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (!granted) showToast(getString(R.string.pf_permission_denied))
+            renderNotifications(viewModel.notificationPreferences.value)
+        }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentProfileBinding.bind(view)
+        setupStaticRows()
 
         collectWhenStarted(viewModel.avatar) { equipped ->
             binding.imgAvatar.setImageResource(equipped.avatar?.drawableRes ?: R.drawable.ic_user)
         }
-        binding.btnEditProfile.setOnClickListener {
-            findNavController().navigate(R.id.action_profile_to_profileSetup)
-        }
-        binding.btnFeedback.setOnClickListener {
-            findNavController().navigate(R.id.action_profile_to_feedback)
-        }
-        binding.btnSyncNow.setOnClickListener { viewModel.syncNow() }
-        binding.btnLogout.setOnClickListener { viewModel.logout() }
-
+        collectWhenStarted(viewModel.profile) { renderProfile(it) }
+        collectWhenStarted(viewModel.notificationPreferences) { renderNotifications(it) }
+        collectWhenStarted(viewModel.pendingSync) { renderSync(it) }
         collectWhenStarted(viewModel.events) { event ->
             when (event) {
                 is ProfileViewModel.Event.ConfirmLogout -> confirmLogout(event.pendingCount)
-                is ProfileViewModel.Event.Error -> showToast(event.message)
-                ProfileViewModel.Event.SyncRequested -> showToast(getString(R.string.profile_sync_requested))
+                is ProfileViewModel.Event.Error -> {
+                    renderNotifications(viewModel.notificationPreferences.value)
+                    showToast(event.message)
+                }
+                ProfileViewModel.Event.RequestNotificationPermission -> requestNotificationPermission()
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        viewModel.refreshPendingSync()
+        // Người dùng có thể vừa bật / tắt quyền thông báo trong cài đặt máy.
+        renderNotifications(viewModel.notificationPreferences.value)
+    }
+
+    private fun setupStaticRows() = with(binding) {
+        val openSetup = { findNavController().navigate(R.id.action_profile_to_profileSetup) }
+        btnEditProfile.setOnClickListener { openSetup() }
+        rowLevel.setup(R.drawable.ic_profile_grad, R.string.pf_row_level, onClick = openSetup)
+        rowSubjects.setup(R.drawable.ic_profile_book, R.string.pf_row_subjects, onClick = openSetup)
+        rowStyle.setup(R.drawable.ic_profile_list, R.string.pf_row_style, onClick = openSetup)
+
+        rowNotifyAll.setup(R.drawable.ic_profile_bell, R.string.pf_notify_all, R.color.sun_soft, R.color.sun_strong)
+        rowNotifyAll.tvSubtitle.setText(R.string.pf_notify_all_desc)
+        rowNotifyAll.tvSubtitle.isVisible = true
+        rowNotifyReminder.setup(R.drawable.ic_profile_bell, R.string.pf_notify_reminder, R.color.sun_soft, R.color.sun_strong)
+        rowNotifyAll.switchView.setOnCheckedChangeListener { _, checked ->
+            if (!bindingSwitches) viewModel.setGlobalNotifications(checked, hasNotificationPermission())
+        }
+        rowNotifyReminder.switchView.setOnCheckedChangeListener { _, checked ->
+            if (!bindingSwitches) viewModel.setReminderNotifications(checked, hasNotificationPermission())
+        }
+        tvNotifyBlocked.setOnClickListener { openAppNotificationSettings() }
+
+        // Ứng dụng đang cố định giao diện sáng (AiStudyMentorApp) ⇒ công tắc khóa, nói rõ lý do.
+        rowDark.setup(R.drawable.ic_profile_moon, R.string.pf_dark, R.color.history_info_soft, R.color.history_info)
+        rowDark.tvSubtitle.setText(R.string.pf_dark_unavailable)
+        rowDark.tvSubtitle.isVisible = true
+        rowDark.switchView.isChecked = false
+        rowDark.switchView.isEnabled = false
+
+        rowThemeAvatar.setup(R.drawable.ic_profile_palette, R.string.pf_theme_avatar, R.color.coral_soft, R.color.coral_strong) {
+            findNavController().navigate(R.id.rewardFragment)
+        }
+        rowSync.setup(R.drawable.ic_profile_sync, R.string.pf_sync)
+        rowSync.ivChevron.isVisible = false
+        rowSync.root.isClickable = false
+        btnBack.setOnClickListener { findNavController().navigateUp() }
+
+        rowSecurity.setup(R.drawable.ic_profile_shield, R.string.pf_security, R.color.ok_soft, R.color.ok) {
+            findNavController().navigate(R.id.action_profile_to_security)
+        }
+        rowFeedback.setup(R.drawable.ic_profile_msg, R.string.profile_open_feedback, R.color.history_info_soft, R.color.history_info) {
+            findNavController().navigate(R.id.action_profile_to_feedback)
+        }
+        // Chưa có trang điều khoản chính thức ⇒ không mở link bịa, hiện "Đang cập nhật".
+        rowTerms.setup(R.drawable.ic_profile_info, R.string.pf_terms)
+        rowTerms.tvValue.setText(R.string.pf_terms_unavailable)
+        rowTerms.ivChevron.isVisible = false
+        rowTerms.root.isClickable = false
+
+        btnLogout.setOnClickListener { viewModel.logout() }
+        tvVersion.text = getString(R.string.pf_version, BuildConfig.VERSION_NAME)
+    }
+
+    private fun renderProfile(state: ProfileViewModel.ProfileState) = with(binding) {
+        val profile = (state as? ProfileViewModel.ProfileState.Ready)?.profile
+        tvProfileMissing.isVisible = state is ProfileViewModel.ProfileState.Missing
+        tvName.text = when (state) {
+            ProfileViewModel.ProfileState.Loading -> getString(R.string.pf_loading)
+            ProfileViewModel.ProfileState.Missing -> getString(R.string.pf_no_name)
+            is ProfileViewModel.ProfileState.Ready -> profile?.displayName?.takeIf { it.isNotBlank() } ?: getString(R.string.pf_no_name)
+        }
+        tvEmail.text = profile?.email.orEmpty()
+        tvEmail.isVisible = !profile?.email.isNullOrBlank()
+
+        layoutTags.isVisible = profile != null
+        if (profile != null) {
+            tvLevelTag.text = getString(R.string.pf_level_tag, profile.level)
+            val level = educationLabel(profile.educationLevel)
+            tvEducationTag.text = level.orEmpty()
+            tvEducationTag.isVisible = level != null
+        }
+        rowLevel.tvValue.text = educationLabel(profile?.educationLevel) ?: getString(R.string.pf_not_set)
+        rowSubjects.tvValue.text = subjectsSummary(profile)
+        rowStyle.tvValue.text = styleLabel(profile?.explanationStyle) ?: getString(R.string.pf_not_set)
+    }
+
+    private fun renderNotifications(prefs: NotificationPreferences?) {
+        val b = _binding ?: return
+        val permitted = hasNotificationPermission()
+        bindingSwitches = true
+        b.rowNotifyAll.switchView.isEnabled = prefs != null
+        b.rowNotifyAll.switchView.isChecked = prefs?.globalEnabled == true
+        // Tắt tổng ⇒ khóa công tắc con nhưng GIỮ giá trị đã chọn.
+        b.rowNotifyReminder.switchView.isEnabled = prefs?.globalEnabled == true
+        b.rowNotifyReminder.switchView.isChecked = prefs?.reminderEnabled == true
+        bindingSwitches = false
+        b.rowNotifyReminder.tvSubtitle.isVisible = prefs != null && !prefs.globalEnabled
+        b.rowNotifyReminder.tvSubtitle.setText(R.string.pf_notify_reminder_off_parent)
+        b.tvNotifyBlocked.isVisible = prefs?.globalEnabled == true && !permitted
+    }
+
+    private fun renderSync(pending: Int?) {
+        val b = _binding ?: return
+        b.rowSync.tvValue.text = when {
+            pending == null -> ""
+            pending == 0 -> getString(R.string.pf_sync_done)
+            else -> getString(R.string.pf_sync_pending, pending)
+        }
+    }
+
+    private fun educationLabel(code: String?): String? = when (code) {
+        AppConstants.EducationLevel.THCS -> getString(R.string.pf_level_thcs)
+        AppConstants.EducationLevel.THPT -> getString(R.string.pf_level_thpt)
+        AppConstants.EducationLevel.DAIHOC -> getString(R.string.pf_level_daihoc)
+        else -> null
+    }
+
+    private fun styleLabel(code: String?): String? = when (code) {
+        AppConstants.ExplanationStyle.CONCISE -> getString(R.string.style_concise)
+        AppConstants.ExplanationStyle.EXAMPLE -> getString(R.string.style_example)
+        AppConstants.ExplanationStyle.STEP_BY_STEP -> getString(R.string.style_step_by_step)
+        else -> null
+    }
+
+    /** "Toán, Vật lý +2" như prototype (2 môn đầu, còn lại đếm). */
+    private fun subjectsSummary(profile: ProfileEntity?): String {
+        val names = profile?.subjects.orEmpty().mapNotNull { SUBJECT_LABELS[it]?.let(::getString) }
+        if (names.isEmpty()) return getString(R.string.pf_not_set)
+        val head = names.take(2).joinToString(", ")
+        return if (names.size > 2) getString(R.string.pf_subjects_more, head, names.size - 2) else head
+    }
+
+    private fun hasNotificationPermission(): Boolean =
+        androidx.core.app.NotificationManagerCompat.from(requireContext()).areNotificationsEnabled()
+
+    private fun requestNotificationPermission() {
+        if (hasNotificationPermission()) return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            openAppNotificationSettings()
+            return
+        }
+        if (shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) || !askedOnce) {
+            askedOnce = true
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            // Đã từ chối hẳn ⇒ hệ thống không hiện hộp xin quyền nữa, đưa tới cài đặt.
+            openAppNotificationSettings()
+        }
+    }
+
+    private fun openAppNotificationSettings() {
+        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, requireContext().packageName)
+        runCatching { startActivity(intent) }
     }
 
     /** Còn mục chưa sao lưu ⇒ hỏi lại trước khi đăng xuất (11, Mục 3.3). */
@@ -59,8 +235,46 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             .show()
     }
 
+    private fun ItemProfileRowBinding.setup(
+        @DrawableRes icon: Int,
+        @StringRes title: Int,
+        @ColorRes iconBg: Int = R.color.teal_soft,
+        @ColorRes iconTint: Int = R.color.teal_strong,
+        onClick: (() -> Unit)? = null
+    ) {
+        ivIcon.setImageResource(icon)
+        ivIcon.backgroundTintList = ContextCompat.getColorStateList(root.context, iconBg)
+        ivIcon.imageTintList = ContextCompat.getColorStateList(root.context, iconTint)
+        tvTitle.setText(title)
+        root.setOnClickListener(onClick?.let { action -> View.OnClickListener { action() } })
+    }
+
+    private fun ItemProfileSwitchBinding.setup(
+        @DrawableRes icon: Int,
+        @StringRes title: Int,
+        @ColorRes iconBg: Int,
+        @ColorRes iconTint: Int
+    ) {
+        ivIcon.setImageResource(icon)
+        ivIcon.backgroundTintList = ContextCompat.getColorStateList(root.context, iconBg)
+        ivIcon.imageTintList = ContextCompat.getColorStateList(root.context, iconTint)
+        tvTitle.setText(title)
+        switchView.contentDescription = getString(title)
+    }
+
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
+    }
+
+    private companion object {
+        val SUBJECT_LABELS = mapOf(
+            AppConstants.Subject.MATH to R.string.subject_math, AppConstants.Subject.PHYSICS to R.string.subject_physics,
+            AppConstants.Subject.CHEMISTRY to R.string.subject_chemistry, AppConstants.Subject.BIOLOGY to R.string.subject_biology,
+            AppConstants.Subject.LITERATURE to R.string.subject_literature, AppConstants.Subject.ENGLISH to R.string.subject_english,
+            AppConstants.Subject.HISTORY to R.string.subject_history, AppConstants.Subject.GEOGRAPHY to R.string.subject_geography,
+            AppConstants.Subject.CIVICS to R.string.subject_civics, AppConstants.Subject.INFORMATICS to R.string.subject_informatics,
+            AppConstants.Subject.TECHNOLOGY to R.string.subject_technology, AppConstants.Subject.OTHER to R.string.subject_other
+        )
     }
 }

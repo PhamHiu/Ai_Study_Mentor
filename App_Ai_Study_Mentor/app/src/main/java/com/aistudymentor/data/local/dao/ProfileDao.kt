@@ -34,6 +34,18 @@ interface ProfileDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(profile: ProfileEntity): Long
 
+    @Query("""
+        UPDATE users SET display_name = :name, education_level = :education,
+            subjects = :subjectsJson, explanation_style = :style,
+            updated_at = :now, row_version = row_version + 1
+        WHERE user_uid = :uid
+    """)
+    suspend fun updateLearningProfile(uid: String, name: String?, education: String,
+                                     subjectsJson: String, style: String?, now: Long)
+
+    @Query("UPDATE users SET display_name = :name WHERE user_uid = :uid AND (display_name IS NULL OR TRIM(display_name) = '')")
+    suspend fun fillMissingName(uid: String, name: String)
+
     /** Ghi đè toàn bộ dòng theo `user_uid`. Nhớ tăng `rowVersion` trước khi gọi. */
     @Update
     suspend fun update(profile: ProfileEntity)

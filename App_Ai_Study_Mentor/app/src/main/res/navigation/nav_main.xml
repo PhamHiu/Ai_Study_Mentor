@@ -46,6 +46,9 @@
         <action
             android:id="@+id/action_profile_to_profileSetup"
             app:destination="@id/profileSetupFragment" />
+        <action
+            android:id="@+id/action_profile_to_security"
+            app:destination="@id/securityFragment" />
     </fragment>
 
     <!-- ── auth (A): welcome · login · register · forgotPassword · updatePassword · (sau) mfaVerify ── -->
@@ -97,6 +100,11 @@
         android:id="@+id/profileSetupFragment"
         android:name="com.aistudymentor.ui.profile.ProfileSetupFragment"
         android:label="@string/profile_setup_title" />
+    <!-- ── profile: Bảo mật (m-security) ── -->
+    <fragment
+        android:id="@+id/securityFragment"
+        android:name="com.aistudymentor.ui.profile.SecurityFragment"
+        android:label="@string/sec_title" />
     <!-- ── dịch thuật · máy tính Casio (B) ── -->
     <fragment
         android:id="@+id/translateFragment"

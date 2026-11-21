@@ -18,7 +18,7 @@
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="4dp" android:gravity="center" android:visibility="gone"/>
         <TextView android:id="@+id/tvStatus" style="@style/TextAppearance.PartD.Caption" android:layout_width="match_parent" android:layout_height="wrap_content"  android:gravity="center" android:layout_marginTop="8dp" android:paddingVertical="4dp" android:background="@drawable/bg_tag"/>
-        <com.google.android.material.button.MaterialButton android:id="@+id/btnClaim" style="@style/Widget.PartD.Button" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:paddingHorizontal="4dp" android:layout_marginTop="4dp" android:text="@string/d_claim" app:backgroundTint="?attr/mentor_teal" android:textColor="?attr/mentor_on_teal"/>
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnClaim" style="@style/Widget.PartD.Button" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:paddingHorizontal="4dp" android:layout_marginTop="4dp" android:text="@string/d_claim" android:textSize="16sp" app:backgroundTint="?attr/mentor_teal" android:textColor="?attr/mentor_on_teal"/>
         <com.google.android.material.button.MaterialButton android:id="@+id/btnUse" style="@style/Widget.PartD.Button.Ghost" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:paddingHorizontal="4dp" android:layout_marginTop="4dp" android:text="@string/d_avatar_use" android:visibility="gone"/>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

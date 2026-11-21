@@ -18,7 +18,7 @@ interface IAccountRepository {
      * Đồng bộ sẽ tải hồ sơ từ server trước).
      * @return hồ sơ hiện có trong Room.
      */
-    suspend fun ensureLocalProfile(userUid: String, email: String): ProfileEntity
+    suspend fun ensureLocalProfile(userUid: String, email: String, displayName: String? = null): ProfileEntity
 
     /**
      * Lưu thay đổi hồ sơ (F03–F05): ghi Room với `row_version + 1` và xếp Outbox `profile`

@@ -57,6 +57,10 @@
         <item name="backgroundTint">@color/bad_soft</item>
         <item name="android:textColor">@color/bad</item>
         <item name="iconTint">@color/bad</item>
+        <!-- Thang chữ đã chốt: "Đăng xuất" 16 sp, Be Vietnam Pro -->
+        <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro_bold</item>
+        <item name="android:textStyle">normal</item>
     </style>
     <!-- Liên kết chữ (prototype .link) -->
     <style name="Widget.App.TextLink" parent="Widget.Material3.Button.TextButton">
@@ -119,5 +123,49 @@
         <item name="android:textStyle">bold</item>
         <item name="android:drawablePadding">4dp</item>
         <item name="android:gravity">center_vertical</item>
+    </style>
+    <!-- ── Thang chữ thương hiệu (bảng "Thang chữ AI Study Mentor" đã chốt) ──
+         Không đặt màu chữ để không ghi đè màu của nút / chip / toolbar. -->
+    <style name="TextAppearance.App.Brand" parent="">
+        <item name="android:fontFamily">@font/be_vietnam_pro_regular</item>
+        <item name="fontFamily">@font/be_vietnam_pro_regular</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+    <!-- Tiêu đề trang: 24 sp, Lexend ExtraBold -->
+    <style name="TextAppearance.App.Brand.Heading">
+        <item name="android:fontFamily">@font/lexend_extrabold</item>
+        <item name="fontFamily">@font/lexend_extrabold</item>
+        <item name="android:textSize">24sp</item>
+    </style>
+    <!-- Tiêu đề mục: 16 sp đậm -->
+    <style name="TextAppearance.App.Brand.Title">
+        <item name="android:fontFamily">@font/be_vietnam_pro_bold</item>
+        <item name="fontFamily">@font/be_vietnam_pro_bold</item>
+    </style>
+    <style name="TextAppearance.App.Brand.Body" />
+    <style name="TextAppearance.App.Brand.Small">
+        <item name="android:textSize">14sp</item>
+    </style>
+    <style name="TextAppearance.App.Brand.Caption">
+        <item name="android:textSize">12sp</item>
+    </style>
+    <!-- Nhãn nút / chip: 14 sp semibold -->
+    <style name="TextAppearance.App.Brand.Label">
+        <item name="android:fontFamily">@font/be_vietnam_pro_semibold</item>
+        <item name="fontFamily">@font/be_vietnam_pro_semibold</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <!-- Gắn vào gốc màn dùng Material 3 mặc định (Game, Làm bài, Kết quả, Hồ sơ, bảng lịch sử nhanh):
+         tiêu đề / toolbar / nút / chip / ô nhập dùng font và cỡ của app thay cho Roboto. -->
+    <style name="ThemeOverlay.App.BrandTypography" parent="">
+        <item name="textAppearanceHeadlineSmall">@style/TextAppearance.App.Brand.Heading</item>
+        <item name="textAppearanceTitleLarge">@style/TextAppearance.App.Brand.Heading</item>
+        <item name="textAppearanceTitleMedium">@style/TextAppearance.App.Brand.Title</item>
+        <item name="textAppearanceBodyLarge">@style/TextAppearance.App.Brand.Body</item>
+        <item name="textAppearanceBodyMedium">@style/TextAppearance.App.Brand.Small</item>
+        <item name="textAppearanceBodySmall">@style/TextAppearance.App.Brand.Caption</item>
+        <item name="textAppearanceLabelLarge">@style/TextAppearance.App.Brand.Label</item>
     </style>
 </resources>
