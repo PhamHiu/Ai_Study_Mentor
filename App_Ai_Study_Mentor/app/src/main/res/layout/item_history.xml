@@ -23,6 +23,12 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/history_bookmarks"
             app:srcCompat="@drawable/ic_chat_bookmark" app:tint="?attr/mentor_teal" />
+        <!-- Danh sách gọn (Home "Tiếp tục học"): nút ▶ tròn xanh nhạt thay bookmark -->
+        <androidx.appcompat.widget.AppCompatImageView android:id="@+id/ivContinue"
+            android:layout_width="48dp" android:layout_height="48dp" android:padding="13dp"
+            android:background="@drawable/bg_d_home_play" android:visibility="gone"
+            android:importantForAccessibility="no" android:contentDescription="@null"
+            app:srcCompat="@drawable/ic_d_play" app:tint="?attr/mentor_teal_strong" />
     </LinearLayout>
     <View android:id="@+id/divider" android:layout_width="match_parent" android:layout_height="1dp"
         android:background="?attr/mentor_line" android:importantForAccessibility="no" />
