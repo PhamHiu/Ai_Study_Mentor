@@ -30,9 +30,4 @@
     <color name="history_info">#38BDF8</color>
 
     <color name="splash_background">#0B1A19</color>
-
-    <!-- D: Home — thanh XP xanh lá, thẻ "Tạo game" nền tím nhạt + icon tím -->
-    <color name="d_home_xp">#4ADE80</color>
-    <color name="d_home_game_card">#1C2033</color>
-    <color name="d_home_game_icon">#A5A8F0</color>
 </resources>

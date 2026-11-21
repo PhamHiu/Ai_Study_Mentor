@@ -801,7 +801,7 @@
                     android:paddingBottom="9dp"
                     android:textColor="?attr/mentor_ink"
                     android:textColorHint="?attr/mentor_ink_3"
-                    android:textAppearance="@style/TextAppearance.App.Chat.Body" />
+                    android:textAppearance="@style/TextAppearance.App.Chat.Small" />
 
                 <LinearLayout
                     android:id="@+id/btnComposerStyle"

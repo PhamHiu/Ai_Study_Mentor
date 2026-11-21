@@ -1,11 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="d_home_greeting">Chào bạn, cùng học nhé!</string>
     <string name="d_home_ask">Hỏi bất kỳ bài tập nào…</string>
-    <string name="d_home_name_empty">Thêm tên của bạn</string>
-    <string name="d_home_rename_a11y">Đổi tên hiển thị</string>
-    <string name="d_home_rename_title">Đổi tên hiển thị</string>
-    <string name="d_home_rename_hint">Tên của bạn</string>
-    <string name="d_home_rename_save">Lưu</string>
     <string name="d_continue_learning">Tiếp tục học</string>
     <string name="d_view_all">Xem tất cả</string>
     <string name="d_create_review">Tạo bài ôn</string>
