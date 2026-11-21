@@ -21,5 +21,10 @@ data class HistoryItemDto(
     /** Tất cả tin nhắn user/AI; khác questionCount dùng cho thống kê câu hỏi. */
     val messageCount: Long = 0,
     /** Có ít nhất một câu trả lời AI được đánh dấu; không dùng conversations.is_favorite. */
-    val hasBookmark: Boolean = false
-)
+    val hasBookmark: Boolean = false,
+    /** Cả hội thoại được lưu (conversations.is_favorite — nút Lưu ở màn Chat / bookmark ở Lịch sử). */
+    val isFavorite: Boolean = false
+) {
+    /** Trang Lịch sử coi hội thoại là "đã lưu" khi được lưu cả hội thoại HOẶC có câu trả lời đã lưu. */
+    val isSaved: Boolean get() = isFavorite || hasBookmark
+}

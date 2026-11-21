@@ -6,6 +6,7 @@ import com.aistudymentor.data.local.entity.QuestionEntity
 import com.aistudymentor.data.repository.ChatRepositoryImpl
 import com.aistudymentor.data.repository.IAiRepository
 import com.aistudymentor.data.repository.IChatRepository
+import com.aistudymentor.usecase.game.GameRules
 import com.aistudymentor.utils.AppConstants
 import com.aistudymentor.utils.AppResult
 import com.aistudymentor.utils.ConversationTopic
@@ -151,7 +152,8 @@ class ObserveMessagesUseCase @Inject constructor(
                 conversationLocalId = conversationLocalId,
                 topic = topic,
                 difficulty = difficulty,
-                questions = genResult.data
+                // Bộ câu được mở bằng màn Game ⇒ quy đáp án trắc nghiệm về chữ cái A–D như Game
+                questions = GameRules.normalizeChoiceAnswers(genResult.data)
             )
             is AppResult.Error -> genResult
         }

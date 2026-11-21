@@ -135,9 +135,11 @@ class MainActivity : AppCompatActivity() {
     /** Gắn nav graph với [startId] làm điểm bắt đầu (NavController tự khôi phục back stack khi Activity tạo lại). */
     private fun setUpGraph(startId: Int) {
         navController.setGraph(navController.navInflater.inflate(R.navigation.nav_main).apply { setStartDestination(startId) }, null)
+        if (startId == R.id.welcomeFragment) viewModel.startSplashTimer()   // đếm giờ splash từ lúc màn splash được dựng
         binding.bottomNav.setupWithNavController(navController)
         navController.addOnDestinationChangedListener { _, dest, _ ->
-            binding.bottomNav.isVisible = dest.id in topLevelDestinations
+            // Màn Chat cần chỗ cho ô soạn tin ⇒ ẩn thanh điều hướng (quay lại bằng nút Back trên thanh tiêu đề)
+            binding.bottomNav.isVisible = dest.id in topLevelDestinations && dest.id != R.id.chatFragment
         }
         graphReady = true
     }

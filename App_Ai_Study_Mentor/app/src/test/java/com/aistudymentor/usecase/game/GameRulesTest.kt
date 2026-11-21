@@ -101,6 +101,19 @@ class GameRulesTest {
         assertEquals(1, GameRules.scaledMinutes(minutes = 1, requestedCount = 20, actualCount = 1))
     }
 
+    @Test fun `luyen tap tu chat - quy dap an trac nghiem ve chu cai`() {
+        val items = listOf(
+            choice(paris, "Paris"),                               // AI trả nội dung ⇒ "A"
+            choice(paris, "C. Nice"),                             // chữ cái kèm nội dung ⇒ "C"
+            choice(paris, "Marseille"),                           // không khớp lựa chọn nào ⇒ bỏ
+            choice(listOf("1/2", "0,5", "1/3", "1/4"), "A"),      // 2 lựa chọn cùng giá trị ⇒ bỏ
+            fill("Thủ đô Việt Nam là ____.")                      // không phải trắc nghiệm ⇒ giữ nguyên
+        )
+        val result = GameRules.normalizeChoiceAnswers(items)
+        assertEquals(listOf("A", "C", "Hà Nội"), result.map { it.correctAnswer })
+        assertEquals(paris, result[0].options)                    // không trộn thứ tự
+    }
+
     @Test fun `so cau toi thieu la mot nua`() {
         assertEquals(5, GameRules.minQuestions(10))
         assertEquals(1, GameRules.minQuestions(1))

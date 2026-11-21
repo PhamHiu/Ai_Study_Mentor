@@ -19,7 +19,7 @@
             <com.google.android.material.button.MaterialButton android:id="@+id/btnBookmark"
                 style="@style/Widget.PartD.TextLink" android:layout_width="48dp" android:layout_height="48dp"
                 android:minWidth="48dp" android:minHeight="48dp" android:padding="0dp"
-                app:iconGravity="textStart" app:iconPadding="0dp" app:iconTint="@color/sun_strong"
+                app:iconGravity="textStart" app:iconPadding="0dp" app:iconTint="?attr/mentor_teal"
                 app:icon="@drawable/ic_chat_bookmark" android:contentDescription="@string/history_save_answer"/>
         </LinearLayout>
         <TextView android:id="@+id/tvSender" android:layout_width="match_parent" android:layout_height="wrap_content"

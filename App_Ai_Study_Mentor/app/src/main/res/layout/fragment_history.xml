@@ -15,15 +15,13 @@
                 android:layout_height="wrap_content" android:layout_marginTop="2dp"
                 android:textColor="?attr/mentor_ink_3" />
         </LinearLayout>
-        <androidx.appcompat.widget.AppCompatImageButton
-            android:id="@+id/btnBookmarks" android:layout_width="48dp" android:layout_height="48dp"
-            android:padding="14dp" android:background="@drawable/bg_icon_button"
-            android:contentDescription="@string/history_bookmarks" app:srcCompat="@drawable/ic_chat_bookmark"
-            app:tint="?attr/mentor_ink" />
     </LinearLayout>
+    <!-- Ô tìm kiếm; ô chọn bộ lọc nhỏ (Đoạn chat / Câu hỏi) nằm bên trong, phía phải -->
+    <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginHorizontal="18dp" android:layout_marginTop="4dp">
     <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/searchBox"
         android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginHorizontal="18dp" android:layout_marginTop="4dp"
         android:hint="@string/history_search_hint" app:hintEnabled="false"
         app:boxBackgroundMode="outline" app:boxBackgroundColor="?attr/mentor_surface"
         app:boxCornerRadiusTopStart="14dp" app:boxCornerRadiusTopEnd="14dp"
@@ -35,9 +33,21 @@
             android:id="@+id/edtSearch" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp"
             android:hint="@string/history_search_hint"
             android:textColor="?attr/mentor_ink" android:textColorHint="?attr/mentor_ink_3"
-            android:paddingVertical="0dp" android:inputType="text"
+            android:paddingVertical="0dp" android:paddingEnd="112dp" android:inputType="text"
             android:singleLine="true" android:imeOptions="actionSearch" />
     </com.google.android.material.textfield.TextInputLayout>
+        <TextView
+            android:id="@+id/btnSearchMode"
+            android:layout_width="wrap_content" android:layout_height="34dp"
+            android:layout_gravity="end|center_vertical" android:layout_marginEnd="8dp"
+            android:background="@drawable/bg_history_filter"
+            android:clickable="true" android:focusable="true"
+            android:drawablePadding="2dp" android:gravity="center_vertical"
+            android:paddingStart="12dp" android:paddingEnd="8dp"
+            android:text="@string/history_search_mode_chats"
+            android:textColor="?attr/mentor_teal_strong" android:textSize="12sp" android:textStyle="bold"
+            app:drawableEndCompat="@drawable/ic_history_expand" app:drawableTint="?attr/mentor_teal_strong" />
+    </FrameLayout>
     <RadioGroup android:baselineAligned="false" android:id="@+id/historyTabs" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:layout_marginHorizontal="18dp"
         android:layout_marginTop="16dp" android:orientation="horizontal" android:padding="4dp"
@@ -64,10 +74,11 @@
             app:selectionRequired="true" app:chipSpacingHorizontal="8dp" />
     </HorizontalScrollView>
     <FrameLayout android:layout_width="match_parent" android:layout_height="0dp"
-        android:layout_weight="1" android:layout_marginHorizontal="18dp"
+        android:layout_weight="1"
         android:layout_marginTop="12dp" android:layout_marginBottom="16dp">
         <com.google.android.material.card.MaterialCardView android:id="@+id/listCard"
             android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginHorizontal="18dp"
             app:cardBackgroundColor="?attr/mentor_surface" app:cardCornerRadius="18dp"
             app:cardElevation="0dp" app:strokeWidth="1dp" app:strokeColor="?attr/mentor_line">
             <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvHistory"
@@ -76,7 +87,12 @@
         </com.google.android.material.card.MaterialCardView>
         <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvSubjects"
             android:layout_width="match_parent" android:layout_height="match_parent"
+            android:layout_marginHorizontal="18dp"
             android:visibility="gone" android:clipToPadding="false" />
+        <!-- Bộ lọc "Câu hỏi": câu trả lời đã lưu (thẻ đã có lề 18dp riêng) -->
+        <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvSaved"
+            android:layout_width="match_parent" android:layout_height="match_parent"
+            android:visibility="gone" android:clipToPadding="false" android:paddingBottom="8dp" />
         <include android:id="@+id/stateLoading" layout="@layout/view_state_loading" />
         <include android:id="@+id/stateEmpty" layout="@layout/view_state_empty" />
         <include android:id="@+id/stateError" layout="@layout/view_state_error" />

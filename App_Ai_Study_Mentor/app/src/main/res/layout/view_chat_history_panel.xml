@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- B: bảng lịch sử nhanh trượt từ trái ở màn Chat (rộng 2/3 màn hình, đặt trong ChatFragment):
+     tên app (về Trang chủ) · Hội thoại mới · Đã lưu (5 + Xem thêm) · Lịch sử (mới nhất trước). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/mentor_bg"
+    android:clickable="true"
+    android:focusable="true"
+    android:orientation="vertical">
+
+    <!-- Hàng đầu: tên ứng dụng (bấm ⇒ về Trang chủ) · nút tìm kiếm hội thoại -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingEnd="8dp">
+
+        <LinearLayout
+            android:id="@+id/panelHome"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:contentDescription="@string/chat_go_home"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="16dp"
+            android:paddingTop="16dp"
+            android:paddingEnd="8dp"
+            android:paddingBottom="12dp">
+
+            <ImageView
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_au_logo" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:text="@string/app_name"
+                android:textColor="?attr/mentor_ink"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/btnPanelSearch"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginTop="4dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/chat_panel_search"
+            android:padding="9dp"
+            android:src="@drawable/ic_history_search"
+            app:tint="?attr/mentor_ink" />
+    </LinearLayout>
+
+    <!-- Ô tìm hội thoại (hiện khi bấm nút tìm kiếm) — lọc cả "Đã lưu" và "Lịch sử" -->
+    <EditText
+        android:id="@+id/edtPanelSearch"
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:layout_marginHorizontal="12dp"
+        android:layout_marginBottom="10dp"
+        android:background="@drawable/bg_history_filter"
+        android:drawablePadding="8dp"
+        android:hint="@string/chat_panel_search_hint"
+        android:imeOptions="actionSearch"
+        android:importantForAutofill="no"
+        android:inputType="text"
+        android:paddingHorizontal="12dp"
+        android:singleLine="true"
+        android:textColor="?attr/mentor_ink"
+        android:textColorHint="?attr/mentor_ink_3"
+        android:textSize="13sp"
+        android:visibility="gone" />
+
+    <!-- Hội thoại mới (nút chính màu teal như các nút chính khác của app) -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/panelNewChat"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:layout_marginHorizontal="12dp"
+        android:gravity="start|center_vertical"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:paddingHorizontal="14dp"
+        android:text="@string/chat_new_conversation"
+        android:textColor="?attr/mentor_on_teal"
+        android:textSize="14sp"
+        app:backgroundTint="?attr/mentor_teal"
+        app:cornerRadius="12dp"
+        app:icon="@drawable/ic_chat_new"
+        app:iconSize="18dp"
+        app:iconTint="?attr/mentor_on_teal" />
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="6dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:paddingBottom="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- Danh mục 1: hội thoại đã lưu (5 thẻ, quá 5 ⇒ Xem thêm) -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="16dp"
+                android:paddingTop="12dp"
+                android:paddingBottom="4dp"
+                android:text="@string/chat_panel_saved"
+                android:textColor="?attr/mentor_teal_strong"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvPanelSaved"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:nestedScrollingEnabled="false"
+                android:paddingHorizontal="6dp" />
+
+            <TextView
+                android:id="@+id/btnPanelSavedMore"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_marginStart="6dp"
+                android:background="?attr/selectableItemBackground"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="12dp"
+                android:textColor="?attr/mentor_teal_strong"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/tvPanelSavedEmpty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="8dp"
+                android:text="@string/chat_panel_saved_empty"
+                android:textColor="?attr/mentor_ink_3"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
+            <!-- Danh mục 2: lịch sử hội thoại (mới nhất trước) -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="16dp"
+                android:paddingTop="14dp"
+                android:paddingBottom="4dp"
+                android:text="@string/chat_panel_history"
+                android:textColor="?attr/mentor_teal_strong"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvPanelHistory"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:nestedScrollingEnabled="false"
+                android:paddingHorizontal="6dp" />
+
+            <TextView
+                android:id="@+id/tvPanelHistoryEmpty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="8dp"
+                android:text="@string/chat_panel_history_empty"
+                android:textColor="?attr/mentor_ink_3"
+                android:textSize="12sp"
+                android:visibility="gone" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</LinearLayout>

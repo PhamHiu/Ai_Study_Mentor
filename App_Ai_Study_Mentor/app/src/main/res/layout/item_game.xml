@@ -33,19 +33,6 @@
                 android:id="@+id/tvStatusTag"
                 style="@style/Widget.Game.Tag"
                 android:text="@string/game_tag_completed" />
-
-            <ImageButton
-                android:id="@+id/btnDelete"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:layout_marginStart="4dp"
-                android:layout_marginEnd="-8dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/game_delete"
-                android:padding="10dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_game_trash"
-                app:tint="@color/game_coral_strong" />
         </LinearLayout>
 
         <TextView
@@ -146,16 +133,42 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- EXAM / PRACTICE: điểm cao nhất -->
-        <TextView
-            android:id="@+id/tvBest"
-            android:layout_width="wrap_content"
+        <!-- Hàng cuối: điểm cao nhất (EXAM / PRACTICE) · nút xóa ở góc dưới phải, mờ để tránh bấm nhầm -->
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:alpha="0.75"
-            android:drawablePadding="6dp"
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="-8dp"
             android:gravity="center_vertical"
-            android:textSize="12sp"
-            app:drawableStartCompat="@drawable/ic_game_star" />
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvBest"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:alpha="0.75"
+                android:drawablePadding="6dp"
+                android:gravity="center_vertical"
+                android:textSize="12sp"
+                app:drawableStartCompat="@drawable/ic_game_star" />
+
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <ImageButton
+                android:id="@+id/btnDelete"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginEnd="-8dp"
+                android:alpha="0.6"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/game_delete"
+                android:padding="9dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_game_delete"
+                app:tint="?attr/mentor_teal" />
+        </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

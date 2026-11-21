@@ -15,9 +15,10 @@ data class HistoryRow(
     val createdAt: Long,
     val updatedAt: Long,
     val messageCount: Long,
-    val hasBookmark: Boolean
+    val hasBookmark: Boolean,
+    val isFavorite: Boolean = false
 ) {
     fun toDto() = HistoryItemDto(localId, uid, title, subject,
         summary?.let(ConversationSummaryText::unpack), questionCount,
-        DateUtils.toIso(createdAt), DateUtils.toIso(updatedAt), messageCount, hasBookmark)
+        DateUtils.toIso(createdAt), DateUtils.toIso(updatedAt), messageCount, hasBookmark, isFavorite)
 }

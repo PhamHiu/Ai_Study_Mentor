@@ -111,6 +111,33 @@ class QuizGraderTest {
         assertFalse(QuizGrader.isCorrect(q, "50%"))         // không phải dạng tối giản, không có trong accepted
     }
 
+    @Test fun `doi dang - chep lai so trong de khong duoc tinh dung`() {
+        val q = fill("0,5", text = "Viết 1/2 dưới dạng số thập phân: ____")
+        assertTrue(QuizGrader.isCorrect(q, "0,5"))
+        assertTrue(QuizGrader.isCorrect(q, "0.5"))
+        assertFalse(QuizGrader.isCorrect(q, "1/2"))          // chép lại số trong đề
+        assertFalse(QuizGrader.isCorrect(q, "2/4"))          // đề yêu cầu số thập phân
+
+        val toFraction = fill("1/2", text = "Viết 0,5 dưới dạng phân số")
+        assertTrue(QuizGrader.isCorrect(toFraction, "1/2"))
+        assertTrue(QuizGrader.isCorrect(toFraction, "2/4"))
+        assertFalse(QuizGrader.isCorrect(toFraction, "0,5"))
+
+        val toPercent = fill("25%", text = "Đổi 1/4 ra phần trăm")
+        assertTrue(QuizGrader.isCorrect(toPercent, "25 %"))
+        assertFalse(QuizGrader.isCorrect(toPercent, "1/4"))
+        assertFalse(QuizGrader.isCorrect(toPercent, "0,25"))
+
+        val toMixed = fill("1 1/5", text = "Viết 6/5 dưới dạng hỗn số")
+        assertFalse(QuizGrader.isCorrect(toMixed, "6/5"))
+        assertFalse(QuizGrader.isCorrect(toMixed, "12/10"))
+    }
+
+    @Test fun `doi dang - dap an khac dang co trong accepted van dung`() {
+        val q = fill("0,5", text = "Viết 1/2 dưới dạng số thập phân", accepted = listOf("1/2"))
+        assertTrue(QuizGrader.isCorrect(q, "1/2"))           // AI đã chủ động chấp nhận ⇒ vẫn đúng
+    }
+
     @Test fun `numericValue va sameValue`() {
         assertEquals(0.2, QuizGrader.numericValue("1/5")!!, 1e-12)
         assertEquals(1.2, QuizGrader.numericValue("1 1/5")!!, 1e-12)

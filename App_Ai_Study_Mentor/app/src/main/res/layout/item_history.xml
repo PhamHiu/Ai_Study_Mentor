@@ -16,16 +16,13 @@
             <TextView style="@style/TextAppearance.PartD.Caption" android:id="@+id/tvMeta" android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginTop="3dp" android:maxLines="2" android:ellipsize="end" android:textColor="?attr/mentor_ink_3" />
         </LinearLayout>
-        <LinearLayout android:layout_width="20dp" android:layout_height="wrap_content"
-            android:orientation="vertical" android:gravity="center_horizontal">
-            <androidx.appcompat.widget.AppCompatImageView android:id="@+id/ivBookmark"
-                android:layout_width="18dp" android:layout_height="18dp" android:layout_marginBottom="4dp"
-                android:contentDescription="@string/history_bookmarks"
-                app:srcCompat="@drawable/ic_chat_bookmark" app:tint="@color/sun_strong" />
-            <androidx.appcompat.widget.AppCompatImageView android:id="@+id/ivOffline" android:layout_width="18dp" android:layout_height="18dp"
-                android:contentDescription="@string/history_available_offline"
-                app:srcCompat="@drawable/ic_history_download" app:tint="?attr/mentor_ink_3" />
-        </LinearLayout>
+        <!-- Bookmark: tô kín khi hội thoại đã lưu, chỉ khung khi chưa; trang Lịch sử bấm được để lưu / bỏ lưu (HistoryAdapter) -->
+        <androidx.appcompat.widget.AppCompatImageView android:id="@+id/ivBookmark"
+            android:layout_width="40dp" android:layout_height="40dp" android:padding="10dp"
+            android:layout_marginEnd="-10dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/history_bookmarks"
+            app:srcCompat="@drawable/ic_chat_bookmark" app:tint="?attr/mentor_teal" />
     </LinearLayout>
     <View android:id="@+id/divider" android:layout_width="match_parent" android:layout_height="1dp"
         android:background="?attr/mentor_line" android:importantForAccessibility="no" />

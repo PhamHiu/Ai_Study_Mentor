@@ -27,8 +27,11 @@ class SplashTimelineTest {
         assertEquals(3, SplashTimeline.speed(2400))
     }
 
-    @Test fun leavesAfterCowEntersTheDoor() {
-        assertEquals(4000L, SplashTimeline.LEAVE_MS)
-        assertTrue(SplashTimeline.DOOR_END_MS <= SplashTimeline.LEAVE_MS)
+    @Test fun leavesAfterCowEntersAndDoorCloses() {
+        assertEquals(4700L, SplashTimeline.LEAVE_MS)
+        // cửa mở trước khi bò vào · bò vào hẳn rồi cửa mới đóng · đóng xong mới rời splash
+        assertTrue(SplashTimeline.DOOR_OPEN_MS < SplashTimeline.DOOR_MS)
+        assertTrue(SplashTimeline.DOOR_END_MS < SplashTimeline.DOOR_CLOSED_MS)
+        assertTrue(SplashTimeline.DOOR_CLOSED_MS <= SplashTimeline.LEAVE_MS)
     }
 }

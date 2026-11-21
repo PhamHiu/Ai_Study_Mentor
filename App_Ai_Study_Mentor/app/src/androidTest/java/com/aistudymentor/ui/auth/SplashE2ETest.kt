@@ -52,7 +52,7 @@ class SplashE2ETest {
     }
 
     @Test fun splashLastsAtLeastFourSecondsEvenWhenDestinationIsKnown() {
-        // Đo từ TRƯỚC khi mở Activity (đồng hồ splash bắt đầu khi tạo MainViewModel, tức là sau mốc này)
+        // Đo từ TRƯỚC khi mở Activity (đồng hồ splash bắt đầu khi dựng màn splash, tức là sau mốc này)
         val start = android.os.SystemClock.uptimeMillis()
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         waitUntil(10_000, intervalMs = 50) { assertEquals(R.id.loginFragment, currentDestination(scenario)) }

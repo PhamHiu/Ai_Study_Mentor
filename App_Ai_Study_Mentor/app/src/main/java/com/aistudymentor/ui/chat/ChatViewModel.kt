@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -40,6 +41,9 @@ enum class GuardAlertType {
     QUOTA_EXCEEDED,
     INVALID_FILE
 }
+
+/** Số hội thoại đã lưu hiện ở bảng lịch sử nhanh của màn Chat. */
+internal const val PANEL_SAVED_LIMIT = 5
 
 /** Cảnh báo chặn từ khóa xấu, gửi quá nhanh hoặc hết lượt hỏi AI trong ngày (`#m-guard` — F44, F45). */
 data class GuardAlertState(
@@ -81,9 +85,28 @@ class ChatViewModel @Inject constructor(
     private val suggestConversationTitleUseCase: SuggestConversationTitleUseCase,
     private val accountRepository: com.aistudymentor.data.repository.IAccountRepository,
     private val streamBus: com.aistudymentor.usecase.chat.AiStreamBus,
-    private val observeChatXpUseCase: com.aistudymentor.usecase.gamification.ObserveChatXpUseCase
+    private val observeChatXpUseCase: com.aistudymentor.usecase.gamification.ObserveChatXpUseCase,
+    searchHistoryUseCase: com.aistudymentor.usecase.history.SearchHistoryUseCase
 ) : ViewModel() {
 
+    // ── Bảng lịch sử nhanh (☰ trên thanh tiêu đề) ──
+    /** Từ khóa ô tìm hội thoại trong bảng (rỗng ⇒ hiện tất cả). Tìm theo tên + nội dung tin nhắn như trang Lịch sử. */
+    private val panelQuery = MutableStateFlow("")
+    private val panelConversations = panelQuery
+        .flatMapLatest { q -> searchHistoryUseCase(q).catch { emit(emptyList()) } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun setPanelQuery(value: String) { panelQuery.value = value }
+    fun isPanelSearching(): Boolean = panelQuery.value.isNotBlank()
+    /**
+     * Danh mục "Đã lưu": mọi hội thoại đã lưu (lưu cả hội thoại hoặc có câu trả lời đã lưu), mới nhất trước.
+     * Màn hình hiện [PANEL_SAVED_LIMIT] thẻ đầu, quá thì có "Xem thêm".
+     */
+    val panelSaved: StateFlow<List<com.aistudymentor.data.remote.dto.history.HistoryItemDto>> = panelConversations
+        .map { list -> list.filter { it.isSaved } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    /** Danh mục "Lịch sử": mọi hội thoại, mới nhất trước (Repository đã sắp theo thời gian cập nhật). */
+    val panelHistory: StateFlow<List<com.aistudymentor.data.remote.dto.history.HistoryItemDto>> = panelConversations
 
     /** Gợi ý câu hỏi ở màn bắt đầu: theo môn quan tâm trong hồ sơ + chủ đề gần đây (không còn 2 câu mẫu cố định). */
     private val _starterSuggestions = MutableStateFlow<List<String>>(emptyList())

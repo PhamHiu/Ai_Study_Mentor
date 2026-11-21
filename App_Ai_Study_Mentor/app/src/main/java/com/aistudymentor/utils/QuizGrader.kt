@@ -38,6 +38,8 @@ object QuizGrader {
      * Điền chỗ trống / trả lời ngắn: khớp chữ sau [normalize], HOẶC cùng giá trị số với đáp án
      * (`1/5` = `2/10` = `0,2` = `20%`).
      * Đề yêu cầu "rút gọn" / "tối giản" ⇒ phân số chưa tối giản (`4/8`) không được tính đúng theo giá trị.
+     * Không tính đúng theo giá trị khi học sinh chép lại số có sẵn trong đề ("Viết 1/2 dưới dạng số thập phân" ⇒ gõ `1/2`),
+     * hoặc khi đề yêu cầu dạng thập phân / phần trăm / hỗn số (và đáp án ở đúng dạng đó) mà câu trả lời khác dạng.
      */
     private fun isCorrectText(question: QuestionEntity, answer: String): Boolean {
         val candidates = (listOf(question.correctAnswer) + question.acceptedAnswers)
@@ -48,7 +50,31 @@ object QuizGrader {
 
         val value = numericValue(user) ?: return false
         if (asksSimplestForm(question) && !isSimplestForm(user)) return false
+        if (user in numbersIn(question.questionText)) return false
+        requiredForm(question)?.let { if (numberForm(user) != it) return false }
         return candidates.any { candidate -> numericValue(candidate)?.let { sameNumber(it, value) } == true }
+    }
+
+    private enum class NumberForm { NUMBER, FRACTION, MIXED, PERCENT }
+
+    /** Dạng viết của 1 câu trả lời số (đã normalize); không phải số ⇒ `null`. */
+    private fun numberForm(normalized: String): NumberForm? = when {
+        PERCENT.matches(normalized) -> NumberForm.PERCENT
+        MIXED.matches(normalized) -> NumberForm.MIXED
+        FRACTION.matches(normalized) -> NumberForm.FRACTION
+        NUMBER.matches(normalized) -> NumberForm.NUMBER
+        else -> null
+    }
+
+    /** Các số xuất hiện trong đề (đã normalize): `1/2`, `1 1/5`, `0,5`, `50%`, `3`. */
+    private fun numbersIn(questionText: String): Set<String> =
+        NUMBER_TOKEN.findAll(normalize(questionText)).map { it.value }.toSet()
+
+    /** Đề yêu cầu viết ở dạng thập phân / phần trăm / hỗn số và đáp án chuẩn đúng dạng đó ⇒ dạng bắt buộc. */
+    private fun requiredForm(question: QuestionEntity): NumberForm? {
+        val text = normalize(question.questionText)
+        val asked = FORM_KEYWORDS.filter { (keyword, _) -> keyword in text }.map { it.second }
+        return numberForm(normalize(question.correctAnswer))?.takeIf { it in asked }
     }
 
     /**
@@ -165,4 +191,11 @@ object QuizGrader {
     private val INT_FRACTION = Regex("""(-?\d+)/(-?\d+)""")
     private val MIXED = Regex("""(-?)(\d+) (\d+)/(\d+)""")
     private val PERCENT = Regex("""($NUM) ?%""")
+    private const val UNUM = """\d+(?:[.,]\d+)?"""
+    private val NUMBER_TOKEN = Regex("""\d+ \d+/\d+|$UNUM/$UNUM|$UNUM ?%|$UNUM""")
+    private val FORM_KEYWORDS = listOf(
+        "thap phan" to NumberForm.NUMBER,
+        "phan tram" to NumberForm.PERCENT,
+        "hon so" to NumberForm.MIXED
+    )
 }

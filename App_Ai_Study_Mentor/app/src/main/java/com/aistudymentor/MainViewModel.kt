@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.map
 import com.aistudymentor.usecase.gamification.GetEquippedThemeUseCase
 import com.aistudymentor.usecase.gamification.GetAchievementsUseCase
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.retryWhen
 import com.aistudymentor.utils.RewardTheme
@@ -52,13 +53,19 @@ class MainViewModel @Inject constructor(
 
     private val _splashDone = MutableStateFlow(false)
     /**
-     * `true` khi splash động đã chạy đủ [SplashTimeline.LEAVE_MS] — đếm trong ViewModel nên xoay máy không đếm lại.
-     * MainActivity chỉ rời splash khi [splashDone] VÀ đã biết [destination].
+     * `true` khi splash động đã chạy đủ [SplashTimeline.LEAVE_MS] kể từ [startSplashTimer] — đếm trong ViewModel
+     * nên xoay máy không đếm lại. MainActivity chỉ rời splash khi [splashDone] VÀ đã biết [destination].
      */
     val splashDone: StateFlow<Boolean> = _splashDone.asStateFlow()
+    private var splashTimer: Job? = null
 
-    init {
-        viewModelScope.launch {
+    /**
+     * Bắt đầu đếm [SplashTimeline.LEAVE_MS] khi màn splash THẬT SỰ được dựng (sau khi đã đọc theme) — không đếm từ
+     * lúc tạo ViewModel, vì giao diện có thể dựng trễ cả giây ⇒ cắt mất cảnh cửa đóng. Gọi nhiều lần chỉ đếm 1 lần.
+     */
+    fun startSplashTimer() {
+        if (splashTimer != null) return
+        splashTimer = viewModelScope.launch {
             delay(SplashTimeline.LEAVE_MS)
             _splashDone.value = true
         }

@@ -1,5 +1,6 @@
 package com.aistudymentor
 
+import com.aistudymentor.ui.auth.SplashTimeline
 import com.aistudymentor.usecase.auth.ConsumePasswordRecoveryUseCase
 import com.aistudymentor.usecase.auth.GetStartDestinationUseCase
 import com.aistudymentor.usecase.auth.HandleAuthDeeplinkUseCase
@@ -46,15 +47,35 @@ class MainViewModelTest {
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
     @After fun tearDown() = Dispatchers.resetMain()
 
-    @Test fun splashIsNotDoneBefore4Seconds() = runTest(dispatcher) {
+    @Test fun splashIsNotDoneBeforeLeaveTime() = runTest(dispatcher) {
         val vm = viewModel()
-        advanceTimeBy(3999); runCurrent()
+        vm.startSplashTimer()
+        advanceTimeBy(SplashTimeline.LEAVE_MS - 1); runCurrent()
         assertFalse(vm.splashDone.value)
     }
 
-    @Test fun splashIsDoneAfter4Seconds() = runTest(dispatcher) {
+    @Test fun splashIsDoneAfterLeaveTime() = runTest(dispatcher) {
         val vm = viewModel()
-        advanceTimeBy(4001); runCurrent()
+        vm.startSplashTimer()
+        advanceTimeBy(SplashTimeline.LEAVE_MS + 1); runCurrent()
+        assertTrue(vm.splashDone.value)
+    }
+
+    @Test fun splashTimerStartsOnlyWhenSplashIsShown() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceTimeBy(SplashTimeline.LEAVE_MS + 1); runCurrent()
+        assertFalse(vm.splashDone.value)        // giao diện splash chưa dựng ⇒ chưa đếm
+        vm.startSplashTimer()
+        advanceTimeBy(SplashTimeline.LEAVE_MS + 1); runCurrent()
+        assertTrue(vm.splashDone.value)
+    }
+
+    @Test fun startingSplashTimerTwiceCountsOnce() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.startSplashTimer()
+        advanceTimeBy(SplashTimeline.LEAVE_MS - 100); runCurrent()
+        vm.startSplashTimer()                   // dựng lại giao diện (xoay máy) không đếm lại từ đầu
+        advanceTimeBy(101); runCurrent()
         assertTrue(vm.splashDone.value)
     }
 

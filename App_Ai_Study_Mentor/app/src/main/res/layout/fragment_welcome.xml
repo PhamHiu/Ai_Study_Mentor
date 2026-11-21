@@ -87,7 +87,7 @@
                 android:clipChildren="false"
                 android:clipToPadding="false">
 
-                <!-- Cửa lớp ở đích (prototype .au-door): mép trái cách cuối thanh 8dp -->
+                <!-- Cửa gỗ ở đích (prototype .au-door): mép trái cách cuối thanh 8dp -->
                 <FrameLayout
                     android:id="@+id/door"
                     android:layout_width="34dp"
@@ -95,21 +95,22 @@
                     android:layout_gravity="bottom|end"
                     android:layout_marginEnd="-42dp">
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="top|center_horizontal"
-                        android:letterSpacing="0.06"
-                        android:text="@string/splash_door"
-                        android:textColor="@color/au_teal"
-                        android:textStyle="bold"
-                        android:textAppearance="@style/TextAppearance.App.Auth.Caption" />
-
-                    <View
+                    <!-- Khung + lòng cửa sáng đèn; cánh cửa mở / đóng quanh bản lề trái (WelcomeFragment) -->
+                    <ImageView
                         android:layout_width="34dp"
                         android:layout_height="54dp"
                         android:layout_gravity="bottom"
-                        android:background="@drawable/bg_au_door" />
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_au_door_frame" />
+
+                    <ImageView
+                        android:id="@+id/doorLeaf"
+                        android:layout_width="26dp"
+                        android:layout_height="49dp"
+                        android:layout_gravity="bottom|start"
+                        android:layout_marginStart="4dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_au_door_leaf" />
                 </FrameLayout>
 
                 <!-- Bò sữa (prototype .au-cow 76×62): vệt tốc độ + khói phía sau, bánh xe chân dưới ảnh -->

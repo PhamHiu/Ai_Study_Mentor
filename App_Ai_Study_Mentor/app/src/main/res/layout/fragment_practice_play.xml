@@ -432,16 +432,6 @@
                 android:textColor="?attr/mentor_teal_strong"
                 android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold" />
         </LinearLayout>
-
-        <!-- Bottom Footer -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:paddingTop="8dp"
-            android:text="🛡 Chấm ngay trên máy · đồng bộ khi có mạng"
-            android:textColor="?attr/mentor_ink_3"
-            android:textAppearance="@style/TextAppearance.App.Chat.Caption" />
     </LinearLayout>
 
     <!-- ========================================================= -->
