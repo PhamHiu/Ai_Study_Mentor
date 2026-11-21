@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  1 câu trong "Xem lại câu trả lời" ở màn Kết quả. Chủ: C.
+  Hiển thị GIỐNG màn làm bài (fragment_quiz_play.xml): 4 nút A–D (đúng xanh ✓, chọn sai đỏ ✗),
+  câu dạng chữ hiện ô câu trả lời xanh / đỏ, khung giải thích xanh nếu làm đúng, đỏ nếu sai / bỏ trống.
+  Màu đặt trong QuizResultFragment.
+-->
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Widget.Game.Card"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="10dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <!-- "Câu 1 · +10 điểm" · nút Lưu (chỉ icon bookmark) thêm vào bộ ôn tập -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvLine"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSave"
+                style="@style/Widget.Material3.Button.IconButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/result_save"
+                app:icon="@drawable/ic_game_bookmark"
+                app:iconSize="20dp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvQuestion"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:lineSpacingMultiplier="1.2"
+            android:textColor="?attr/colorOnSurface"
+            android:textSize="16sp" />
+
+        <!-- Trắc nghiệm: 4 lựa chọn (chỉ xem, không bấm được) -->
+        <LinearLayout
+            android:id="@+id/layoutOptions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnOptionA"
+                style="@style/Widget.Game.Option"
+                android:clickable="false"
+                android:ellipsize="none"
+                android:maxLines="8"
+                android:focusable="false" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnOptionB"
+                style="@style/Widget.Game.Option"
+                android:clickable="false"
+                android:ellipsize="none"
+                android:maxLines="8"
+                android:focusable="false" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnOptionC"
+                style="@style/Widget.Game.Option"
+                android:clickable="false"
+                android:ellipsize="none"
+                android:maxLines="8"
+                android:focusable="false" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnOptionD"
+                style="@style/Widget.Game.Option"
+                android:clickable="false"
+                android:ellipsize="none"
+                android:maxLines="8"
+                android:focusable="false" />
+        </LinearLayout>
+
+        <!-- Điền chỗ trống / trả lời ngắn: câu trả lời của người làm -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnYourAnswer"
+            style="@style/Widget.Game.Option"
+            android:clickable="false"
+            android:ellipsize="none"
+            android:maxLines="8"
+            android:focusable="false" />
+
+        <!-- Đúng / sai + đáp án + giải thích (giống thẻ phản hồi ở màn làm bài) -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardFeedback"
+            style="@style/Widget.Game.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            app:strokeWidth="0dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/imgFeedback"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:contentDescription="@null" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvFeedbackTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvCorrectAnswer"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/tvExplanation"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:textSize="13sp" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

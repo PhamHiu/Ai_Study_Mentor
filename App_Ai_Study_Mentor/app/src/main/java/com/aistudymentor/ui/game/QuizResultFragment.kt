@@ -34,8 +34,8 @@ import kotlin.math.roundToInt
  * [Bước 10 — Fragment] Kết quả màn chơi (F27, F23, F33; prototype "Kết quả & đồng bộ bài làm"). Chủ: C.
  *
  * Bố cục: thẻ điểm gọn → danh sách THẺ từng câu (lọc Tất cả / Sai / Đúng / Đã lưu) → 2 nút ghim đáy.
- * Mỗi thẻ (gọn): nút Lưu ở góc trên phải (thêm vào bộ ôn tập) · nút Xem chi tiết (hoặc bấm cả thẻ)
- * ⇒ thẻ mở rộng tại chỗ, hiện câu trả lời giống màn làm bài; bấm lại ⇒ thu gọn.
+ * Mỗi thẻ: nút Lưu (thêm vào bộ ôn tập) · nút Xem chi tiết (hoặc bấm cả thẻ) ⇒ popup [ResultAnswersSheet]
+ * (có Câu trước / Câu sau trong danh sách đang lọc).
  *
  * Giai đoạn 1 (09, Mục 4.2): ẨN trạng thái đồng bộ / "Đồng bộ ngay" và thẻ "Còn X XP lên cấp" (dữ liệu của D).
  * Điểm và XP do máy chấm là kết quả chính thức (không chờ server).
@@ -51,6 +51,7 @@ class QuizResultFragment : Fragment(R.layout.fragment_quiz_result) {
 
     private var filter = Filter.ALL
     private val adapter = SummaryAdapter(
+        onDetail = { position -> openDetail(position) },
         onToggleSave = { item -> viewModel.toggleRemember(item.question.localId, item.answer?.needRemember != true) }
     )
 
@@ -190,6 +191,14 @@ class QuizResultFragment : Fragment(R.layout.fragment_quiz_result) {
         else GameUi.styleTag(view, R.color.game_surface_2, R.color.game_teal_strong)
     }
 
+    /** Xem chi tiết 1 thẻ ⇒ popup; Câu trước / Câu sau đi trong danh sách đang lọc. */
+    private fun openDetail(adapterPosition: Int) {
+        if (childFragmentManager.findFragmentByTag(ResultAnswersSheet.TAG) != null) return
+        val positions = adapter.items.map { it.position }.toIntArray()
+        if (adapterPosition !in positions.indices) return
+        ResultAnswersSheet.newInstance(positions, adapterPosition).show(childFragmentManager, ResultAnswersSheet.TAG)
+    }
+
     /** Vào làm bài (làm lại / màn kế) — bỏ màn Kết quả khỏi back stack. */
     private fun openQuiz(quizLocalId: Long) {
         findNavController().navigate(
@@ -209,14 +218,12 @@ class QuizResultFragment : Fragment(R.layout.fragment_quiz_result) {
     private data class SummaryItem(val position: Int, val question: QuestionEntity, val answer: QuizAnswerEntity?)
 
     private class SummaryAdapter(
+        private val onDetail: (Int) -> Unit,
         private val onToggleSave: (SummaryItem) -> Unit
     ) : RecyclerView.Adapter<SummaryAdapter.Holder>() {
 
         var items: List<SummaryItem> = emptyList()
             private set
-
-        /** localId các câu đang mở rộng — giữ nguyên khi đổi bộ lọc / Room cập nhật (vd bấm Lưu). */
-        private val expanded = mutableSetOf<Long>()
 
         fun submit(list: List<SummaryItem>) {
             items = list
@@ -229,17 +236,13 @@ class QuizResultFragment : Fragment(R.layout.fragment_quiz_result) {
             Holder(ItemResultSummaryBinding.inflate(LayoutInflater.from(parent.context), parent, false))
 
         override fun onBindViewHolder(holder: Holder, position: Int) {
-            val item = items[position]
-            holder.bind(item, item.question.localId in expanded)
-            val toggle = View.OnClickListener {
+            holder.bind(items[position])
+            val openDetail = View.OnClickListener {
                 val pos = holder.bindingAdapterPosition
-                if (pos == RecyclerView.NO_POSITION) return@OnClickListener
-                val id = items[pos].question.localId
-                if (!expanded.remove(id)) expanded.add(id)
-                notifyItemChanged(pos)
+                if (pos != RecyclerView.NO_POSITION) onDetail(pos)
             }
-            holder.itemView.setOnClickListener(toggle)
-            holder.detailButton.setOnClickListener(toggle)
+            holder.itemView.setOnClickListener(openDetail)
+            holder.detailButton.setOnClickListener(openDetail)
             holder.saveButton.setOnClickListener {
                 val pos = holder.bindingAdapterPosition
                 if (pos != RecyclerView.NO_POSITION) onToggleSave(items[pos])
@@ -250,7 +253,7 @@ class QuizResultFragment : Fragment(R.layout.fragment_quiz_result) {
             val detailButton get() = b.btnDetail
             val saveButton get() = b.btnSave
 
-            fun bind(item: SummaryItem, isExpanded: Boolean) {
+            fun bind(item: SummaryItem) {
                 val context = b.root.context
                 val question = item.question
                 val answer = item.answer
@@ -292,80 +295,6 @@ class QuizResultFragment : Fragment(R.layout.fragment_quiz_result) {
                 b.btnSave.contentDescription = context.getString(if (saved) R.string.result_saved else R.string.result_save)
                 b.btnSave.setIconResource(if (saved) R.drawable.ic_chat_bookmark_filled else R.drawable.ic_game_bookmark)
                 b.btnSave.iconTint = tint
-
-                // Mở rộng: hiện đủ câu hỏi + câu trả lời; nút đổi "Xem chi tiết" ⇄ "Thu gọn", mũi tên xuống ⇄ lên
-                b.tvQuestion.maxLines = if (isExpanded) Int.MAX_VALUE else 2
-                b.layoutDetail.isVisible = isExpanded
-                b.btnDetail.setText(if (isExpanded) R.string.result_collapse else R.string.result_view_detail)
-                b.btnDetail.setIconResource(if (isExpanded) R.drawable.ic_game_collapse else R.drawable.ic_game_expand)
-                if (isExpanded) renderDetail(question, answer, ok, picked, isChoice)
-            }
-
-            /** Câu trả lời GIỐNG màn làm bài: trắc nghiệm 4 nút A–D (đúng xanh ✓, chọn sai đỏ ✗) / dạng chữ ô trả lời; khung đáp án + giải thích. */
-            private fun renderDetail(question: QuestionEntity, answer: QuizAnswerEntity?, ok: Boolean, picked: String?, isChoice: Boolean) {
-                val context = b.root.context
-                b.layoutOptions.isVisible = isChoice
-                b.btnYourAnswer.isVisible = !isChoice
-                if (isChoice) {
-                    val texts = listOf(question.optionA, question.optionB, question.optionC, question.optionD)
-                    val correct = QuizGrader.correctLetter(question)
-                    val pickedLetter = picked?.uppercase()
-                    listOf(b.btnOptionA, b.btnOptionB, b.btnOptionC, b.btnOptionD).forEachIndexed { i, button ->
-                        val letter = LETTERS[i]
-                        button.isVisible = !texts[i].isNullOrBlank()
-                        button.text = QuizTextRenderer.renderOption(context, letter, texts[i])
-                        allowWrap(button)
-                        GameUi.styleOption(
-                            button,
-                            when (letter) {
-                                correct -> GameUi.OPTION_CORRECT
-                                pickedLetter -> GameUi.OPTION_WRONG
-                                else -> null
-                            }
-                        )
-                    }
-                } else {
-                    b.btnYourAnswer.text = QuizTextRenderer.render(
-                        context,
-                        picked?.let { context.getString(R.string.result_your_answer, it) } ?: context.getString(R.string.result_no_answer)
-                    )
-                    allowWrap(b.btnYourAnswer)
-                    GameUi.styleOption(b.btnYourAnswer, if (ok) GameUi.OPTION_CORRECT else GameUi.OPTION_WRONG)
-                }
-
-                b.cardFeedback.setCardBackgroundColor(GameUi.color(context, if (ok) R.color.game_ok_soft else R.color.game_bad_soft))
-                b.imgFeedback.setImageResource(if (ok) R.drawable.ic_game_check else R.drawable.ic_game_close)
-                b.imgFeedback.imageTintList = android.content.res.ColorStateList.valueOf(
-                    GameUi.color(context, if (ok) R.color.game_ok else R.color.game_bad)
-                )
-                b.tvFeedbackTitle.text = when {
-                    ok -> context.getString(R.string.quiz_correct, GameUi.points(answer?.pointsEarned ?: 0.0))
-                    picked == null -> context.getString(R.string.result_no_answer)
-                    else -> context.getString(R.string.quiz_wrong)
-                }
-                b.tvCorrectAnswer.isVisible = !ok
-                b.tvCorrectAnswer.text = QuizTextRenderer.render(
-                    context, context.getString(R.string.quiz_correct_answer, displayAnswer(question, question.correctAnswer))
-                )
-                b.tvExplanation.isVisible = !question.explanation.isNullOrBlank()
-                b.tvExplanation.text = QuizTextRenderer.render(context, context.getString(R.string.quiz_explanation, question.explanation.orEmpty()))
-            }
-
-            /** Lựa chọn dài tự xuống dòng (style Widget.Game.Option mặc định 1 dòng ⇒ bị cắt "…"). */
-            private fun allowWrap(button: com.google.android.material.button.MaterialButton) {
-                button.isSingleLine = false
-                button.setHorizontallyScrolling(false)
-                button.maxLines = 8
-                button.ellipsize = null
-            }
-
-            /** Trắc nghiệm hiện "B. nội dung lựa chọn"; dạng chữ giữ nguyên. */
-            private fun displayAnswer(question: QuestionEntity, value: String): String {
-                if (question.questionType != QuestionType.MULTIPLE_CHOICE) return value
-                val letter = value.trim().uppercase()
-                val options = listOf(question.optionA, question.optionB, question.optionC, question.optionD)
-                val text = options.getOrNull(LETTERS.indexOf(letter))
-                return if (text.isNullOrBlank()) value else "$letter. $text"
             }
         }
     }
@@ -373,6 +302,5 @@ class QuizResultFragment : Fragment(R.layout.fragment_quiz_result) {
     companion object {
         private const val STATE_FILTER = "result_filter"
         private val WHITESPACE = Regex("\\s+")
-        private val LETTERS = listOf("A", "B", "C", "D")
     }
 }

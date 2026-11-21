@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 1 thẻ câu hỏi ở danh sách "Xem lại câu trả lời" (màn Kết quả). Chủ: C.
-     Thu gọn: vòng số câu · câu hỏi 2 dòng · "Bạn: C · Đáp án: A" · nút Lưu ở góc trên phải.
-     Bấm "Xem chi tiết" (hoặc cả thẻ) ⇒ thẻ mở rộng ngay tại chỗ, hiện câu trả lời GIỐNG màn làm bài
-     (4 nút A–D đúng xanh / chọn sai đỏ, hoặc ô câu trả lời dạng chữ; khung đáp án + giải thích); bấm lại ⇒ thu gọn.
-     Vòng số câu: xanh = đúng, đỏ = sai, xám = bỏ trống (màu đặt trong QuizResultFragment). -->
+     Vòng số câu: xanh = đúng, đỏ = sai, xám = bỏ trống (màu đặt trong QuizResultFragment).
+     Nút Lưu ⇒ thêm câu vào bộ ôn tập; nút Xem chi tiết (hoặc bấm cả thẻ) ⇒ popup ResultAnswersSheet. -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     style="@style/Widget.Game.Card"
@@ -12,40 +10,39 @@
     android:layout_marginBottom="10dp"
     android:clickable="true"
     android:focusable="true"
-    app:contentPaddingBottom="2dp"
+    app:contentPaddingBottom="4dp"
     app:contentPaddingLeft="14dp"
-    app:contentPaddingRight="4dp"
-    app:contentPaddingTop="10dp">
+    app:contentPaddingRight="8dp"
+    app:contentPaddingTop="12dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <!-- Số câu · câu hỏi + tóm tắt · nút Lưu (góc trên phải) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal">
 
             <TextView
-                android:fontFamily="@font/be_vietnam_pro_bold"
                 android:id="@+id/tvNumber"
                 android:layout_width="30dp"
                 android:layout_height="30dp"
                 android:background="@drawable/bg_game_circle"
                 android:gravity="center"
-                android:textSize="13sp" />
+                android:textSize="13sp"
+                android:textStyle="bold" />
 
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
+                android:layout_marginEnd="6dp"
                 android:layout_weight="1"
                 android:orientation="vertical">
 
                 <TextView
-                    android:fontFamily="@font/be_vietnam_pro_regular"
                     android:id="@+id/tvQuestion"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -56,161 +53,50 @@
                     android:textSize="14sp" />
 
                 <TextView
-                    android:fontFamily="@font/be_vietnam_pro_bold"
                     android:id="@+id/tvSummary"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:textSize="12sp" />
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
             </LinearLayout>
+        </LinearLayout>
+
+        <!-- Nút của từng thẻ: Lưu · Xem chi tiết -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="end|center_vertical"
+            android:orientation="horizontal">
 
             <!-- Chỉ icon bookmark (rỗng = chưa lưu, đặc xanh = đã lưu) -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSave"
                 style="@style/Widget.Material3.Button.IconButton"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:layout_marginTop="-6dp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:contentDescription="@string/result_save"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:padding="10dp"
                 app:icon="@drawable/ic_game_bookmark"
                 app:iconSize="20dp" />
-        </LinearLayout>
 
-        <!-- Phần mở rộng: câu trả lời (ẩn khi thu gọn) -->
-        <LinearLayout
-            android:id="@+id/layoutDetail"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="10dp"
-            android:orientation="vertical"
-            android:visibility="gone">
-
-            <LinearLayout
-                android:id="@+id/layoutOptions"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnOptionA"
-                    style="@style/Widget.Game.Option"
-                    android:clickable="false"
-                    android:ellipsize="none"
-                    android:focusable="false"
-                    android:maxLines="8" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnOptionB"
-                    style="@style/Widget.Game.Option"
-                    android:clickable="false"
-                    android:ellipsize="none"
-                    android:focusable="false"
-                    android:maxLines="8" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnOptionC"
-                    style="@style/Widget.Game.Option"
-                    android:clickable="false"
-                    android:ellipsize="none"
-                    android:focusable="false"
-                    android:maxLines="8" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnOptionD"
-                    style="@style/Widget.Game.Option"
-                    android:clickable="false"
-                    android:ellipsize="none"
-                    android:focusable="false"
-                    android:maxLines="8" />
-            </LinearLayout>
-
-            <!-- Điền chỗ trống / trả lời ngắn: câu trả lời của người làm -->
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnYourAnswer"
-                style="@style/Widget.Game.Option"
-                android:clickable="false"
-                android:ellipsize="none"
-                android:focusable="false"
-                android:maxLines="8" />
-
-            <!-- Đúng / sai + đáp án + giải thích (giống thẻ phản hồi ở màn làm bài) -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardFeedback"
-                style="@style/Widget.Game.Card"
-                android:layout_width="match_parent"
+                android:id="@+id/btnDetail"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                app:contentPadding="12dp"
-                app:strokeWidth="0dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal">
-
-                    <ImageView
-                        android:id="@+id/imgFeedback"
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
-                        android:contentDescription="@null" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:fontFamily="@font/be_vietnam_pro_bold"
-                            android:id="@+id/tvFeedbackTitle"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:textSize="14sp" />
-
-                        <TextView
-                            android:fontFamily="@font/be_vietnam_pro_regular"
-                            android:id="@+id/tvCorrectAnswer"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:textSize="13sp" />
-
-                        <TextView
-                            android:fontFamily="@font/be_vietnam_pro_regular"
-                            android:id="@+id/tvExplanation"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:textSize="13sp" />
-                    </LinearLayout>
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+                android:minHeight="40dp"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:text="@string/result_view_detail"
+                android:textColor="@color/game_teal_strong"
+                android:textSize="13sp"
+                app:icon="@drawable/ic_game_chevron_right"
+                app:iconGravity="textEnd"
+                app:iconPadding="2dp"
+                app:iconSize="18dp"
+                app:iconTint="@color/game_teal_strong" />
         </LinearLayout>
-
-        <!-- Xem chi tiết ⇄ Thu gọn -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnDetail"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="end"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:minHeight="36dp"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
-            android:text="@string/result_view_detail"
-            android:textColor="@color/game_teal_strong"
-            android:textSize="13sp"
-            app:icon="@drawable/ic_game_expand"
-            app:iconGravity="textEnd"
-            app:iconPadding="2dp"
-            app:iconSize="18dp"
-            app:iconTint="@color/game_teal_strong" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

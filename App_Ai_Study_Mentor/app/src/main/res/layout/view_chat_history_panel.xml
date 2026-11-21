@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- B: bảng lịch sử nhanh trượt từ trái ở màn Chat (rộng 2/3 màn hình, đặt trong ChatFragment):
      tên app (về Trang chủ) · Hội thoại mới · Đã lưu (5 + Xem thêm) · Lịch sử (mới nhất trước). -->
-<LinearLayout android:theme="@style/ThemeOverlay.App.BrandTypography" xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -41,7 +41,6 @@
                 android:src="@drawable/ic_au_logo" />
 
             <TextView
-                android:fontFamily="@font/lexend_extrabold"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
@@ -49,7 +48,8 @@
                 android:singleLine="true"
                 android:text="@string/app_name"
                 android:textColor="?attr/mentor_ink"
-                android:textSize="16sp" />
+                android:textSize="16sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
         <ImageButton
@@ -66,7 +66,6 @@
 
     <!-- Ô tìm hội thoại (hiện khi bấm nút tìm kiếm) — lọc cả "Đã lưu" và "Lịch sử" -->
     <EditText
-        android:fontFamily="@font/be_vietnam_pro_regular"
         android:id="@+id/edtPanelSearch"
         android:layout_width="match_parent"
         android:layout_height="40dp"
@@ -82,12 +81,11 @@
         android:singleLine="true"
         android:textColor="?attr/mentor_ink"
         android:textColorHint="?attr/mentor_ink_3"
-        android:textSize="16sp"
+        android:textSize="13sp"
         android:visibility="gone" />
 
     <!-- Hội thoại mới (nút chính màu teal như các nút chính khác của app) -->
     <com.google.android.material.button.MaterialButton
-        android:fontFamily="@font/be_vietnam_pro_semibold"
         android:id="@+id/panelNewChat"
         android:layout_width="match_parent"
         android:layout_height="44dp"
@@ -98,7 +96,7 @@
         android:paddingHorizontal="14dp"
         android:text="@string/chat_new_conversation"
         android:textColor="?attr/mentor_on_teal"
-        android:textSize="16sp"
+        android:textSize="14sp"
         app:backgroundTint="?attr/mentor_teal"
         app:cornerRadius="12dp"
         app:icon="@drawable/ic_chat_new"
@@ -120,7 +118,6 @@
 
             <!-- Danh mục 1: hội thoại đã lưu (5 thẻ, quá 5 ⇒ Xem thêm) -->
             <TextView
-                android:fontFamily="@font/be_vietnam_pro_bold"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingHorizontal="16dp"
@@ -128,7 +125,8 @@
                 android:paddingBottom="4dp"
                 android:text="@string/chat_panel_saved"
                 android:textColor="?attr/mentor_teal_strong"
-                android:textSize="14sp" />
+                android:textSize="12sp"
+                android:textStyle="bold" />
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvPanelSaved"
@@ -138,7 +136,6 @@
                 android:paddingHorizontal="6dp" />
 
             <TextView
-                android:fontFamily="@font/be_vietnam_pro_bold"
                 android:id="@+id/btnPanelSavedMore"
                 android:layout_width="wrap_content"
                 android:layout_height="36dp"
@@ -147,11 +144,11 @@
                 android:gravity="center_vertical"
                 android:paddingHorizontal="12dp"
                 android:textColor="?attr/mentor_teal_strong"
-                android:textSize="14sp"
+                android:textSize="12sp"
+                android:textStyle="bold"
                 android:visibility="gone" />
 
             <TextView
-                android:fontFamily="@font/be_vietnam_pro_regular"
                 android:id="@+id/tvPanelSavedEmpty"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -159,12 +156,11 @@
                 android:paddingVertical="8dp"
                 android:text="@string/chat_panel_saved_empty"
                 android:textColor="?attr/mentor_ink_3"
-                android:textSize="14sp"
+                android:textSize="12sp"
                 android:visibility="gone" />
 
             <!-- Danh mục 2: lịch sử hội thoại (mới nhất trước) -->
             <TextView
-                android:fontFamily="@font/be_vietnam_pro_bold"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingHorizontal="16dp"
@@ -172,7 +168,8 @@
                 android:paddingBottom="4dp"
                 android:text="@string/chat_panel_history"
                 android:textColor="?attr/mentor_teal_strong"
-                android:textSize="14sp" />
+                android:textSize="12sp"
+                android:textStyle="bold" />
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvPanelHistory"
@@ -182,7 +179,6 @@
                 android:paddingHorizontal="6dp" />
 
             <TextView
-                android:fontFamily="@font/be_vietnam_pro_regular"
                 android:id="@+id/tvPanelHistoryEmpty"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -190,7 +186,7 @@
                 android:paddingVertical="8dp"
                 android:text="@string/chat_panel_history_empty"
                 android:textColor="?attr/mentor_ink_3"
-                android:textSize="14sp"
+                android:textSize="12sp"
                 android:visibility="gone" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>

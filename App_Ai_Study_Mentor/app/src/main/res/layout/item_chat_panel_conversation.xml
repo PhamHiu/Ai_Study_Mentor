@@ -22,17 +22,16 @@
         android:orientation="vertical">
 
         <TextView
-            android:fontFamily="@font/be_vietnam_pro_bold"
             android:id="@+id/tvPanelTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:singleLine="true"
             android:textColor="?attr/mentor_ink"
-            android:textSize="16sp" />
+            android:textSize="13sp"
+            android:textStyle="bold" />
 
         <TextView
-            android:fontFamily="@font/be_vietnam_pro_regular"
             android:id="@+id/tvPanelMeta"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -40,7 +39,7 @@
             android:ellipsize="end"
             android:singleLine="true"
             android:textColor="?attr/mentor_ink_3"
-            android:textSize="14sp" />
+            android:textSize="11sp" />
     </LinearLayout>
 
     <ImageView

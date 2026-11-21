@@ -12,7 +12,7 @@
         <item name="android:paddingBottom">4dp</item>
         <item name="android:gravity">center_vertical</item>
         <item name="android:textSize">12sp</item>
-        <item name="android:fontFamily">@font/be_vietnam_pro_bold</item>
+        <item name="android:textStyle">bold</item>
         <item name="android:maxLines">1</item>
     </style>
 
@@ -38,8 +38,8 @@
         <item name="android:layout_marginTop">10dp</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
         <item name="android:textAllCaps">false</item>
-        <!-- Nội dung lựa chọn là chữ thường Be Vietnam Pro (thang chữ đã chốt); chữ cái A–D được tô đậm bằng span -->
-        <item name="android:fontFamily">@font/be_vietnam_pro_regular</item>
+        <!-- Nội dung lựa chọn là chữ thường (nút Material mặc định chữ hơi đậm); chữ cái A–D được tô đậm bằng span -->
+        <item name="android:fontFamily">sans-serif</item>
         <item name="android:textSize">15sp</item>
         <item name="android:letterSpacing">0</item>
         <item name="cornerRadius">14dp</item>

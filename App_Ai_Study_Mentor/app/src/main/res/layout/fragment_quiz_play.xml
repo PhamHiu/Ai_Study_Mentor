@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Làm bài: Standard / Practice phản hồi tức thì · Exam có giờ (F24–F27; prototype "Làm bài" và "Bài kiểm tra Exam"). Chủ: C. -->
-<LinearLayout android:theme="@style/ThemeOverlay.App.BrandTypography" xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -37,15 +37,14 @@
                 android:orientation="horizontal">
 
                 <TextView
-                    android:fontFamily="@font/be_vietnam_pro_bold"
                     android:id="@+id/tvCounter"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:textSize="12sp" />
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
 
                 <TextView
-                    android:fontFamily="@font/be_vietnam_pro_regular"
                     android:id="@+id/tvStageLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -120,22 +119,22 @@
                             app:tint="@color/game_teal_strong" />
 
                         <TextView
-                            android:fontFamily="@font/be_vietnam_pro_bold"
                             android:id="@+id/tvExamProgress"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
                             android:layout_weight="1"
                             android:maxLines="1"
-                            android:textSize="13sp" />
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
 
                         <TextView
-                            android:fontFamily="@font/be_vietnam_pro_bold"
                             android:id="@+id/tvExamNavCurrent"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:textColor="@color/game_teal_strong"
-                            android:textSize="13sp" />
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
 
                         <ImageView
                             android:layout_width="18dp"
@@ -174,7 +173,6 @@
                                 android:layout_weight="1" />
 
                             <TextView
-                                android:fontFamily="@font/be_vietnam_pro_regular"
                                 android:id="@+id/tvPointsLabel"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
@@ -198,13 +196,12 @@
                         </LinearLayout>
 
                         <TextView
-                            android:fontFamily="@font/be_vietnam_pro_regular"
                             android:id="@+id/tvQuestion"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="10dp"
                             android:lineSpacingMultiplier="1.25"
-                            android:textSize="16sp" />
+                            android:textSize="17sp" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
@@ -294,25 +291,23 @@
                             android:orientation="vertical">
 
                             <TextView
-                                android:fontFamily="@font/be_vietnam_pro_bold"
                                 android:id="@+id/tvFeedbackTitle"
                                 android:layout_width="wrap_content"
-                                android:layout_height="wrap_content" />
+                                android:layout_height="wrap_content"
+                                android:textStyle="bold" />
 
                             <TextView
-                                android:fontFamily="@font/be_vietnam_pro_regular"
                                 android:id="@+id/tvCorrectAnswer"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:textSize="14sp" />
+                                android:textSize="13sp" />
 
                             <TextView
-                                android:fontFamily="@font/be_vietnam_pro_regular"
                                 android:id="@+id/tvExplanation"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:textSize="14sp" />
+                                android:textSize="13sp" />
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnRemember"
@@ -340,7 +335,6 @@
                     android:textColor="?attr/mentor_on_teal" />
 
                 <TextView
-                    android:fontFamily="@font/be_vietnam_pro_regular"
                     android:id="@+id/tvNote"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

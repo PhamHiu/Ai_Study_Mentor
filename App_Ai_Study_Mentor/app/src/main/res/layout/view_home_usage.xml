@@ -1,35 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Lượt dùng hôm nay ở Home (D): 2 thẻ riêng "Hỏi AI" (nền trắng) · "Tạo game" (nền tím nhạt), mỗi thẻ có ">" và bấm được. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Widget.PartD.Card" app:cardBackgroundColor="?attr/mentor_surface_2">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingVertical="12dp">
 <LinearLayout android:id="@+id/usageContent" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:baselineAligned="false">
-<com.google.android.material.card.MaterialCardView android:id="@+id/cardUsageChat" style="@style/Widget.PartD.Card" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="6dp" android:clickable="true" android:focusable="true" app:cardBackgroundColor="?attr/mentor_surface" app:strokeColor="?attr/mentor_line" app:cardElevation="2dp">
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingStart="14dp" android:paddingEnd="8dp" android:paddingVertical="12dp">
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
-<androidx.appcompat.widget.AppCompatImageView android:layout_width="22dp" android:layout_height="22dp" app:srcCompat="@drawable/ic_spark" app:tint="?attr/mentor_teal" android:importantForAccessibility="no" android:contentDescription="@null"/>
-<TextView style="@style/TextAppearance.PartD.Small.Bold" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="8dp" android:text="@string/d_v5_ask" android:textColor="?attr/mentor_ink"/>
-<androidx.appcompat.widget.AppCompatImageView android:layout_width="20dp" android:layout_height="20dp" app:srcCompat="@drawable/ic_d_chevron_right" app:tint="?attr/mentor_ink_3" android:importantForAccessibility="no" android:contentDescription="@null"/>
-</LinearLayout>
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="bottom" android:layout_marginTop="6dp">
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingHorizontal="12dp">
+<TextView style="@style/TextAppearance.PartD.Small.Bold" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/d_v5_ask" android:drawableStart="@drawable/ic_spark" android:drawableTint="?attr/mentor_teal_strong" android:drawablePadding="6dp"/>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="bottom" android:layout_marginTop="5dp">
 <TextView android:id="@+id/tvChatRemaining" style="@style/TextAppearance.PartD.Value" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="—"/>
 <TextView style="@style/TextAppearance.PartD.Caption" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:layout_marginBottom="3dp" android:text="@string/d_v5_remaining"/>
 </LinearLayout>
 <TextView android:id="@+id/tvChatUsage" style="@style/TextAppearance.PartD.Caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp"/>
 </LinearLayout>
-</com.google.android.material.card.MaterialCardView>
-<com.google.android.material.card.MaterialCardView android:id="@+id/cardUsageGame" style="@style/Widget.PartD.Card" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="6dp" android:clickable="true" android:focusable="true" app:cardBackgroundColor="@color/d_home_game_card" app:strokeColor="?attr/mentor_line" app:cardElevation="2dp">
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingStart="14dp" android:paddingEnd="8dp" android:paddingVertical="12dp">
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
-<androidx.appcompat.widget.AppCompatImageView android:layout_width="22dp" android:layout_height="22dp" app:srcCompat="@drawable/ic_nav_game" app:tint="@color/d_home_game_icon" android:importantForAccessibility="no" android:contentDescription="@null"/>
-<TextView style="@style/TextAppearance.PartD.Small.Bold" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="8dp" android:text="@string/d_v5_game" android:textColor="?attr/mentor_ink"/>
-<androidx.appcompat.widget.AppCompatImageView android:layout_width="20dp" android:layout_height="20dp" app:srcCompat="@drawable/ic_d_chevron_right" app:tint="?attr/mentor_ink_3" android:importantForAccessibility="no" android:contentDescription="@null"/>
-</LinearLayout>
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="bottom" android:layout_marginTop="6dp">
+<View android:layout_width="1dp" android:layout_height="match_parent" android:background="?attr/mentor_line"/>
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingHorizontal="12dp">
+<TextView style="@style/TextAppearance.PartD.Small.Bold" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/d_v5_game" android:drawableStart="@drawable/ic_nav_game" android:drawableTint="@color/coral_strong" android:drawablePadding="6dp"/>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="bottom" android:layout_marginTop="5dp">
 <TextView android:id="@+id/tvGameRemaining" style="@style/TextAppearance.PartD.Value" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="—"/>
 <TextView style="@style/TextAppearance.PartD.Caption" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:layout_marginBottom="3dp" android:text="@string/d_v5_remaining"/>
 </LinearLayout>
 <TextView android:id="@+id/tvGameUsage" style="@style/TextAppearance.PartD.Caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp"/>
 </LinearLayout>
-</com.google.android.material.card.MaterialCardView>
 </LinearLayout>
 <TextView android:id="@+id/tvUsageError" style="@style/TextAppearance.PartD.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="12dp" android:minHeight="48dp" android:gravity="center_vertical" android:text="@string/d_usage_error" android:visibility="gone" android:clickable="true" android:focusable="true"/>
 </LinearLayout>
+</com.google.android.material.card.MaterialCardView>
