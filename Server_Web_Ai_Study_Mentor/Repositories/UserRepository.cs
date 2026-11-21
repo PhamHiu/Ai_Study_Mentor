@@ -17,4 +17,8 @@ public class UserRepository(MentorDbContext db) : IUserRepository
         db.Users.Where(u => u.UserId == userId)
             .ExecuteUpdateAsync(s => s.SetProperty(u => u.TotalXp,
                 u => db.XpLedger.Where(x => x.UserId == userId && !x.IsDeleted).Sum(x => (long)x.XpAmount)), ct);
+
+    public Task TouchAsync(long userId, CancellationToken ct = default) =>
+        db.Users.Where(u => u.UserId == userId)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.RowVersion, u => u.RowVersion), ct);
 }
