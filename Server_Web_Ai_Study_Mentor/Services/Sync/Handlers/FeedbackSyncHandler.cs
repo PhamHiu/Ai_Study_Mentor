@@ -1,6 +1,5 @@
 using Server_Web_Ai_Study_Mentor.DTOs.Records;
 using Server_Web_Ai_Study_Mentor.DTOs.Sync;
-using Server_Web_Ai_Study_Mentor.Helpers;
 using Server_Web_Ai_Study_Mentor.Interfaces.Repositories;
 using Server_Web_Ai_Study_Mentor.Interfaces.Sync;
 using Server_Web_Ai_Study_Mentor.MentorDB.Entities;
@@ -22,15 +21,14 @@ public class FeedbackSyncHandler(ISyncRowRepository<Feedback> feedback, IUnitOfW
     {
         var uid = Guid.Parse(change.Uid); // SyncService đã kiểm GUID
         var row = await feedback.GetByUidAsync(uid, ct);
-        if (row != null && row.UserId != userId)
-            throw new AppException(StatusCodes.Status403Forbidden, ErrorCodes.Forbidden, "Bản ghi của người khác");
+        if (row != null && row.UserId != userId) throw SyncRules.Forbidden();
 
         if (change.Deleted)
         {
-            if (row == null || row.IsDeleted) return Result(change, PushStatus.Ignored);
+            if (row == null || row.IsDeleted) return SyncRules.Result(change, PushStatus.Ignored);
             feedback.SoftDelete(row, change.RowVersion);
             await unitOfWork.SaveChangesAsync(ct);
-            return Result(change, PushStatus.Applied);
+            return SyncRules.Result(change, PushStatus.Applied);
         }
 
         var dto = SyncData.Parse<FeedbackDto>(change.Data);
@@ -42,7 +40,7 @@ public class FeedbackSyncHandler(ISyncRowRepository<Feedback> feedback, IUnitOfW
         {
             // Đã có (gửi lại / bản đã xóa): app không sửa được feedback ⇒ IGNORED + chạm (D1, D5)
             await feedback.TouchAsync(uid, ct);
-            return Result(change, PushStatus.Ignored);
+            return SyncRules.Result(change, PushStatus.Ignored);
         }
 
         feedback.Add(new Feedback
@@ -57,8 +55,6 @@ public class FeedbackSyncHandler(ISyncRowRepository<Feedback> feedback, IUnitOfW
             UpdatedAt = DateTime.UtcNow,
         });
         await unitOfWork.SaveChangesAsync(ct);
-        return Result(change, PushStatus.Applied);
+        return SyncRules.Result(change, PushStatus.Applied);
     }
-
-    private static SyncChangeResultDto Result(SyncChangeDto change, string status) => new(change.Entity, change.Uid, status);
 }

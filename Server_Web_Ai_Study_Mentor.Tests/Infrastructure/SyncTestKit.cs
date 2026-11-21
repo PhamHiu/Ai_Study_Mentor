@@ -43,6 +43,9 @@ internal sealed class SyncTestKit(PostgresDatabase db)
     /// <summary>Đăng ký handler giống <c>Program.cs</c> — thêm dần theo module S4.</summary>
     private static IEnumerable<ISyncHandler> Handlers(MentorDbContext ctx, IUnitOfWork uow) =>
     [
+        new ConversationSyncHandler(new SyncRowRepository<Conversation>(ctx), new ConversationRepository(ctx), uow),
+        new MessageSyncHandler(new SyncRowRepository<Message>(ctx), new SyncRowRepository<Conversation>(ctx),
+            new ConversationRepository(ctx), new UserRepository(ctx), uow),
         new FeedbackSyncHandler(new SyncRowRepository<Feedback>(ctx), uow),
     ];
 
