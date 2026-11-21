@@ -18,6 +18,7 @@ import com.aistudymentor.usecase.home.HomeSummary
 import com.aistudymentor.utils.UiState
 import com.aistudymentor.utils.collectWhenStarted
 import com.aistudymentor.utils.renderState
+import com.aistudymentor.utils.showToast
 import dagger.hilt.android.AndroidEntryPoint
 import java.text.NumberFormat
 import java.util.Locale
@@ -43,7 +44,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         views.rvRecent.adapter = adapter
         views.btnAllHistory.setOnClickListener { openTab(R.id.historyFragment) }
         collectWhenStarted(viewModel.displayName) { name ->
-            views.tvDisplayName.text = name ?: getString(R.string.nav_home)
+            views.tvDisplayName.text = name ?: getString(R.string.d_home_name_empty)
             views.tvAvatarInitials.text = name?.split(Regex("\\s+"))?.takeLast(2)
                 ?.mapNotNull { it.firstOrNull()?.uppercaseChar() }?.joinToString("").orEmpty().ifBlank { "AI" }
         }
@@ -58,6 +59,8 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             views.tvRecentEmpty.isVisible = rows.isEmpty()
         }
         views.btnProfile.setOnClickListener { openTab(R.id.profileFragment) }
+        views.btnEditName.setOnClickListener { showRenameDialog(viewModel.displayName.value.orEmpty()) }
+        collectWhenStarted(viewModel.message) { showToast(it) }
         views.btnRewards.setOnClickListener { findNavController().navigate(R.id.rewardFragment) }
         views.btnOpenChat.setOnClickListener { findNavController().navigate(R.id.action_home_to_chat) }
 
@@ -104,6 +107,31 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         }
     }
 
+    /** Hộp thoại đổi tên hiển thị; để trống ⇒ xóa tên (Home hiện "Thêm tên của bạn"). */
+    private fun showRenameDialog(current: String) {
+        val density = resources.displayMetrics.density
+        val input = android.widget.EditText(requireContext()).apply {
+            setText(current)
+            setSelection(text.length)
+            hint = getString(R.string.d_home_rename_hint)
+            filters = arrayOf(android.text.InputFilter.LengthFilter(MAX_NAME_LENGTH))
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS
+            isSingleLine = true
+        }
+        val container = android.widget.FrameLayout(requireContext()).apply {
+            val side = (24 * density).toInt()
+            setPadding(side, (8 * density).toInt(), side, 0)
+            addView(input)
+        }
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.d_home_rename_title)
+            .setView(container)
+            .setNegativeButton(R.string.action_cancel, null)
+            .setPositiveButton(R.string.d_home_rename_save) { _, _ -> viewModel.renameDisplayName(input.text.toString()) }
+            .show()
+        input.requestFocus()
+    }
+
     private fun render(summary: HomeSummary) = with(binding) {
         val xp = summary.xp
         tvLevel.text = getString(R.string.home_level, numbers.format(xp.level))
@@ -148,5 +176,10 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         binding.rvRecent.adapter = null
         _binding = null
         super.onDestroyView()
+    }
+
+    private companion object {
+        /** Độ dài tối đa tên hiển thị nhập ở Home. */
+        const val MAX_NAME_LENGTH = 50
     }
 }
