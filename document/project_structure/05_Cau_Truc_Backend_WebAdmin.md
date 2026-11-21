@@ -332,7 +332,8 @@ CREATE TRIGGER trg_ai_models_version AFTER INSERT OR UPDATE OR DELETE ON ai_mode
 **`latestSeq`** — `MAX(sync_seq)` từng loại của user (chưa có ⇒ `0`); app bỏ qua pull loại không có gì mới. Chỉ là gợi ý, lệch thì cùng lắm pull thừa 1 lần. ⚠️ Chi tiết: **`11_Dong_Bo_Du_Lieu.md`** Mục 3.10.
 
 **Phạm vi:**
-- Chỉ trả các khóa app được đọc: `quota.*`, `game.*`, `xp.*`, `ai.*`, `prompt.*`, `abuse.*` (danh sách khóa ở `06`, Mục 6.1).
+- Chỉ trả các khóa app được đọc: `quota.*`, `game.*`, `xp.*`, `ai.*`, `prompt.*`, `abuse.*` (danh sách khóa ở `06`, Mục 6.1). `config.version` **không** nằm trong `settings` — trả ở field `version`.
+- `changed = false` chỉ khi `version` app gửi **bằng** `config.version` hiện tại; khác (kể cả lớn hơn, vd DB bị dựng lại) hoặc không gửi ⇒ `changed = true`, gửi đủ `settings` + `rewards`.
 - **Cấu hình AI theo 3 vị trí** `primary` (chính) · `fallback` (dự phòng) · `image` (tạo ảnh), mỗi vị trí 4 khóa `ai.<vị trí>_provider`, `_base_url`, `_model`, `_api_key`. Provider phải tương thích chuẩn OpenAI (`/chat/completions`, `/images/generations`).
   - `app_settings` chỉ lưu `ai.<vị trí>_provider` + `ai.<vị trí>_model`. `SettingService` tra cặp này trong bảng **`ai_models`** (chỉ server: provider, model, base_url, api_key, giá token) rồi **ghép** thêm `ai.<vị trí>_base_url`, `ai.<vị trí>_api_key` vào `settings` ⇒ app vẫn nhận đủ 12 khóa, không biết tới `ai_models`. Không tìm thấy ⇒ 2 khóa ghép là chuỗi rỗng (app dùng mặc định / `BuildConfig` bản debug).
   - `ai_models` còn dùng để tính `cost_usd = input_tokens × input_price_per_1m / 10⁶ + output_tokens × output_price_per_1m / 10⁶` khi nhận `ai_usage`.

@@ -64,10 +64,13 @@ namespace Server_Web_Ai_Study_Mentor
             // ===== Repository =====
             builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
             builder.Services.AddScoped<IUserRepository, UserRepository>();
+            builder.Services.AddScoped<ISettingRepository, SettingRepository>();
+            builder.Services.AddScoped<ISyncStatsRepository, SyncStatsRepository>();
 
             // ===== Service =====
             builder.Services.AddScoped<IAuthService, AuthService>();
             builder.Services.AddScoped<IAccountService, AccountService>();
+            builder.Services.AddScoped<ISettingService, SettingService>();
 
             // ===== TODO: Policy Admin + Login, Hangfire, FCM =====
 
