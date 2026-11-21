@@ -1,0 +1,34 @@
+using System.Text.Json;
+using Server_Web_Ai_Study_Mentor.DTOs.Sync;
+using Server_Web_Ai_Study_Mentor.MentorDB;
+using static Server_Web_Ai_Study_Mentor.Tests.Infrastructure.SqlSeed;
+
+namespace Server_Web_Ai_Study_Mentor.Tests.Infrastructure;
+
+/// <summary>
+/// Hạ tầng test push (S4). <c>UnitOfWork.ExecuteForUserAsync</c> tự mở transaction ⇒ KHÔNG chạy được trong
+/// <see cref="SeededDbExtensions.ExecInRollbackAsync"/>. Thay vào đó:
+/// mỗi lớp test 1 DB tạm riêng (<c>IClassFixture&lt;SeededDbFixture&gt;</c>), mỗi test 1 user mới (cô lập theo
+/// <c>user_id</c> — L6), mỗi thao tác 1 <see cref="MentorDbContext"/> mới (giống 1 request), dữ liệu commit thật.
+/// </summary>
+internal sealed class SyncTestKit(PostgresDatabase db)
+{
+    public MentorDbContext NewContext() => ModelFactory.CreateContext(db.ConnectionString);
+
+    /// <summary>Tạo 1 tài khoản (auth.users ⇒ trigger 01 ⇒ users) ⇒ (<c>user_id</c>, <c>auth_user_id</c>).</summary>
+    public async Task<(long UserId, Guid AuthUid)> CreateUserAsync()
+    {
+        await using var c = await db.OpenConnectionAsync();
+        var userId = await UserAsync(c);
+        var authUid = (Guid)(await ScalarAsync(c, $"SELECT auth_user_id FROM users WHERE user_id = {userId}"))!;
+        return (userId, authUid);
+    }
+
+    /// <summary>1 mục push như app gửi: <paramref name="data"/> ghi camelCase (J5); chỉ đưa field cần gửi (J1, J2).</summary>
+    public static SyncChangeDto Change(string entity, Guid uid, long rowVersion, object data) =>
+        new(entity, uid.ToString(), rowVersion, JsonSerializer.SerializeToElement(data, TestJson.Options));
+
+    /// <summary>Mục xóa (tombstone): <c>deleted = true</c>, <c>data = {}</c>.</summary>
+    public static SyncChangeDto Delete(string entity, Guid uid, long rowVersion) =>
+        new(entity, uid.ToString(), rowVersion, JsonSerializer.SerializeToElement(new { }), Deleted: true);
+}
