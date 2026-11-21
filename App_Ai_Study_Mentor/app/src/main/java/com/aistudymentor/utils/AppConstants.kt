@@ -17,6 +17,7 @@ object AppConstants {
     object ErrorCode {
         const val VALIDATION = "VALIDATION_ERROR"; const val UNAUTHORIZED = "UNAUTHORIZED"; const val FORBIDDEN = "FORBIDDEN"
         const val ACCOUNT_LOCKED = "ACCOUNT_LOCKED"; const val PARENT_MISSING = "PARENT_MISSING"
+        const val SERVER_ERROR = "SERVER_ERROR"   // server: lỗi không lường trước ⇒ push RETRY (11, Mục 2.6)
         const val QUOTA_EXCEEDED = "QUOTA_EXCEEDED"; const val AI_UNAVAILABLE = "AI_UNAVAILABLE"
         const val NETWORK = "NETWORK"; const val NO_DATA = "NO_DATA"; const val UNKNOWN = "UNKNOWN"
         const val CANCELLED = "CANCELLED"   // của app: người dùng tự hủy (đóng hộp chọn tài khoản Google) ⇒ không báo lỗi
