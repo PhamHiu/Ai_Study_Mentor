@@ -149,6 +149,10 @@ WorkManager.enqueueUniqueWork("sync", ExistingWorkPolicy.APPEND_OR_REPLACE, requ
 
 **Server xử lý pull** (`handler.PullAsync`): `WHERE user_id = @userId AND sync_seq > @after ORDER BY sync_seq LIMIT @limit + 1` ⇒ trả `limit` dòng đầu · `nextAfter` = seq dòng cuối · `hasMore` = có dòng thứ `limit + 1`.
 
+- Lọc riêng (`notification` chưa gửi, `ai_usage` cũ hơn 2 ngày) làm **sau** khi quét trang ⇒ `nextAfter` = seq dòng cuối **đã quét**, kể cả dòng bị lọc (trang có thể ít hơn `limit` mục). Lọc trong `WHERE` thì con trỏ app không bao giờ vượt `latestSeq` của `/config` ⇒ mỗi lượt thừa 1 pull rỗng (trái 3.10). Trang rỗng ⇒ `nextAfter = after`.
+- Bảng con đọc theo lô cho cả trang (summary, quizzes + questions, answers) — không N+1.
+- `game` có hội thoại đã xóa mềm ⇒ `conversationUid = null` (trả uid đã xóa thì app "chưa có cha" ⇒ dừng pull cả loại `game`, xem 3.1).
+
 **DTO đồng bộ** (cùng tên, cùng field ở app `data/remote/dto/sync/` và server `DTOs/Sync/`):
 
 ```kotlin
