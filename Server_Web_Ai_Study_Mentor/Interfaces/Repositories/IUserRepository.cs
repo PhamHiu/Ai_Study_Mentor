@@ -9,4 +9,7 @@ public interface IUserRepository
 
     /// <summary>Lấy user để sửa (có theo dõi thay đổi).</summary>
     Task<User?> GetByIdAsync(long userId, CancellationToken ct = default);
+
+    /// <summary><c>total_xp = SUM(xp_ledger.xp_amount)</c> các dòng chưa xóa của user (11 Mục 2.6) — chạy ngay.</summary>
+    Task RecalculateTotalXpAsync(long userId, CancellationToken ct = default);
 }

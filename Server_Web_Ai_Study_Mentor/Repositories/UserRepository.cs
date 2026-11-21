@@ -12,4 +12,9 @@ public class UserRepository(MentorDbContext db) : IUserRepository
 
     public Task<User?> GetByIdAsync(long userId, CancellationToken ct = default) =>
         db.Users.FirstOrDefaultAsync(u => u.UserId == userId, ct);
+
+    public Task RecalculateTotalXpAsync(long userId, CancellationToken ct = default) =>
+        db.Users.Where(u => u.UserId == userId)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.TotalXp,
+                u => db.XpLedger.Where(x => x.UserId == userId && !x.IsDeleted).Sum(x => (long)x.XpAmount)), ct);
 }
