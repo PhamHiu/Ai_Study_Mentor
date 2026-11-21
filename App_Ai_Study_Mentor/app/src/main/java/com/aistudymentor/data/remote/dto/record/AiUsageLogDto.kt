@@ -10,7 +10,7 @@ import kotlinx.serialization.Serializable
 data class AiUsageLogDto(
     /** `AppConstants.AiFeature`: chat | image_extract | enhance | game | practice | insight */
     val feature: String,
-    /** gemini | openai */
+    /** Chuỗi `ai.<vị trí>_provider` đang dùng (vd deepseek, vilao) — server tra cặp provider + model trong `ai_models`. */
     val provider: String,
     val model: String,
     val inputTokens: Int = 0,
