@@ -33,3 +33,18 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { }
+
+### GET /config — không gửi version ⇒ changed: true, settings đủ 12 khóa ai.* (không có cột giá), rewards, latestSeq 10 khóa
+GET {{host}}/api/v1/config
+Authorization: Bearer {{token}}
+
+### GET /config — gửi đúng version vừa nhận ⇒ changed: false, settings / rewards null, vẫn có latestSeq
+GET {{host}}/api/v1/config?version=1
+Authorization: Bearer {{token}}
+
+### GET /config — version sai kiểu ⇒ 400 VALIDATION_ERROR
+GET {{host}}/api/v1/config?version=abc
+Authorization: Bearer {{token}}
+
+### GET /config — không token ⇒ 401
+GET {{host}}/api/v1/config
