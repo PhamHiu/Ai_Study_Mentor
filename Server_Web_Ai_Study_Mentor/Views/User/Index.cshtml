@@ -1,0 +1,26 @@
+@{
+    Layout = "_LayoutAdmin";
+    ViewData["Title"] = "Người dùng";
+    ViewData["AdminNav"] = "users";
+    ViewData["AdminLogin"] = false;
+    ViewData["OriginalDashboard"] = false;
+}
+<div class="ahead"><div><h1>Quản lý người dùng</h1><p>12.480 tài khoản trong hệ thống · Bảng dưới dùng 10 người dùng mẫu</p></div><div class="filters"><button type="button" class="abtn ghost" disabled title="Giao diện mẫu — chưa xử lý xuất dữ liệu"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg> Xuất CSV mẫu</button></div></div>
+ <div class="panel"><div class="filter-bar"><div class="filter-input"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input id="admin-uq" aria-label="Tìm người dùng" placeholder="Tìm tên, email hoặc ID…" value=""></div>
+  <div class="filters"><select class="sel" aria-label="Lọc trạng thái"><option value="all" selected>Mọi trạng thái</option><option value="active" >Hoạt động</option><option value="locked" >Đã khóa</option></select>
+  <select class="sel" aria-label="Lọc cấp học"><option value="all" selected>Mọi cấp học</option><option value="THCS" >THCS</option><option value="THPT" >THPT</option><option value="Đại học" >Đại học</option></select>
+  <select class="sel" aria-label="Sắp xếp"><option value="recent" selected>Hoạt động gần đây</option><option value="xp" >XP cao nhất</option><option value="registered" >Đăng ký gần đây</option></select></div></div>
+ <p class="section-explainer">Tìm thấy <b>10</b> tài khoản trong <b>10 bản ghi minh họa</b>.</p>
+ <div class="tbl-wrap"><table class="tbl"><thead><tr><th>ID</th><th>Người dùng</th><th>Cấp học</th><th>Cấp / XP</th><th>Hỏi AI hôm nay</th><th>Hoạt động gần nhất</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>
+ <tr><td class="mono xs">#10231</td><td><div class="uc"><div class="avatar sm">MA</div><div style="min-width:0"><b>Nguyễn Minh Anh</b><span>minhanh@@example.com</span></div></div></td><td>THPT</td><td><b>Cấp 4</b><span class="muted xs"> · 680 XP</span></td>
+ <td><span class="muted">12/30</span></td><td class="muted">2 phút trước</td><td><span class="tag ok">Hoạt động</span></td><td><a  class="abtn ghost sm" href="/admin-preview/users/details">Xem chi tiết</a></td></tr><tr><td class="mono xs">#10232</td><td><div class="uc"><div class="avatar sm">QB</div><div style="min-width:0"><b>Trần Quốc Bảo</b><span>quocbao@@example.com</span></div></div></td><td>Đại học</td><td><b>Cấp 6</b><span class="muted xs"> · 2.410 XP</span></td>
+ <td><span class="flag-text">30/30</span></td><td class="muted">5 phút trước</td><td><span class="tag ok">Hoạt động</span></td><td><a  class="abtn ghost sm" href="/admin-preview/users/details">Xem chi tiết</a></td></tr><tr><td class="mono xs">#10239</td><td><div class="uc"><div class="avatar sm">TV</div><div style="min-width:0"><b>Ngô Thảo Vy</b><span>thaovy@@example.com</span></div></div></td><td>Đại học</td><td><b>Cấp 7</b><span class="muted xs"> · 4.320 XP</span></td>
+ <td><span class="muted">27/30</span></td><td class="muted">12 phút trước</td><td><span class="tag ok">Hoạt động</span></td><td><a  class="abtn ghost sm" href="/admin-preview/users/details">Xem chi tiết</a></td></tr><tr><td class="mono xs">#10233</td><td><div class="uc"><div class="avatar sm">GH</div><div style="min-width:0"><b>Lê Gia Hân</b><span>giahan@@example.com</span></div></div></td><td>THCS</td><td><b>Cấp 5</b><span class="muted xs"> · 1.180 XP</span></td>
+ <td><span class="muted">8/30</span></td><td class="muted">18 phút trước</td><td><span class="tag ok">Hoạt động</span></td><td><a  class="abtn ghost sm" href="/admin-preview/users/details">Xem chi tiết</a></td></tr><tr><td class="mono xs">#10240</td><td><div class="uc"><div class="avatar sm">TT</div><div style="min-width:0"><b>Dương Thanh Tùng</b><span>thanhtung@@example.com</span></div></div></td><td>THPT</td><td><b>Cấp 1</b><span class="muted xs"> · 40 XP</span></td>
+ <td><span class="flag-text">30/30</span></td><td class="muted">30 phút trước</td><td><span class="tag bad">Đã khóa</span></td><td><a  class="abtn ghost sm" href="/admin-preview/users/details">Xem chi tiết</a></td></tr>
+
+ </tbody></table></div>
+ <div class="footer-pagination"><p class="mini-note">1–5 / 10 kết quả</p><div class="pages"><button type="button"  aria-label="Trang trước" disabled title="Giao diện mẫu — chưa xử lý nghiệp vụ"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+ <button type="button"  aria-current="true" disabled title="Giao diện mẫu — chưa xử lý nghiệp vụ">1</button><button type="button"  aria-current="false" disabled title="Giao diện mẫu — chưa xử lý nghiệp vụ">2</button>
+ <button type="button"   aria-label="Trang sau" disabled title="Giao diện mẫu — chưa xử lý nghiệp vụ"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></div></div>
+ </div>
