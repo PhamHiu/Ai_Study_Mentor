@@ -54,4 +54,11 @@ public static class SyncData
 
     public static string OneOf(string value, string field, string[] allowed) =>
         allowed.Contains(value) ? value : throw Invalid($"{field} không hợp lệ: {value}");
+
+    /// <summary><paramref name="min"/> ≤ giá trị ≤ <paramref name="max"/> (vd <c>score ≤ totalPoints</c>, hoặc giới hạn cột <c>numeric</c>).</summary>
+    public static T Range<T>(T value, string field, T min, T max) where T : IComparable<T> =>
+        value.CompareTo(min) >= 0 && value.CompareTo(max) <= 0 ? value : throw Invalid($"{field} phải trong [{min}, {max}]: {value}");
+
+    public static Guid Uid(string value, string field) =>
+        Guid.TryParse(value, out var uid) ? uid : throw Invalid($"{field} phải là GUID");
 }

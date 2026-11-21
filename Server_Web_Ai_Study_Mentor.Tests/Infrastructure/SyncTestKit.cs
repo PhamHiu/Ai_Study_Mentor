@@ -46,6 +46,8 @@ internal sealed class SyncTestKit(PostgresDatabase db)
         new ConversationSyncHandler(new SyncRowRepository<Conversation>(ctx), new ConversationRepository(ctx), uow),
         new MessageSyncHandler(new SyncRowRepository<Message>(ctx), new SyncRowRepository<Conversation>(ctx),
             new ConversationRepository(ctx), new UserRepository(ctx), uow),
+        new GameSyncHandler(new SyncRowRepository<Game>(ctx), new SyncRowRepository<Conversation>(ctx), new GameRepository(ctx), uow),
+        new AttemptSyncHandler(new SyncRowRepository<QuizAttempt>(ctx), new GameRepository(ctx), uow),
         new FeedbackSyncHandler(new SyncRowRepository<Feedback>(ctx), uow),
     ];
 
