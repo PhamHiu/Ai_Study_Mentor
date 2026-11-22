@@ -97,11 +97,18 @@ object AppConstants {
         const val XP_LEVEL_THRESHOLDS = "xp.level_thresholds"
         const val XP_STAGE_REWARD = "xp.stage_reward"
         // AI
+        // AI — 3 vị trí × 4 field (server ghép _base_url / _api_key từ ai_models — GHI NHỚ #9); đọc qua AiSlotConfig
+        const val AI_PRIMARY_PROVIDER = "ai.primary_provider"
+        const val AI_PRIMARY_BASE_URL = "ai.primary_base_url"
         const val AI_PRIMARY_MODEL = "ai.primary_model"
+        const val AI_PRIMARY_API_KEY = "ai.primary_api_key"
+        const val AI_FALLBACK_PROVIDER = "ai.fallback_provider"
+        const val AI_FALLBACK_BASE_URL = "ai.fallback_base_url"
         const val AI_FALLBACK_MODEL = "ai.fallback_model"
-        const val AI_GEMINI_API_KEY = "ai.gemini_api_key"
-        const val AI_DEEPSEEK_API_KEY = "ai.deepseek_api_key"
-        const val AI_OPENAI_API_KEY = "ai.openai_api_key"
+        const val AI_FALLBACK_API_KEY = "ai.fallback_api_key"
+        const val AI_IMAGE_PROVIDER = "ai.image_provider"
+        const val AI_IMAGE_BASE_URL = "ai.image_base_url"
+        const val AI_IMAGE_MODEL = "ai.image_model"
         const val AI_IMAGE_API_KEY = "ai.image_api_key"          // B: khóa model tạo ảnh minh họa
         // Prompt (mặc định nằm trong AiPrompts của B)
         const val PROMPT_CHAT = "prompt.chat"

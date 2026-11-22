@@ -756,10 +756,10 @@ class AiRepositoryImpl @Inject constructor(
         parser: (String) -> T
     ): AppResult<AiParsedOutcome<T>> {
         // Đọc khóa AI và model từ cấu hình server; bản debug cho phép fallback sang BuildConfig (G4, G5)
-        val deepSeekKey = configRepository.getString(ConfigKey.AI_DEEPSEEK_API_KEY)
+        val deepSeekKey = configRepository.getString(ConfigKey.AI_PRIMARY_API_KEY)
             ?.takeIf { it.isNotBlank() }
             ?: if (BuildConfig.DEBUG) BuildConfig.DEEPSEEK_KEY_MAIN else ""
-        val openAiKey = configRepository.getString(ConfigKey.AI_OPENAI_API_KEY)
+        val openAiKey = configRepository.getString(ConfigKey.AI_FALLBACK_API_KEY)
             ?.takeIf { it.isNotBlank() }
             ?: if (BuildConfig.DEBUG) BuildConfig.OPENAI_API_KEY else ""
 
