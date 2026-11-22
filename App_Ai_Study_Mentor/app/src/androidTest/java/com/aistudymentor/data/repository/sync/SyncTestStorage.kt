@@ -32,14 +32,14 @@ class SyncTestStorage(context: Context) {
         }
 
         fun repository(context: Context, db: AppDatabase, server: FakeSyncServer, storage: SecureStorage,
-                       attachments: AttachmentStorage = okStorage) = SyncRepositoryImpl(
+                       attachments: AttachmentStorage = okStorage, scheduler: SyncScheduler = SyncScheduler(context)) = SyncRepositoryImpl(
             db = db, outboxDao = db.outboxDao(), profileDao = db.profileDao(), secureStorage = storage,
             accountApi = server.accountApi, configApi = server.configApi, syncApi = server.syncApi,
             handlers = setOf(ProfileSyncHandler(db), ConversationSyncHandler(db), MessageSyncHandler(db), GameSyncHandler(db),
                 AttemptSyncHandler(db), XpSyncHandler(db), AiUsageSyncHandler(db), UserRewardSyncHandler(db),
                 NotificationSyncHandler(db), FeedbackSyncHandler(db)),
             attachmentStorage = attachments,
-            syncScheduler = SyncScheduler(context),
+            syncScheduler = scheduler,
             progressFiles = ProgressJsonStore(File(context.cacheDir, "sync-test-${System.nanoTime()}"))
         )
     }

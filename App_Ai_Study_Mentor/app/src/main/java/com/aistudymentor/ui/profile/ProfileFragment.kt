@@ -28,6 +28,8 @@ import com.aistudymentor.utils.collectWhenStarted
 import com.aistudymentor.utils.showToast
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
+import com.aistudymentor.utils.DateUtils
+import com.aistudymentor.data.repository.sync.SyncStatus
 
 /**
  * Tab Cá nhân (prototype `m-profile`): hồ sơ học tập (F03–F05), 2 công tắc thông báo, avatar & giao diện (F35, của D),
@@ -62,7 +64,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         }
         collectWhenStarted(viewModel.profile) { renderProfile(it) }
         collectWhenStarted(viewModel.notificationPreferences) { renderNotifications(it) }
-        collectWhenStarted(viewModel.pendingSync) { renderSync(it) }
+        collectWhenStarted(viewModel.syncStatus) { renderSync(it) }
         collectWhenStarted(viewModel.events) { event ->
             when (event) {
                 is ProfileViewModel.Event.ConfirmLogout -> confirmLogout(event.pendingCount)
@@ -77,7 +79,6 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
 
     override fun onResume() {
         super.onResume()
-        viewModel.refreshPendingSync()
         // Người dùng có thể vừa bật / tắt quyền thông báo trong cài đặt máy.
         renderNotifications(viewModel.notificationPreferences.value)
     }
@@ -114,6 +115,10 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         rowSync.setup(R.drawable.ic_profile_sync, R.string.pf_sync)
         rowSync.ivChevron.isVisible = false
         rowSync.root.isClickable = false
+        rowSync.root.setOnClickListener {                                    // chỉ bấm được khi có mục lỗi (renderSync)
+            viewModel.retrySync()
+            showToast(getString(R.string.pf_sync_retrying))
+        }
         btnBack.setOnClickListener { findNavController().navigateUp() }
 
         rowSecurity.setup(R.drawable.ic_profile_shield, R.string.pf_security, R.color.ok_soft, R.color.ok) {
@@ -170,13 +175,21 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         b.tvNotifyBlocked.isVisible = prefs?.globalEnabled == true && !permitted
     }
 
-    private fun renderSync(pending: Int?) {
+    /** D8 + D6: "Đang đồng bộ…" / "Chờ 3 · Lỗi 1" / "Không có mục chờ" · dòng phụ: lỗi gần nhất · lần cuối · gợi ý thử lại. */
+    private fun renderSync(status: SyncStatus?) {
         val b = _binding ?: return
-        b.rowSync.tvValue.text = when {
-            pending == null -> ""
-            pending == 0 -> getString(R.string.pf_sync_done)
-            else -> getString(R.string.pf_sync_pending, pending)
-        }
+        if (status == null) { b.rowSync.tvValue.text = ""; b.rowSync.tvSubtitle.isVisible = false; return }
+        val t = SyncStatusFormat.of(status)
+        b.rowSync.tvValue.text = getString(t.valueRes, *t.valueArgs.toTypedArray())
+        val detail = listOfNotNull(
+            t.errorRes?.let { getString(it) },
+            t.lastSyncAt?.let { getString(R.string.pf_sync_last, DateUtils.formatVn(it)) },
+            if (t.showRetry) getString(R.string.pf_sync_retry_hint) else null
+        ).joinToString(" · ")
+        b.rowSync.tvSubtitle.text = detail
+        b.rowSync.tvSubtitle.isVisible = detail.isNotEmpty()
+        b.rowSync.root.isClickable = t.showRetry
+        b.rowSync.ivChevron.isVisible = t.showRetry
     }
 
     private fun educationLabel(code: String?): String? = when (code) {

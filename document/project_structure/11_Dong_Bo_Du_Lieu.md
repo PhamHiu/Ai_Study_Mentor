@@ -294,6 +294,7 @@ Gộp xong server **luôn chạm** bản ghi (D1): gộp có thể không đổi
 - Bước 0 (Dọn): dòng `FAILED` có `last_error` ∈ `SERVER_ERROR`, `PARENT_MISSING`, `NETWORK` và `updated_at` cũ hơn **24 giờ** ⇒ `PENDING`, `retry_count = 0`.
 - `VALIDATION_ERROR`, `FORBIDDEN` (dữ liệu sai) ⇒ chỉ gửi lại khi người dùng bấm "Thử lại".
 - Bấm "Thử lại" dòng cha ⇒ đưa luôn các dòng con `FAILED` do `PARENT_MISSING` về `PENDING`. Câu hỏi AI `FAILED` ⇒ gọi lại AI.
+- **Đã làm (A4):** nút "Thử lại" ở dòng "Đồng bộ & ngoại tuyến" (màn Cá nhân, chỉ hiện khi có mục lỗi) ⇒ `RetrySyncUseCase` ⇒ `OutboxDao.retryFailed()` đưa **mọi** dòng `FAILED` (kể cả lỗi dữ liệu và con `PARENT_MISSING`) về `PENDING`, `retry_count = 0`, **giữ `last_error`** (D2 vẫn +1 khi sửa tiếp) ⇒ `requestSync()`. Câu hỏi AI `FAILED` vẫn gửi lại ở màn chat.
 
 **Kiểm tra:** server trả 500 sáu lần liên tiếp ⇒ dòng `FAILED`; sau 24 giờ hoặc bấm "Thử lại" ⇒ gửi lại thành công.
 
@@ -400,6 +401,7 @@ Gộp xong server **luôn chạm** bản ghi (D1): gộp có thể không đổi
 | Lỗi lượt gần nhất (cả pull) | `last_sync_error` trong `SecureStorage` |
 
 Home / Cài đặt hiện: *"Đang đồng bộ…"* · *"Chờ 3 · Lỗi 1"* · *"Lần cuối 10:25"* · lỗi gần nhất + nút "Đồng bộ ngay".
+- **Đã làm (A4):** `ISyncRepository.observeStatus()` ghép `OutboxDao.observeCounts()` + `SyncScheduler.observeRunning()` (`WorkInfo` của unique work `sync`) + `last_sync_at` / `last_sync_error`; hiện ở dòng "Đồng bộ & ngoại tuyến" màn Cá nhân (Home chỉ có chuông thông báo).
 
 **Kiểm tra:** mất mạng giữa lượt ⇒ Home hiện lỗi gần nhất và số mục chờ.
 

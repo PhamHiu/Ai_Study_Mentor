@@ -48,6 +48,12 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             views.tvAvatarInitials.text = name?.split(Regex("\\s+"))?.takeLast(2)
                 ?.mapNotNull { it.firstOrNull()?.uppercaseChar() }?.joinToString("").orEmpty().ifBlank { "AI" }
         }
+        collectWhenStarted(viewModel.unreadNotifications) { count ->                                        // A4
+            binding.tvNotificationBadge.isVisible = count > 0
+            binding.tvNotificationBadge.text = if (count > 99) "99+" else count.toString()
+            binding.btnNotifications.contentDescription =
+                if (count > 0) getString(R.string.home_unread_notifications, count) else getString(R.string.home_open_notifications)
+        }
         collectWhenStarted(viewModel.avatar) { equipped ->
             val avatar = equipped.avatar
             views.imgAvatar.isVisible = avatar != null
@@ -62,6 +68,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         views.btnEditName.setOnClickListener { showRenameDialog(viewModel.displayName.value.orEmpty()) }
         collectWhenStarted(viewModel.message) { showToast(it) }
         views.btnRewards.setOnClickListener { findNavController().navigate(R.id.rewardFragment) }
+        views.btnNotifications.setOnClickListener { findNavController().navigate(R.id.notificationFragment) }   // A4
         views.btnOpenChat.setOnClickListener { findNavController().navigate(R.id.action_home_to_chat) }
 
         val openCamera = View.OnClickListener {

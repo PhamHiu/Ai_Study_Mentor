@@ -5,10 +5,12 @@ import androidx.lifecycle.viewModelScope
 import com.aistudymentor.data.local.entity.ProfileEntity
 import com.aistudymentor.data.repository.NotificationPreferences
 import com.aistudymentor.usecase.auth.LogoutResult
+import com.aistudymentor.data.repository.sync.SyncStatus
 import com.aistudymentor.usecase.auth.LogoutUseCase
+import com.aistudymentor.usecase.sync.GetSyncStatusUseCase
+import com.aistudymentor.usecase.sync.RetrySyncUseCase
 import com.aistudymentor.usecase.gamification.EquippedAvatar
 import com.aistudymentor.usecase.gamification.GetEquippedAvatarUseCase
-import com.aistudymentor.usecase.profile.GetPendingSyncCountUseCase
 import com.aistudymentor.usecase.profile.GetProfileUseCase
 import com.aistudymentor.usecase.profile.ObserveNotificationPreferencesUseCase
 import com.aistudymentor.usecase.profile.SetNotificationPreferenceUseCase
@@ -34,10 +36,11 @@ import javax.inject.Inject
 class ProfileViewModel @Inject constructor(
     private val logoutUseCase: LogoutUseCase,
     private val setNotificationPreference: SetNotificationPreferenceUseCase,
-    private val getPendingSyncCount: GetPendingSyncCountUseCase,
     getProfile: GetProfileUseCase,
     observeNotificationPreferences: ObserveNotificationPreferencesUseCase,
-    getEquippedAvatar: GetEquippedAvatarUseCase
+    getEquippedAvatar: GetEquippedAvatarUseCase,
+    getSyncStatus: GetSyncStatusUseCase,
+    private val retrySync: RetrySyncUseCase
 ) : ViewModel() {
 
     /** Hồ sơ đang tải ⇒ [Loading]; chưa có dòng `users` trên máy ⇒ [Missing]. */
@@ -62,9 +65,11 @@ class ProfileViewModel @Inject constructor(
         .catch { emit(null) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
-    private val _pendingSync = MutableStateFlow<Int?>(null)
-    /** Số mục chờ sao lưu; `null` = chưa đếm xong. */
-    val pendingSync: StateFlow<Int?> = _pendingSync.asStateFlow()
+    /** D8: trạng thái đồng bộ (đang chạy · chờ / lỗi · lần cuối · lỗi gần nhất); `null` = chưa đọc xong. */
+    val syncStatus: StateFlow<SyncStatus?> = getSyncStatus()
+        .map<SyncStatus, SyncStatus?> { it }
+        .catch { emit(null) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     /** Sự kiện 1 lần cho Fragment. */
     sealed interface Event {
@@ -77,11 +82,9 @@ class ProfileViewModel @Inject constructor(
     private val _events = Channel<Event>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
 
-    /** Gọi mỗi lần màn hiện lại (đồng bộ chạy nền có thể đã gửi xong). */
-    fun refreshPendingSync() {
-        viewModelScope.launch {
-            _pendingSync.value = runCatching { getPendingSyncCount() }.getOrNull()
-        }
+    /** D6: người dùng chạm dòng "Đồng bộ" khi có mục lỗi ⇒ đưa lại hàng chờ + hẹn đồng bộ. */
+    fun retrySync() {
+        viewModelScope.launch { runCatching { retrySync.invoke() } }
     }
 
     fun setGlobalNotifications(enabled: Boolean, osPermissionGranted: Boolean) =
