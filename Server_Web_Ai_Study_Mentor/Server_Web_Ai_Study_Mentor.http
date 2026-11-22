@@ -118,3 +118,23 @@ Authorization: Bearer {{token}}
 
 ### GET /sync/pull — không token ⇒ 401
 GET {{host}}/api/v1/sync/pull?entity=message
+
+### GET /leaderboard — tuần hiện tại (thứ Hai 00:00 → thứ Hai kế, giờ VN; weekStart / weekEnd dạng UTC), top 50 + myEntry (null nếu tuần này chưa có XP)
+GET {{host}}/api/v1/leaderboard
+Authorization: Bearer {{token}}
+
+### GET /leaderboard — không token ⇒ 401
+GET {{host}}/api/v1/leaderboard
+
+### Nén gzip (D9) — response có header Content-Encoding: gzip
+GET {{host}}/api/v1/config
+Authorization: Bearer {{token}}
+Accept-Encoding: gzip
+
+### Rate limit (D7d) — /sync/* tối đa 60 request / phút / user: gửi request này > 60 lần trong 1 phút ⇒ 429 (endpoint khác không giới hạn)
+GET {{host}}/api/v1/sync/pull?entity=xp
+Authorization: Bearer {{token}}
+
+### Bảo mật (D7a) — gọi thẳng PostgREST bằng anon key ⇒ [] (RLS bật, không policy) — dữ liệu chỉ đi qua server
+GET {{supabaseUrl}}/rest/v1/conversations?select=*
+apikey: {{anonKey}}
