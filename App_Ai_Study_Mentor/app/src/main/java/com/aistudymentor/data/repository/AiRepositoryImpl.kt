@@ -17,6 +17,7 @@ import com.aistudymentor.data.remote.integration.ai.AiQuestionDto
 import com.aistudymentor.data.remote.integration.ai.AiQuestionListWrapperDto
 import com.aistudymentor.data.remote.integration.ai.AiRequestDto
 import com.aistudymentor.data.remote.integration.ai.AiResultDto
+import com.aistudymentor.data.remote.integration.ai.AiSlotConfig
 import com.aistudymentor.data.remote.integration.ai.AiTextResponseDto
 import com.aistudymentor.sync.SyncScheduler
 import com.aistudymentor.utils.AppConstants
@@ -486,15 +487,17 @@ class AiRepositoryImpl @Inject constructor(
         return usedToday to maxQuota
     }
 
-    override suspend fun canGenerateImage(): Boolean = imageApiKey().isNotBlank()
+    override suspend fun canGenerateImage(): Boolean = imageSlot().apiKey.isNotBlank()
 
     override suspend fun generateImage(prompt: String): AppResult<String> =
-        imageGenClient.generate(prompt, imageApiKey())
+        imageGenClient.generate(prompt, imageSlot())
 
-    /** Khóa tạo ảnh: cấu hình server `ai.image_api_key`; bản debug được dùng thêm `local.properties` (giống khóa chat). */
-    private suspend fun imageApiKey(): String =
-        configRepository.getString(ConfigKey.AI_IMAGE_API_KEY)?.takeIf { it.isNotBlank() }
-            ?: if (BuildConfig.DEBUG) BuildConfig.IMAGE_API_KEY else ""
+    /** Vị trí AI ảnh: cấu hình server `ai.image_*`; field trống ⇒ mặc định (bản debug: khóa / model từ `local.properties`). */
+    private suspend fun imageSlot(): AiSlotConfig = AiSlotConfig.resolve(
+        { configRepository.getString(it) }, AiSlotConfig.IMAGE_KEYS,
+        AiSlotConfig(provider = "vilao", baseUrl = AiSlotConfig.DEFAULT_BASE_URL, model = BuildConfig.IMAGE_MODEL,
+            apiKey = if (BuildConfig.DEBUG) BuildConfig.IMAGE_API_KEY else "")
+    )
 
     // ── Nội bộ: kiểm tra từ cấm, quota, đọc khóa AI và ghi log ───────────
 
@@ -755,44 +758,20 @@ class AiRepositoryImpl @Inject constructor(
         vision: Boolean = false,
         parser: (String) -> T
     ): AppResult<AiParsedOutcome<T>> {
-        // Đọc khóa AI và model từ cấu hình server; bản debug cho phép fallback sang BuildConfig (G4, G5)
-        val deepSeekKey = configRepository.getString(ConfigKey.AI_DEEPSEEK_API_KEY)
-            ?.takeIf { it.isNotBlank() }
-            ?: if (BuildConfig.DEBUG) BuildConfig.DEEPSEEK_KEY_MAIN else ""
-        val openAiKey = configRepository.getString(ConfigKey.AI_OPENAI_API_KEY)
-            ?.takeIf { it.isNotBlank() }
-            ?: if (BuildConfig.DEBUG) BuildConfig.OPENAI_API_KEY else ""
-
-        val primaryKey = (when {
-            vision && BuildConfig.DEEPSEEK_KEY_CONTENT.isNotBlank() -> BuildConfig.DEEPSEEK_KEY_CONTENT
-            else -> deepSeekKey
-        }).ifBlank {
-            com.aistudymentor.data.remote.integration.ai.DeepSeekProvider.MAIN_KEY
-        }
-        val finalOpenAiKey = openAiKey.ifBlank {
-            com.aistudymentor.data.remote.integration.ai.OpenAiProvider.DEFAULT_OPENAI_VILAO_KEY
-        }
-
-        val primaryModel = configRepository.getString(ConfigKey.AI_PRIMARY_MODEL)
-            ?.takeIf { it.isNotBlank() && !it.startsWith("gemini") }
-            ?: com.aistudymentor.data.remote.integration.ai.DeepSeekProvider.DEFAULT_MAIN_MODEL
-        val roleModel = when {
-            vision -> com.aistudymentor.data.remote.integration.ai.DeepSeekProvider.DEFAULT_CONTENT_MODEL
-            else -> primaryModel
-        }
-        val fallbackModel = configRepository.getString(ConfigKey.AI_FALLBACK_MODEL)
-            ?.takeIf { it.isNotBlank() }
-            ?: com.aistudymentor.data.remote.integration.ai.OpenAiProvider.DEFAULT_OPENAI_VILAO_MODEL
+        // 2 vị trí AI từ cấu hình server (`ai.primary_*`, `ai.fallback_*`); bản debug cho phép fallback sang BuildConfig (G4, G5, A6)
+        val read: suspend (String) -> String? = { configRepository.getString(it) }
+        val primary = AiSlotConfig.primaryChat(read, vision,
+            debugMainKey = if (BuildConfig.DEBUG) BuildConfig.DEEPSEEK_KEY_MAIN else "",
+            debugContentKey = if (BuildConfig.DEBUG) BuildConfig.DEEPSEEK_KEY_CONTENT else "")
+        val fallback = AiSlotConfig.fallbackChat(read, debugKey = if (BuildConfig.DEBUG) BuildConfig.OPENAI_API_KEY else "")
 
         // Thời gian tổng PHẢI lớn hơn thời gian chờ DeepSeek + ChatGPT cộng lại, nếu không ChatGPT dự phòng
         // không bao giờ kịp chạy (tổng nhỏ hơn thời gian chờ bậc đầu ⇒ không bao giờ tới bậc dự phòng).
         return withTimeoutOrNull(TOTAL_AI_TIMEOUT_MS) {
             aiGateway.executeWithFallback(
                 request = request,
-                primaryApiKey = primaryKey,
-                primaryModel0 = roleModel,
-                openAiApiKey = finalOpenAiKey,
-                openAiModel = fallbackModel,
+                primary = primary,
+                fallback = fallback,
                 onFailedAttempt = { provider, model, errMsg ->
                     recordUsageLog(
                         feature = feature,

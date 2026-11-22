@@ -10,7 +10,7 @@ import com.aistudymentor.utils.AppResult
  */
 interface IAiProvider {
 
-    /** Định danh nhà cung cấp (`deepseek` | `openai`), dùng ghi vào `ai_usage_logs.provider`. */
+    /** Định danh lớp (`deepseek` | `openai`). `ai_usage_logs.provider` KHÔNG dùng tên này mà dùng `ai.<vị trí>_provider` (`AiGateway`). */
     val providerName: String
 
     /**
@@ -19,11 +19,13 @@ interface IAiProvider {
      * @param apiKey khóa API lấy từ cấu hình hoặc `BuildConfig` (bản debug).
      * @param model tên model cần gọi (vd `deepseek-v4.1-flash` hoặc `vgpt/gpt-6.1-sol`).
      * @param onDelta khác `null` ⇒ nhận chữ theo luồng (streaming) và gọi hàm này với từng đoạn chữ mới; kết quả cuối vẫn là toàn văn.
+     * @param baseUrl gốc API kiểu OpenAI của vị trí AI (`ai.<vị trí>_base_url`, vd `https://api.vilao.ai/v1`).
      */
     suspend fun generate(
         request: AiRequestDto,
         apiKey: String,
         model: String,
-        onDelta: (suspend (String) -> Unit)? = null
+        onDelta: (suspend (String) -> Unit)? = null,
+        baseUrl: String
     ): AppResult<AiResultDto>
 }

@@ -234,7 +234,9 @@ AIStudyMentorApp/
 │       │   │   │   │       │                              (mã hóa)
 │       │   │   │   │       ├── ai/                      # MỚI — gọi DeepSeek / ChatGPT (Mục 4.1)
 │       │   │   │   │       │   ├── IAiProvider.kt · DeepSeekProvider.kt · OpenAiProvider.kt
-│       │   │   │   │       │   ├── AiGateway.kt         # DeepSeek; lỗi / timeout / sai JSON ⇒ ChatGPT
+│       │   │   │   │       │   ├── AiGateway.kt         # vị trí primary; lỗi / timeout / sai JSON ⇒ fallback
+│       │   │   │   │       │   ├── AiSlotConfig.kt      # 1 vị trí AI: provider · base_url · model · api_key
+│       │   │   │   │       │   │                          (`ai.<vị trí>_*`, trống ⇒ mặc định / debug)
 │       │   │   │   │       │   ├── AiPrompts.kt         # ghép mẫu prompt (từ cấu hình) với dữ liệu
 │       │   │   │   │       │   └── AiDtos.kt            # AiRequestDto · AiResultDto · AiAnswerDto
 │       │   │   │   │       │                              AiQuestionDto

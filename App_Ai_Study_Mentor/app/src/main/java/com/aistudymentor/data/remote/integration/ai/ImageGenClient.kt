@@ -1,6 +1,5 @@
 package com.aistudymentor.data.remote.integration.ai
 
-import com.aistudymentor.BuildConfig
 import com.aistudymentor.utils.AppConstants
 import com.aistudymentor.utils.AppResult
 import kotlinx.coroutines.CancellationException
@@ -29,19 +28,19 @@ class ImageGenClient @Inject constructor() {
         .writeTimeout(30, TimeUnit.SECONDS)
         .build()
 
-    /** Tạo ảnh từ [prompt] bằng khóa [apiKey] (cấu hình server, bản debug lấy `local.properties`); trả URL ảnh hoặc lỗi. */
-    suspend fun generate(prompt: String, apiKey: String): AppResult<String> = withContext(Dispatchers.IO) {
-        val key = apiKey
+    /** Tạo ảnh từ [prompt] theo vị trí AI ảnh [slot] (`ai.image_*` của server; bản debug lấy `local.properties`); trả URL ảnh hoặc lỗi. */
+    suspend fun generate(prompt: String, slot: AiSlotConfig): AppResult<String> = withContext(Dispatchers.IO) {
+        val key = slot.apiKey
         if (key.isBlank()) {
             return@withContext AppResult.Error(AppConstants.ErrorCode.AI_UNAVAILABLE, "Chưa cấu hình khóa tạo ảnh.")
         }
         try {
             val payload = JSONObject()
-                .put("model", BuildConfig.IMAGE_MODEL)
+                .put("model", slot.model)
                 .put("prompt", prompt.trim().take(1000))
                 .toString()
             val request = Request.Builder()
-                .url(IMAGES_URL)
+                .url(slot.imagesUrl)
                 .addHeader("Authorization", "Bearer $key")
                 .post(payload.toRequestBody("application/json".toMediaType()))
                 .build()
@@ -62,9 +61,5 @@ class ImageGenClient @Inject constructor() {
         } catch (e: Exception) {
             AppResult.Error(AppConstants.ErrorCode.AI_UNAVAILABLE, "Tạo ảnh lỗi: ${e.message}")
         }
-    }
-
-    companion object {
-        const val IMAGES_URL = "https://api.vilao.ai/v1/images/generations"
     }
 }
