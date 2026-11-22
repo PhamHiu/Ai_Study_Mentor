@@ -120,11 +120,41 @@ class SyncRepositoryImpl @Inject constructor(
                     AppConstants.PushStatus.RETRY -> {
                         outboxDao.markRetry(row.localId, result.errorCode ?: AppConstants.ErrorCode.SERVER_ERROR)
                         retried += row.localId
+                        if (stepError == null) stepError = AppConstants.ErrorCode.SERVER_ERROR
                     }
                     else -> outboxDao.markFailed(row.localId, result.errorCode ?: AppConstants.ErrorCode.VALIDATION)
                 }
             }
         }
+    }
+
+    /** Mã lỗi của bước gặp lỗi trong lượt đang chạy (D8). WorkManager unique work ⇒ mỗi lúc 1 lượt. */
+    @Volatile private var stepError: String? = null
+
+    override suspend fun runSync(now: Long): SyncOutcome {
+        stepError = null
+        outboxDao.resetSyncing(now)                                                   // bước 0: lượt trước chết giữa chừng
+        outboxDao.resetStaleFailed(before = now - DAY_MS, now = now)                  // D6
+        val latestSeq = when (val cfg = refreshConfig()) {
+            is AppResult.Success -> cfg.data
+            is AppResult.Error -> { stepError = cfg.code; return finish(outcomeOf(cfg)) }
+        }
+        val fcm = sendPendingFcmToken()
+        if (fcm is AppResult.Error && outcomeOf(fcm).let { it == SyncOutcome.UNAUTHORIZED || it == SyncOutcome.LOCKED }) {
+            stepError = fcm.code; return finish(outcomeOf(fcm))
+        }
+        val fullResync = needsFullResync(now)
+        val push = pushOutbox()
+        if (push == SyncOutcome.UNAUTHORIZED || push == SyncOutcome.LOCKED) return finish(push)
+        val pull = pullAll(latestSeq, fullResync)
+        if (pull == SyncOutcome.OK) secureStorage.putString(SecureStorage.KEY_LAST_SYNC_AT, now.toString())
+        return finish(if (pull != SyncOutcome.OK) pull else push)
+    }
+
+    private fun finish(outcome: SyncOutcome): SyncOutcome {
+        if (outcome == SyncOutcome.OK) secureStorage.remove(SecureStorage.KEY_LAST_SYNC_ERROR)
+        else secureStorage.putString(SecureStorage.KEY_LAST_SYNC_ERROR, stepError ?: AppConstants.ErrorCode.SERVER_ERROR)
+        return outcome
     }
 
     /** Snapshot gửi lên; `rowVersion` = `queued_version` của dòng Outbox. Không còn bản ghi ⇒ dấu xóa `{deleted: true, data: {}}`. */
@@ -133,11 +163,14 @@ class SyncRepositoryImpl @Inject constructor(
             ?: SyncChangeDto(row.entity, row.entityUid, row.queuedVersion, deleted = true, data = JsonObject(emptyMap()))
 
     /** Lỗi cả request: mất mạng / 429 ⇒ PENDING (không tăng retry) · 401 / 403 ⇒ PENDING không ghi lỗi (server chưa xử lý) · còn lại ⇒ thử lại. */
-    private suspend fun failBatch(batch: List<OutboxEntity>, error: AppResult.Error): SyncOutcome = when (error.code) {
-        AppConstants.ErrorCode.NETWORK -> { batch.forEach { outboxDao.markPending(it.localId, AppConstants.ErrorCode.NETWORK) }; SyncOutcome.RETRY }
-        AppConstants.ErrorCode.UNAUTHORIZED -> { outboxDao.resetSyncing(); SyncOutcome.UNAUTHORIZED }
-        AppConstants.ErrorCode.ACCOUNT_LOCKED, AppConstants.ErrorCode.FORBIDDEN -> { outboxDao.resetSyncing(); SyncOutcome.LOCKED }
-        else -> { batch.forEach { outboxDao.markRetry(it.localId, AppConstants.ErrorCode.SERVER_ERROR) }; SyncOutcome.RETRY }
+    private suspend fun failBatch(batch: List<OutboxEntity>, error: AppResult.Error): SyncOutcome {
+        stepError = if (error.code in TRANSPORT_CODES) error.code else AppConstants.ErrorCode.SERVER_ERROR
+        return when (error.code) {
+            AppConstants.ErrorCode.NETWORK -> { batch.forEach { outboxDao.markPending(it.localId, AppConstants.ErrorCode.NETWORK) }; SyncOutcome.RETRY }
+            AppConstants.ErrorCode.UNAUTHORIZED -> { outboxDao.resetSyncing(); SyncOutcome.UNAUTHORIZED }
+            AppConstants.ErrorCode.ACCOUNT_LOCKED, AppConstants.ErrorCode.FORBIDDEN -> { outboxDao.resetSyncing(); SyncOutcome.LOCKED }
+            else -> { batch.forEach { outboxDao.markRetry(it.localId, AppConstants.ErrorCode.SERVER_ERROR) }; SyncOutcome.RETRY }
+        }
     }
 
     private val xpTransactions by lazy { GamificationTransactions(db, db.gamificationDao(), profileDao, db.configDao(), outboxDao) }
@@ -160,7 +193,7 @@ class SyncRepositoryImpl @Inject constructor(
             var pulledAll = false
             while (true) {
                 val res = safeApiCall { syncApi.pull(entity, cursor) }
-                if (res is AppResult.Error) return outcomeOf(res)
+                if (res is AppResult.Error) { stepError = res.code; return outcomeOf(res) }
                 val page = (res as AppResult.Success).data
                 val complete = try {
                     db.withTransaction {
@@ -176,6 +209,7 @@ class SyncRepositoryImpl @Inject constructor(
                 } catch (ce: CancellationException) {
                     throw ce
                 } catch (e: Exception) {                                  // dữ liệu lỗi ⇒ rollback cả trang, giữ con trỏ, lượt sau thử lại
+                    stepError = AppConstants.ErrorCode.SERVER_ERROR
                     return SyncOutcome.RETRY
                 }
                 if (!complete) break                                      // chưa có cha ⇒ dừng loại này
@@ -211,4 +245,10 @@ class SyncRepositoryImpl @Inject constructor(
     }
 
     override fun requestSync() = syncScheduler.enqueue()
+
+    private companion object {
+        const val DAY_MS = 24L * 60 * 60 * 1000
+        val TRANSPORT_CODES = setOf(AppConstants.ErrorCode.NETWORK, AppConstants.ErrorCode.UNAUTHORIZED,
+            AppConstants.ErrorCode.ACCOUNT_LOCKED, AppConstants.ErrorCode.FORBIDDEN)
+    }
 }
