@@ -16,6 +16,10 @@ import com.aistudymentor.data.remote.dto.sync.SyncItemDto
 import com.aistudymentor.data.remote.dto.sync.SyncPushRequestDto
 import com.aistudymentor.data.repository.sync.ISyncHandler
 import com.aistudymentor.data.repository.sync.SyncOutcome
+import com.aistudymentor.data.repository.sync.SyncStatus
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonObject
 import com.aistudymentor.data.remote.dto.account.UpdateFcmTokenRequestDto
@@ -295,6 +299,19 @@ class SyncRepositoryImpl @Inject constructor(
     }
 
     override fun requestSync() = syncScheduler.enqueue()
+
+    // `last_sync_at` / `last_sync_error` (SecureStorage) không phát Flow ⇒ đọc lại mỗi khi Outbox hoặc WorkManager đổi
+    // (lượt đồng bộ ghi 2 khóa này ngay trước khi Worker hết RUNNING ⇒ lần phát đó đã có giá trị mới).
+    override fun observeStatus(): Flow<SyncStatus> =
+        combine(outboxDao.observeCounts(), syncScheduler.observeRunning()) { counts, running ->
+            SyncStatus(
+                isSyncing = running,
+                pending = counts.pending + counts.syncing,
+                failed = counts.failed,
+                lastSyncAt = secureStorage.getString(SecureStorage.KEY_LAST_SYNC_AT)?.toLongOrNull(),
+                lastError = secureStorage.getString(SecureStorage.KEY_LAST_SYNC_ERROR)
+            )
+        }.distinctUntilChanged()
 
     private companion object {
         const val DAY_MS = 24L * 60 * 60 * 1000

@@ -1,6 +1,8 @@
 package com.aistudymentor.data.repository
 
 import com.aistudymentor.data.repository.sync.SyncOutcome
+import com.aistudymentor.data.repository.sync.SyncStatus
+import kotlinx.coroutines.flow.Flow
 import com.aistudymentor.utils.AppResult
 
 /**
@@ -48,6 +50,9 @@ interface ISyncRepository {
      * khi quá `TOMBSTONE_DAYS`) ⇒ pull xong lưu `last_sync_at`; lượt có lỗi lưu `last_sync_error` (D8), lượt xong hết thì xóa.
      */
     suspend fun runSync(now: Long = System.currentTimeMillis()): SyncOutcome
+
+    /** D8 (11 Mục 3.9): đang đồng bộ · số chờ / lỗi trong Outbox · lần thành công cuối · lỗi lượt gần nhất — phát lại khi Outbox / WorkManager đổi. */
+    fun observeStatus(): Flow<SyncStatus>
 
     /** Hẹn 1 lượt đồng bộ ngay (nút "Đồng bộ ngay" ở Hồ sơ); chưa có mạng ⇒ WorkManager tự chạy khi có mạng. */
     fun requestSync()
