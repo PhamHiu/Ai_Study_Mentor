@@ -115,9 +115,11 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         rowDark.tvSubtitle.isVisible = true
         setupInDevelopmentSwitch(rowDark.switchView)
 
-        rowThemeAvatar.setup(R.drawable.ic_profile_palette, R.string.pf_theme_avatar, R.color.coral_soft, R.color.coral_strong) {
+        rowThemeAvatar.setup(R.drawable.ic_profile_trophy, R.string.pf_theme_avatar, R.color.coral_soft, R.color.coral_strong) {
             findNavController().navigate(R.id.rewardFragment)
         }
+        rowThemeAvatar.tvSubtitle.setText(R.string.pf_theme_avatar_desc)
+        rowThemeAvatar.tvSubtitle.isVisible = true
         rowSync.setup(R.drawable.ic_profile_sync, R.string.pf_sync) {
             findNavController().navigate(R.id.action_profile_to_sync)
         }

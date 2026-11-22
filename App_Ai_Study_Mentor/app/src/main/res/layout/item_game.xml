@@ -137,7 +137,7 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Hàng cuối: điểm cao nhất (EXAM / PRACTICE) · nút xóa ở góc dưới phải, mờ để tránh bấm nhầm -->
+        <!-- Hàng cuối: số câu đúng cao nhất (EXAM / PRACTICE) hoặc số màn đã xong (STANDARD) · nút xóa ở góc dưới phải, mờ để tránh bấm nhầm -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

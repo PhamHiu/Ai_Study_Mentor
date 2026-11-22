@@ -28,7 +28,8 @@ import javax.inject.Inject
  *   1 loại câu hỏi cho cả game.
  * - EXAM: 1 màn có giờ, 1 – `game.max_questions` câu (mặc định 20), độ khó AI trộn, điểm theo độ khó từng câu,
  *   thời gian mặc định = số câu × `game.exam_minutes_per_question`; loại câu được chọn "Trộn"; XP = `xp.stage_reward[3]` (50).
- * - AI sinh câu hỏi TỪNG MÀN; lỗi ở màn nào ⇒ dừng, không lưu gì. Xong hết ⇒ lưu trọn gói (Room + Outbox `game`).
+ * - STANDARD: AI sinh câu hỏi cả 3 màn SONG SONG, 1 lượt cho cả game; lỗi ở màn nào ⇒ dừng, không lưu gì, không trừ lượt.
+ *   Xong hết ⇒ lưu trọn gói (Room + Outbox `game`).
  */
 class CreateGameUseCase @Inject constructor(
     private val gameRepository: IGameRepository,
@@ -60,15 +61,16 @@ class CreateGameUseCase @Inject constructor(
 
     private suspend fun buildStandard(topic: String, type: String, rewards: List<Int>, now: Long): AppResult<List<NewStage>> {
         if (type !in GameRules.SINGLE_TYPES) return invalid("Loại câu hỏi không hợp lệ")
+        // 3 màn sinh SONG SONG trong 1 lần gọi (1 lượt cho cả game) — trước đây nối tiếp từng màn, mỗi màn 1 lượt
+        val sets = when (val generated = aiRepository.generateQuestionSets(
+            topic = topic, questionType = type,
+            difficulties = GameRules.STANDARD_STAGES, countEach = GameRules.STANDARD_QUESTIONS_PER_STAGE
+        )) {
+            is AppResult.Error -> return friendly(generated)
+            is AppResult.Success -> generated.data
+        }
         val stages = GameRules.STANDARD_STAGES.mapIndexed { index, difficulty ->
-            val generated = aiRepository.generateQuestions(
-                feature = AppConstants.AiFeature.GAME, topic = topic, questionType = type,
-                difficulty = difficulty, count = GameRules.STANDARD_QUESTIONS_PER_STAGE
-            )
-            val questions = when (generated) {
-                is AppResult.Error -> return friendly(generated)
-                is AppResult.Success -> GameRules.toQuestions(generated.data, fixedDifficulty = difficulty, allowedTypes = listOf(type))
-            }
+            val questions = GameRules.toQuestions(sets[difficulty].orEmpty(), fixedDifficulty = difficulty, allowedTypes = listOf(type))
             if (questions.size < GameRules.minQuestions(GameRules.STANDARD_QUESTIONS_PER_STAGE)) return aiFailed()
             NewStage(
                 quiz = QuizEntity(

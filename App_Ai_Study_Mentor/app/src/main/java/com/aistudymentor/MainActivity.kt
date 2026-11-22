@@ -132,6 +132,12 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** Màn Khởi động + xác thực + thiết lập hồ sơ: nền riêng, không hiện ảnh nền chung của app. */
+    private val authDestinations = setOf(
+        R.id.welcomeFragment, R.id.loginFragment, R.id.registerFragment,
+        R.id.forgotPasswordFragment, R.id.updatePasswordFragment, R.id.profileSetupFragment
+    )
+
     /** Gắn nav graph với [startId] làm điểm bắt đầu (NavController tự khôi phục back stack khi Activity tạo lại). */
     private fun setUpGraph(startId: Int) {
         navController.setGraph(navController.navInflater.inflate(R.navigation.nav_main).apply { setStartDestination(startId) }, null)
@@ -140,6 +146,8 @@ class MainActivity : AppCompatActivity() {
         navController.addOnDestinationChangedListener { _, dest, _ ->
             // Màn Chat cần chỗ cho ô soạn tin ⇒ ẩn thanh điều hướng (quay lại bằng nút Back trên thanh tiêu đề)
             binding.bottomNav.isVisible = dest.id in topLevelDestinations && dest.id != R.id.chatFragment
+            // Ảnh nền chung chỉ ở màn trong app (màn Khởi động / xác thực có nền riêng — hiện ảnh này sẽ thấy nháy)
+            binding.imgAppBackground.isVisible = dest.id !in authDestinations
         }
         graphReady = true
     }

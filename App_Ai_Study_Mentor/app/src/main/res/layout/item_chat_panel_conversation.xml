@@ -22,7 +22,7 @@
         android:orientation="vertical">
 
         <TextView
-            android:fontFamily="@font/be_vietnam_pro_bold"
+            android:fontFamily="@font/be_vietnam_pro_semibold"
             android:id="@+id/tvPanelTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

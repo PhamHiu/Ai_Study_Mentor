@@ -19,7 +19,7 @@
     <string name="d_v5_streak">liên tiếp</string>
     <string name="d_v5_weekly">tuần này</string>
     <string name="d_v5_best">kỷ lục</string>
-    <string name="d_v5_topic">Nên ôn lại: %1$s</string>
+    <string name="d_v5_topic">Chủ đề: %1$s khá hay</string>
     <string name="d_v5_reward_cta">Cấp độ &amp; quà</string>
     <string name="d_v5_xp_caption">%1$s / %2$s XP</string>
     <string name="d_v5_next_caption">Còn %1$s XP lên Cấp %2$s</string>

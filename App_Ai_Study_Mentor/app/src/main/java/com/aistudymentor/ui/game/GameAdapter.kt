@@ -50,15 +50,23 @@ class GameAdapter(
                 }
             }
 
-            // "Hoàn thành" khi mọi màn đã làm xong
-            binding.tvStatusTag.isVisible = game.isCompleted
-            GameUi.styleTag(binding.tvStatusTag, R.color.game_ok_soft, R.color.game_ok, R.drawable.ic_game_check)
+            // Luôn có nhãn trạng thái: "Hoàn thành" khi mọi màn đã làm xong, ngược lại "Chưa hoàn thành"
+            binding.tvStatusTag.isVisible = true
+            if (game.isCompleted) {
+                binding.tvStatusTag.setText(R.string.game_tag_completed)
+                GameUi.styleTag(binding.tvStatusTag, R.color.game_ok_soft, R.color.game_ok, R.drawable.ic_game_check)
+            } else {
+                binding.tvStatusTag.setText(R.string.game_tag_not_completed)
+                GameUi.styleTag(binding.tvStatusTag, R.color.game_surface_2, R.color.game_code_comment)
+            }
 
             // Standard: 3 thanh tiến độ · Exam / Practice: điểm cao nhất
             val isStandard = game.gameMode == GameMode.STANDARD
             binding.layoutStages.isVisible = isStandard
-            binding.tvBest.isVisible = !isStandard
+            binding.tvBest.isVisible = true
             if (isStandard) {
+                // Standard: hàng dưới ghi số màn đã xong (không để trống cạnh nút xóa)
+                binding.tvBest.text = context.getString(R.string.game_stages_done_short, game.doneStages, game.stages.size)
                 listOf(binding.progressStage1, binding.progressStage2, binding.progressStage3).forEachIndexed { i, bar ->
                     bar.progress = ((game.stages.getOrNull(i)?.progress ?: 0f) * 100).toInt()
                 }
