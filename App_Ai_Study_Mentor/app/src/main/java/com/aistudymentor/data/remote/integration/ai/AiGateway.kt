@@ -67,7 +67,7 @@ class AiGateway @Inject constructor(
                 continue
             }
             try {
-                when (val primaryRes = deepSeekProvider.generate(request, primaryKey, primaryModel, onDelta)) {
+                when (val primaryRes = deepSeekProvider.generate(request, primaryKey, primaryModel, onDelta, AiSlotConfig.DEFAULT_BASE_URL)) {
                     is AppResult.Success -> {
                         val parsed = runCatching { parser(primaryRes.data.rawText) }
                         if (parsed.isSuccess) {
@@ -117,7 +117,7 @@ class AiGateway @Inject constructor(
         // ── Bước 3: Tự động chuyển sang gọi API Phụ (OpenAI / ChatGPT) ──
         if (fallbackKey.isNotBlank()) {
             try {
-                when (val openAiRes = openAiProvider.generate(request, fallbackKey, fallbackModel, onDelta)) {
+                when (val openAiRes = openAiProvider.generate(request, fallbackKey, fallbackModel, onDelta, AiSlotConfig.DEFAULT_BASE_URL)) {
                     is AppResult.Success -> {
                         val parsed = runCatching { parser(openAiRes.data.rawText) }
                         if (parsed.isSuccess) {

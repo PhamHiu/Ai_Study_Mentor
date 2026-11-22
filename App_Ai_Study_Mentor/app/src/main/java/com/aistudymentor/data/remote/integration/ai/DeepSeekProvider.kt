@@ -20,14 +20,15 @@ class DeepSeekProvider @Inject constructor(
         request: AiRequestDto,
         apiKey: String,
         model: String,
-        onDelta: (suspend (String) -> Unit)?
+        onDelta: (suspend (String) -> Unit)?,
+        baseUrl: String
     ): AppResult<AiResultDto> {
         val targetModel = model.ifBlank { DEFAULT_MAIN_MODEL }
         // Cùng đường truyền OpenAI-compatible cho mọi câu (có hay không có tệp đính kèm): vẫn stream chữ qua [onDelta],
         // và đọc được gói `usage` cuối ⇒ ai_usage_logs ghi đúng input_tokens / output_tokens (Koog stream không trả token).
         // Các lượt gần nhất của hội thoại đã được ConversationMemoryManager ghép sẵn vào userPrompt.
         // Luôn stream (kể cả Giải thích thêm / Ngắn gọn hơn không cần hiện chữ): câu dài không chạm readTimeout 20 s vì chữ về liên tục.
-        return transport.generate(request.copy(disableThinking = true), apiKey.ifBlank { MAIN_KEY }, targetModel, onDelta ?: {})
+        return transport.generate(request.copy(disableThinking = true), apiKey.ifBlank { MAIN_KEY }, targetModel, onDelta ?: {}, baseUrl)
             .let { if (it is AppResult.Success) AppResult.Success(it.data.copy(provider = providerName)) else it }
     }
 

@@ -35,7 +35,8 @@ class OpenAiProvider @Inject constructor(
         request: AiRequestDto,
         apiKey: String,
         model: String,
-        onDelta: (suspend (String) -> Unit)?
+        onDelta: (suspend (String) -> Unit)?,
+        baseUrl: String
     ): AppResult<AiResultDto> = withContext(Dispatchers.IO) {
         val targetApiKey = apiKey.trim().ifBlank { DEFAULT_OPENAI_VILAO_KEY }
         val targetModel = if (model.isBlank() || model == "gpt-4o-mini") {
@@ -62,7 +63,7 @@ class OpenAiProvider @Inject constructor(
             val finalBytes = attBytes
             val finalMime = attMime
 
-            val url = URL(VILAO_CHAT_COMPLETIONS_URL)
+            val url = URL(baseUrl.ifBlank { AiSlotConfig.DEFAULT_BASE_URL }.trimEnd('/') + "/chat/completions")
             val connection = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 doOutput = true
@@ -249,7 +250,6 @@ class OpenAiProvider @Inject constructor(
 
     companion object {
         private const val TAG = "OpenAiProvider"
-        const val VILAO_CHAT_COMPLETIONS_URL = "https://api.vilao.ai/v1/chat/completions"
         const val DEFAULT_OPENAI_VILAO_MODEL = "vgpt/gpt-6.1-sol"
         val DEFAULT_OPENAI_VILAO_KEY: String get() = com.aistudymentor.BuildConfig.OPENAI_API_KEY
     }

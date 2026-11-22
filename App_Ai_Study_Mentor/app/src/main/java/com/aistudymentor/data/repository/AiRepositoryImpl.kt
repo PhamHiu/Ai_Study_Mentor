@@ -17,6 +17,7 @@ import com.aistudymentor.data.remote.integration.ai.AiQuestionDto
 import com.aistudymentor.data.remote.integration.ai.AiQuestionListWrapperDto
 import com.aistudymentor.data.remote.integration.ai.AiRequestDto
 import com.aistudymentor.data.remote.integration.ai.AiResultDto
+import com.aistudymentor.data.remote.integration.ai.AiSlotConfig
 import com.aistudymentor.data.remote.integration.ai.AiTextResponseDto
 import com.aistudymentor.sync.SyncScheduler
 import com.aistudymentor.utils.AppConstants
@@ -486,15 +487,17 @@ class AiRepositoryImpl @Inject constructor(
         return usedToday to maxQuota
     }
 
-    override suspend fun canGenerateImage(): Boolean = imageApiKey().isNotBlank()
+    override suspend fun canGenerateImage(): Boolean = imageSlot().apiKey.isNotBlank()
 
     override suspend fun generateImage(prompt: String): AppResult<String> =
-        imageGenClient.generate(prompt, imageApiKey())
+        imageGenClient.generate(prompt, imageSlot())
 
-    /** Khóa tạo ảnh: cấu hình server `ai.image_api_key`; bản debug được dùng thêm `local.properties` (giống khóa chat). */
-    private suspend fun imageApiKey(): String =
-        configRepository.getString(ConfigKey.AI_IMAGE_API_KEY)?.takeIf { it.isNotBlank() }
-            ?: if (BuildConfig.DEBUG) BuildConfig.IMAGE_API_KEY else ""
+    /** Vị trí AI ảnh: cấu hình server `ai.image_*`; field trống ⇒ mặc định (bản debug: khóa / model từ `local.properties`). */
+    private suspend fun imageSlot(): AiSlotConfig = AiSlotConfig.resolve(
+        { configRepository.getString(it) }, AiSlotConfig.IMAGE_KEYS,
+        AiSlotConfig(provider = "vilao", baseUrl = AiSlotConfig.DEFAULT_BASE_URL, model = BuildConfig.IMAGE_MODEL,
+            apiKey = if (BuildConfig.DEBUG) BuildConfig.IMAGE_API_KEY else "")
+    )
 
     // ── Nội bộ: kiểm tra từ cấm, quota, đọc khóa AI và ghi log ───────────
 
