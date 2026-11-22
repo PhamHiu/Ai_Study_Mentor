@@ -15,10 +15,6 @@ import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
-import coil3.load
-import coil3.request.error
-import coil3.request.transformations
-import coil3.transform.CircleCropTransformation
 import com.aistudymentor.BuildConfig
 import com.aistudymentor.R
 import com.aistudymentor.data.local.entity.ProfileEntity
@@ -27,7 +23,8 @@ import com.aistudymentor.databinding.FragmentProfileBinding
 import com.aistudymentor.databinding.ItemProfileRowBinding
 import com.aistudymentor.databinding.ItemProfileSwitchBinding
 import com.aistudymentor.ui.common.bindPullToRefresh
-import com.aistudymentor.ui.gamification.drawableRes
+import com.aistudymentor.ui.common.showAvatar
+import androidx.activity.result.PickVisualMediaRequest
 import com.aistudymentor.utils.AppConstants
 import com.aistudymentor.utils.collectWhenStarted
 import com.aistudymentor.utils.showToast
@@ -37,8 +34,8 @@ import com.aistudymentor.utils.DateUtils
 import com.aistudymentor.data.repository.sync.SyncStatus
 
 /**
- * Tab Cá nhân (prototype `m-profile`): hồ sơ học tập (F03–F05), công tắc thông báo, avatar & giao diện (F35, của D;
- * chưa dùng avatar phần thưởng ⇒ ảnh tài khoản Google / Facebook), đồng bộ (mở màn Đồng bộ), bảo mật (F42), phản hồi (F59), đăng xuất (F02).
+ * Tab Cá nhân (prototype `m-profile`): hồ sơ học tập (F03–F05), công tắc thông báo, avatar (bấm khung ảnh ⇒ chọn ảnh từ máy /
+ * avatar phần thưởng / mặc định = ảnh mạng xã hội hoặc hình người), giao diện (F35, của D), đồng bộ (mở màn Đồng bộ), bảo mật (F42), phản hồi (F59), đăng xuất (F02).
  */
 @AndroidEntryPoint
 class ProfileFragment : Fragment(R.layout.fragment_profile) {
@@ -50,8 +47,11 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
     /** Đã mở hộp xin quyền thông báo trong lần hiển thị này. */
     private var askedOnce = false
 
-    /** Màu tô gốc của avatar trong layout (tắt khi hiện ảnh tài khoản thật). */
+    /** Màu tô gốc của avatar phần thưởng trong layout. */
     private var avatarTint: android.content.res.ColorStateList? = null
+
+    private val pickAvatarImage =
+        registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let { viewModel.pickAvatar(it.toString()) } }
 
     /** Bỏ qua sự kiện công tắc do code gán lại trạng thái (không phải người dùng bấm). */
     private var bindingSwitches = false
@@ -69,8 +69,10 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         bindPullToRefresh(binding.swipeRefresh)                             // vuốt xuống ⇒ đồng bộ
         setupStaticRows()
 
-        collectWhenStarted(viewModel.avatar) { renderAvatar() }
-        collectWhenStarted(viewModel.accountPhotoUrl) { renderAvatar() }
+        collectWhenStarted(viewModel.avatarImage) { image ->
+            binding.imgAvatar.showAvatar(image, (14 * resources.displayMetrics.density).toInt(), avatarTint)
+        }
+        binding.layoutAvatar.setOnClickListener { showAvatarMenu() }
         collectWhenStarted(viewModel.profile) { renderProfile(it) }
         collectWhenStarted(viewModel.notificationPreferences) { renderNotifications(it) }
         collectWhenStarted(viewModel.syncStatus) { renderSync(it) }
@@ -185,31 +187,6 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         b.rowSync.tvSubtitle.isVisible = detail.isNotEmpty()
     }
 
-    /** Avatar phần thưởng đang dùng > ảnh tài khoản Google / Facebook > icon mặc định. */
-    private fun renderAvatar() {
-        val img = _binding?.imgAvatar ?: return
-        val reward = viewModel.avatar.value.avatar?.drawableRes
-        val photo = viewModel.accountPhotoUrl.value
-        if (reward == null && photo != null) {
-            img.setPadding(0, 0, 0, 0)
-            img.imageTintList = null                                         // ảnh thật: không tô màu như icon
-            img.load(photo) {
-                transformations(CircleCropTransformation())
-                error(R.drawable.ic_user)
-                listener(onError = { _, _ -> showDefaultAvatarStyle(img) })
-            }
-        } else {
-            showDefaultAvatarStyle(img)
-            img.load(reward ?: R.drawable.ic_user)
-        }
-    }
-
-    /** Icon / avatar phần thưởng: giữ padding + màu tô như layout gốc. */
-    private fun showDefaultAvatarStyle(img: android.widget.ImageView) {
-        val pad = (14 * resources.displayMetrics.density).toInt()
-        img.setPadding(pad, pad, pad, pad)
-        img.imageTintList = avatarTint
-    }
 
     private fun educationLabel(code: String?): String? = when (code) {
         AppConstants.EducationLevel.THCS -> getString(R.string.pf_level_thcs)
@@ -255,6 +232,24 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
             .putExtra(Settings.EXTRA_APP_PACKAGE, requireContext().packageName)
         runCatching { startActivity(intent) }
+    }
+
+    /** Bấm khung ảnh đại diện: chọn ảnh từ máy · chọn avatar phần thưởng · dùng ảnh mặc định. */
+    private fun showAvatarMenu() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.pf_avatar_menu_title)
+            .setItems(arrayOf(
+                getString(R.string.pf_avatar_pick_photo),
+                getString(R.string.pf_avatar_pick_reward),
+                getString(R.string.pf_avatar_use_default)
+            )) { _, which ->
+                when (which) {
+                    0 -> pickAvatarImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    1 -> findNavController().navigate(R.id.rewardFragment)
+                    else -> viewModel.useDefaultAvatar()
+                }
+            }
+            .show()
     }
 
     /** Còn mục chưa sao lưu ⇒ hỏi lại trước khi đăng xuất (11, Mục 3.3). */

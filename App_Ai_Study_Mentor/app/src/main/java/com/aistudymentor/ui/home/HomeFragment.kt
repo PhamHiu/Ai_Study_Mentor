@@ -10,12 +10,9 @@ import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.navOptions
 import androidx.recyclerview.widget.LinearLayoutManager
-import coil3.load
-import coil3.request.transformations
-import coil3.transform.CircleCropTransformation
 import com.aistudymentor.R
 import com.aistudymentor.databinding.FragmentHomeBinding
-import com.aistudymentor.ui.gamification.drawableRes
+import com.aistudymentor.ui.common.showAvatar
 import com.aistudymentor.ui.history.HistoryAdapter
 import com.aistudymentor.ui.history.openHistoryConversation
 import com.aistudymentor.usecase.home.HomeSummary
@@ -50,8 +47,6 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         views.btnAllHistory.setOnClickListener { openTab(R.id.historyFragment) }
         collectWhenStarted(viewModel.displayName) { name ->
             views.tvDisplayName.text = name ?: getString(R.string.d_home_name_empty)
-            views.tvAvatarInitials.text = name?.split(Regex("\\s+"))?.takeLast(2)
-                ?.mapNotNull { it.firstOrNull()?.uppercaseChar() }?.joinToString("").orEmpty().ifBlank { "AI" }
         }
         collectWhenStarted(viewModel.unreadNotifications) { count ->                                        // A4
             binding.tvNotificationBadge.isVisible = count > 0
@@ -59,8 +54,10 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             binding.btnNotifications.contentDescription =
                 if (count > 0) getString(R.string.home_unread_notifications, count) else getString(R.string.home_open_notifications)
         }
-        collectWhenStarted(viewModel.avatar) { renderAvatar() }
-        collectWhenStarted(viewModel.accountPhotoUrl) { renderAvatar() }
+        val avatarTint = views.imgAccountPhoto.imageTintList
+        collectWhenStarted(viewModel.avatarImage) { image ->
+            views.imgAccountPhoto.showAvatar(image, (9 * resources.displayMetrics.density).toInt(), avatarTint)
+        }
         collectWhenStarted(viewModel.recent) { rows ->
             adapter.submitList(rows)
             views.tvRecentEmpty.isVisible = rows.isEmpty()
@@ -192,24 +189,5 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private companion object {
         /** Độ dài tối đa tên hiển thị nhập ở Home. */
         const val MAX_NAME_LENGTH = 50
-    }
-
-    /** Avatar phần thưởng đang dùng > ảnh tài khoản Google / Facebook > chữ cái đầu của tên. */
-    private fun renderAvatar() {
-        val views = _binding ?: return
-        val reward = viewModel.avatar.value.avatar
-        val photo = viewModel.accountPhotoUrl.value.takeIf { reward == null }
-        views.imgAvatar.isVisible = reward != null
-        if (reward != null) views.imgAvatar.setImageResource(reward.drawableRes)
-        views.imgAccountPhoto.isVisible = photo != null
-        views.tvAvatarInitials.isVisible = reward == null && photo == null
-        if (photo != null) {
-            views.imgAccountPhoto.load(photo) {
-                transformations(CircleCropTransformation())
-                listener(onError = { _, _ ->                                 // tải ảnh lỗi ⇒ quay về chữ cái đầu
-                    _binding?.let { it.imgAccountPhoto.isVisible = false; it.tvAvatarInitials.isVisible = true }
-                })
-            }
-        }
     }
 }

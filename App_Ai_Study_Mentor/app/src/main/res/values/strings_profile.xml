@@ -19,6 +19,10 @@
     <string name="pf_level_daihoc">Đại học</string>
 
     <string name="pf_section_app">Ứng dụng</string>
+    <string name="pf_avatar_menu_title">Ảnh đại diện</string>
+    <string name="pf_avatar_pick_photo">Chọn ảnh từ máy</string>
+    <string name="pf_avatar_pick_reward">Chọn avatar phần thưởng</string>
+    <string name="pf_avatar_use_default">Dùng ảnh mặc định</string>
     <string name="pf_notify_all">Thông báo</string>
     <string name="pf_notify_all_desc">Thông báo từ hệ thống và nhắc ôn tập</string>
     <string name="pf_notify_os_blocked">Máy đang chặn thông báo của ứng dụng. Chạm để mở cài đặt.</string>

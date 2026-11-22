@@ -30,9 +30,10 @@ class ProfileViewModelSyncTest {
         setNotificationPreference = mockk(relaxed = true),
         getProfile = mockk { every { this@mockk.invoke() } returns emptyFlow() },
         observeNotificationPreferences = mockk { every { this@mockk.invoke() } returns emptyFlow() },
-        getEquippedAvatar = mockk { every { this@mockk.invoke() } returns emptyFlow() },
-        getSyncStatus = mockk<GetSyncStatusUseCase> { every { this@mockk.invoke() } returns flowOf(status) },
-        getAccountPhoto = mockk { every { this@mockk.invoke() } returns flowOf(null) }
+        observeAvatarImage = mockk { every { this@mockk.invoke() } returns emptyFlow() },
+        setCustomAvatar = mockk(relaxed = true),
+        resetAvatar = mockk(relaxed = true),
+        getSyncStatus = mockk<GetSyncStatusUseCase> { every { this@mockk.invoke() } returns flowOf(status) }
     )
 
     @Before fun setUp() { Dispatchers.setMain(dispatcher) }

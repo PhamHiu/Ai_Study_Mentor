@@ -47,7 +47,7 @@
                 android:textColor="?attr/mentor_ink" />
         </LinearLayout>
 
-        <!-- Thẻ tài khoản: avatar (D/F35, chỉ đọc) · tên · email · cấp độ · cấp học -->
+        <!-- Thẻ tài khoản: avatar (bấm để đổi) · tên · email · cấp độ · cấp học -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -56,15 +56,36 @@
             android:orientation="horizontal"
             android:padding="14dp">
 
-            <androidx.appcompat.widget.AppCompatImageView
-                android:id="@+id/imgAvatar"
-                android:layout_width="64dp"
-                android:layout_height="64dp"
-                android:background="@drawable/bg_d_avatar"
-                android:contentDescription="@string/reward_type_avatar"
-                android:padding="14dp"
-                app:srcCompat="@drawable/ic_user"
-                app:tint="?attr/mentor_d_avatar_ink" />
+            <!-- Bấm ⇒ menu đổi ảnh đại diện; bút nhỏ góc dưới cho biết sửa được -->
+            <FrameLayout
+                android:id="@+id/layoutAvatar"
+                android:layout_width="68dp"
+                android:layout_height="68dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:contentDescription="@string/pf_avatar_menu_title"
+                android:focusable="true">
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/imgAvatar"
+                    android:layout_width="64dp"
+                    android:layout_height="64dp"
+                    android:background="@drawable/bg_d_avatar"
+                    android:importantForAccessibility="no"
+                    android:padding="14dp"
+                    app:srcCompat="@drawable/ic_user"
+                    app:tint="?attr/mentor_d_avatar_ink" />
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_gravity="bottom|end"
+                    android:background="@drawable/bg_avatar_edit_badge"
+                    android:importantForAccessibility="no"
+                    android:padding="5dp"
+                    app:srcCompat="@drawable/ic_d_edit"
+                    app:tint="?attr/mentor_teal_strong" />
+            </FrameLayout>
 
             <LinearLayout
                 android:layout_width="0dp"

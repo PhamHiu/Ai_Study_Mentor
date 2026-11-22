@@ -1,6 +1,13 @@
 package com.aistudymentor.usecase.gamification
 
+import com.aistudymentor.data.local.entity.ProfileEntity
+import com.aistudymentor.data.repository.IAccountRepository
+import com.aistudymentor.data.repository.ICustomAvatarRepository
 import com.aistudymentor.data.repository.IRewardAvatarRepository
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.flow.flowOf
 import com.aistudymentor.utils.AppConstants
 import com.aistudymentor.utils.AppResult
 import com.aistudymentor.utils.RewardAvatar
@@ -10,18 +17,31 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class EquipAvatarUseCaseTest {
+    private val custom = mockk<ICustomAvatarRepository>(relaxed = true)
+    private val account = mockk<IAccountRepository> {
+        every { observeProfile() } returns flowOf(ProfileEntity(userUid = "U", email = "u@x.vn", updatedAt = 0))
+    }
+
+    @Test fun choosingRewardClearsCustomPhoto_resetDoesNot(): Unit = runBlocking {
+        val useCase = EquipAvatarUseCase(FakeRepository(), custom, account)
+        useCase(null)
+        coVerify(exactly = 0) { custom.clear(any()) }
+        useCase(2)
+        coVerify(exactly = 1) { custom.clear("U") }
+    }
+
     @Test fun invalidIdsNeverReachRepository(): Unit = runBlocking {
         val repository = FakeRepository()
         for (id in listOf(0L, -1L, Long.MIN_VALUE)) {
             assertEquals(AppConstants.ErrorCode.VALIDATION,
-                (EquipAvatarUseCase(repository)(id) as AppResult.Error).code)
+                (EquipAvatarUseCase(repository, custom, account)(id) as AppResult.Error).code)
         }
         assertTrue(repository.calls.isEmpty())
     }
 
     @Test fun resetAndValidIdsPreserveRepositoryErrorsAndCancellation(): Unit = runBlocking {
         val repository = FakeRepository()
-        val useCase = EquipAvatarUseCase(repository)
+        val useCase = EquipAvatarUseCase(repository, custom, account)
         assertTrue(useCase(null) is AppResult.Success)
         repository.result = AppResult.Error(AppConstants.ErrorCode.FORBIDDEN, "Chưa nhận")
         assertSame(repository.result, useCase(4))

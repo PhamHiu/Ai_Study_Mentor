@@ -106,7 +106,13 @@
     <string name="feedback_category_bug">Báo lỗi</string>
     <string name="feedback_category_feature">Đề xuất tính năng</string>
     <string name="feedback_category_ai_answer">AI trả lời chưa đúng</string>
+    <string name="feedback_content_section">Nội dung</string>
+    <string name="feedback_title_hint">Tiêu đề</string>
     <string name="feedback_content_hint">Nội dung phản hồi</string>
+    <string name="feedback_images_title">Ảnh minh họa (tùy chọn)</string>
+    <string name="feedback_image_add">Thêm ảnh</string>
+    <string name="feedback_image_desc">Ảnh minh họa đã chọn</string>
+    <string name="feedback_image_remove">Bỏ ảnh này</string>
     <string name="feedback_send">Gửi</string>
     <string name="feedback_offline_note">Phản hồi được lưu trên máy và tự gửi khi có mạng.</string>
 
