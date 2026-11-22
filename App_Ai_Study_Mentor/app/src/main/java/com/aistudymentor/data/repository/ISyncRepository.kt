@@ -51,6 +51,9 @@ interface ISyncRepository {
      */
     suspend fun runSync(now: Long = System.currentTimeMillis()): SyncOutcome
 
+    /** D6 "Thử lại": mọi mục FAILED về hàng chờ (chưa gửi — người gọi hẹn [requestSync]). @return số mục. */
+    suspend fun retryFailed(): Int
+
     /** D8 (11 Mục 3.9): đang đồng bộ · số chờ / lỗi trong Outbox · lần thành công cuối · lỗi lượt gần nhất — phát lại khi Outbox / WorkManager đổi. */
     fun observeStatus(): Flow<SyncStatus>
 

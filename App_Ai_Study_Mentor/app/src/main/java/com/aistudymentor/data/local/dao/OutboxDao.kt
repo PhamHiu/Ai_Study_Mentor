@@ -138,6 +138,13 @@ abstract class OutboxDao {
     @Query("DELETE FROM outbox WHERE entity = :entity AND entity_uid = :uid")
     abstract suspend fun delete(entity: String, uid: String)
 
+    /**
+     * D6: người dùng bấm "Thử lại" ⇒ MỌI dòng FAILED (kể cả `VALIDATION_ERROR` / `FORBIDDEN`, và con `PARENT_MISSING`) ⇒ PENDING,
+     * `retry_count = 0`. GIỮ `last_error` ⇒ D2 vẫn +1 khi sửa tiếp. @return số dòng đưa lại hàng chờ.
+     */
+    @Query("UPDATE outbox SET status = '${AppConstants.SyncState.PENDING}', retry_count = 0, updated_at = :now WHERE status = '${AppConstants.SyncState.FAILED}'")
+    abstract suspend fun retryFailed(now: Long = System.currentTimeMillis()): Int
+
     /** D8: số bản ghi gửi lỗi. */
     @Query("SELECT COUNT(*) FROM outbox WHERE status = '${AppConstants.SyncState.FAILED}'")
     abstract suspend fun countFailed(): Int

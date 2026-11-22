@@ -300,6 +300,8 @@ class SyncRepositoryImpl @Inject constructor(
 
     override fun requestSync() = syncScheduler.enqueue()
 
+    override suspend fun retryFailed(): Int = outboxDao.retryFailed()
+
     // `last_sync_at` / `last_sync_error` (SecureStorage) không phát Flow ⇒ đọc lại mỗi khi Outbox hoặc WorkManager đổi
     // (lượt đồng bộ ghi 2 khóa này ngay trước khi Worker hết RUNNING ⇒ lần phát đó đã có giá trị mới).
     override fun observeStatus(): Flow<SyncStatus> =
