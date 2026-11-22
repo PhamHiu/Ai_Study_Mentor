@@ -370,9 +370,9 @@ Gộp xong server **luôn chạm** bản ghi (D1): gộp có thể không đổi
 | # | Việc | Ở đâu |
 |---|---|---|
 | a | **Bật RLS** cho mọi bảng schema `public`, **không tạo policy** ⇒ anon key trong APK không đọc / ghi bảng qua PostgREST. Server kết nối bằng owner nên không ảnh hưởng | Script `Scripts/04_security.sql` (không đổi bảng / cột) |
-| b | **Quyền bucket Storage:** chỉ đọc / ghi khi `(storage.foldername(name))[1] = auth.uid()::text`; app upload đúng đường dẫn `<authUid>/<uid>.<đuôi>` | Cùng script `04` |
+| b | **Quyền bucket Storage:** bucket **riêng tư `attachments`**; 3 policy SELECT / INSERT / UPDATE cho `authenticated` khi `(storage.foldername(name))[1] = auth.uid()::text` (UPDATE cho `upsert = true`); app upload đúng đường dẫn `<authUid>/<uid>.<đuôi>` | Cùng script `04` (đã chạy trên Supabase 22/11) |
 | c | **Kiểm tra giới hạn** khi nhận push, sai ⇒ `REJECTED` + `VALIDATION_ERROR`: `score ≤ totalPoints` · `1 ≤ xpAmount ≤ max(max(xp.stage_reward), 5 × game.max_questions)` (XP PRACTICE = 5 × số câu đúng) · `createdAt ≤ now + 5 phút` · độ dài chuỗi, giới hạn cột `numeric` · trùng khóa UNIQUE (`requestId`, `uid` quiz / câu hỏi đã có) — kiểm trước, không để lỗi DB thành `RETRY` mãi. Chỉ chặn giá trị vô lý, **không** tính lại | `*SyncHandler` (server) |
-| d | **Rate limit** theo user cho `/api/v1/sync/*` (vd 60 request / phút) bằng `AddRateLimiter` ⇒ `429`. App coi `429` như mất mạng | `Program.cs` · `SyncWorker` |
+| d | **Rate limit** theo user (claim `user_id`) **chỉ** cho `/api/v1/sync/*`: 60 request / phút (cửa sổ cố định) bằng `AddRateLimiter` ⇒ `429` (không body). `/config`, `/leaderboard`, `/me/fcm-token` không giới hạn. App coi `429` như mất mạng | `Helpers/RateLimitSetup.cs`, `Program.cs` · `SyncWorker` |
 | e | **Khóa AI:** giới hạn theo package + SHA-1 của app, đặt hạn mức chi tiêu, đổi định kỳ ở trang Setting. Ẩn hẳn khóa cần proxy AI ⇒ ngoài phạm vi MVP | Cấu hình ngoài code |
 
 **Kiểm tra:** gọi PostgREST bằng anon key ⇒ bị chặn · push `score > totalPoints` ⇒ `REJECTED` · 100 request / phút ⇒ `429`.

@@ -37,6 +37,10 @@ namespace Server_Web_Ai_Study_Mentor
                         "Dữ liệu không hợp lệ", AppConstants.ErrorCodes.Validation)));
             builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 
+            // ===== Rate limit /sync/* (D7d) + nén response (D9) — 11 Mục 3.8, 3.10 =====
+            builder.Services.AddSyncRateLimiter();
+            builder.Services.AddResponseCompression(o => o.EnableForHttps = true);
+
             // ===== Xác thực (05 Mục 8) =====
             // App: JWT Supabase, kiểm chữ ký bằng JWKS. Admin: Cookie (trang Login làm ở đợt sau).
             var supabaseAuthUrl = $"{builder.Configuration["Supabase:Url"]?.TrimEnd('/')}/auth/v1";
@@ -74,12 +78,15 @@ namespace Server_Web_Ai_Study_Mentor
             builder.Services.AddScoped<IConversationRepository, ConversationRepository>();
             builder.Services.AddScoped<IGameRepository, GameRepository>();
             builder.Services.AddScoped<IUserRewardRepository, UserRewardRepository>();
+            builder.Services.AddScoped<ILeaderboardRepository, LeaderboardRepository>();
 
             // ===== Service =====
             builder.Services.AddScoped<IAuthService, AuthService>();
             builder.Services.AddScoped<IAccountService, AccountService>();
             builder.Services.AddScoped<ISettingService, SettingService>();
             builder.Services.AddScoped<ISyncService, SyncService>();
+            builder.Services.AddScoped<IGamificationService, GamificationService>();
+            builder.Services.AddSingleton(TimeProvider.System); // GamificationService: tuần hiện tại (test thay giờ cố định)
 
             // ===== Đồng bộ: 1 handler / loại dữ liệu (11 Mục 2.7) — thêm loại mới = thêm 1 dòng =====
             builder.Services.AddScoped<ISyncHandler, ProfileSyncHandler>();
@@ -108,10 +115,12 @@ namespace Server_Web_Ai_Study_Mentor
                 app.UseWhen(c => c.Request.Path.StartsWithSegments("/api"), b => b.UseExceptionHandler("/Home/Error"));
             }
 
+            app.UseResponseCompression();
             app.UseHttpsRedirection();
             app.UseRouting();
 
             app.UseAuthentication();
+            app.UseRateLimiter(); // sau xác thực: phân nhóm theo claim user_id
             app.UseAuthorization();
 
             app.MapStaticAssets();
