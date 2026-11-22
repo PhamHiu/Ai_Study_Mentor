@@ -1,5 +1,16 @@
 package com.aistudymentor.di
 
+import com.aistudymentor.data.repository.sync.ProfileSyncHandler
+import com.aistudymentor.data.repository.sync.ConversationSyncHandler
+import com.aistudymentor.data.repository.sync.MessageSyncHandler
+import com.aistudymentor.data.repository.sync.GameSyncHandler
+import com.aistudymentor.data.repository.sync.AttemptSyncHandler
+import com.aistudymentor.data.repository.sync.XpSyncHandler
+import com.aistudymentor.data.repository.sync.AiUsageSyncHandler
+import com.aistudymentor.data.repository.sync.UserRewardSyncHandler
+import com.aistudymentor.data.repository.sync.NotificationSyncHandler
+import com.aistudymentor.data.repository.sync.FeedbackSyncHandler
+import com.aistudymentor.data.repository.sync.ISyncHandler
 import com.aistudymentor.data.repository.AccountRepositoryImpl
 import com.aistudymentor.data.repository.AiRepositoryImpl
 import com.aistudymentor.data.repository.ChatRepositoryImpl
@@ -16,6 +27,7 @@ import com.aistudymentor.data.repository.IFeedbackRepository
 import com.aistudymentor.data.repository.ISyncRepository
 import com.aistudymentor.data.repository.SyncRepositoryImpl
 import dagger.Binds
+import dagger.multibindings.IntoSet
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
@@ -36,6 +48,17 @@ abstract class RepositoryModule {
     @Binds abstract fun bindAccountRepository(impl: AccountRepositoryImpl): IAccountRepository
     @Binds abstract fun bindFeedbackRepository(impl: FeedbackRepositoryImpl): IFeedbackRepository
     @Binds abstract fun bindSyncRepository(impl: SyncRepositoryImpl): ISyncRepository
+    // 10 ISyncHandler (11 Mục 2.7) — thêm loại đồng bộ = thêm 1 dòng, SyncHandlerRegistrationTest kiểm đủ / không trùng
+    @Binds @IntoSet abstract fun bindProfileSyncHandler(h: ProfileSyncHandler): ISyncHandler
+    @Binds @IntoSet abstract fun bindConversationSyncHandler(h: ConversationSyncHandler): ISyncHandler
+    @Binds @IntoSet abstract fun bindMessageSyncHandler(h: MessageSyncHandler): ISyncHandler
+    @Binds @IntoSet abstract fun bindGameSyncHandler(h: GameSyncHandler): ISyncHandler
+    @Binds @IntoSet abstract fun bindAttemptSyncHandler(h: AttemptSyncHandler): ISyncHandler
+    @Binds @IntoSet abstract fun bindXpSyncHandler(h: XpSyncHandler): ISyncHandler
+    @Binds @IntoSet abstract fun bindAiUsageSyncHandler(h: AiUsageSyncHandler): ISyncHandler
+    @Binds @IntoSet abstract fun bindUserRewardSyncHandler(h: UserRewardSyncHandler): ISyncHandler
+    @Binds @IntoSet abstract fun bindNotificationSyncHandler(h: NotificationSyncHandler): ISyncHandler
+    @Binds @IntoSet abstract fun bindFeedbackSyncHandler(h: FeedbackSyncHandler): ISyncHandler
 
     // ── B ──
     @Binds abstract fun bindAiRepository(impl: AiRepositoryImpl): IAiRepository
