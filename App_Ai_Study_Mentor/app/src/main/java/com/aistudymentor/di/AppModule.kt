@@ -17,6 +17,8 @@ import com.aistudymentor.data.remote.api.AccountApi
 import com.aistudymentor.data.remote.api.ConfigApi
 import com.aistudymentor.data.remote.api.LeaderboardApi
 import com.aistudymentor.data.remote.api.SyncApi
+import com.aistudymentor.data.remote.integration.storage.AttachmentStorage
+import com.aistudymentor.data.remote.integration.storage.StorageClient
 import com.aistudymentor.data.remote.integration.AuthInterceptor
 import com.aistudymentor.data.remote.integration.SecureSessionManager
 import com.aistudymentor.data.repository.AuthRepositoryImpl
@@ -97,6 +99,9 @@ object AppModule {
     @Provides @Singleton fun provideConfigApi(retrofit: Retrofit): ConfigApi = retrofit.create(ConfigApi::class.java)
     @Provides @Singleton fun provideSyncApi(retrofit: Retrofit): SyncApi = retrofit.create(SyncApi::class.java)
     @Provides @Singleton fun provideLeaderboardApi(retrofit: Retrofit): LeaderboardApi = retrofit.create(LeaderboardApi::class.java)
+
+    // Upload tệp đính kèm (D7b) — interface để test thay bản giả
+    @Provides fun provideAttachmentStorage(client: StorageClient): AttachmentStorage = client
 
     // ── Database + Dao (1 dòng / Dao) ────────────────────────────────────
 

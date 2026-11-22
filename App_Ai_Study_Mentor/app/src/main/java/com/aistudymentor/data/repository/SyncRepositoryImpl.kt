@@ -9,6 +9,7 @@ import com.aistudymentor.data.local.entity.LevelRewardEntity
 import com.aistudymentor.data.remote.api.AccountApi
 import com.aistudymentor.data.remote.api.ConfigApi
 import com.aistudymentor.data.remote.api.SyncApi
+import com.aistudymentor.data.remote.integration.storage.AttachmentStorage
 import com.aistudymentor.data.local.entity.OutboxEntity
 import com.aistudymentor.data.remote.dto.sync.SyncChangeDto
 import com.aistudymentor.data.remote.dto.sync.SyncItemDto
@@ -28,6 +29,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -43,6 +45,7 @@ class SyncRepositoryImpl @Inject constructor(
     private val syncApi: SyncApi,
     /** 10 handler — 1 / loại dữ liệu (`@IntoSet`, 11 Mục 2.7). */
     private val handlers: Set<@JvmSuppressWildcards ISyncHandler>,
+    private val attachmentStorage: AttachmentStorage,
     private val syncScheduler: SyncScheduler,
     private val progressFiles: com.aistudymentor.data.local.file.ProgressJsonStore
 ) : ISyncRepository {
@@ -102,10 +105,13 @@ class SyncRepositoryImpl @Inject constructor(
      */
     suspend fun pushOutbox(): SyncOutcome {
         val byEntity = handlers.associateBy { it.entity }
-        val retried = mutableSetOf<Long>()
+        val retried = mutableSetOf<Long>()                                   // RETRY / upload lỗi ⇒ để lượt sau
         while (true) {
-            val batch = outboxDao.getPendingBatch(AppConstants.Sync.PUSH_BATCH).filter { it.localId !in retried }
-            if (batch.isEmpty()) return if (retried.isEmpty()) SyncOutcome.OK else SyncOutcome.RETRY
+            val candidates = outboxDao.getPendingBatch(AppConstants.Sync.PUSH_BATCH).filter { it.localId !in retried }
+            if (candidates.isEmpty()) return if (retried.isEmpty()) SyncOutcome.OK else SyncOutcome.RETRY
+            val (batch, uploadFailed) = candidates.partition { uploadAttachmentIfNeeded(it) }
+            uploadFailed.forEach { retried += it.localId }
+            if (batch.isEmpty()) continue
             outboxDao.markSyncing(batch.map { it.localId })
             val changes = batch.map { snapshot(it, byEntity[it.entity]) }
             val res = safeApiCall { syncApi.push(SyncPushRequestDto(changes)) }
@@ -155,6 +161,31 @@ class SyncRepositoryImpl @Inject constructor(
         if (outcome == SyncOutcome.OK) secureStorage.remove(SecureStorage.KEY_LAST_SYNC_ERROR)
         else secureStorage.putString(SecureStorage.KEY_LAST_SYNC_ERROR, stepError ?: AppConstants.ErrorCode.SERVER_ERROR)
         return outcome
+    }
+
+    /**
+     * D7b: tin nhắn có tệp (`local_attachment_uri`) mà chưa có `image_url` ⇒ upload `<authUid>/<uid>.<đuôi>` rồi lưu `image_url`
+     * (không phải bản sửa của user ⇒ không đổi `row_version`, tin nhắn đang chờ gửi). Lỗi ⇒ `false`: giữ PENDING, không gửi tin thiếu ảnh.
+     * Tệp không còn trên máy ⇒ gửi không kèm ảnh.
+     */
+    private suspend fun uploadAttachmentIfNeeded(row: OutboxEntity): Boolean {
+        if (row.entity != AppConstants.SyncEntity.MESSAGE) return true
+        val msg = db.conversationDao().findMessageByUid(row.entityUid) ?: return true
+        if (msg.imageUrl != null) return true
+        val file = msg.localAttachmentUri?.let { File(it) }?.takeIf { it.isFile } ?: return true
+        val owner = secureStorage.getString(SecureStorage.KEY_OWNER_UID) ?: profileDao.get()?.userUid ?: return false
+        val ext = file.extension.lowercase().ifBlank { "bin" }
+        val path = "$owner/${msg.uid}.$ext"
+        val bytes = withContext(Dispatchers.IO) { file.readBytes() }
+        return when (val res = attachmentStorage.upload(path, bytes, mimeOf(ext))) {
+            is AppResult.Success -> { db.conversationDao().updateMessage(msg.copy(imageUrl = path)); true }
+            is AppResult.Error -> { if (stepError == null) stepError = res.code; false }
+        }
+    }
+
+    private fun mimeOf(ext: String) = when (ext) {
+        "jpg", "jpeg" -> "image/jpeg"; "png" -> "image/png"; "webp" -> "image/webp"; "pdf" -> "application/pdf"
+        else -> "application/octet-stream"
     }
 
     /** Snapshot gửi lên; `rowVersion` = `queued_version` của dòng Outbox. Không còn bản ghi ⇒ dấu xóa `{deleted: true, data: {}}`. */
