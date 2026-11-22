@@ -11,6 +11,7 @@ import com.aistudymentor.data.remote.api.ConfigApi
 import com.aistudymentor.data.remote.api.SyncApi
 import com.aistudymentor.data.local.entity.OutboxEntity
 import com.aistudymentor.data.remote.dto.sync.SyncChangeDto
+import com.aistudymentor.data.remote.dto.sync.SyncItemDto
 import com.aistudymentor.data.remote.dto.sync.SyncPushRequestDto
 import com.aistudymentor.data.repository.sync.ISyncHandler
 import com.aistudymentor.data.repository.sync.SyncOutcome
@@ -146,13 +147,17 @@ class SyncRepositoryImpl @Inject constructor(
      * trong 1 transaction, commit xong mới lưu con trỏ. Handler trả `false` (chưa có cha) ⇒ dừng loại đó, không lưu con trỏ.
      * Sau trang `xp`: tính lại tổng XP + `xp_earned` (GHI NHỚ #13).
      */
-    suspend fun pullAll(latestSeq: Map<String, Long>): SyncOutcome {
+    suspend fun pullAll(latestSeq: Map<String, Long>, fullResync: Boolean = false): SyncOutcome {
         val byEntity = handlers.associateBy { it.entity }
+        // Tải lại toàn bộ (11 Mục 3.7): mọi con trỏ về 0, không bỏ qua loại nào, gom uid server để đối chiếu
+        if (fullResync) AppConstants.SyncEntity.ORDER.forEach { secureStorage.remove(SecureStorage.KEY_PULL_CURSOR_PREFIX + it) }
         for (entity in AppConstants.SyncEntity.ORDER) {
             val handler = byEntity[entity] ?: continue
             val key = SecureStorage.KEY_PULL_CURSOR_PREFIX + entity
             var cursor = secureStorage.getString(key)?.toLongOrNull() ?: 0L
-            if (latestSeq[entity]?.let { it <= cursor } == true) continue
+            if (!fullResync && latestSeq[entity]?.let { it <= cursor } == true) continue
+            val seen = mutableSetOf<String>()
+            var pulledAll = false
             while (true) {
                 val res = safeApiCall { syncApi.pull(entity, cursor) }
                 if (res is AppResult.Error) return outcomeOf(res)
@@ -174,12 +179,29 @@ class SyncRepositoryImpl @Inject constructor(
                     return SyncOutcome.RETRY
                 }
                 if (!complete) break                                      // chưa có cha ⇒ dừng loại này
+                page.items.mapTo(seen) { it.uid }
                 cursor = page.nextAfter
                 secureStorage.putString(key, cursor.toString())
-                if (!page.hasMore) break
+                if (!page.hasMore) { pulledAll = true; break }
             }
+            if (fullResync && pulledAll) reconcile(entity, handler, seen)
         }
         return SyncOutcome.OK
+    }
+
+    /** Pull xong TRỌN 1 loại ⇒ xóa ở máy bản ghi server không trả và không còn dòng Outbox (đi qua đường xóa D5 của handler). */
+    private suspend fun reconcile(entity: String, handler: ISyncHandler, serverUids: Set<String>) = db.withTransaction {
+        for (uid in handler.localUids()) {
+            if (uid in serverUids || outboxDao.find(entity, uid) != null) continue
+            handler.applyPulled(SyncItemDto(uid = uid, rowVersion = 0, deleted = true, seq = 0, data = JsonObject(emptyMap())), false)
+        }
+    }
+
+    /** `last_sync_at` cũ hơn `TOMBSTONE_DAYS`, hoặc chưa có mà đã có con trỏ pull ⇒ dấu xóa có thể đã bị server dọn ⇒ tải lại toàn bộ. */
+    fun needsFullResync(now: Long): Boolean {
+        val last = secureStorage.getString(SecureStorage.KEY_LAST_SYNC_AT)?.toLongOrNull()
+            ?: return AppConstants.SyncEntity.ORDER.any { secureStorage.getString(SecureStorage.KEY_PULL_CURSOR_PREFIX + it) != null }
+        return now - last > AppConstants.Sync.TOMBSTONE_DAYS * 24L * 60 * 60 * 1000
     }
 
     private fun outcomeOf(error: AppResult.Error): SyncOutcome = when (error.code) {

@@ -137,7 +137,7 @@ object AppConstants {
         val STAGE_REWARD = listOf(20, 40, 60, 50)
         val BLOCKED_KEYWORDS = emptyList<String>()
     }
-    object Sync     { const val MAX_RETRY = 5; const val PUSH_BATCH = 100; const val PULL_LIMIT = 200; const val WORK_NAME = "sync" }
+    object Sync     { const val MAX_RETRY = 5; const val PUSH_BATCH = 100; const val PULL_LIMIT = 200; const val WORK_NAME = "sync"; const val TOMBSTONE_DAYS = 30 }   // TOMBSTONE_DAYS = server (11 Mục 3.7)
     object NavArgs {
         const val OPEN_CAMERA = "openCamera"
         const val CONVERSATION_LOCAL_ID = "conversationLocalId"; const val GAME_ID = "gameId"

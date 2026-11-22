@@ -20,4 +20,10 @@ interface ISyncHandler {
      * @return `false` ⇒ chưa có bản ghi cha ⇒ dừng loại này, không lưu con trỏ.
      */
     suspend fun applyPulled(item: SyncItemDto, hasPendingChange: Boolean): Boolean
+
+    /**
+     * Tải lại toàn bộ + đối chiếu (11 Mục 3.7): `uid` mọi bản ghi loại này ở máy. Rỗng (mặc định) ⇒ loại KHÔNG đối chiếu
+     * (`profile`, `user_reward`, loại chỉ thêm). Chỉ `conversation`, `message`, `game`, `attempt`, `notification` ghi đè.
+     */
+    suspend fun localUids(): List<String> = emptyList()
 }
