@@ -10,6 +10,7 @@ import java.io.IOException
 /**
  * Gọi Retrofit ⇒ [AppResult], đọc `errorCode` từ [ApiResponse] (06, Mục 11.2). Chỉ Repository dùng.
  * 401 ⇒ `UNAUTHORIZED` · 403 ⇒ `errorCode` server gửi (`ACCOUNT_LOCKED` / `FORBIDDEN`) · lỗi mạng ⇒ `NETWORK`.
+ * 429 (rate limit, D7d — 11 Mục 3.8) ⇒ `NETWORK`: coi như mất mạng, lượt sau thử lại; giữ `httpStatus = 429`.
  */
 suspend fun <T> safeApiCall(call: suspend () -> Response<ApiResponse<T>>): AppResult<T> =
     withContext(Dispatchers.IO) {
@@ -38,6 +39,9 @@ suspend fun safeApiCallNoData(call: suspend () -> Response<ApiResponse<JsonEleme
 private fun toError(response: Response<*>): AppResult.Error {
     val body = response.errorBody()?.string()?.let {
         runCatching { AppJson.decodeFromString<ApiResponse<JsonElement>>(it) }.getOrNull()
+    }
+    if (response.code() == 429) {
+        return AppResult.Error(AppConstants.ErrorCode.NETWORK, "Máy chủ đang bận, sẽ thử lại sau", 429)
     }
     val code = body?.errorCode ?: when (response.code()) {
         401 -> AppConstants.ErrorCode.UNAUTHORIZED

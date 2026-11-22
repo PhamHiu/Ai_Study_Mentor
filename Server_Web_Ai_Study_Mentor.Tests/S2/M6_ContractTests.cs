@@ -6,6 +6,7 @@ using Server_Web_Ai_Study_Mentor.DTOs.Common;
 using Server_Web_Ai_Study_Mentor.DTOs.Config;
 using Server_Web_Ai_Study_Mentor.DTOs.Gamification;
 using Server_Web_Ai_Study_Mentor.DTOs.Records;
+using Server_Web_Ai_Study_Mentor.DTOs.Sync;
 using Server_Web_Ai_Study_Mentor.Tests.Infrastructure;
 
 namespace Server_Web_Ai_Study_Mentor.Tests.S2;
@@ -40,11 +41,22 @@ public class M6_ContractTests
         ("gamification/LeaderboardDto.kt", "LeaderboardDto.EntryDto", typeof(LeaderboardEntryDto)),
         ("account/UpdateFcmTokenRequestDto.kt", "UpdateFcmTokenRequestDto", typeof(UpdateFcmTokenRequestDto)),
         ("common/ApiResponse.kt", "ApiResponse", typeof(ApiResponse<>)),
-        // A1 thêm dto/sync/ của app ⇒ thêm 6 dòng DTOs/Sync/* vào đây
+        ("sync/SyncChangeDto.kt", "SyncChangeDto", typeof(SyncChangeDto)),
+        ("sync/SyncPushRequestDto.kt", "SyncPushRequestDto", typeof(SyncPushRequestDto)),
+        ("sync/SyncChangeResultDto.kt", "SyncChangeResultDto", typeof(SyncChangeResultDto)),
+        ("sync/SyncPushResultDto.kt", "SyncPushResultDto", typeof(SyncPushResultDto)),
+        ("sync/SyncItemDto.kt", "SyncItemDto", typeof(SyncItemDto)),
+        ("sync/SyncPullResponseDto.kt", "SyncPullResponseDto", typeof(SyncPullResponseDto)),
+        ("config/ConfigResponseDto.kt", "ConfigResponseDto", typeof(ConfigResponseDto)),
     ];
 
     /// <summary>J3 — field server trả thêm mà app bỏ qua được. Hiện: không có.</summary>
     private static readonly HashSet<(Type, string)> ServerExtraAllowed = [];
+
+    /// <summary>
+    /// Field app luôn gửi (không null) nhưng server để nullable CHỈ để tự trả 400 khi thiếu — không ảnh hưởng JSON app đọc.
+    /// </summary>
+    private static readonly HashSet<(Type, string)> ServerNullableForValidation = [(typeof(SyncPushRequestDto), "changes")];
 
     private static readonly NullabilityInfoContext Nullability = new();
 
@@ -82,11 +94,13 @@ public class M6_ContractTests
             var prop = props[f.Name];
             // 2. Cùng nullable (theo thuộc tính — thứ server thực sự giữ / ghi ra) — gồm J4
             var csNullable = Nullability.Create(prop).ReadState == NullabilityState.Nullable;
-            if (csNullable != f.Nullable)
+            if (csNullable != f.Nullable && !(csNullable && ServerNullableForValidation.Contains((cs, f.Name))))
                 errors.Add($"'{f.Name}': app {(f.Nullable ? "nullable" : "không null")} ⇔ server {(csNullable ? "nullable" : "không null")}");
 
             // 3. Kiểu tương thích
-            if (!TypeMatches(f.Type, prop.PropertyType, file))
+            // rowVersion: app Int (khớp Room), server long (khớp cột) — 11 Mục 2.6
+            var rowVersionIntLong = f.Name == "rowVersion" && f.Type == "Int" && prop.PropertyType == typeof(long);
+            if (!rowVersionIntLong && !TypeMatches(f.Type, prop.PropertyType, file))
                 errors.Add($"'{f.Name}': kiểu app '{f.Type}' ⇔ server '{prop.PropertyType.Name}'");
 
             // 4. Default (J1) — app bỏ field bằng default ⇒ server phải có CÙNG default
@@ -136,6 +150,11 @@ public class M6_ContractTests
         if (list.Success)
             return cs.IsGenericType && cs.GetGenericTypeDefinition() == typeof(List<>)
                 && TypeMatches(list.Groups[1].Value, cs.GetGenericArguments()[0], file);
+        var map = Regex.Match(kotlinType, @"^Map<String,(.+)>$");
+        if (map.Success)
+            return cs.IsGenericType && cs.GetGenericTypeDefinition() == typeof(Dictionary<,>)
+                && cs.GetGenericArguments()[0] == typeof(string)
+                && TypeMatches(map.Groups[1].Value, cs.GetGenericArguments()[1], file);
 
         return kotlinType switch
         {
@@ -144,9 +163,13 @@ public class M6_ContractTests
             "Long" => cs == typeof(long),
             "Boolean" => cs == typeof(bool),
             "Double" => cs == typeof(decimal) || cs == typeof(double),
+            // JSON giữ nguyên: server đọc JsonElement, ghi object (kiểu thật lúc chạy)
+            "JsonElement" => cs == typeof(JsonElement) || cs == typeof(object),
             _ when cs.IsGenericParameter => cs.Name == kotlinType,
             // Lớp lồng / lớp khác cùng file ⇒ kiểu C# ở cặp tương ứng
-            _ => Pairs.Any(p => p.File == file && (p.KotlinClass == kotlinType || p.KotlinClass.EndsWith("." + kotlinType)) && p.CSharp == cs),
+            _ => Pairs.Any(p => p.File == file && (p.KotlinClass == kotlinType || p.KotlinClass.EndsWith("." + kotlinType)) && p.CSharp == cs)
+                // DTO ở file khác (vd ConfigResponseDto.rewards ⇒ LevelRewardDto): khớp đúng tên lớp cấp ngoài
+                || Pairs.Any(p => p.KotlinClass == kotlinType && p.CSharp == cs),
         };
     }
 
