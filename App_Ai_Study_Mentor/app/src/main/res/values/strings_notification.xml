@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chuỗi thông báo push (06, Mục 9.4): tên và mô tả channel hiện trong Cài đặt Android của app -->
+<resources>
+    <string name="notify_channel_reminder">Nhắc ôn tập</string>
+    <string name="notify_channel_reminder_desc">Nhắc ôn các câu trả lời đã đánh dấu</string>
+    <string name="notify_channel_mistake">Cảnh báo lỗi lặp lại</string>
+    <string name="notify_channel_mistake_desc">Báo khi bạn sai lặp lại cùng một dạng bài</string>
+    <string name="notify_channel_motivation">Động viên</string>
+    <string name="notify_channel_motivation_desc">Thông điệp tạo động lực học tập</string>
+    <string name="notify_channel_summary">Tổng kết học tập</string>
+    <string name="notify_channel_summary_desc">Tổng kết hoạt động học tập hằng ngày, hằng tuần</string>
+    <string name="notify_channel_system">Thông báo hệ thống</string>
+    <string name="notify_channel_system_desc">Thông báo từ quản trị viên và hệ thống</string>
+</resources>

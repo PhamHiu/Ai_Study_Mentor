@@ -5,6 +5,7 @@ import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.aistudymentor.data.repository.IChatRepository
+import com.aistudymentor.data.repository.ISyncRepository
 import com.aistudymentor.usecase.chat.CheckDuplicateQuestionUseCase
 import com.aistudymentor.usecase.chat.GetAiAnswerUseCase
 import com.aistudymentor.utils.AppConstants
@@ -14,6 +15,8 @@ import dagger.assisted.AssistedInject
 
 /**
  * Đồng bộ nền (06, Mục 8.2): dọn ⇒ cấu hình ⇒ FCM ⇒ hỏi AI ⇒ push ⇒ pull ⇒ kết thúc.
+ *
+ * Phần A (Thông báo) — Bước 2: `PUT /me/fcm-token` nếu có token chờ (11, Mục 2.5).
  *
  * Phần B phụ trách:
  * - Bước 0: Đưa các tin nhắn `PROCESSING` bị treo (do app tắt giữa chừng) về lại `RECEIVED`.
@@ -27,6 +30,7 @@ class SyncWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
     private val chatRepository: IChatRepository,
+    private val syncRepository: ISyncRepository,
     private val checkDuplicateQuestionUseCase: CheckDuplicateQuestionUseCase,
     private val getAiAnswerUseCase: GetAiAnswerUseCase
 ) : CoroutineWorker(context, params) {
@@ -35,6 +39,9 @@ class SyncWorker @AssistedInject constructor(
         return try {
             // Bước 0 (B): Đưa các câu hỏi PROCESSING bị treo về lại RECEIVED
             chatRepository.resetStuckProcessingMessages()
+
+            // Bước 2 (A): PUT /me/fcm-token nếu có token chờ. Lỗi ⇒ token giữ lại chờ lượt sau.
+            syncRepository.sendPendingFcmToken()
 
             // Bước 3 (B): Xử lý các câu hỏi RECEIVED đang chờ AI trả lời
             val pendingMessages = chatRepository.getPendingUserMessages()
