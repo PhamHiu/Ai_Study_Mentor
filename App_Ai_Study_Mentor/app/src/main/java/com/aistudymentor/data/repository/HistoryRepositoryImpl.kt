@@ -60,7 +60,8 @@ class HistoryRepositoryImpl internal constructor(
                 if (message.sender != "ai") {
                     return@withTransaction AppResult.Error(AppConstants.ErrorCode.VALIDATION, "Chỉ đánh dấu câu trả lời AI.")
                 }
-                val updated = message.copy(bookmark = !message.bookmark, rowVersion = Math.addExact(message.rowVersion, 1))
+                val version = outboxDao.nextVersion(AppConstants.SyncEntity.MESSAGE, message.uid, message.rowVersion)   // D2
+                val updated = message.copy(bookmark = !message.bookmark, rowVersion = version)
                 conversationDao.updateMessage(updated)
                 outboxDao.enqueue(AppConstants.SyncEntity.MESSAGE, updated.uid, updated.rowVersion)
                 AppResult.Success(updated.bookmark)

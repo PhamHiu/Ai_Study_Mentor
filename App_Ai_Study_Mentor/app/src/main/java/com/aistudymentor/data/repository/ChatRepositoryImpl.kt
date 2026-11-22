@@ -514,7 +514,7 @@ class ChatRepositoryImpl internal constructor(
                 )
             } else {
                 convId = existingConv.localId
-                val nextVersion = existingConv.rowVersion + 1
+                val nextVersion = outboxDao.nextVersion(AppConstants.SyncEntity.CONVERSATION, existingConv.uid, existingConv.rowVersion)   // D2
                 val updatedConv = existingConv.copy(
                     updatedAt = now,
                     rowVersion = nextVersion
@@ -656,7 +656,7 @@ class ChatRepositoryImpl internal constructor(
             } else {
                 conv.title
             }
-            val nextConvVersion = conv.rowVersion + 1
+            val nextConvVersion = outboxDao.nextVersion(AppConstants.SyncEntity.CONVERSATION, conv.uid, conv.rowVersion)   // D2
             val updatedConv = conv.copy(
                 title = resolvedTitle,
                 subject = resolvedSubject,
@@ -744,8 +744,10 @@ class ChatRepositoryImpl internal constructor(
         )
 
         val updatedMsg = db.withTransaction {
-            val nextVersion = existingMsg.rowVersion + 1
-            val msg = existingMsg.copy(
+            // P9: đọc lại trong transaction ⇒ không ghi đè thay đổi khác (vd bookmark) bằng bản đọc ngoài
+            val current = conversationDao.getMessage(aiMessageLocalId) ?: existingMsg
+            val nextVersion = outboxDao.nextVersion(AppConstants.SyncEntity.MESSAGE, current.uid, current.rowVersion)   // D2
+            val msg = current.copy(
                 content = mergedContent,
                 rowVersion = nextVersion
             )
@@ -764,15 +766,13 @@ class ChatRepositoryImpl internal constructor(
     }
 
     override suspend fun toggleMessageBookmark(messageLocalId: Long): AppResult<Boolean> {
-        val msg = conversationDao.getMessage(messageLocalId)
-            ?: return AppResult.Error(AppConstants.ErrorCode.NO_DATA, "Không tìm thấy tin nhắn.")
-
         val now = System.currentTimeMillis()
-        val newBookmarkState = !msg.bookmark
-        db.withTransaction {
-            val nextVersion = msg.rowVersion + 1
+        // P9: đọc + đảo + ghi trong CÙNG transaction ⇒ bấm nhanh nhiều lần không mất lần nào
+        val newBookmarkState = db.withTransaction {
+            val msg = conversationDao.getMessage(messageLocalId) ?: return@withTransaction null
+            val nextVersion = outboxDao.nextVersion(AppConstants.SyncEntity.MESSAGE, msg.uid, msg.rowVersion)   // D2
             val updated = msg.copy(
-                bookmark = newBookmarkState,
+                bookmark = !msg.bookmark,
                 rowVersion = nextVersion
             )
             conversationDao.updateMessage(updated)
@@ -782,22 +782,21 @@ class ChatRepositoryImpl internal constructor(
                 version = nextVersion,
                 now = now
             )
-        }
+            updated.bookmark
+        } ?: return AppResult.Error(AppConstants.ErrorCode.NO_DATA, "Không tìm thấy tin nhắn.")
 
         enqueueAfterCommit()
         return AppResult.Success(newBookmarkState)
     }
 
     override suspend fun toggleConversationFavorite(conversationLocalId: Long): AppResult<Boolean> {
-        val conv = conversationDao.getConversation(conversationLocalId)
-            ?: return AppResult.Error(AppConstants.ErrorCode.NO_DATA, "Không tìm thấy hội thoại.")
-
         val now = System.currentTimeMillis()
-        val newFavorite = !conv.isFavorite
-        db.withTransaction {
-            val nextVersion = conv.rowVersion + 1
+        // P9: đọc + đảo + ghi trong CÙNG transaction
+        val newFavorite = db.withTransaction {
+            val conv = conversationDao.getConversation(conversationLocalId) ?: return@withTransaction null
+            val nextVersion = outboxDao.nextVersion(AppConstants.SyncEntity.CONVERSATION, conv.uid, conv.rowVersion)   // D2
             val updated = conv.copy(
-                isFavorite = newFavorite,
+                isFavorite = !conv.isFavorite,
                 updatedAt = now,
                 rowVersion = nextVersion
             )
@@ -808,7 +807,8 @@ class ChatRepositoryImpl internal constructor(
                 version = nextVersion,
                 now = now
             )
-        }
+            updated.isFavorite
+        } ?: return AppResult.Error(AppConstants.ErrorCode.NO_DATA, "Không tìm thấy hội thoại.")
 
         enqueueAfterCommit()
         return AppResult.Success(newFavorite)
@@ -817,12 +817,11 @@ class ChatRepositoryImpl internal constructor(
     override suspend fun renameConversation(conversationLocalId: Long, newTitle: String): AppResult<String> {
         val title = ConversationTopic.normalizeUserTitle(newTitle)
             ?: return AppResult.Error(AppConstants.ErrorCode.VALIDATION, "Tên chủ đề không được để trống.")
-        val conv = conversationDao.getConversation(conversationLocalId)
-            ?: return AppResult.Error(AppConstants.ErrorCode.NO_DATA, "Không tìm thấy hội thoại.")
-
         val now = System.currentTimeMillis()
-        db.withTransaction {
-            val nextVersion = conv.rowVersion + 1
+        // P9: đọc bản ghi trong CÙNG transaction với lệnh ghi
+        val renamed = db.withTransaction {
+            val conv = conversationDao.getConversation(conversationLocalId) ?: return@withTransaction false
+            val nextVersion = outboxDao.nextVersion(AppConstants.SyncEntity.CONVERSATION, conv.uid, conv.rowVersion)   // D2
             val updated = conv.copy(title = title, updatedAt = now, rowVersion = nextVersion)
             conversationDao.updateConversation(updated)
             // Khoá tên: cờ nằm ở đầu summary (không đổi bảng Room) ⇒ AI không bao giờ ghi đè tên người dùng đã sửa
@@ -840,7 +839,9 @@ class ChatRepositoryImpl internal constructor(
                 version = nextVersion,
                 now = now
             )
+            true
         }
+        if (!renamed) return AppResult.Error(AppConstants.ErrorCode.NO_DATA, "Không tìm thấy hội thoại.")
 
         enqueueAfterCommit()
         return AppResult.Success(title)
