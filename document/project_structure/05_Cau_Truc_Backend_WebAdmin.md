@@ -348,6 +348,8 @@ CREATE TRIGGER trg_ai_models_version AFTER INSERT OR UPDATE OR DELETE ON ai_mode
 | `PUT /me/fcm-token` | `{ "fcmToken": "…" }` ⇒ không có `data` | Ghi `users.fcm_token`; gửi lại cùng token không sao |
 | `GET /leaderboard` | `LeaderboardDto`: top 50 tuần + hạng của tôi | Tính từ `xp_ledger` đã backup; app hiện ngay, không lưu Room |
 
+**`GET /leaderboard`:** tuần = thứ Hai 00:00 → thứ Hai kế theo **giờ Việt Nam (UTC+7)**; `weekStart` / `weekEnd` trả dạng UTC ISO (vd `2026-11-15T17:00:00.0000000Z`). `weeklyXp` = tổng `xp_amount` (bỏ dòng `is_deleted`) có `created_at` trong tuần. Xếp hạng: XP giảm ⇒ `level` cao hơn ⇒ `user_id` nhỏ hơn — **hạng liên tiếp** (1, 2, 3…). **Ẩn user bị khóa.** `userUid` = `auth_user_id`; không trả email. `myEntry` = dòng của người gọi (kể cả ngoài top 50), tuần này chưa có XP ⇒ `null`. Endpoint này và `/config` **không** bị rate limit (chỉ `/sync/*`).
+
 ### 5.9 Endpoint đã bỏ
 
 Bản v1: `PATCH /me` · `POST /conversations`, `/conversations/check-duplicate`, `/conversations/{id}/messages`, `…/improve` · `POST /uploads` · `/history/*` · `POST /games`, `GET /games/{id}` · `/progress/*` · `GET /gamification/me` · `POST /rewards/{id}/claim` · `PATCH /notifications/*` · `POST /feedback`.
