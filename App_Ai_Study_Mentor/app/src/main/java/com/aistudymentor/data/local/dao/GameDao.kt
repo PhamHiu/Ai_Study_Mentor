@@ -3,6 +3,7 @@ package com.aistudymentor.data.local.dao
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Update
 import com.aistudymentor.data.local.entity.GameEntity
 import com.aistudymentor.data.local.entity.QuestionEntity
 import com.aistudymentor.data.local.entity.QuizEntity
@@ -72,6 +73,14 @@ interface GameDao {
      */
     @Query("DELETE FROM games WHERE local_id = :gameLocalId")
     suspend fun deleteGame(gameLocalId: Long): Int
+
+    /** Pull ghi đè game (bảng CHA: UPDATE theo khóa, không REPLACE ⇒ không CASCADE xóa quiz / lượt làm). */
+    @Update
+    suspend fun updateGame(game: GameEntity)
+
+    /** Pull lượt làm: tra quiz cha theo `quizUid`. */
+    @Query("SELECT * FROM quizzes WHERE uid = :uid")
+    suspend fun findQuizByUid(uid: String): QuizEntity?
 
     // ── D: thêm truy vấn đọc ở đây ──
 }

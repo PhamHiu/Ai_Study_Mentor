@@ -30,6 +30,20 @@ interface AttemptDao {
     @Query("SELECT * FROM quiz_attempts WHERE uid = :uid")
     suspend fun findAttemptByUid(uid: String): QuizAttemptEntity?
 
+    /** Pull nhận dấu xóa lượt làm (D5) — CASCADE xóa câu trả lời. */
+    @Query("DELETE FROM quiz_attempts WHERE uid = :uid")
+    suspend fun deleteAttemptByUid(uid: String)
+
+    /**
+     * GHI NHỚ #13: `xp_earned` chỉ có ở app ⇒ lượt làm khôi phục tính lại = tổng `xp_ledger` có `source_ref_uid = uid`.
+     * Thứ tự đồng bộ `attempt` TRƯỚC `xp` ⇒ SyncRepositoryImpl (A3) gọi hàm này sau khi pull xong `xp`.
+     */
+    @Query(
+        "UPDATE quiz_attempts SET xp_earned = (SELECT SUM(x.xp_amount) FROM xp_ledger x WHERE lower(x.source_ref_uid) = lower(quiz_attempts.uid)) " +
+            "WHERE xp_earned IS NULL AND EXISTS (SELECT 1 FROM xp_ledger x WHERE lower(x.source_ref_uid) = lower(quiz_attempts.uid))"
+    )
+    suspend fun refreshXpEarnedFromLedger(): Int
+
     @Query("SELECT * FROM quiz_attempts WHERE local_id = :localId")
     fun observeAttempt(localId: Long): Flow<QuizAttemptEntity?>
 
