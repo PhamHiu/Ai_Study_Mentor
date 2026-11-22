@@ -1,6 +1,8 @@
 package com.aistudymentor.data.repository.sync
 
+import com.aistudymentor.data.remote.dto.record.FeedbackDto
 import com.aistudymentor.data.remote.dto.sync.SyncItemDto
+import com.aistudymentor.utils.AppJson
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -43,4 +45,14 @@ class SyncApplyRuleTest {
 
     @Test fun t22_daXoa_MayChuaCo_BoQua() =
         assertEquals(SyncAction.SKIP, decide(null, null, pending = false, item(3, deleted = true)))
+
+    @Test fun t19b_D9_jsonServerGhiDuFieldNullMacDinh_VanCoiLaGiong() {
+        // Server ghi đủ field (null, false, "new", []) — bản máy dựng bằng AppJson thì bỏ ⇒ phải chuẩn hóa trước khi so
+        val raw = AppJson.parseToJsonElement("""{"category":"bug","content":"Lỗi","status":"new","adminNote":null,"createdAt":"2026-11-22T05:00:00Z"}""")
+        val local = AppJson.encodeToJsonElement(FeedbackDto.serializer(), FeedbackDto("bug", "Lỗi", createdAt = "2026-11-22T05:00:00Z"))
+        val serverItem = SyncItemDto(uid = "f", rowVersion = 1, seq = 1, data = raw)
+
+        assertEquals("không chuẩn hóa ⇒ bị coi là khác", SyncAction.OVERWRITE, SyncApplyRule.decide(1, local, false, serverItem))
+        assertEquals(SyncAction.SKIP, SyncApplyRule.decide(1, local, false, serverItem.decodeNormalized(FeedbackDto.serializer()).second))
+    }
 }

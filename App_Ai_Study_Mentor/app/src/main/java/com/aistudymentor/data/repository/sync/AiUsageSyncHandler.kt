@@ -21,7 +21,7 @@ class AiUsageSyncHandler @Inject constructor(private val db: AppDatabase) : ISyn
 
     override suspend fun applyPulled(item: SyncItemDto, hasPendingChange: Boolean): Boolean {
         val local = db.aiUsageDao().findByUid(item.uid)
-        val action = SyncApplyRule.decide(local?.let { 1 }, local?.let { AppJson.encodeToJsonElement(toDto(it)) }, hasPendingChange, item)
+        val action = SyncApplyRule.decide(local?.let { 1 }, local?.let { AppJson.encodeToJsonElement(toDto(it)) }, hasPendingChange, item.decodeNormalized(AiUsageLogDto.serializer()).second)
         if (action == SyncAction.INSERT) {
             val dto = AppJson.decodeFromJsonElement(AiUsageLogDto.serializer(), item.data)
             db.aiUsageDao().insert(AiUsageLogEntity(uid = item.uid, feature = dto.feature, provider = dto.provider, model = dto.model,

@@ -134,6 +134,10 @@ abstract class OutboxDao {
     )
     abstract suspend fun resetStaleFailed(before: Long, now: Long = System.currentTimeMillis())
 
+    /** Pull nhận bản ghi đã xóa (D5 — xóa thắng sửa) / bản ghi đổi `uid` (GHI NHỚ #12) ⇒ bỏ dòng chờ của nó. */
+    @Query("DELETE FROM outbox WHERE entity = :entity AND entity_uid = :uid")
+    abstract suspend fun delete(entity: String, uid: String)
+
     /** D8: số bản ghi gửi lỗi. */
     @Query("SELECT COUNT(*) FROM outbox WHERE status = '${AppConstants.SyncState.FAILED}'")
     abstract suspend fun countFailed(): Int

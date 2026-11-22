@@ -24,7 +24,7 @@ class FeedbackSyncHandler @Inject constructor(private val db: AppDatabase) : ISy
 
     override suspend fun applyPulled(item: SyncItemDto, hasPendingChange: Boolean): Boolean {
         val local = db.feedbackDao().findByUid(item.uid)
-        val action = SyncApplyRule.decide(local?.let { 1 }, local?.let { AppJson.encodeToJsonElement(toDto(it)) }, hasPendingChange, item)
+        val action = SyncApplyRule.decide(local?.let { 1 }, local?.let { AppJson.encodeToJsonElement(toDto(it)) }, hasPendingChange, item.decodeNormalized(FeedbackDto.serializer()).second)
         if (action == SyncAction.SKIP || action == SyncAction.DELETE) return true       // phản hồi không bị xóa
         val dto = AppJson.decodeFromJsonElement(FeedbackDto.serializer(), item.data)
         if (action == SyncAction.INSERT) {

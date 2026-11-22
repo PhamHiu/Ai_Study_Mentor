@@ -1,6 +1,8 @@
 package com.aistudymentor.data.repository.sync
 
 import com.aistudymentor.data.remote.dto.sync.SyncItemDto
+import com.aistudymentor.utils.AppJson
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.JsonElement
 
 /** Việc handler làm với 1 bản ghi pull về. */
@@ -31,4 +33,14 @@ object SyncApplyRule {
         item.rowVersion == localVersion && item.data != localData -> SyncAction.OVERWRITE   // bị chạm theo D1
         else -> SyncAction.SKIP                                                           // bằng + giống (D9) hoặc cũ hơn
     }
+}
+
+/**
+ * Đọc `data` của bản ghi pull về thành DTO và trả lại [SyncItemDto] có `data` CHUẨN HÓA (ghi lại bằng `AppJson`, bỏ field
+ * null / mặc định như bản máy tự dựng) ⇒ so D9 không bị lệch do server ghi đủ field. [strip] bỏ field chỉ server trả
+ * (vd `profile.email`, `totalXp`) trước khi so.
+ */
+internal fun <T> SyncItemDto.decodeNormalized(serializer: KSerializer<T>, strip: (T) -> T = { it }): Pair<T, SyncItemDto> {
+    val dto = AppJson.decodeFromJsonElement(serializer, data)
+    return dto to if (deleted) this else copy(data = AppJson.encodeToJsonElement(serializer, strip(dto)))
 }

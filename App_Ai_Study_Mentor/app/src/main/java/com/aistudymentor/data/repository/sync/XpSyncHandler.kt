@@ -24,7 +24,7 @@ class XpSyncHandler @Inject constructor(private val db: AppDatabase) : ISyncHand
 
     override suspend fun applyPulled(item: SyncItemDto, hasPendingChange: Boolean): Boolean {
         val local = db.gamificationDao().findXpByUid(item.uid)
-        val action = SyncApplyRule.decide(local?.let { 1 }, local?.let { AppJson.encodeToJsonElement(toDto(it)) }, hasPendingChange, item)
+        val action = SyncApplyRule.decide(local?.let { 1 }, local?.let { AppJson.encodeToJsonElement(toDto(it)) }, hasPendingChange, item.decodeNormalized(XpEntryDto.serializer()).second)
         if (action == SyncAction.INSERT) {
             val dto = AppJson.decodeFromJsonElement(XpEntryDto.serializer(), item.data)
             db.gamificationDao().insertXp(XpLedgerEntity(uid = item.uid, sourceType = dto.sourceType, sourceRefUid = dto.sourceRefUid,
