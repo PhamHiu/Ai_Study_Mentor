@@ -397,9 +397,11 @@ class AiRepositoryImpl @Inject constructor(
         val batchSizes = List(batchCount) { i ->
             (safeCount - i * QUESTION_BATCH_SIZE).coerceAtMost(QUESTION_BATCH_SIZE)
         }
+        val timingStart = System.currentTimeMillis()                         // TẠM — đo thời gian tạo game (chỉ log bản debug)
         val outcomes = coroutineScope {
             batchSizes.mapIndexed { index, size ->
                 async {
+                    val batchStart = System.currentTimeMillis()
                     val (systemPrompt, userPrompt) = AiPrompts.buildQuestionsPrompt(
                         customSystemTemplate = promptTemplate,
                         educationLevel = profile?.educationLevel,
@@ -418,9 +420,22 @@ class AiRepositoryImpl @Inject constructor(
                             parseAiQuestionsJson(raw, difficulty, questionTypes)
                                 .ifEmpty { throw IllegalArgumentException("AI không trả về câu hỏi hợp lệ") }
                         }
-                    )
+                    ).also { res ->
+                        if (BuildConfig.DEBUG) {
+                            val ms = System.currentTimeMillis() - batchStart
+                            val info = when (res) {
+                                is AppResult.Success -> "OK ${res.data.rawResult.provider}/${res.data.rawResult.model} " +
+                                    "in=${res.data.rawResult.inputTokens} out=${res.data.rawResult.outputTokens} cau=${res.data.data.size}"
+                                is AppResult.Error -> "LOI ${res.code}: ${res.message}"
+                            }
+                            android.util.Log.i(TIMING_TAG, "[$difficulty] lo ${index + 1}/$batchCount ($size cau): ${ms} ms — $info")
+                        }
+                    }
                 }
             }.awaitAll()
+        }
+        if (BuildConfig.DEBUG) {
+            android.util.Log.i(TIMING_TAG, "[$difficulty] TONG $batchCount lo song song: ${System.currentTimeMillis() - timingStart} ms")
         }
 
         val successes = outcomes.filterIsInstance<AppResult.Success<AiParsedOutcome<List<AiQuestionDto>>>>()
@@ -873,6 +888,7 @@ class AiRepositoryImpl @Inject constructor(
 
         /** Số câu tối đa mỗi lần gọi AI khi sinh câu hỏi; nhiều hơn thì chia lô chạy song song. */
         const val QUESTION_BATCH_SIZE = 5
+        const val TIMING_TAG = "GameTiming"                                  // TẠM — đo thời gian tạo game
 
         /** Thời gian tổng cho 1 lệnh gọi AI = DeepSeek (≈ 23s tối đa) + ChatGPT dự phòng (≈ 28s tối đa). */
         const val TOTAL_AI_TIMEOUT_MS = 55_000L

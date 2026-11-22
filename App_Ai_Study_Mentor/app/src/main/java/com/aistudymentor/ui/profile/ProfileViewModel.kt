@@ -8,9 +8,9 @@ import com.aistudymentor.usecase.auth.LogoutResult
 import com.aistudymentor.data.repository.sync.SyncStatus
 import com.aistudymentor.usecase.auth.LogoutUseCase
 import com.aistudymentor.usecase.sync.GetSyncStatusUseCase
-import com.aistudymentor.usecase.sync.RetrySyncUseCase
 import com.aistudymentor.usecase.gamification.EquippedAvatar
 import com.aistudymentor.usecase.gamification.GetEquippedAvatarUseCase
+import com.aistudymentor.usecase.profile.GetAccountPhotoUseCase
 import com.aistudymentor.usecase.profile.GetProfileUseCase
 import com.aistudymentor.usecase.profile.ObserveNotificationPreferencesUseCase
 import com.aistudymentor.usecase.profile.SetNotificationPreferenceUseCase
@@ -40,7 +40,7 @@ class ProfileViewModel @Inject constructor(
     observeNotificationPreferences: ObserveNotificationPreferencesUseCase,
     getEquippedAvatar: GetEquippedAvatarUseCase,
     getSyncStatus: GetSyncStatusUseCase,
-    private val retrySync: RetrySyncUseCase
+    getAccountPhoto: GetAccountPhotoUseCase
 ) : ViewModel() {
 
     /** Hồ sơ đang tải ⇒ [Loading]; chưa có dòng `users` trên máy ⇒ [Missing]. */
@@ -59,6 +59,11 @@ class ProfileViewModel @Inject constructor(
     val avatar: StateFlow<EquippedAvatar> = getEquippedAvatar()
         .catch { emit(EquippedAvatar()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), EquippedAvatar())
+
+    /** Ảnh tài khoản Google / Facebook — dùng khi chưa trang bị avatar phần thưởng. */
+    val accountPhotoUrl: StateFlow<String?> = getAccountPhoto()
+        .catch { emit(null) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     /** `null` khi chưa có hồ sơ (chưa biết lưu cho tài khoản nào) ⇒ khóa 2 công tắc. */
     val notificationPreferences: StateFlow<NotificationPreferences?> = observeNotificationPreferences()
@@ -82,20 +87,9 @@ class ProfileViewModel @Inject constructor(
     private val _events = Channel<Event>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
 
-    /** D6: người dùng chạm dòng "Đồng bộ" khi có mục lỗi ⇒ đưa lại hàng chờ + hẹn đồng bộ. */
-    fun retrySync() {
-        viewModelScope.launch { runCatching { retrySync.invoke() } }
-    }
-
-    fun setGlobalNotifications(enabled: Boolean, osPermissionGranted: Boolean) =
-        setSwitch(SetNotificationPreferenceUseCase.Switch.GLOBAL, enabled, osPermissionGranted)
-
-    fun setReminderNotifications(enabled: Boolean, osPermissionGranted: Boolean) =
-        setSwitch(SetNotificationPreferenceUseCase.Switch.REMINDER, enabled, osPermissionGranted)
-
-    private fun setSwitch(switch: SetNotificationPreferenceUseCase.Switch, enabled: Boolean, osPermissionGranted: Boolean) {
+    fun setGlobalNotifications(enabled: Boolean, osPermissionGranted: Boolean) {
         viewModelScope.launch {
-            when (val r = setNotificationPreference(switch, enabled)) {
+            when (val r = setNotificationPreference(enabled)) {
                 is AppResult.Success -> if (enabled && !osPermissionGranted) _events.send(Event.RequestNotificationPermission)
                 is AppResult.Error -> _events.send(Event.Error(r.message))
             }

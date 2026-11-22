@@ -1,6 +1,7 @@
 package com.aistudymentor.ui.game
 
 import android.animation.ValueAnimator
+import com.aistudymentor.ui.common.installPullToRefresh
 import android.os.Bundle
 import android.view.View
 import android.view.animation.LinearInterpolator
@@ -50,6 +51,7 @@ class GameListFragment : Fragment(R.layout.fragment_game_list) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentGameListBinding.bind(view)
+        installPullToRefresh(binding.rvGames.parent as View) { binding.rvGames.isShown && binding.rvGames.canScrollVertically(-1) }
 
         binding.rvGames.adapter = adapter
         binding.cardCreate.setOnClickListener { openCreateDialog() }

@@ -2,8 +2,6 @@ package com.aistudymentor.ui.profile
 
 import com.aistudymentor.data.repository.sync.SyncStatus
 import com.aistudymentor.usecase.sync.GetSyncStatusUseCase
-import com.aistudymentor.usecase.sync.RetrySyncUseCase
-import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -21,12 +19,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 
-/** A4-M3 — `ProfileViewModel`: nghe trạng thái đồng bộ (D8) + "Thử lại" (D6). */
+/** A4-M3 — `ProfileViewModel`: nghe trạng thái đồng bộ (D8). Nút Đồng bộ / Khôi phục nằm ở màn Đồng bộ. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProfileViewModelSyncTest {
     private val dispatcher = StandardTestDispatcher()
     private val status = SyncStatus(isSyncing = false, pending = 1, failed = 2, lastSyncAt = 5L, lastError = null)
-    private val retry = mockk<RetrySyncUseCase>(relaxed = true)
 
     private fun vm() = ProfileViewModel(
         logoutUseCase = mockk(relaxed = true),
@@ -35,7 +32,7 @@ class ProfileViewModelSyncTest {
         observeNotificationPreferences = mockk { every { this@mockk.invoke() } returns emptyFlow() },
         getEquippedAvatar = mockk { every { this@mockk.invoke() } returns emptyFlow() },
         getSyncStatus = mockk<GetSyncStatusUseCase> { every { this@mockk.invoke() } returns flowOf(status) },
-        retrySync = retry
+        getAccountPhoto = mockk { every { this@mockk.invoke() } returns flowOf(null) }
     )
 
     @Before fun setUp() { Dispatchers.setMain(dispatcher) }
@@ -46,11 +43,5 @@ class ProfileViewModelSyncTest {
         backgroundScope.launch { model.syncStatus.collect { } }
         advanceUntilIdle()
         assertEquals(status, model.syncStatus.value)
-    }
-
-    @Test fun t09c_bamThuLai_GoiRetrySyncUseCase() = runTest(dispatcher) {
-        vm().retrySync()
-        advanceUntilIdle()
-        coVerify(exactly = 1) { retry() }
     }
 }

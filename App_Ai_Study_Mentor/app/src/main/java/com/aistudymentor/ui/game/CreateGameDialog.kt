@@ -186,7 +186,6 @@ class CreateGameDialog : BottomSheetDialogFragment() {
     /** 1 dòng "Màn 1 · Dễ | 10 câu · 10 đ/câu | 100 đ | +20 XP". */
     private fun stageRow(index: Int, difficulty: String, xp: Int): View {
         val context = requireContext()
-        val pointsPerQuestion = (index + 1) * 10
         val density = resources.displayMetrics.density
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -201,8 +200,8 @@ class CreateGameDialog : BottomSheetDialogFragment() {
         }
         GameUi.styleTag(tag, bg, fg)
         row.addView(tag)
-        row.addView(smallText(getString(R.string.game_stage_row_desc, pointsPerQuestion), weight = 1f, start = 10))
-        row.addView(smallText(getString(R.string.game_stage_row_points, pointsPerQuestion * 10), bold = true, start = 6))
+        // Điểm tạm ẩn (sẽ làm lại cơ chế điểm) — chỉ hiện số câu + XP
+        row.addView(smallText(getString(R.string.game_stage_row_desc), weight = 1f, start = 10))
         row.addView(
             smallText(getString(R.string.game_xp_plus, xp), bold = true, start = 8).apply {
                 setTextColor(GameUi.color(context, R.color.game_sun_strong))

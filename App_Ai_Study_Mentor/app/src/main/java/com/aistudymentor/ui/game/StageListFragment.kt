@@ -50,20 +50,28 @@ class StageListFragment : Fragment(R.layout.fragment_stage_list) {
 
     private fun render(game: GameCard) {
         val context = requireContext()
-        binding.toolbar.title = game.topic
-        binding.toolbar.subtitle = getString(
-            R.string.game_stages_subtitle,
-            getString(R.string.game_filter_standard),
-            GameUi.typeLabel(context, game.questionType),
+        // Tiêu đề giữa "Quiz: <tên bài>" + 3 nhãn màu (kiểu game · loại câu · ngày tạo đầy đủ)
+        binding.toolbar.title = null
+        binding.tvQuizName.text = game.topic
+        binding.tvTagMode.text = getString(R.string.game_filter_standard)
+        GameUi.styleTag(binding.tvTagMode, R.color.game_teal_soft, R.color.game_teal_strong)
+        binding.tvTagType.text = GameUi.typeLabel(context, game.questionType)
+        GameUi.styleTag(binding.tvTagType, R.color.game_sun_soft, R.color.game_sun_strong)
+        binding.tvTagCreated.text = getString(
+            R.string.game_created_on,
             DATE_FORMAT.format(Instant.ofEpochMilli(game.createdAt).atZone(com.aistudymentor.utils.DateUtils.VN_ZONE))
         )
+        GameUi.styleTag(binding.tvTagCreated, R.color.history_info_soft, R.color.history_info)
 
         // Tổng quan
-        val percent = if (game.totalPoints > 0) (game.bestTotal / game.totalPoints * 100).roundToInt() else 0
+        // Điểm tạm ẩn ⇒ tổng quan theo số câu đúng (lần làm tốt nhất mỗi màn) / tổng số câu
+        val bestCorrect = game.stages.sumOf { it.bestCorrect ?: 0 }
+        val totalQuestions = game.stages.sumOf { it.questionCount }
+        val percent = if (totalQuestions > 0) bestCorrect * 100 / totalQuestions else 0
         binding.progressRing.setProgressCompat(percent, false)
         binding.tvPercent.text = "$percent%"
         binding.tvTotalPoints.text = getString(
-            R.string.game_stages_points, GameUi.points(game.bestTotal), GameUi.points(game.totalPoints)
+            R.string.game_stages_points, bestCorrect, totalQuestions
         )
         binding.tvDoneSummary.text = getString(R.string.game_stages_done, game.doneStages, game.stages.size, game.rewardedXp)
 
@@ -89,7 +97,6 @@ class StageListFragment : Fragment(R.layout.fragment_stage_list) {
     private fun bindStage(item: ItemStageBinding, stage: StageCard) {
         val context = requireContext()
         val difficulty = GameUi.difficultyLabel(context, stage.difficulty)
-        val pointsPerQuestion = if (stage.questionCount > 0) (stage.totalPoints / stage.questionCount).roundToInt() else 0
         item.tvStageTitle.text = getString(R.string.game_stage_title, stage.index + 1, difficulty)
 
         val (soft, strong) = GameUi.difficultyColors(stage.difficulty)
@@ -104,8 +111,7 @@ class StageListFragment : Fragment(R.layout.fragment_stage_list) {
                 item.imgMedal.imageTintList = ColorStateList.valueOf(GameUi.color(context, R.color.game_ok))
                 item.tvMedal.isVisible = false
                 item.tvStageDesc.text = getString(
-                    R.string.game_stage_done_desc, GameUi.points(stage.bestScore ?: 0.0), GameUi.points(stage.totalPoints),
-                    stage.bestCorrect ?: 0, stage.questionCount
+                    R.string.game_stage_done_desc, stage.bestCorrect ?: 0, stage.questionCount
                 )
                 item.tvStageXp.text = getString(R.string.game_stage_done_xp, stage.rewardedXp ?: 0)
                 item.imgTrailing.setImageResource(R.drawable.ic_game_repeat)
@@ -126,12 +132,12 @@ class StageListFragment : Fragment(R.layout.fragment_stage_list) {
                 item.root.strokeWidth = ((if (active) 2 else 1) * resources.displayMetrics.density).toInt()
                 if (active) {
                     item.tvStageDesc.text = getString(
-                        R.string.game_stage_progress_desc, stage.inProgressAnswered, stage.questionCount, pointsPerQuestion
+                        R.string.game_stage_progress_desc, stage.inProgressAnswered, stage.questionCount
                     )
                     item.tvStageXp.isVisible = false
                     item.progressStage.progress = (stage.progress * 100).roundToInt()
                 } else {
-                    item.tvStageDesc.text = getString(R.string.game_stage_todo_desc, GameUi.points(stage.totalPoints))
+                    item.tvStageDesc.text = getString(R.string.game_stage_todo_desc, stage.questionCount)
                     item.tvStageXp.text = getString(R.string.game_stage_todo_xp, stage.xpReward)
                 }
                 item.imgTrailing.isVisible = !active
@@ -153,6 +159,6 @@ class StageListFragment : Fragment(R.layout.fragment_stage_list) {
     }
 
     private companion object {
-        val DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM")
+        val DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
     }
 }

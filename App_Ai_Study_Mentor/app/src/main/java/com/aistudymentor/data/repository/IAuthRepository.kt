@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import com.aistudymentor.utils.AppResult
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 
 /**
  * Đăng ký, đăng nhập (email · Google · Facebook), đăng xuất, quên mật khẩu qua Supabase Auth
@@ -19,6 +20,12 @@ interface IAuthRepository {
 
     /** Theo dõi trạng thái phiên (phát ngay giá trị hiện tại). */
     fun observeSession(): Flow<AuthState>
+
+    /**
+     * Ảnh đại diện của tài khoản đăng nhập Google / Facebook (`user_metadata.avatar_url` hoặc `picture` do Supabase lưu);
+     * đăng nhập email hoặc chưa đăng nhập ⇒ `null`. Chỉ hiển thị, không lưu Room / không đồng bộ.
+     */
+    fun observeAccountPhotoUrl(): Flow<String?> = flowOf(null)
 
     /** Đăng nhập email + mật khẩu. @return user đã đăng nhập. */
     suspend fun signIn(email: String, password: String): AppResult<AuthState.LoggedIn>

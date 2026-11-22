@@ -1,6 +1,7 @@
 package com.aistudymentor.ui.progress
 
 import android.os.Bundle
+import com.aistudymentor.ui.common.installPullToRefresh
 import android.view.View
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
@@ -49,6 +50,7 @@ class ProgressFragment : Fragment(R.layout.fragment_progress) {
         super.onViewCreated(view, savedInstanceState)
         val views = FragmentProgressBinding.bind(view)
         _binding = views
+        installPullToRefresh(views.scrollContent)                            // vuốt xuống ⇒ đồng bộ
         insightMarkdown = Markwon.create(requireContext())
         views.periodGroup.check(periodId(viewModel.period))
         views.periodGroup.setOnCheckedChangeListener { _, id ->

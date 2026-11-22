@@ -12,7 +12,7 @@ data class SyncRowText(
     /** Lỗi lượt gần nhất (câu tiếng Việt); null = lượt cuối OK. */
     @StringRes val errorRes: Int?,
     val lastSyncAt: Long?,
-    /** Có mục gửi lỗi ⇒ dòng bấm được để "Thử lại" (D6). */
+    /** Có mục gửi lỗi ⇒ gợi ý bấm "Đồng bộ" để gửi lại (D6). */
     val showRetry: Boolean
 )
 

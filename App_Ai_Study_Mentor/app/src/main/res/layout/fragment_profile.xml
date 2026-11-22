@@ -1,8 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Tab Cá nhân (prototype m-profile): thẻ tài khoản · Học tập · Ứng dụng (2 công tắc thông báo, giao diện, đồng bộ) ·
      Bảo mật & hỗ trợ · Đăng xuất. Nội dung các dòng gán trong ProfileFragment. -->
-<ScrollView android:theme="@style/ThemeOverlay.App.BrandTypography" xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Vuốt xuống ⇒ đồng bộ (ui/common/PullToRefresh.kt) -->
+<androidx.swiperefreshlayout.widget.SwipeRefreshLayout android:theme="@style/ThemeOverlay.App.BrandTypography"
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/swipeRefresh"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+<ScrollView
     android:id="@+id/scrollProfile"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -187,15 +194,6 @@
                 android:id="@+id/rowNotifyAll"
                 layout="@layout/item_profile_switch" />
 
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="?attr/mentor_line" />
-
-            <include
-                android:id="@+id/rowNotifyReminder"
-                layout="@layout/item_profile_switch" />
-
             <!-- Máy chặn thông báo (Android 13+ chưa cấp quyền) ⇒ chạm mở cài đặt -->
             <TextView
                 android:id="@+id/tvNotifyBlocked"
@@ -208,14 +206,6 @@
                 android:textAppearance="@style/TextAppearance.App.Profile.Caption"
                 android:textColor="@color/bad"
                 android:visibility="gone" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingBottom="10dp"
-                android:text="@string/pf_notify_device_only"
-                android:textAppearance="@style/TextAppearance.App.Profile.Caption"
-                android:textColor="?attr/mentor_ink_3" />
 
             <View
                 android:layout_width="match_parent"
@@ -301,3 +291,4 @@
             android:textColor="?attr/mentor_ink_3" />
     </LinearLayout>
 </ScrollView>
+</androidx.swiperefreshlayout.widget.SwipeRefreshLayout>

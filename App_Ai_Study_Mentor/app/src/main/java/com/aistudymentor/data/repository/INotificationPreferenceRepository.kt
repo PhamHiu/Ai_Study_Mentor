@@ -5,19 +5,16 @@ import kotlinx.coroutines.flow.Flow
 /**
  * Lựa chọn thông báo của TỪNG tài khoản trên máy này (màn Cá nhân, mục Ứng dụng).
  *
- * - [globalEnabled]: công tắc tổng "Thông báo".
- * - [reminderEnabled]: công tắc con "Thông báo nhắc ôn tập" — giữ nguyên giá trị khi tổng tắt.
+ * - [globalEnabled]: công tắc DUY NHẤT "Thông báo" — gồm cả nhắc ôn tập (đã gom công tắc "Thông báo nhắc ôn tập" vào đây).
  *
- * Mặc định cả hai BẬT: prototype `m-profile` vẽ công tắc nhắc ôn ở trạng thái bật; công tắc tổng là yêu cầu bổ sung,
- * bật để không làm tắt ngầm nhắc ôn. Đây là quyết định triển khai, không có trong tài liệu.
+ * Mặc định BẬT (prototype `m-profile` vẽ công tắc ở trạng thái bật).
  */
 data class NotificationPreferences(
-    val globalEnabled: Boolean = true,
-    val reminderEnabled: Boolean = true
+    val globalEnabled: Boolean = true
 ) {
-    /** Nhắc ôn chỉ thực sự được gửi khi cả 2 công tắc bật VÀ máy cho phép hiện thông báo. */
+    /** Nhắc ôn chỉ thực sự được gửi khi công tắc bật VÀ máy cho phép hiện thông báo. */
     fun isReminderEffective(osPermissionGranted: Boolean): Boolean =
-        globalEnabled && reminderEnabled && osPermissionGranted
+        globalEnabled && osPermissionGranted
 }
 
 /**
@@ -27,5 +24,4 @@ data class NotificationPreferences(
 interface INotificationPreferenceRepository {
     fun observe(userUid: String): Flow<NotificationPreferences>
     suspend fun setGlobalEnabled(userUid: String, enabled: Boolean)
-    suspend fun setReminderEnabled(userUid: String, enabled: Boolean)
 }

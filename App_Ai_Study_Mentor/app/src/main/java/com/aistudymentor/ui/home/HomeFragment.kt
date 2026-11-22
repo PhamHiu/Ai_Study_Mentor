@@ -1,6 +1,7 @@
 package com.aistudymentor.ui.home
 
 import android.os.Bundle
+import com.aistudymentor.ui.common.installPullToRefresh
 import android.view.View
 import androidx.core.view.isVisible
 import androidx.core.widget.NestedScrollView
@@ -9,6 +10,9 @@ import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.navOptions
 import androidx.recyclerview.widget.LinearLayoutManager
+import coil3.load
+import coil3.request.transformations
+import coil3.transform.CircleCropTransformation
 import com.aistudymentor.R
 import com.aistudymentor.databinding.FragmentHomeBinding
 import com.aistudymentor.ui.gamification.drawableRes
@@ -35,6 +39,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         super.onViewCreated(view, savedInstanceState)
         val views = FragmentHomeBinding.bind(view)
         _binding = views
+        installPullToRefresh(views.scrollContent)                            // vuốt xuống ⇒ đồng bộ
         val adapter = HistoryAdapter(compact = true) { item ->
             findNavController().navigate(R.id.action_home_to_chat, Bundle().apply {
                 putLong(com.aistudymentor.utils.AppConstants.NavArgs.CONVERSATION_LOCAL_ID, item.localId)
@@ -54,12 +59,8 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             binding.btnNotifications.contentDescription =
                 if (count > 0) getString(R.string.home_unread_notifications, count) else getString(R.string.home_open_notifications)
         }
-        collectWhenStarted(viewModel.avatar) { equipped ->
-            val avatar = equipped.avatar
-            views.imgAvatar.isVisible = avatar != null
-            views.tvAvatarInitials.isVisible = avatar == null
-            if (avatar != null) views.imgAvatar.setImageResource(avatar.drawableRes)
-        }
+        collectWhenStarted(viewModel.avatar) { renderAvatar() }
+        collectWhenStarted(viewModel.accountPhotoUrl) { renderAvatar() }
         collectWhenStarted(viewModel.recent) { rows ->
             adapter.submitList(rows)
             views.tvRecentEmpty.isVisible = rows.isEmpty()
@@ -191,5 +192,24 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private companion object {
         /** Độ dài tối đa tên hiển thị nhập ở Home. */
         const val MAX_NAME_LENGTH = 50
+    }
+
+    /** Avatar phần thưởng đang dùng > ảnh tài khoản Google / Facebook > chữ cái đầu của tên. */
+    private fun renderAvatar() {
+        val views = _binding ?: return
+        val reward = viewModel.avatar.value.avatar
+        val photo = viewModel.accountPhotoUrl.value.takeIf { reward == null }
+        views.imgAvatar.isVisible = reward != null
+        if (reward != null) views.imgAvatar.setImageResource(reward.drawableRes)
+        views.imgAccountPhoto.isVisible = photo != null
+        views.tvAvatarInitials.isVisible = reward == null && photo == null
+        if (photo != null) {
+            views.imgAccountPhoto.load(photo) {
+                transformations(CircleCropTransformation())
+                listener(onError = { _, _ ->                                 // tải ảnh lỗi ⇒ quay về chữ cái đầu
+                    _binding?.let { it.imgAccountPhoto.isVisible = false; it.tvAvatarInitials.isVisible = true }
+                })
+            }
+        }
     }
 }

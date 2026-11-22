@@ -20,21 +20,32 @@
 
     <string name="pf_section_app">Ứng dụng</string>
     <string name="pf_notify_all">Thông báo</string>
-    <string name="pf_notify_all_desc">Lưu lựa chọn thông báo cho tài khoản trên máy này</string>
-    <string name="pf_notify_reminder">Thông báo nhắc ôn tập</string>
-    <string name="pf_notify_reminder_off_parent">Đang tắt vì công tắc Thông báo tắt</string>
+    <string name="pf_notify_all_desc">Thông báo từ hệ thống và nhắc ôn tập</string>
     <string name="pf_notify_os_blocked">Máy đang chặn thông báo của ứng dụng. Chạm để mở cài đặt.</string>
-    <string name="pf_notify_device_only">Lựa chọn được lưu trên máy. Chức năng gửi nhắc ôn sẽ có ở phiên bản sau.</string>
     <string name="pf_dark">Giao diện tối</string>
-    <string name="pf_dark_unavailable">Chưa hỗ trợ — ứng dụng đang dùng giao diện sáng</string>
+    <string name="pf_dark_unavailable">Nền tối, dịu mắt khi học buổi tối</string>
+    <string name="feature_in_development">Chức năng này đang trong chế độ phát triển</string>
     <string name="pf_theme_avatar">Giao diện &amp; avatar</string>
     <string name="pf_sync">Đồng bộ &amp; ngoại tuyến</string>
     <string name="pf_sync_done">Không có mục chờ sao lưu</string>
     <string name="pf_sync_running">Đang đồng bộ…</string>
     <string name="pf_sync_summary">Chờ %1$d · Lỗi %2$d</string>
     <string name="pf_sync_last">Lần cuối %1$s</string>
-    <string name="pf_sync_retry_hint">Chạm để thử lại các mục lỗi</string>
-    <string name="pf_sync_retrying">Đang thử gửi lại các mục lỗi…</string>
+    <string name="pf_sync_retry_hint">Bấm Đồng bộ để gửi lại các mục lỗi</string>
+    <!-- Màn Đồng bộ: Đồng bộ = tải lên server · Khôi phục = tải lại toàn bộ từ server -->
+    <string name="sync_title">Đồng bộ dữ liệu</string>
+    <string name="sync_status_title">Trạng thái</string>
+    <string name="sync_push">Đồng bộ</string>
+    <string name="sync_push_desc">Tải các thay đổi trên máy lên máy chủ</string>
+    <string name="sync_restore">Khôi phục</string>
+    <string name="sync_restore_desc">Tải lại toàn bộ dữ liệu từ máy chủ về máy</string>
+    <string name="sync_push_started">Đang tải dữ liệu lên máy chủ…</string>
+    <string name="sync_push_queued">Chưa có mạng — sẽ tự tải lên khi có mạng</string>
+    <string name="sync_restore_started">Đang khôi phục dữ liệu từ máy chủ…</string>
+    <string name="sync_restore_queued">Chưa có mạng — sẽ tự khôi phục khi có mạng</string>
+    <string name="sync_restore_confirm_title">Khôi phục từ máy chủ?</string>
+    <string name="sync_restore_confirm_message">Dữ liệu trên máy sẽ được thay bằng bản trên máy chủ. Những gì chỉ có trên máy mà máy chủ không có sẽ bị xóa; các thay đổi đang chờ tải lên vẫn được giữ.</string>
+    <string name="sync_offline_note">Mọi thao tác được lưu trên máy trước, có mạng mới gửi lên máy chủ.</string>
     <string name="pf_sync_err_network">Mất kết nối — sẽ tự thử lại</string>
     <string name="pf_sync_err_locked">Tài khoản đang bị khóa</string>
     <string name="pf_sync_err_unauthorized">Phiên đăng nhập đã hết hạn</string>
@@ -57,10 +68,6 @@
     <string name="sec_password_updated">Đã đổi mật khẩu</string>
     <string name="sec_2fa_title">Xác thực 2 lớp (2FA)</string>
     <string name="sec_2fa_desc">Yêu cầu mã từ ứng dụng Authenticator khi đăng nhập</string>
-    <string name="sec_2fa_unavailable">Chưa khả dụng: máy chủ chưa hỗ trợ xác thực 2 lớp.</string>
-    <string name="sec_protect_title">Dữ liệu của bạn được bảo vệ thế nào</string>
-    <string name="sec_protect_db">Dữ liệu ngoại tuyến trên máy được mã hóa toàn bộ (SQLCipher)</string>
-    <string name="sec_protect_session">Phiên đăng nhập lưu mã hóa bằng Android Keystore</string>
     <string name="pf_save_changes">Lưu thay đổi</string>
     <string name="pf_load_error">Chưa tải được hồ sơ của tài khoản đang đăng nhập. Vui lòng thử lại.</string>
 </resources>

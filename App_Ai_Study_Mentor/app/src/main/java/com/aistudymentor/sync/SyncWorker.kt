@@ -19,7 +19,8 @@ class SyncWorker @AssistedInject constructor(
     private val runner: SyncRunner
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result = try {
-        when (runner.run()) {
+        val mode = inputData.getString(KEY_MODE)?.let { runCatching { SyncMode.valueOf(it) }.getOrNull() } ?: SyncMode.FULL
+        when (runner.run(mode)) {
             SyncRunResult.SUCCESS -> Result.success()
             SyncRunResult.RETRY -> Result.retry()                           // backoff 30 giây, tăng dần (SyncScheduler)
         }
@@ -27,5 +28,9 @@ class SyncWorker @AssistedInject constructor(
         throw ce
     } catch (_: Exception) {
         Result.retry()
+    }
+
+    companion object {
+        const val KEY_MODE = "mode"
     }
 }

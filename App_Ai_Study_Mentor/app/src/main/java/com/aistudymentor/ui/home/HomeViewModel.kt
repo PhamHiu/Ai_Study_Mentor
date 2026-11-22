@@ -27,8 +27,12 @@ class HomeViewModel @Inject constructor(
     getHomeUsage: com.aistudymentor.usecase.home.GetHomeUsageUseCase,
     getEquippedAvatar: com.aistudymentor.usecase.gamification.GetEquippedAvatarUseCase,
     private val saveProfile: com.aistudymentor.usecase.profile.SaveProfileUseCase,
-    observeUnreadNotifications: com.aistudymentor.usecase.notification.ObserveUnreadNotificationCountUseCase
+    observeUnreadNotifications: com.aistudymentor.usecase.notification.ObserveUnreadNotificationCountUseCase,
+    getAccountPhoto: com.aistudymentor.usecase.profile.GetAccountPhotoUseCase
 ) : ViewModel() {
+    /** Ảnh tài khoản Google / Facebook — hiện khi chưa dùng avatar phần thưởng (như màn Hồ sơ). */
+    val accountPhotoUrl = getAccountPhoto().catch { emit(null) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
     /** A4: số thông báo chưa đọc trên chuông. */
     val unreadNotifications = observeUnreadNotifications().catch { emit(0) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)

@@ -15,6 +15,10 @@ import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
+import coil3.load
+import coil3.request.error
+import coil3.request.transformations
+import coil3.transform.CircleCropTransformation
 import com.aistudymentor.BuildConfig
 import com.aistudymentor.R
 import com.aistudymentor.data.local.entity.ProfileEntity
@@ -22,6 +26,7 @@ import com.aistudymentor.data.repository.NotificationPreferences
 import com.aistudymentor.databinding.FragmentProfileBinding
 import com.aistudymentor.databinding.ItemProfileRowBinding
 import com.aistudymentor.databinding.ItemProfileSwitchBinding
+import com.aistudymentor.ui.common.bindPullToRefresh
 import com.aistudymentor.ui.gamification.drawableRes
 import com.aistudymentor.utils.AppConstants
 import com.aistudymentor.utils.collectWhenStarted
@@ -32,8 +37,8 @@ import com.aistudymentor.utils.DateUtils
 import com.aistudymentor.data.repository.sync.SyncStatus
 
 /**
- * Tab Cá nhân (prototype `m-profile`): hồ sơ học tập (F03–F05), 2 công tắc thông báo, avatar & giao diện (F35, của D),
- * đồng bộ, bảo mật (F42), phản hồi (F59), đăng xuất (F02).
+ * Tab Cá nhân (prototype `m-profile`): hồ sơ học tập (F03–F05), công tắc thông báo, avatar & giao diện (F35, của D;
+ * chưa dùng avatar phần thưởng ⇒ ảnh tài khoản Google / Facebook), đồng bộ (mở màn Đồng bộ), bảo mật (F42), phản hồi (F59), đăng xuất (F02).
  */
 @AndroidEntryPoint
 class ProfileFragment : Fragment(R.layout.fragment_profile) {
@@ -44,6 +49,9 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
 
     /** Đã mở hộp xin quyền thông báo trong lần hiển thị này. */
     private var askedOnce = false
+
+    /** Màu tô gốc của avatar trong layout (tắt khi hiện ảnh tài khoản thật). */
+    private var avatarTint: android.content.res.ColorStateList? = null
 
     /** Bỏ qua sự kiện công tắc do code gán lại trạng thái (không phải người dùng bấm). */
     private var bindingSwitches = false
@@ -57,11 +65,12 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentProfileBinding.bind(view)
+        avatarTint = binding.imgAvatar.imageTintList
+        bindPullToRefresh(binding.swipeRefresh)                             // vuốt xuống ⇒ đồng bộ
         setupStaticRows()
 
-        collectWhenStarted(viewModel.avatar) { equipped ->
-            binding.imgAvatar.setImageResource(equipped.avatar?.drawableRes ?: R.drawable.ic_user)
-        }
+        collectWhenStarted(viewModel.avatar) { renderAvatar() }
+        collectWhenStarted(viewModel.accountPhotoUrl) { renderAvatar() }
         collectWhenStarted(viewModel.profile) { renderProfile(it) }
         collectWhenStarted(viewModel.notificationPreferences) { renderNotifications(it) }
         collectWhenStarted(viewModel.syncStatus) { renderSync(it) }
@@ -93,31 +102,22 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         rowNotifyAll.setup(R.drawable.ic_profile_bell, R.string.pf_notify_all, R.color.sun_soft, R.color.sun_strong)
         rowNotifyAll.tvSubtitle.setText(R.string.pf_notify_all_desc)
         rowNotifyAll.tvSubtitle.isVisible = true
-        rowNotifyReminder.setup(R.drawable.ic_profile_bell, R.string.pf_notify_reminder, R.color.sun_soft, R.color.sun_strong)
         rowNotifyAll.switchView.setOnCheckedChangeListener { _, checked ->
             if (!bindingSwitches) viewModel.setGlobalNotifications(checked, hasNotificationPermission())
         }
-        rowNotifyReminder.switchView.setOnCheckedChangeListener { _, checked ->
-            if (!bindingSwitches) viewModel.setReminderNotifications(checked, hasNotificationPermission())
-        }
         tvNotifyBlocked.setOnClickListener { openAppNotificationSettings() }
 
-        // Ứng dụng đang cố định giao diện sáng (AiStudyMentorApp) ⇒ công tắc khóa, nói rõ lý do.
+        // Ứng dụng đang cố định giao diện sáng (AiStudyMentorApp) ⇒ bật được nhưng tự tắt lại + báo đang phát triển.
         rowDark.setup(R.drawable.ic_profile_moon, R.string.pf_dark, R.color.history_info_soft, R.color.history_info)
         rowDark.tvSubtitle.setText(R.string.pf_dark_unavailable)
         rowDark.tvSubtitle.isVisible = true
-        rowDark.switchView.isChecked = false
-        rowDark.switchView.isEnabled = false
+        setupInDevelopmentSwitch(rowDark.switchView)
 
         rowThemeAvatar.setup(R.drawable.ic_profile_palette, R.string.pf_theme_avatar, R.color.coral_soft, R.color.coral_strong) {
             findNavController().navigate(R.id.rewardFragment)
         }
-        rowSync.setup(R.drawable.ic_profile_sync, R.string.pf_sync)
-        rowSync.ivChevron.isVisible = false
-        rowSync.root.isClickable = false
-        rowSync.root.setOnClickListener {                                    // chỉ bấm được khi có mục lỗi (renderSync)
-            viewModel.retrySync()
-            showToast(getString(R.string.pf_sync_retrying))
+        rowSync.setup(R.drawable.ic_profile_sync, R.string.pf_sync) {
+            findNavController().navigate(R.id.action_profile_to_sync)
         }
         btnBack.setOnClickListener { findNavController().navigateUp() }
 
@@ -166,12 +166,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         bindingSwitches = true
         b.rowNotifyAll.switchView.isEnabled = prefs != null
         b.rowNotifyAll.switchView.isChecked = prefs?.globalEnabled == true
-        // Tắt tổng ⇒ khóa công tắc con nhưng GIỮ giá trị đã chọn.
-        b.rowNotifyReminder.switchView.isEnabled = prefs?.globalEnabled == true
-        b.rowNotifyReminder.switchView.isChecked = prefs?.reminderEnabled == true
         bindingSwitches = false
-        b.rowNotifyReminder.tvSubtitle.isVisible = prefs != null && !prefs.globalEnabled
-        b.rowNotifyReminder.tvSubtitle.setText(R.string.pf_notify_reminder_off_parent)
         b.tvNotifyBlocked.isVisible = prefs?.globalEnabled == true && !permitted
     }
 
@@ -188,8 +183,32 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         ).joinToString(" · ")
         b.rowSync.tvSubtitle.text = detail
         b.rowSync.tvSubtitle.isVisible = detail.isNotEmpty()
-        b.rowSync.root.isClickable = t.showRetry
-        b.rowSync.ivChevron.isVisible = t.showRetry
+    }
+
+    /** Avatar phần thưởng đang dùng > ảnh tài khoản Google / Facebook > icon mặc định. */
+    private fun renderAvatar() {
+        val img = _binding?.imgAvatar ?: return
+        val reward = viewModel.avatar.value.avatar?.drawableRes
+        val photo = viewModel.accountPhotoUrl.value
+        if (reward == null && photo != null) {
+            img.setPadding(0, 0, 0, 0)
+            img.imageTintList = null                                         // ảnh thật: không tô màu như icon
+            img.load(photo) {
+                transformations(CircleCropTransformation())
+                error(R.drawable.ic_user)
+                listener(onError = { _, _ -> showDefaultAvatarStyle(img) })
+            }
+        } else {
+            showDefaultAvatarStyle(img)
+            img.load(reward ?: R.drawable.ic_user)
+        }
+    }
+
+    /** Icon / avatar phần thưởng: giữ padding + màu tô như layout gốc. */
+    private fun showDefaultAvatarStyle(img: android.widget.ImageView) {
+        val pad = (14 * resources.displayMetrics.density).toInt()
+        img.setPadding(pad, pad, pad, pad)
+        img.imageTintList = avatarTint
     }
 
     private fun educationLabel(code: String?): String? = when (code) {
