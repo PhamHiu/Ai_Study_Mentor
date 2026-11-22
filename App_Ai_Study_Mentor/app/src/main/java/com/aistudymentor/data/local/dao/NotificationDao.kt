@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Update
 import com.aistudymentor.data.local.entity.NotificationEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -17,6 +18,14 @@ interface NotificationDao {
 
     @Query("SELECT * FROM notifications WHERE uid = :uid")
     suspend fun findByUid(uid: String): NotificationEntity?
+
+    /** Pull: ghi bản server (`ISyncHandler`). */
+    @Update
+    suspend fun update(notification: NotificationEntity)
+
+    /** Pull nhận dấu xóa (Admin xóa — D5). */
+    @Query("DELETE FROM notifications WHERE uid = :uid")
+    suspend fun deleteByUid(uid: String)
 
     /** Hộp thư: mới gửi trước. */
     @Query("SELECT * FROM notifications ORDER BY sent_at DESC")

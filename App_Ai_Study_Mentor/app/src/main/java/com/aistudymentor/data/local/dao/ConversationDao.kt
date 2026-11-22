@@ -93,6 +93,14 @@ interface ConversationDao {
     @Query("DELETE FROM conversations WHERE local_id = :localId")
     suspend fun deleteConversation(localId: Long)
 
+    /** Pull nhận dấu xóa hội thoại (D5): `uid` các tin nhắn con để bỏ dòng Outbox của chúng. */
+    @Query("SELECT uid FROM messages WHERE conversation_local_id = :conversationLocalId")
+    suspend fun getMessageUids(conversationLocalId: Long): List<String>
+
+    /** Pull nhận dấu xóa tin nhắn (D5). */
+    @Query("DELETE FROM messages WHERE uid = :uid")
+    suspend fun deleteMessageByUid(uid: String)
+
     /** Kiểm tra hội thoại có tin nhắn đã đánh dấu (Bookmark) hay không. */
     @Query("SELECT EXISTS(SELECT 1 FROM messages WHERE conversation_local_id = :conversationLocalId AND bookmark = 1)")
     suspend fun hasBookmarkedMessage(conversationLocalId: Long): Boolean

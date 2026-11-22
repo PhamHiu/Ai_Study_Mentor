@@ -282,6 +282,7 @@ AIStudyMentorApp/
 │       │   │   │       └── sync/                    # chỉ SyncRepositoryImpl dùng — 1 handler / 1 loại
 │       │   │   │           │                          dữ liệu đồng bộ (Mục 8.4)
 │       │   │   │           ├── ISyncHandler.kt      # entity · loadChange(uid) · applyPulled(item)
+│       │   │   │           ├── SyncApplyRule.kt     # luật áp dụng pull (11 Mục 3.1, D5, D9) + decodeNormalized
 │       │   │   │           └── ProfileSyncHandler · ConversationSyncHandler · MessageSyncHandler
 │       │   │   │               GameSyncHandler · AttemptSyncHandler · XpSyncHandler · AiUsageSyncHandler
 │       │   │   │               UserRewardSyncHandler · NotificationSyncHandler · FeedbackSyncHandler

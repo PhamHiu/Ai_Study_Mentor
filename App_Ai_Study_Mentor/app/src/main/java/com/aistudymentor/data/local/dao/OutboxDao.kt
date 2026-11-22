@@ -92,5 +92,73 @@ abstract class OutboxDao {
     open suspend fun nextVersion(entity: String, uid: String, current: Int): Int =
         OutboxVersion.next(find(entity, uid), current)
 
-    // Giai đoạn Đồng bộ (SyncRepositoryImpl) thêm: markSyncing, markPending, markRetry, markFailed, getPendingBatch…
+    // ── Vòng đời dòng Outbox — chỉ SyncRepositoryImpl dùng (11 Mục 2.3, 3.4, 3.9) ──────────────────────────
+
+    /** Lô PENDING để push: cha trước con theo [AppConstants.SyncEntity.ORDER], cùng loại theo `created_at`. */
+    @Query("SELECT * FROM outbox WHERE status = '${AppConstants.SyncState.PENDING}' ORDER BY $ORDER_BY_ENTITY, created_at, local_id LIMIT :limit")
+    abstract suspend fun getPendingBatch(limit: Int = AppConstants.Sync.PUSH_BATCH): List<OutboxEntity>
+
+    /** Bắt đầu gửi các dòng này. */
+    @Query("UPDATE outbox SET status = '${AppConstants.SyncState.SYNCING}', updated_at = :now WHERE local_id IN (:ids)")
+    abstract suspend fun markSyncing(ids: List<Long>, now: Long = System.currentTimeMillis())
+
+    /** Mất mạng / HTTP 429 ⇒ về PENDING, ghi lỗi, KHÔNG tăng `retry_count`. */
+    @Query("UPDATE outbox SET status = '${AppConstants.SyncState.PENDING}', last_error = :lastError, updated_at = :now WHERE local_id = :id")
+    abstract suspend fun markPending(id: Long, lastError: String, now: Long = System.currentTimeMillis())
+
+    /**
+     * 5xx / server trả RETRY ⇒ `retry_count + 1`; VƯỢT `MAX_RETRY` (lần lỗi thứ 6) ⇒ FAILED, còn lại PENDING.
+     * (SQLite: mọi biểu thức trong SET dùng giá trị CŨ của `retry_count`.)
+     */
+    @Query(
+        "UPDATE outbox SET retry_count = retry_count + 1, last_error = :error, updated_at = :now, " +
+            "status = CASE WHEN retry_count + 1 > ${AppConstants.Sync.MAX_RETRY} THEN '${AppConstants.SyncState.FAILED}' ELSE '${AppConstants.SyncState.PENDING}' END WHERE local_id = :id"
+    )
+    abstract suspend fun markRetry(id: Long, error: String, now: Long = System.currentTimeMillis())
+
+    /** Server trả REJECTED (dữ liệu sai) ⇒ FAILED; chỉ gửi lại khi người dùng bấm "Thử lại". */
+    @Query("UPDATE outbox SET status = '${AppConstants.SyncState.FAILED}', last_error = :error, updated_at = :now WHERE local_id = :id")
+    abstract suspend fun markFailed(id: Long, error: String, now: Long = System.currentTimeMillis())
+
+    /** Lượt trước chết giữa chừng ⇒ mọi dòng SYNCING về PENDING (bước 0 của SyncWorker). */
+    @Query("UPDATE outbox SET status = '${AppConstants.SyncState.PENDING}', updated_at = :now WHERE status = '${AppConstants.SyncState.SYNCING}'")
+    abstract suspend fun resetSyncing(now: Long = System.currentTimeMillis())
+
+    /**
+     * D6: FAILED do lỗi TẠM (`SERVER_ERROR`, `PARENT_MISSING`, `NETWORK`) và `updated_at` < [before] (now − 24 giờ)
+     * ⇒ PENDING, `retry_count = 0`. GIỮ `last_error` ⇒ D2 vẫn +1 khi sửa tiếp (bản cũ có thể đã tới server).
+     */
+    @Query(
+        "UPDATE outbox SET status = '${AppConstants.SyncState.PENDING}', retry_count = 0, updated_at = :now WHERE status = '${AppConstants.SyncState.FAILED}' " +
+            "AND last_error IN ('${AppConstants.ErrorCode.SERVER_ERROR}', '${AppConstants.ErrorCode.PARENT_MISSING}', '${AppConstants.ErrorCode.NETWORK}') AND updated_at < :before"
+    )
+    abstract suspend fun resetStaleFailed(before: Long, now: Long = System.currentTimeMillis())
+
+    /** Pull nhận bản ghi đã xóa (D5 — xóa thắng sửa) / bản ghi đổi `uid` (GHI NHỚ #12) ⇒ bỏ dòng chờ của nó. */
+    @Query("DELETE FROM outbox WHERE entity = :entity AND entity_uid = :uid")
+    abstract suspend fun delete(entity: String, uid: String)
+
+    /** D8: số bản ghi gửi lỗi. */
+    @Query("SELECT COUNT(*) FROM outbox WHERE status = '${AppConstants.SyncState.FAILED}'")
+    abstract suspend fun countFailed(): Int
+
+    /** D8: đếm theo trạng thái cho Home / Cài đặt. */
+    @Query(
+        "SELECT COALESCE(SUM(status = '${AppConstants.SyncState.PENDING}'), 0) AS pending, COALESCE(SUM(status = '${AppConstants.SyncState.SYNCING}'), 0) AS syncing, " +
+            "COALESCE(SUM(status = '${AppConstants.SyncState.FAILED}'), 0) AS failed FROM outbox"
+    )
+    abstract fun observeCounts(): Flow<OutboxCounts>
+
+    companion object {
+        /** `CASE` sắp theo vị trí trong [AppConstants.SyncEntity.ORDER] — `SyncOrderSqlTest` chặn lệch. */
+        const val ORDER_BY_ENTITY = "CASE entity" +
+            " WHEN '${AppConstants.SyncEntity.PROFILE}' THEN 0 WHEN '${AppConstants.SyncEntity.CONVERSATION}' THEN 1" +
+            " WHEN '${AppConstants.SyncEntity.MESSAGE}' THEN 2 WHEN '${AppConstants.SyncEntity.GAME}' THEN 3" +
+            " WHEN '${AppConstants.SyncEntity.ATTEMPT}' THEN 4 WHEN '${AppConstants.SyncEntity.XP}' THEN 5" +
+            " WHEN '${AppConstants.SyncEntity.AI_USAGE}' THEN 6 WHEN '${AppConstants.SyncEntity.USER_REWARD}' THEN 7" +
+            " WHEN '${AppConstants.SyncEntity.NOTIFICATION}' THEN 8 WHEN '${AppConstants.SyncEntity.FEEDBACK}' THEN 9 ELSE 99 END"
+    }
 }
+
+/** D8 — số dòng Outbox theo trạng thái. */
+data class OutboxCounts(val pending: Int, val syncing: Int, val failed: Int)
