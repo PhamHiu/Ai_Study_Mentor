@@ -1,0 +1,29 @@
+@model NotificationFormViewModel
+@* Form dùng chung cho Create / Edit. ViewData["SubmitText"]: chữ trên nút lưu. *@
+<div class="new-noti-grid"><div class="panel">
+ <div asp-validation-summary="All" class="ui-flash bad"></div>
+ <div class="af"><label asp-for="Type">Loại thông báo</label><select class="sel" asp-for="Type" asp-items="NotificationLabels.TypeOptions" style="max-width:320px"></select></div>
+ <div class="af"><label asp-for="Title">Tiêu đề thông báo</label><input asp-for="Title" class="ain" maxlength="150" placeholder="Nhập tiêu đề" data-preview="pv-t"><span class="hint">Tối đa 150 ký tự</span></div>
+ <div class="af"><label asp-for="Body">Nội dung thông báo</label><textarea asp-for="Body" class="ain" style="min-height:120px" maxlength="1000" data-preview="pv-b"></textarea><span class="hint">Không nhập thông tin cá nhân hoặc dữ liệu nhạy cảm.</span></div>
+ <div class="data-note"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 3.13a4 4 0 0 1 0 7.75M21 21v-2a4 4 0 0 0-3-3.85"/></svg> Gửi tới tất cả học sinh đang hoạt động: @Model.RecipientCount.ToString("N0") người</div>
+ <div class="af"><label>Thời điểm gửi</label>
+  <div class="chips">
+   <label class="chip"><input type="radio" name="SendNow" value="true" checked="@Model.SendNow" data-send-now /> Gửi ngay</label>
+   <label class="chip"><input type="radio" name="SendNow" value="false" checked="@(!Model.SendNow)" data-send-now /> Lên lịch</label>
+  </div>
+  <input class="ain" asp-for="ScheduledAt" type="datetime-local" style="max-width:320px" aria-label="Thời điểm gửi" data-scheduled>
+  <span class="hint">Giờ Việt Nam. Thông báo hẹn giờ được gửi trong vòng 1 phút sau giờ hẹn.</span>
+ </div>
+ <div class="row" style="justify-content:flex-end;flex-wrap:wrap"><a class="abtn ghost" asp-action="Index">Hủy</a><button type="submit" class="abtn"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg> @ViewData["SubmitText"]</button></div>
+</div><div class="col" style="gap:16px"><div class="panel"><div class="ph"><h3>Xem trước trên Android</h3></div>
+ <div class="notice-preview"><span class="mini-note">THÔNG BÁO ĐẨY</span><div class="pushcard"><div class="ico"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div><div><div class="mini-note">AI Study Mentor · Bây giờ</div><b class="sm" id="pv-t">@Model.Title</b><p class="sm muted" id="pv-b">@Model.Body</p></div></div></div></div>
+ <div class="panel"><h3>Lưu ý trước khi gửi</h3><p class="mini-note">Mỗi học sinh nhận 1 bản trong hộp thư. Thông báo đã gửi không thể sửa hoặc xóa.</p><p class="mini-note">Máy chưa có FCM token (chưa mở app) vẫn nhận vào hộp thư ở lần đồng bộ sau, chỉ không hiện thông báo đẩy.</p></div></div></div>
+<script>
+  // Xem trước tiêu đề / nội dung và ẩn ô giờ hẹn khi chọn "Gửi ngay"
+  document.querySelectorAll("[data-preview]").forEach(el => el.addEventListener("input", () =>
+      document.getElementById(el.dataset.preview).textContent = el.value));
+  const scheduled = document.querySelector("[data-scheduled]");
+  const sync = () => scheduled.hidden = document.querySelector("[data-send-now]:checked")?.value === "true";
+  document.querySelectorAll("[data-send-now]").forEach(r => r.addEventListener("change", sync));
+  sync();
+</script>

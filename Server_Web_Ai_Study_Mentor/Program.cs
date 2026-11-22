@@ -1,3 +1,5 @@
+using Hangfire;
+using Hangfire.PostgreSql;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -11,6 +13,7 @@ using Server_Web_Ai_Study_Mentor.Helpers;
 using Server_Web_Ai_Study_Mentor.Integrations;
 using Server_Web_Ai_Study_Mentor.Interfaces.Integrations;
 using Server_Web_Ai_Study_Mentor.Interfaces.Repositories;
+using Server_Web_Ai_Study_Mentor.Jobs;
 using Server_Web_Ai_Study_Mentor.Interfaces.Services;
 using Server_Web_Ai_Study_Mentor.MentorDB;
 using Server_Web_Ai_Study_Mentor.Repositories;
@@ -117,8 +120,24 @@ namespace Server_Web_Ai_Study_Mentor
             builder.Services.AddScoped<ISyncHandler, NotificationSyncHandler>();
             builder.Services.AddScoped<ISyncHandler, FeedbackSyncHandler>();
 
-            // ===== Admin đăng nhập (05 giai đoạn 3) =====
+            // ===== Admin đăng nhập + Thông báo (05 giai đoạn 3, 8) =====
             builder.Services.AddHttpClient<IAuthProvider, SupabaseAuthClient>();
+            builder.Services.AddSingleton<IPushSender, FcmPushSender>(); // khởi tạo Firebase 1 lần
+            builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
+            builder.Services.AddScoped<INotificationService, NotificationService>();
+
+            // ===== Hangfire: lưu job trong PostgreSQL (schema "hangfire"). Chưa có chuỗi kết nối ⇒ không bật =====
+            var dbConnection = builder.Configuration.GetConnectionString("SupabaseDb");
+            var hangfireEnabled = !string.IsNullOrWhiteSpace(dbConnection);
+            if (hangfireEnabled)
+            {
+                builder.Services.AddHangfire(c => c
+                    .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+                    .UseSimpleAssemblyNameTypeSerializer()
+                    .UseRecommendedSerializerSettings()
+                    .UsePostgreSqlStorage(o => o.UseNpgsqlConnection(dbConnection)));
+                builder.Services.AddHangfireServer();
+            }
 
             var app = builder.Build();
 
@@ -147,6 +166,15 @@ namespace Server_Web_Ai_Study_Mentor
                 name: "default",
                 pattern: "{controller=Login}/{action=Index}/{id?}")
                 .WithStaticAssets();
+
+            if (hangfireEnabled)
+            {
+                // Bảng điều khiển /hangfire chỉ cho Admin (SDD — Tác vụ định kỳ)
+                app.MapHangfireDashboard("/hangfire", new DashboardOptions { Authorization = [], DashboardTitle = "AI Study Mentor · Jobs" })
+                   .RequireAuthorization(AppConstants.Policies.Admin);
+                app.Services.GetRequiredService<IRecurringJobManager>()
+                   .AddOrUpdate<NotificationJob>(NotificationJob.Id, j => j.RunAsync(CancellationToken.None), Cron.Minutely());
+            }
 
             app.Run();
         }
