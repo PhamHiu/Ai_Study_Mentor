@@ -54,8 +54,10 @@ public class M1_ConstantsTests
         Assert.Equal(C.Sync.PullLimit, int.Parse(kt.Consts["PULL_LIMIT"]));
         Assert.Equal(100, C.Sync.PushBatch);
         Assert.Equal(200, C.Sync.PullLimit);
-        // App chưa có các hằng số dưới ⇒ chỉ kiểm server (A3 bổ sung bên app nếu cần)
+        // TOMBSTONE_DAYS phải GIỐNG nhau 2 bên (11 Mục 3.7): app dùng để quyết định tải lại toàn bộ + đối chiếu
+        Assert.Equal(C.Sync.TombstoneDays, int.Parse(kt.Consts["TOMBSTONE_DAYS"]));
         Assert.Equal(30, C.Sync.TombstoneDays);
+        // App không cần các hằng số dưới ⇒ chỉ kiểm server
         Assert.Equal(30, C.Sync.SyncLogDays);
         Assert.Equal(2, C.Sync.AiUsagePullDays);
         Assert.Equal(5, C.Sync.ClockSkewMinutes);
