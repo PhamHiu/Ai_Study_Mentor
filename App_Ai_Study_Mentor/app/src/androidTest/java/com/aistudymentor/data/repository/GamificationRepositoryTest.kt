@@ -133,9 +133,9 @@ class GamificationRepositoryTest {
         assertEquals(first.data, second.data)
         val reward = db.gamificationDao().findUserReward(1)!!
         assertEquals("claimed", reward.status)
-        assertEquals(2, reward.rowVersion)
+        assertEquals(1, reward.rowVersion)   // D2 (11 Mục 3.2): mở khóa (v1) chưa gửi ⇒ nhận vẫn giữ 1
         assertEquals(clock.millis(), reward.claimedAt)
-        assertEquals(2, db.outboxDao().find("user_reward", reward.uid)!!.queuedVersion)
+        assertEquals(1, db.outboxDao().find("user_reward", reward.uid)!!.queuedVersion)
         assertEquals(2, scheduled) // grant + first claim
         assertEquals(AppConstants.ErrorCode.FORBIDDEN, (repo.claimReward(3) as AppResult.Error).code)
         assertEquals(AppConstants.ErrorCode.NO_DATA, (repo.claimReward(999) as AppResult.Error).code)
@@ -362,8 +362,8 @@ class GamificationRepositoryTest {
             assertEquals(first.data, (claim(1) as AppResult.Success).data)
             assertEquals(before, db.profileDao().get()) // Nhận không cộng XP hoặc đổi avatar.
             val row = db.gamificationDao().findUserReward(1)!!
-            assertEquals(2, row.rowVersion)
-            assertEquals(2, db.outboxDao().find("user_reward", row.uid)!!.queuedVersion)
+            assertEquals(1, row.rowVersion)   // D2 (11 Mục 3.2): mở khóa (v1) chưa gửi ⇒ nhận vẫn giữ 1
+            assertEquals(1, db.outboxDao().find("user_reward", row.uid)!!.queuedVersion)
             assertEquals(3, db.outboxDao().countPending()) // XP + profile + 1 user_reward, kể cả nhận lại.
         } finally { job.cancelAndJoin() }
     }

@@ -179,7 +179,7 @@ class GameRepositoryImpl internal constructor(
                     isXpRewarded = isXpRewarded && !attemptDao.hasRewardedAttempt(attempt.quizLocalId, attemptLocalId),
                     xpEarned = xpEarned,
                     completedAt = completedAt,
-                    rowVersion = Math.addExact(attempt.rowVersion, 1)
+                    rowVersion = outboxDao.nextVersion(AppConstants.SyncEntity.ATTEMPT, attempt.uid, attempt.rowVersion)   // D2
                 )
                 attemptDao.updateAttempt(done)
                 outboxDao.enqueue(AppConstants.SyncEntity.ATTEMPT, done.uid, done.rowVersion, now = completedAt)
@@ -218,7 +218,7 @@ class GameRepositoryImpl internal constructor(
                 }
                 val attempt = attemptDao.getAttempt(attemptLocalId)
                 if (attempt != null && attempt.status == AttemptStatus.DONE) {
-                    val edited = attempt.copy(rowVersion = attempt.rowVersion + 1)
+                    val edited = attempt.copy(rowVersion = outboxDao.nextVersion(AppConstants.SyncEntity.ATTEMPT, attempt.uid, attempt.rowVersion))   // D2 + D4
                     attemptDao.updateAttempt(edited)
                     outboxDao.enqueue(AppConstants.SyncEntity.ATTEMPT, edited.uid, edited.rowVersion)
                     queued = true

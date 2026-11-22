@@ -37,11 +37,11 @@ interface ProfileDao {
     @Query("""
         UPDATE users SET display_name = :name, education_level = :education,
             subjects = :subjectsJson, explanation_style = :style,
-            updated_at = :now, row_version = row_version + 1
+            updated_at = :now, row_version = :version
         WHERE user_uid = :uid
     """)
     suspend fun updateLearningProfile(uid: String, name: String?, education: String,
-                                     subjectsJson: String, style: String?, now: Long)
+                                     subjectsJson: String, style: String?, now: Long, version: Int)
 
     @Query("UPDATE users SET display_name = :name WHERE user_uid = :uid AND (display_name IS NULL OR TRIM(display_name) = '')")
     suspend fun fillMissingName(uid: String, name: String)
@@ -52,8 +52,8 @@ interface ProfileDao {
 
     // ── D: XP · level · streak ──
     /** Chỉ sửa số liệu D, giữ nguyên các field hồ sơ của A. Gọi trong transaction + Outbox profile. */
-    @Query("UPDATE users SET total_xp = :total, level = :level, current_streak = :currentStreak, longest_streak = :longestStreak, updated_at = :now, row_version = row_version + 1 WHERE user_uid = :userUid")
-    suspend fun updateXp(userUid: String, total: Long, level: Int, currentStreak: Int, longestStreak: Int, now: Long)
+    @Query("UPDATE users SET total_xp = :total, level = :level, current_streak = :currentStreak, longest_streak = :longestStreak, updated_at = :now, row_version = :version WHERE user_uid = :userUid")
+    suspend fun updateXp(userUid: String, total: Long, level: Int, currentStreak: Int, longestStreak: Int, now: Long, version: Int)
 
     /** D/F35: chỉ sửa avatar; caller kiểm quyền, tăng version và xếp Outbox trong transaction. */
     @Query("UPDATE users SET url_avt = :uri, updated_at = :now, row_version = :version WHERE user_uid = :userUid")
