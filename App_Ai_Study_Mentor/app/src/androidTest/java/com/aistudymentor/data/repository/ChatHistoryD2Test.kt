@@ -173,6 +173,36 @@ class ChatHistoryD2Test {
         assertFalse("20 lần bật / tắt ⇒ phải về trạng thái ban đầu", db.conversationDao().getMessage(m.localId)!!.bookmark)
     }
 
+    @Test fun danhDauTrung_KhongGhiDeTenVaVersion() = runBlocking {
+        val c = syncedConversation()
+        val other = syncedConversation()
+        chat.renameConversation(c.localId, "Tên mới")                                   // ⇒ v2 PENDING
+
+        chat.setDuplicateOf(c.localId, other.localId)                                   // trường chỉ-app, không Outbox
+
+        val saved = db.conversationDao().getConversation(c.localId)!!
+        assertEquals(("Tên mới" to 2), saved.title to saved.rowVersion)
+        assertEquals(other.localId, saved.duplicateOfLocalId)
+        assertEquals(2, queued(SyncEntity.CONVERSATION, c.uid))
+    }
+
+    @Test fun doiTenVaDanhDauTrungDongThoi_VersionKhongLui() = runBlocking {
+        val c = syncedConversation()
+        val other = syncedConversation()
+
+        (1..20).flatMap { i ->
+            listOf(
+                async(Dispatchers.IO) { chat.renameConversation(c.localId, "Tên $i") },
+                async(Dispatchers.IO) { chat.setDuplicateOf(c.localId, other.localId) }
+            )
+        }.awaitAll()
+
+        val saved = db.conversationDao().getConversation(c.localId)!!
+        // Ghi cả dòng từ bản đọc ngoài transaction ⇒ có thể đè version / tên bằng bản cũ
+        assertEquals(queued(SyncEntity.CONVERSATION, c.uid), saved.rowVersion)
+        assertTrue(saved.title!!.startsWith("Tên "))
+    }
+
     @Test fun ghimDongThoi20Lan_KhongMatCapNhat() = runBlocking {
         val c = syncedConversation()
 

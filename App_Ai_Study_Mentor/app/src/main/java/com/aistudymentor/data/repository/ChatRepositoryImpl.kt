@@ -462,8 +462,12 @@ class ChatRepositoryImpl internal constructor(
     }
 
     override suspend fun setDuplicateOf(conversationLocalId: Long, duplicateOfLocalId: Long?) {
-        val conv = conversationDao.getConversation(conversationLocalId) ?: return
-        conversationDao.updateConversation(conv.copy(duplicateOfLocalId = duplicateOfLocalId))
+        // `duplicate_of_local_id` chỉ có ở app (không đồng bộ ⇒ không Outbox, không đổi version). Đọc + ghi cả dòng
+        // trong CÙNG transaction ⇒ không đè tên / row_version vừa được lệnh sửa khác ghi (P9).
+        db.withTransaction {
+            val conv = conversationDao.getConversation(conversationLocalId) ?: return@withTransaction
+            conversationDao.updateConversation(conv.copy(duplicateOfLocalId = duplicateOfLocalId))
+        }
     }
 
     /**
