@@ -1,1 +1,13 @@
-<div class="ui-preview-note" role="note">Bản xem trước UI · Tất cả số liệu là dữ liệu mẫu. Các thao tác đăng nhập, lưu, gửi, khóa tài khoản và xuất báo cáo chưa được triển khai.</div>
+@* Thông báo 1 lần (TempData) + ghi chú "bản xem trước" cho các trang chưa nối dữ liệu (ViewData["RealPage"] != true) *@
+@if (TempData["Success"] is string ok)
+{
+    <div class="ui-flash ok" role="status">@ok</div>
+}
+@if (TempData["Error"] is string err)
+{
+    <div class="ui-flash bad" role="alert">@err</div>
+}
+@if (ViewData["RealPage"] is not true)
+{
+    <div class="ui-preview-note" role="note">Bản xem trước UI · Tất cả số liệu là dữ liệu mẫu. Các thao tác đăng nhập, lưu, gửi, khóa tài khoản và xuất báo cáo chưa được triển khai.</div>
+}

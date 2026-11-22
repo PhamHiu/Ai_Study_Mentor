@@ -8,6 +8,8 @@ using Microsoft.IdentityModel.Protocols;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Server_Web_Ai_Study_Mentor.DTOs.Common;
 using Server_Web_Ai_Study_Mentor.Helpers;
+using Server_Web_Ai_Study_Mentor.Integrations;
+using Server_Web_Ai_Study_Mentor.Interfaces.Integrations;
 using Server_Web_Ai_Study_Mentor.Interfaces.Repositories;
 using Server_Web_Ai_Study_Mentor.Interfaces.Services;
 using Server_Web_Ai_Study_Mentor.MentorDB;
@@ -42,11 +44,20 @@ namespace Server_Web_Ai_Study_Mentor
             builder.Services.AddResponseCompression(o => o.EnableForHttps = true);
 
             // ===== Xác thực (05 Mục 8) =====
-            // App: JWT Supabase, kiểm chữ ký bằng JWKS. Admin: Cookie (trang Login làm ở đợt sau).
+            // App: JWT Supabase, kiểm chữ ký bằng JWKS. Admin: Cookie do LoginController cấp.
             var supabaseAuthUrl = $"{builder.Configuration["Supabase:Url"]?.TrimEnd('/')}/auth/v1";
             builder.Services
                 .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
-                .AddCookie(o => o.LoginPath = "/Login")
+                .AddCookie(o =>
+                {
+                    o.LoginPath = "/Login";
+                    o.LogoutPath = "/Login/Logout";
+                    o.AccessDeniedPath = "/Login";
+                    o.ExpireTimeSpan = TimeSpan.FromHours(8);
+                    o.SlidingExpiration = true;
+                    o.Cookie.HttpOnly = true;
+                    o.Cookie.SameSite = SameSiteMode.Lax;
+                })
                 .AddJwtBearer(o =>
                 {
                     o.MapInboundClaims = false; // giữ nguyên "sub"
@@ -65,6 +76,12 @@ namespace Server_Web_Ai_Study_Mentor
                     .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme)
                     .RequireAuthenticatedUser()
                     .RequireClaim(AppConstants.Claims.UserId)
+                    .RequireClaim(AppConstants.Claims.Status, AppConstants.UserStatus.Active))
+                // Web Admin: Cookie do LoginController cấp, role admin (05 Mục 8)
+                .AddPolicy(AppConstants.Policies.Admin, p => p
+                    .AddAuthenticationSchemes(CookieAuthenticationDefaults.AuthenticationScheme)
+                    .RequireAuthenticatedUser()
+                    .RequireRole(AppConstants.Roles.Admin)
                     .RequireClaim(AppConstants.Claims.Status, AppConstants.UserStatus.Active));
             builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, ApiAuthorizationResultHandler>();
 
@@ -100,7 +117,8 @@ namespace Server_Web_Ai_Study_Mentor
             builder.Services.AddScoped<ISyncHandler, NotificationSyncHandler>();
             builder.Services.AddScoped<ISyncHandler, FeedbackSyncHandler>();
 
-            // ===== TODO: Policy Admin + Login, Hangfire, FCM =====
+            // ===== Admin đăng nhập (05 giai đoạn 3) =====
+            builder.Services.AddHttpClient<IAuthProvider, SupabaseAuthClient>();
 
             var app = builder.Build();
 
@@ -124,9 +142,10 @@ namespace Server_Web_Ai_Study_Mentor
             app.UseAuthorization();
 
             app.MapStaticAssets();
+            // Route mặc định vào trang đăng nhập Admin (05 Mục 6)
             app.MapControllerRoute(
                 name: "default",
-                pattern: "{controller=Home}/{action=Index}/{id?}")
+                pattern: "{controller=Login}/{action=Index}/{id?}")
                 .WithStaticAssets();
 
             app.Run();
