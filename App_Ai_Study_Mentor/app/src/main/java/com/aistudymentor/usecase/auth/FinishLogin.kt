@@ -11,7 +11,7 @@ import com.aistudymentor.utils.AppResult
  *
  * Gửi FCM token đang chờ. Server báo 403 `ACCOUNT_LOCKED` ⇒ đăng xuất + báo "Tài khoản đã bị khóa", giữ Room.
  * Lỗi khác (mất mạng, server chưa chạy) ⇒ bỏ qua: app-first, không chặn đăng nhập.
- * Giai đoạn Đồng bộ: thay bằng `loadAfterLogin()` (`GET /config` + pull `profile`).
+ * Tải cấu hình + hồ sơ server (`loadAfterLogin`) làm ở `GetStartDestinationUseCase` — chung cho mọi kiểu đăng nhập kể cả Facebook (deep link).
  */
 internal suspend fun <T> finishLogin(
     result: AppResult<T>,

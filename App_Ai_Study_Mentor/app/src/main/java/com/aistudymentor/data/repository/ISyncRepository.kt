@@ -37,6 +37,13 @@ interface ISyncRepository {
     suspend fun refreshConfig(): AppResult<Map<String, Long>>
 
     /**
+     * Sau đăng nhập, khi hồ sơ trên máy chưa đủ (máy mới / cài lại): `GET /config` bản đủ + pull CHỈ `profile` (11 Mục 3.3)
+     * ⇒ quyết định màn đúng (Home thay vì nhập hồ sơ). Các loại khác khôi phục ở nền qua [requestSync].
+     * Lỗi mạng ⇒ `NETWORK` (người gọi vẫn cho vào app) · bị khóa ⇒ `ACCOUNT_LOCKED`.
+     */
+    suspend fun loadAfterLogin(): AppResult<Unit>
+
+    /**
      * 1 lượt đồng bộ (11 Mục 2.5, trừ bước 3 hỏi AI — `SyncWorker` làm): dọn ⇒ `refreshConfig` ⇒ FCM ⇒ push ⇒ pull (tải lại toàn bộ
      * khi quá `TOMBSTONE_DAYS`) ⇒ pull xong lưu `last_sync_at`; lượt có lỗi lưu `last_sync_error` (D8), lượt xong hết thì xóa.
      */

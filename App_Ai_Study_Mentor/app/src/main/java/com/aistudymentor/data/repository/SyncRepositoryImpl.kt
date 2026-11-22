@@ -134,6 +134,20 @@ class SyncRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun loadAfterLogin(): AppResult<Unit> {
+        stepError = null
+        val latestSeq = when (val cfg = refreshConfig()) {
+            is AppResult.Success -> cfg.data
+            is AppResult.Error -> return cfg
+        }
+        return when (pullAll(latestSeq, entities = listOf(AppConstants.SyncEntity.PROFILE))) {
+            SyncOutcome.OK -> AppResult.Success(Unit)
+            SyncOutcome.LOCKED -> AppResult.Error(AppConstants.ErrorCode.ACCOUNT_LOCKED, "Tài khoản đã bị khóa")
+            SyncOutcome.UNAUTHORIZED -> AppResult.Error(AppConstants.ErrorCode.UNAUTHORIZED, "Phiên đăng nhập đã hết hạn")
+            SyncOutcome.RETRY -> AppResult.Error(stepError ?: AppConstants.ErrorCode.NETWORK, "Chưa tải được hồ sơ")
+        }
+    }
+
     /** Mã lỗi của bước gặp lỗi trong lượt đang chạy (D8). WorkManager unique work ⇒ mỗi lúc 1 lượt. */
     @Volatile private var stepError: String? = null
 
@@ -211,11 +225,16 @@ class SyncRepositoryImpl @Inject constructor(
      * trong 1 transaction, commit xong mới lưu con trỏ. Handler trả `false` (chưa có cha) ⇒ dừng loại đó, không lưu con trỏ.
      * Sau trang `xp`: tính lại tổng XP + `xp_earned` (GHI NHỚ #13).
      */
-    suspend fun pullAll(latestSeq: Map<String, Long>, fullResync: Boolean = false): SyncOutcome {
+    suspend fun pullAll(
+        latestSeq: Map<String, Long>,
+        fullResync: Boolean = false,
+        /** Chỉ pull các loại này (giữ thứ tự cha → con của `ORDER`) — `loadAfterLogin` chỉ cần `profile`. */
+        entities: Collection<String> = AppConstants.SyncEntity.ORDER
+    ): SyncOutcome {
         val byEntity = handlers.associateBy { it.entity }
         // Tải lại toàn bộ (11 Mục 3.7): mọi con trỏ về 0, không bỏ qua loại nào, gom uid server để đối chiếu
         if (fullResync) AppConstants.SyncEntity.ORDER.forEach { secureStorage.remove(SecureStorage.KEY_PULL_CURSOR_PREFIX + it) }
-        for (entity in AppConstants.SyncEntity.ORDER) {
+        for (entity in AppConstants.SyncEntity.ORDER.filter { it in entities }) {
             val handler = byEntity[entity] ?: continue
             val key = SecureStorage.KEY_PULL_CURSOR_PREFIX + entity
             var cursor = secureStorage.getString(key)?.toLongOrNull() ?: 0L
