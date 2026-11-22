@@ -466,8 +466,24 @@ class ChatRepositoryImpl internal constructor(
         conversationDao.updateConversation(conv.copy(duplicateOfLocalId = duplicateOfLocalId))
     }
 
+    /**
+     * Xóa hội thoại nháp theo D5 (11, Mục 3.7): 1 transaction — đọc hội thoại ⇒ xóa Room (CASCADE tin nhắn)
+     * ⇒ dấu xóa Outbox `conversation` (`row_version + 1`). Lúc gửi không còn bản ghi ⇒ gửi `deleted = true`
+     * ⇒ server xóa mềm hội thoại + mọi tin nhắn ⇒ máy khác xóa theo. Dòng Outbox của tin nhắn giữ nguyên (cũng gửi xóa).
+     */
     override suspend fun deleteDraftConversation(conversationLocalId: Long) {
-        conversationDao.deleteConversation(conversationLocalId)
+        val deleted = db.withTransaction {
+            val conv = conversationDao.getConversation(conversationLocalId) ?: return@withTransaction false
+            outboxDao.enqueue(
+                entity = AppConstants.SyncEntity.CONVERSATION,
+                uid = conv.uid,
+                version = conv.rowVersion + 1,   // D5: dấu xóa luôn +1
+                now = clock.millis()
+            )
+            conversationDao.deleteConversation(conversationLocalId)
+            true
+        }
+        if (deleted) enqueueAfterCommit()
     }
 
     override suspend fun saveQuestion(

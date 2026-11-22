@@ -110,7 +110,7 @@ class GameRepositoryImpl internal constructor(
                     // Lượt đã nộp là lượt đã / sẽ có trên server ⇒ báo xóa từng lượt; lượt làm dở chưa từng được gửi
                     attemptDao.getAttemptsOfGame(gameLocalId)
                         .filter { it.status == AttemptStatus.DONE }
-                        .forEach { outboxDao.enqueue(AppConstants.SyncEntity.ATTEMPT, it.uid, it.rowVersion + 1, now) }
+                        .forEach { outboxDao.enqueue(AppConstants.SyncEntity.ATTEMPT, it.uid, it.rowVersion + 1, now) }   // D5: dấu xóa luôn +1
                     // Game không có row_version (luôn gửi 1) ⇒ dấu xóa mang version 2
                     outboxDao.enqueue(AppConstants.SyncEntity.GAME, game.uid, version = GAME_DELETED_VERSION, now = now)
                     gameDao.deleteGame(gameLocalId)            // CASCADE: màn, câu hỏi, lượt làm, câu trả lời
