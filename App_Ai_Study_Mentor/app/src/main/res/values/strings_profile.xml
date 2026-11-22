@@ -30,7 +30,15 @@
     <string name="pf_theme_avatar">Giao diện &amp; avatar</string>
     <string name="pf_sync">Đồng bộ &amp; ngoại tuyến</string>
     <string name="pf_sync_done">Không có mục chờ sao lưu</string>
-    <string name="pf_sync_pending">%1$d mục chờ sao lưu</string>
+    <string name="pf_sync_running">Đang đồng bộ…</string>
+    <string name="pf_sync_summary">Chờ %1$d · Lỗi %2$d</string>
+    <string name="pf_sync_last">Lần cuối %1$s</string>
+    <string name="pf_sync_retry_hint">Chạm để thử lại các mục lỗi</string>
+    <string name="pf_sync_retrying">Đang thử gửi lại các mục lỗi…</string>
+    <string name="pf_sync_err_network">Mất kết nối — sẽ tự thử lại</string>
+    <string name="pf_sync_err_locked">Tài khoản đang bị khóa</string>
+    <string name="pf_sync_err_unauthorized">Phiên đăng nhập đã hết hạn</string>
+    <string name="pf_sync_err_server">Máy chủ lỗi — sẽ tự thử lại</string>
 
     <string name="pf_section_security">Bảo mật &amp; hỗ trợ</string>
     <string name="pf_security">Mật khẩu &amp; xác thực 2 lớp</string>
