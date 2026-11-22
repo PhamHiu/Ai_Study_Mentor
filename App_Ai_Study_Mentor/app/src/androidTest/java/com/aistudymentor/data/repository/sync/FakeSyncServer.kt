@@ -2,6 +2,7 @@ package com.aistudymentor.data.repository.sync
 
 import com.aistudymentor.data.remote.api.AccountApi
 import com.aistudymentor.data.remote.api.ConfigApi
+import com.aistudymentor.data.remote.api.LeaderboardApi
 import com.aistudymentor.data.remote.api.SyncApi
 import com.aistudymentor.utils.AppJson
 import okhttp3.Interceptor
@@ -43,6 +44,7 @@ class FakeSyncServer {
     val configApi: ConfigApi = retrofit.create(ConfigApi::class.java)
     val syncApi: SyncApi = retrofit.create(SyncApi::class.java)
     val accountApi: AccountApi = retrofit.create(AccountApi::class.java)
+    val leaderboardApi: LeaderboardApi = retrofit.create(LeaderboardApi::class.java)
 
     fun paths() = requests.map { it.method + " " + it.url.encodedPath }
 

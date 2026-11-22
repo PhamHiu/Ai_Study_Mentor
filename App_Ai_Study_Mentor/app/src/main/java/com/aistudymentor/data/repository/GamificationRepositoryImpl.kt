@@ -3,6 +3,8 @@ package com.aistudymentor.data.repository
 import android.util.Log
 import androidx.room.withTransaction
 import com.aistudymentor.data.local.AppDatabase
+import com.aistudymentor.data.remote.api.LeaderboardApi
+import com.aistudymentor.utils.safeApiCall
 import com.aistudymentor.data.local.entity.UserLevelRewardEntity
 import com.aistudymentor.data.local.dao.ConfigDao
 import com.aistudymentor.data.local.dao.GamificationDao
@@ -38,6 +40,9 @@ class GamificationRepositoryImpl internal constructor(
         db: AppDatabase, gamificationDao: GamificationDao, profileDao: ProfileDao,
         configDao: ConfigDao, outboxDao: OutboxDao, syncScheduler: SyncScheduler
     ) : this(db, gamificationDao, profileDao, configDao, outboxDao, Clock.systemUTC(), syncScheduler::enqueue)
+
+    /** F37 — Hilt gán qua field (giữ nguyên 2 constructor cho các test sẵn có); test bảng xếp hạng tự gán. */
+    @Inject lateinit var leaderboardApi: LeaderboardApi
 
     private val xpTransactions = GamificationTransactions(db, gamificationDao, profileDao, configDao, outboxDao)
     private val rewardTransactions = RewardCatalogTransactions(db, gamificationDao, outboxDao)
@@ -248,8 +253,11 @@ class GamificationRepositoryImpl internal constructor(
         return result
     }
 
-    override suspend fun getLeaderboard(): AppResult<LeaderboardDto> =
-        error(AppConstants.ErrorCode.NO_DATA, "Bảng xếp hạng chưa có ở giai đoạn demo.")
+    /** `GET /leaderboard` (F37): cần mạng, không lưu Room (09 Mục 4.2). Mất mạng / 429 ⇒ NETWORK. */
+    override suspend fun getLeaderboard(): AppResult<LeaderboardDto> {
+        if (!::leaderboardApi.isInitialized) return error(AppConstants.ErrorCode.NO_DATA, "Chưa cấu hình bảng xếp hạng.")
+        return safeApiCall { leaderboardApi.getLeaderboard() }
+    }
 
     private fun UserLevelRewardEntity.toDto() = UserRewardDto(
         rewardId, status, DateUtils.toIso(unlockedAt), claimedAt?.let(DateUtils::toIso)
