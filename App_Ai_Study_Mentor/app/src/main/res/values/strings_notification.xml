@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Màn Thông báo + chuông Home (A4). File riêng để tránh xung đột merge strings.xml. -->
+<resources>
+    <string name="notification_title">Thông báo</string>
+    <string name="notification_empty">Chưa có thông báo nào.</string>
+    <string name="notification_unread">Chưa đọc</string>
+    <string name="home_open_notifications">Mở thông báo</string>
+    <string name="home_unread_notifications">%1$d thông báo chưa đọc</string>
+</resources>
