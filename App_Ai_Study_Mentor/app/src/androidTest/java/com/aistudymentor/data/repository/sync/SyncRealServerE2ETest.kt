@@ -123,19 +123,51 @@ class SyncRealServerE2ETest {
             id
         }
 
-        val pushed = sync.runSync()
-        val saved = db.conversationDao().findMessageByUid(msgUid)!!
-        println("E2E_UPLOAD runSync=$pushed lastError=" + storage.getString(SecureStorage.KEY_LAST_SYNC_ERROR) + " imageUrl=${saved.imageUrl} MSG_UID=$msgUid CONV_UID=${conv.uid}")
-        assertEquals("${session.userUid}/$msgUid.jpg", saved.imageUrl)
-        assertNull(db.outboxDao().find(SyncEntity.MESSAGE, msgUid))
-
-        // Dọn: xóa hội thoại theo D5 (dấu xóa qua Outbox) ⇒ server xóa mềm hội thoại + tin nhắn
-        db.withTransaction {
-            db.outboxDao().enqueue(SyncEntity.CONVERSATION, conv.uid, conv.rowVersion + 1 /* D5 */, System.currentTimeMillis())
-            db.conversationDao().deleteConversation(convId)
+        try {
+            val pushed = sync.runSync()
+            val saved = db.conversationDao().findMessageByUid(msgUid)!!
+            println("E2E_UPLOAD runSync=$pushed lastError=" + storage.getString(SecureStorage.KEY_LAST_SYNC_ERROR) + " imageUrl=${saved.imageUrl} MSG_UID=$msgUid CONV_UID=${conv.uid}")
+            assertEquals("${session.userUid}/$msgUid.jpg", saved.imageUrl)
+            assertNull(db.outboxDao().find(SyncEntity.MESSAGE, msgUid))
+        } finally {
+            // Dọn (kể cả khi đỏ giữa chừng): xóa hội thoại theo D5 ⇒ server xóa mềm (chưa từng lên server thì server IGNORED)
+            db.withTransaction {
+                db.outboxDao().delete(SyncEntity.MESSAGE, msgUid)
+                db.outboxDao().enqueue(SyncEntity.CONVERSATION, conv.uid, conv.rowVersion + 1 /* D5 */, System.currentTimeMillis())
+                db.conversationDao().deleteConversation(convId)
+            }
+            println("E2E_CLEANUP runSync=" + sync.runSync())
+            image.delete()
         }
-        println("E2E_CLEANUP runSync=" + sync.runSync())
         assertNull(db.outboxDao().find(SyncEntity.CONVERSATION, conv.uid))
-        image.delete()
+    }
+
+    /**
+     * Dọn dữ liệu E2E còn sót trong Room THẬT trên máy ảo (lượt trước đỏ giữa chừng): hội thoại `[E2E A3b] …` ⇒ dấu xóa D5
+     * (lên server hay chưa đều đúng), phản hồi `[E2E A3b] …` chưa gửi ⇒ bỏ khỏi Room + Outbox. Không cần mạng.
+     */
+    @Test fun t00_donDuLieuE2EConSot(): Unit = runBlocking {
+        assumeTrue("Chỉ chạy khi có file tài khoản tạm", credsFile.canRead())
+        val raw = db.openHelper.readableDatabase
+        val convs = raw.query("SELECT local_id, uid, row_version FROM conversations WHERE title LIKE '[E2E A3b]%'").use { c ->
+            generateSequence { if (c.moveToNext()) Triple(c.getLong(0), c.getString(1), c.getInt(2)) else null }.toList()
+        }
+        val feedbacks = raw.query("SELECT uid FROM feedback WHERE content LIKE '[E2E A3b]%'").use { c ->
+            generateSequence { if (c.moveToNext()) c.getString(0) else null }.toList()
+        }
+        db.withTransaction {
+            for ((localId, uid, version) in convs) {
+                db.conversationDao().getMessageUids(localId).forEach { db.outboxDao().delete(SyncEntity.MESSAGE, it) }
+                db.outboxDao().enqueue(SyncEntity.CONVERSATION, uid, version + 1 /* D5 */, System.currentTimeMillis())
+                db.conversationDao().deleteConversation(localId)
+            }
+            for (uid in feedbacks) {
+                if (db.outboxDao().find(SyncEntity.FEEDBACK, uid) != null) {   // chưa lên server ⇒ bỏ hẳn
+                    db.outboxDao().delete(SyncEntity.FEEDBACK, uid)
+                    db.openHelper.writableDatabase.execSQL("DELETE FROM feedback WHERE uid = ?", arrayOf(uid))
+                }
+            }
+        }
+        println("E2E_SWEEP conversations=${convs.size} feedbackChuaGui=${feedbacks.count()}")
     }
 }
