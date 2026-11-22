@@ -218,7 +218,8 @@ Thêm loại dữ liệu mới = thêm 1 handler mỗi bên + 1 dòng đăng ký
 
 - Bảng cha (`conversations`, `games`, `quizzes`): **không dùng `OnConflictStrategy.REPLACE`** (xóa rồi chèn lại ⇒ `ON DELETE CASCADE` xóa mất con). Dùng `UPDATE` theo `uid`.
 - Mỗi trang pull áp dụng trong **1 transaction**, commit xong mới lưu `pull_cursor`. Tắt app giữa chừng ⇒ lượt sau tải lại trang đó, áp dụng lại không sai.
-- Sau khi nhận `xp`: tính lại `total_xp`, `level`, streak từ `xp_ledger`. `app_settings`, `level_rewards` thay toàn bộ khi `GET /config` trả `changed: true`.
+- **Field server sở hữu** (nhận cả khi Outbox còn dòng): `feedback.status`, `adminNote` · `profile.email` · `notification`: mọi field trừ `isRead` (`isRead` một chiều). `profile.totalXp` không lấy từ pull.
+- Sau khi nhận `xp`: tính lại `total_xp`, `level`, streak từ `xp_ledger`, và `quiz_attempts.xp_earned` (`AttemptDao.refreshXpEarnedFromLedger()` — `attempt` về trước `xp`). `app_settings`, `level_rewards` thay toàn bộ khi `GET /config` trả `changed: true`.
 
 **Giải pháp D1 — server "chạm" bản ghi khi `IGNORED`:**
 - **Vấn đề:** B giữ bản mình khi pull (Outbox còn dòng) nên con trỏ đi qua bản của A. B push ⇒ `IGNORED` (version bằng) ⇒ B xóa dòng Outbox ⇒ B không bao giờ nhận lại bản của A.
@@ -412,5 +413,6 @@ Home / Cài đặt hiện: *"Đang đồng bộ…"* · *"Chờ 3 · Lỗi 1"* �
 **Giải pháp D9:**
 - **Nén gzip:** server bật `AddResponseCompression` (`EnableForHttps = true`); OkHttp tự giải nén, app không phải sửa.
 - **Bỏ ghi trùng khi pull:** máy đã có `uid`, `rowVersion` bằng, **nội dung giống** bản máy, không còn dòng Outbox ⇒ bỏ qua, không `UPDATE` Room (bản app vừa push quay về). Bản bị chạm theo D1 cùng `rowVersion` nhưng **khác nội dung** ⇒ vẫn ghi đè.
+  - So **sau khi chuẩn hóa** (`decodeNormalized`: đọc vào DTO rồi ghi lại bằng `AppJson`, bỏ field chỉ server trả, sắp danh sách con cố định) — server ghi đủ field null / mặc định nên so JSON thô luôn "khác".
 
 **Kiểm tra:** đồng bộ khi không có gì mới ⇒ đúng 1 request (`GET /config`).
