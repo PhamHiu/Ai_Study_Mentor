@@ -120,4 +120,15 @@ public class M1_ConstantsTests
         // Khóa app đọc (ConfigKey) cũng phải nằm trong tiền tố server trả ở GET /config
         Assert.All(Kt("ConfigKey").Consts.Values, k => Assert.True(HopLe(k), $"khóa app '{k}' không có tiền tố server trả"));
     }
+
+    [Fact]
+    public void ConfigKeyApp_CoDu12KhoaViTriAi()
+    {
+        // GET /config trả ai.<vị trí>_provider/_base_url/_model/_api_key (SettingService) ⇒ app phải đọc đúng tên (GHI NHỚ #9)
+        var appKeys = Kt("ConfigKey").Consts.Values.ToHashSet();
+        var serverKeys = C.SettingKeys.AiSlots.SelectMany(slot =>
+            new[] { "provider", "base_url", "model", "api_key" }.Select(f => $"ai.{slot}_{f}"));
+
+        Assert.All(serverKeys, k => Assert.True(appKeys.Contains(k), $"app ConfigKey thiếu '{k}'"));
+    }
 }
