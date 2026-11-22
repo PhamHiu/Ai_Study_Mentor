@@ -2,6 +2,7 @@ package com.aistudymentor.data.remote.api
 
 import com.aistudymentor.data.remote.dto.sync.SyncChangeDto
 import com.aistudymentor.data.remote.dto.sync.SyncPushRequestDto
+import com.aistudymentor.utils.AppConstants
 import com.aistudymentor.utils.AppJson
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
@@ -89,12 +90,12 @@ class SyncConfigLeaderboardApiTest {
         assertEquals(1520L, res.body()!!.data!!.nextAfter)
     }
 
-    @Test fun pull_KhongGuiLimit_DeServerDungMacDinh() = runTest {
+    @Test fun pull_MacDinhLimit_BangPullLimit() = runTest {
         reply = """{"success":true,"data":{"items":[],"nextAfter":0,"hasMore":false}}"""
 
         retrofit.create(SyncApi::class.java).pull(entity = "profile", after = 0)
 
-        assertNull(last!!.url.queryParameter("limit"))
+        assertEquals(AppConstants.Sync.PULL_LIMIT.toString(), last!!.url.queryParameter("limit"))
     }
 
     @Test fun leaderboard_GetDocKetQua() = runTest {

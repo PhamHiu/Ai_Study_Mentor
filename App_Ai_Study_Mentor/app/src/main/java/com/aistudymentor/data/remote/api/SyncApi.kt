@@ -4,6 +4,7 @@ import com.aistudymentor.data.remote.dto.common.ApiResponse
 import com.aistudymentor.data.remote.dto.sync.SyncPullResponseDto
 import com.aistudymentor.data.remote.dto.sync.SyncPushRequestDto
 import com.aistudymentor.data.remote.dto.sync.SyncPushResultDto
+import com.aistudymentor.utils.AppConstants
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
@@ -16,11 +17,11 @@ interface SyncApi {
     @POST("api/v1/sync/push")
     suspend fun push(@Body body: SyncPushRequestDto): Response<ApiResponse<SyncPushResultDto>>
 
-    /** Bản ghi có `sync_seq > after`, tăng dần, gồm cả bản đã xóa. [limit] null ⇒ server dùng mặc định. */
+    /** Bản ghi có `sync_seq > after`, tăng dần, gồm cả bản đã xóa (06 Mục 10, bước 2). */
     @GET("api/v1/sync/pull")
     suspend fun pull(
         @Query("entity") entity: String,
         @Query("after") after: Long,
-        @Query("limit") limit: Int? = null
+        @Query("limit") limit: Int = AppConstants.Sync.PULL_LIMIT
     ): Response<ApiResponse<SyncPullResponseDto>>
 }
