@@ -9,7 +9,12 @@ import com.aistudymentor.data.local.entity.LevelRewardEntity
 import com.aistudymentor.data.remote.api.AccountApi
 import com.aistudymentor.data.remote.api.ConfigApi
 import com.aistudymentor.data.remote.api.SyncApi
+import com.aistudymentor.data.local.entity.OutboxEntity
+import com.aistudymentor.data.remote.dto.sync.SyncChangeDto
+import com.aistudymentor.data.remote.dto.sync.SyncPushRequestDto
 import com.aistudymentor.data.repository.sync.ISyncHandler
+import com.aistudymentor.data.repository.sync.SyncOutcome
+import kotlinx.serialization.json.JsonObject
 import com.aistudymentor.data.remote.dto.account.UpdateFcmTokenRequestDto
 import com.aistudymentor.sync.SyncScheduler
 import com.aistudymentor.utils.AppConstants
@@ -87,6 +92,50 @@ class SyncRepositoryImpl @Inject constructor(
             }
         }
         return AppResult.Success(cfg.latestSeq)
+    }
+
+    /**
+     * Bước 4 — push (11 Mục 2.5, 2.6, 3.4): lô ≤ 100 `PENDING` (cha trước con) ⇒ `SYNCING` ⇒ snapshot từ handler (không còn bản ghi ⇒
+     * dấu xóa D5) ⇒ `POST /sync/push` ⇒ xử lý từng mục. Lặp tới khi hết `PENDING`; mục `RETRY` chỉ gửi 1 lần / lượt.
+     */
+    suspend fun pushOutbox(): SyncOutcome {
+        val byEntity = handlers.associateBy { it.entity }
+        val retried = mutableSetOf<Long>()
+        while (true) {
+            val batch = outboxDao.getPendingBatch(AppConstants.Sync.PUSH_BATCH).filter { it.localId !in retried }
+            if (batch.isEmpty()) return if (retried.isEmpty()) SyncOutcome.OK else SyncOutcome.RETRY
+            outboxDao.markSyncing(batch.map { it.localId })
+            val changes = batch.map { snapshot(it, byEntity[it.entity]) }
+            val res = safeApiCall { syncApi.push(SyncPushRequestDto(changes)) }
+            if (res is AppResult.Error) return failBatch(batch, res)
+            val results = (res as AppResult.Success).data.results.associateBy { it.entity to it.uid }
+            for (row in batch) {
+                val result = results[row.entity to row.entityUid]
+                when (result?.status) {
+                    null -> { outboxDao.markRetry(row.localId, AppConstants.ErrorCode.SERVER_ERROR); retried += row.localId }  // server thiếu kết quả
+                    AppConstants.PushStatus.APPLIED, AppConstants.PushStatus.IGNORED ->
+                        outboxDao.deleteIfSent(row.localId, row.queuedVersion)     // 0 ⇒ user sửa tiếp khi đang gửi ⇒ đã về PENDING
+                    AppConstants.PushStatus.RETRY -> {
+                        outboxDao.markRetry(row.localId, result.errorCode ?: AppConstants.ErrorCode.SERVER_ERROR)
+                        retried += row.localId
+                    }
+                    else -> outboxDao.markFailed(row.localId, result.errorCode ?: AppConstants.ErrorCode.VALIDATION)
+                }
+            }
+        }
+    }
+
+    /** Snapshot gửi lên; `rowVersion` = `queued_version` của dòng Outbox. Không còn bản ghi ⇒ dấu xóa `{deleted: true, data: {}}`. */
+    private suspend fun snapshot(row: OutboxEntity, handler: ISyncHandler?): SyncChangeDto =
+        handler?.loadChange(row.entityUid)?.copy(rowVersion = row.queuedVersion)
+            ?: SyncChangeDto(row.entity, row.entityUid, row.queuedVersion, deleted = true, data = JsonObject(emptyMap()))
+
+    /** Lỗi cả request: mất mạng / 429 ⇒ PENDING (không tăng retry) · 401 / 403 ⇒ PENDING không ghi lỗi (server chưa xử lý) · còn lại ⇒ thử lại. */
+    private suspend fun failBatch(batch: List<OutboxEntity>, error: AppResult.Error): SyncOutcome = when (error.code) {
+        AppConstants.ErrorCode.NETWORK -> { batch.forEach { outboxDao.markPending(it.localId, AppConstants.ErrorCode.NETWORK) }; SyncOutcome.RETRY }
+        AppConstants.ErrorCode.UNAUTHORIZED -> { outboxDao.resetSyncing(); SyncOutcome.UNAUTHORIZED }
+        AppConstants.ErrorCode.ACCOUNT_LOCKED, AppConstants.ErrorCode.FORBIDDEN -> { outboxDao.resetSyncing(); SyncOutcome.LOCKED }
+        else -> { batch.forEach { outboxDao.markRetry(it.localId, AppConstants.ErrorCode.SERVER_ERROR) }; SyncOutcome.RETRY }
     }
 
     override fun requestSync() = syncScheduler.enqueue()
