@@ -306,7 +306,7 @@ AIStudyMentorApp/
 │       │   │   │   ├── progress/      GetProgressSummaryUseCase · GetInsightsUseCase
 │       │   │   │   ├── gamification/  GetXpStatusUseCase · GetRewardsUseCase · ClaimRewardUseCase
 │       │   │   │   │                  GetLeaderboardUseCase
-│       │   │   │   ├── notification/  ObserveNotificationsUseCase · RefreshNotificationsUseCase
+│       │   │   │   ├── notification/  ObserveNotificationsUseCase · ObserveUnreadNotificationCountUseCase · MarkNotificationReadUseCase
 │       │   │   │   │                  MarkNotificationReadUseCase
 │       │   │   │   ├── sync/          SyncAllUseCase · GetSyncStatusUseCase
 │       │   │   │   └── feedback/      SendFeedbackUseCase · GetMyFeedbackUseCase
