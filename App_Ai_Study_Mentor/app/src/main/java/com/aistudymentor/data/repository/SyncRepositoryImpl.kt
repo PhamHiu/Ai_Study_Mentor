@@ -14,6 +14,7 @@ import com.aistudymentor.data.remote.dto.sync.SyncChangeDto
 import com.aistudymentor.data.remote.dto.sync.SyncPushRequestDto
 import com.aistudymentor.data.repository.sync.ISyncHandler
 import com.aistudymentor.data.repository.sync.SyncOutcome
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonObject
 import com.aistudymentor.data.remote.dto.account.UpdateFcmTokenRequestDto
 import com.aistudymentor.sync.SyncScheduler
@@ -136,6 +137,55 @@ class SyncRepositoryImpl @Inject constructor(
         AppConstants.ErrorCode.UNAUTHORIZED -> { outboxDao.resetSyncing(); SyncOutcome.UNAUTHORIZED }
         AppConstants.ErrorCode.ACCOUNT_LOCKED, AppConstants.ErrorCode.FORBIDDEN -> { outboxDao.resetSyncing(); SyncOutcome.LOCKED }
         else -> { batch.forEach { outboxDao.markRetry(it.localId, AppConstants.ErrorCode.SERVER_ERROR) }; SyncOutcome.RETRY }
+    }
+
+    private val xpTransactions by lazy { GamificationTransactions(db, db.gamificationDao(), profileDao, db.configDao(), outboxDao) }
+
+    /**
+     * Bước 5 — pull (11 Mục 2.5, 3.1, 3.10): từng loại cha → con; bỏ qua loại có `latestSeq ≤ pull_cursor` (D9). Mỗi trang áp dụng
+     * trong 1 transaction, commit xong mới lưu con trỏ. Handler trả `false` (chưa có cha) ⇒ dừng loại đó, không lưu con trỏ.
+     * Sau trang `xp`: tính lại tổng XP + `xp_earned` (GHI NHỚ #13).
+     */
+    suspend fun pullAll(latestSeq: Map<String, Long>): SyncOutcome {
+        val byEntity = handlers.associateBy { it.entity }
+        for (entity in AppConstants.SyncEntity.ORDER) {
+            val handler = byEntity[entity] ?: continue
+            val key = SecureStorage.KEY_PULL_CURSOR_PREFIX + entity
+            var cursor = secureStorage.getString(key)?.toLongOrNull() ?: 0L
+            if (latestSeq[entity]?.let { it <= cursor } == true) continue
+            while (true) {
+                val res = safeApiCall { syncApi.pull(entity, cursor) }
+                if (res is AppResult.Error) return outcomeOf(res)
+                val page = (res as AppResult.Success).data
+                val complete = try {
+                    db.withTransaction {
+                        for (item in page.items) {
+                            if (!handler.applyPulled(item, outboxDao.find(entity, item.uid) != null)) return@withTransaction false
+                        }
+                        if (entity == AppConstants.SyncEntity.XP) {
+                            xpTransactions.recalculateFromLedger(System.currentTimeMillis())
+                            db.attemptDao().refreshXpEarnedFromLedger()
+                        }
+                        true
+                    }
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (e: Exception) {                                  // dữ liệu lỗi ⇒ rollback cả trang, giữ con trỏ, lượt sau thử lại
+                    return SyncOutcome.RETRY
+                }
+                if (!complete) break                                      // chưa có cha ⇒ dừng loại này
+                cursor = page.nextAfter
+                secureStorage.putString(key, cursor.toString())
+                if (!page.hasMore) break
+            }
+        }
+        return SyncOutcome.OK
+    }
+
+    private fun outcomeOf(error: AppResult.Error): SyncOutcome = when (error.code) {
+        AppConstants.ErrorCode.UNAUTHORIZED -> SyncOutcome.UNAUTHORIZED
+        AppConstants.ErrorCode.ACCOUNT_LOCKED, AppConstants.ErrorCode.FORBIDDEN -> SyncOutcome.LOCKED
+        else -> SyncOutcome.RETRY
     }
 
     override fun requestSync() = syncScheduler.enqueue()
