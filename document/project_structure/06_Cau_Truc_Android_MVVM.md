@@ -1489,6 +1489,10 @@ private fun toError(response: Response<*>): AppResult.Error {
     val body = response.errorBody()?.string()?.let {
         runCatching { AppJson.decodeFromString<ApiResponse<JsonElement>>(it) }.getOrNull()
     }
+    // 429 (rate limit /sync/*, 11 Mục 3.8 D7d) ⇒ coi như mất mạng, lượt sau thử lại
+    if (response.code() == 429) {
+        return AppResult.Error(AppConstants.ErrorCode.NETWORK, "Máy chủ đang bận, sẽ thử lại sau", 429)
+    }
     val code = body?.errorCode ?: when (response.code()) {
         401 -> AppConstants.ErrorCode.UNAUTHORIZED
         in 200..299 -> AppConstants.ErrorCode.NO_DATA
