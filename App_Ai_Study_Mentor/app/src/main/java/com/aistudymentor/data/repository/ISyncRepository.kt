@@ -29,6 +29,12 @@ interface ISyncRepository {
      */
     suspend fun sendPendingFcmToken(): AppResult<Unit>
 
+    /**
+     * `GET /config?version=<đang có>` (05 Mục 5.7). `changed = true` ⇒ thay toàn bộ `app_settings` + cập nhật `level_rewards`
+     * trong 1 transaction. Trả `latestSeq` (D9 — bỏ qua pull loại không có gì mới). Lỗi (mạng, 403…) ⇒ giữ cấu hình đang có.
+     */
+    suspend fun refreshConfig(): AppResult<Map<String, Long>>
+
     /** Hẹn 1 lượt đồng bộ ngay (nút "Đồng bộ ngay" ở Hồ sơ); chưa có mạng ⇒ WorkManager tự chạy khi có mạng. */
     fun requestSync()
 }
