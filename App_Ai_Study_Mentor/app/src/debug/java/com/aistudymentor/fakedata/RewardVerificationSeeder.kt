@@ -33,7 +33,8 @@ class RewardVerificationSeeder @Inject constructor(private val db: AppDatabase) 
             dao.insertXp(XpLedgerEntity(uid = MARKER, sourceType = AppConstants.XpSourceType.QUIZ,
                 sourceRefUid = MARKER, xpAmount = missing.toInt(), createdAt = now))
             db.profileDao().updateXp(profile.userUid, targetXp,
-                LevelCalculator.calculate(targetXp).level, profile.currentStreak, profile.longestStreak, now)
+                LevelCalculator.calculate(targetXp).level, profile.currentStreak, profile.longestStreak, now,
+                Math.addExact(profile.rowVersion, 1))   // dữ liệu giả debug — giữ hành vi cũ (+1), không qua Outbox
             true
         }
     }

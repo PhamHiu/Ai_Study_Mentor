@@ -73,8 +73,10 @@ class AchievementRepositoryImpl internal constructor(
                         var userReward = owned[reward.rewardId]
                         val progress = rule.progress(stats)
                         if (userReward?.status != AppConstants.RewardStatus.CLAIMED && progress >= rule.target) {
-                            val earned = userReward?.copy(status = AppConstants.RewardStatus.CLAIMED,
-                                claimedAt = now, rowVersion = Math.addExact(userReward.rowVersion, 1))
+                            val earned = userReward?.let {
+                                it.copy(status = AppConstants.RewardStatus.CLAIMED, claimedAt = now,
+                                    rowVersion = db.outboxDao().nextVersion(AppConstants.SyncEntity.USER_REWARD, it.uid, it.rowVersion))   // D2
+                            }
                                 ?: UserLevelRewardEntity(rewardId = reward.rewardId,
                                     status = AppConstants.RewardStatus.CLAIMED, unlockedAt = now, claimedAt = now)
                             if (userReward == null) dao.insertUserReward(earned) else dao.updateUserReward(earned)

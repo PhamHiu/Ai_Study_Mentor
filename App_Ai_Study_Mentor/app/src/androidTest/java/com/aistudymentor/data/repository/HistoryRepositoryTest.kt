@@ -121,7 +121,8 @@ class HistoryRepositoryTest {
         assertEquals(listOf(ai.uid), repository.observeBookmarks().first().map { it.uid })
         assertEquals(false, (repository.toggleBookmark(ai.uid) as AppResult.Success).data)
         assertTrue(repository.observeBookmarks().first().isEmpty())
-        assertEquals(3, db.outboxDao().find("message", ai.uid)!!.queuedVersion)
+        // D2 (11 Mục 3.2): lần bật thứ 2 khi bản 2 chưa gửi ⇒ giữ version 2 (không lên 3)
+        assertEquals(2, db.outboxDao().find("message", ai.uid)!!.queuedVersion)
         assertEquals(1, db.outboxDao().countPending())
         assertEquals(2, scheduled.get())
         assertEquals(1, db.conversationDao().getConversation(id)!!.rowVersion)
@@ -177,8 +178,9 @@ class HistoryRepositoryTest {
         }
         val saved = db.conversationDao().findMessageByUid(ai.uid)!!
         assertFalse(saved.bookmark)
-        assertEquals(11, saved.rowVersion)
-        assertEquals(11, db.outboxDao().find("message", ai.uid)!!.queuedVersion)
+        // D2 (11 Mục 3.2): 10 lần sửa khi chưa gửi ⇒ chỉ 1 version mới (1 ⇒ 2), không lên 11
+        assertEquals(2, saved.rowVersion)
+        assertEquals(2, db.outboxDao().find("message", ai.uid)!!.queuedVersion)
         assertEquals(1, db.outboxDao().countPending())
     }
 

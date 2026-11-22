@@ -41,9 +41,10 @@ internal class GamificationTransactions(
         val total = previousTotal + xpAmount
         val progress = LevelCalculator.calculate(total, thresholds())
         val (current, longest) = streak(now)
-        profileDao.updateXp(profile.userUid, total, progress.level, current, maxOf(longest, profile.longestStreak), now)
+        val version = outboxDao.nextVersion(AppConstants.SyncEntity.PROFILE, profile.userUid, profile.rowVersion)   // D2
+        profileDao.updateXp(profile.userUid, total, progress.level, current, maxOf(longest, profile.longestStreak), now, version)
         outboxDao.enqueue(AppConstants.SyncEntity.XP, entry.uid, 1, now)
-        outboxDao.enqueue(AppConstants.SyncEntity.PROFILE, profile.userUid, Math.addExact(profile.rowVersion, 1), now)
+        outboxDao.enqueue(AppConstants.SyncEntity.PROFILE, profile.userUid, version, now)
         rewards.seedIfEmpty()
         rewards.unlockThroughLevel(progress.level, now)
         return AppResult.Success(xpAmount)

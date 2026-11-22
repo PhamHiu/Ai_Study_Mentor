@@ -26,7 +26,10 @@ interface NotificationDao {
     @Query("SELECT COUNT(*) FROM notifications WHERE is_read = 0")
     fun observeUnreadCount(): Flow<Int>
 
-    /** Đánh dấu đã đọc + tăng row_version (R11). Repository nhớ ghi Outbox `notification` cùng transaction. */
-    @Query("UPDATE notifications SET is_read = 1, row_version = row_version + 1 WHERE uid = :uid AND is_read = 0")
-    suspend fun markRead(uid: String): Int
+    /**
+     * Đánh dấu đã đọc (R11). [version] = `outboxDao.nextVersion(NOTIFICATION, uid, rowVersion)` (D2, 11 Mục 3.2) — Repository
+     * tính trong transaction rồi ghi Outbox `notification` cùng transaction.
+     */
+    @Query("UPDATE notifications SET is_read = 1, row_version = :version WHERE uid = :uid AND is_read = 0")
+    suspend fun markRead(uid: String, version: Int): Int
 }

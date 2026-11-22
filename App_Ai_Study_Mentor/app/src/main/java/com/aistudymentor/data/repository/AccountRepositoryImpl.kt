@@ -39,9 +39,10 @@ class AccountRepositoryImpl @Inject constructor(
     ): AppResult<ProfileEntity> {
         val saved = db.withTransaction {
             val current = profileDao.get() ?: return@withTransaction null
+            val version = outboxDao.nextVersion(AppConstants.SyncEntity.PROFILE, current.userUid, current.rowVersion)   // D2
             profileDao.updateLearningProfile(
                 current.userUid, displayName ?: current.displayName, educationLevel,
-                Converters().fromList(subjects), explanationStyle, System.currentTimeMillis()
+                Converters().fromList(subjects), explanationStyle, System.currentTimeMillis(), version
             )
             val updated = checkNotNull(profileDao.get())
             outboxDao.enqueue(AppConstants.SyncEntity.PROFILE, updated.userUid, updated.rowVersion, updated.updatedAt)

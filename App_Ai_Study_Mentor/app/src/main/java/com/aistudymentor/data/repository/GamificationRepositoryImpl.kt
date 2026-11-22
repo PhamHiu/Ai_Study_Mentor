@@ -90,7 +90,8 @@ class GamificationRepositoryImpl internal constructor(
                     is AppResult.Error -> granted
                     is AppResult.Success -> {
                         // XP + hồ sơ + reward + xp_earned + các Outbox commit/rollback cùng nhau.
-                        val settled = attempt.copy(xpEarned = granted.data, rowVersion = Math.addExact(attempt.rowVersion, 1))
+                        val version = outboxDao.nextVersion(AppConstants.SyncEntity.ATTEMPT, attempt.uid, attempt.rowVersion)   // D2
+                        val settled = attempt.copy(xpEarned = granted.data, rowVersion = version)
                         attempts.updateAttempt(settled)
                         outboxDao.enqueue(AppConstants.SyncEntity.ATTEMPT, settled.uid, settled.rowVersion, now)
                         changed = true
@@ -200,8 +201,8 @@ class GamificationRepositoryImpl internal constructor(
                 // Caller có thể nhận trực tiếp trước khi màn danh mục được mở.
                 rewardTransactions.unlockThroughLevel(level, now)
                 val unlocked = checkNotNull(gamificationDao.findUserReward(rewardId))
-                val claimed = unlocked.copy(status = AppConstants.RewardStatus.CLAIMED,
-                    claimedAt = now, rowVersion = Math.addExact(unlocked.rowVersion, 1))
+                val claimed = unlocked.copy(status = AppConstants.RewardStatus.CLAIMED, claimedAt = now,
+                    rowVersion = outboxDao.nextVersion(AppConstants.SyncEntity.USER_REWARD, unlocked.uid, unlocked.rowVersion))   // D2
                 gamificationDao.updateUserReward(claimed)
                 outboxDao.enqueue(AppConstants.SyncEntity.USER_REWARD, claimed.uid, claimed.rowVersion, now)
                 changed = true
@@ -235,7 +236,7 @@ class GamificationRepositoryImpl internal constructor(
                 }
                 if (profile.urlAvt == uri) return@withTransaction AppResult.Success(Unit)
                 val now = clock.millis()
-                val version = Math.addExact(profile.rowVersion, 1)
+                val version = outboxDao.nextVersion(AppConstants.SyncEntity.PROFILE, profile.userUid, profile.rowVersion)   // D2
                 // Chỉ sửa avatar: giữ tên, môn học, XP, cấp và streak của A/B/C/D.
                 profileDao.updateAvatar(profile.userUid, uri, now, version)
                 outboxDao.enqueue(AppConstants.SyncEntity.PROFILE, profile.userUid, version, now)

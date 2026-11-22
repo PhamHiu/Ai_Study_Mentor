@@ -110,7 +110,7 @@ class GameRepositoryImpl internal constructor(
                     // Lượt đã nộp là lượt đã / sẽ có trên server ⇒ báo xóa từng lượt; lượt làm dở chưa từng được gửi
                     attemptDao.getAttemptsOfGame(gameLocalId)
                         .filter { it.status == AttemptStatus.DONE }
-                        .forEach { outboxDao.enqueue(AppConstants.SyncEntity.ATTEMPT, it.uid, it.rowVersion + 1, now) }
+                        .forEach { outboxDao.enqueue(AppConstants.SyncEntity.ATTEMPT, it.uid, it.rowVersion + 1, now) }   // D5: dấu xóa luôn +1
                     // Game không có row_version (luôn gửi 1) ⇒ dấu xóa mang version 2
                     outboxDao.enqueue(AppConstants.SyncEntity.GAME, game.uid, version = GAME_DELETED_VERSION, now = now)
                     gameDao.deleteGame(gameLocalId)            // CASCADE: màn, câu hỏi, lượt làm, câu trả lời
@@ -179,7 +179,7 @@ class GameRepositoryImpl internal constructor(
                     isXpRewarded = isXpRewarded && !attemptDao.hasRewardedAttempt(attempt.quizLocalId, attemptLocalId),
                     xpEarned = xpEarned,
                     completedAt = completedAt,
-                    rowVersion = Math.addExact(attempt.rowVersion, 1)
+                    rowVersion = outboxDao.nextVersion(AppConstants.SyncEntity.ATTEMPT, attempt.uid, attempt.rowVersion)   // D2
                 )
                 attemptDao.updateAttempt(done)
                 outboxDao.enqueue(AppConstants.SyncEntity.ATTEMPT, done.uid, done.rowVersion, now = completedAt)
@@ -218,7 +218,7 @@ class GameRepositoryImpl internal constructor(
                 }
                 val attempt = attemptDao.getAttempt(attemptLocalId)
                 if (attempt != null && attempt.status == AttemptStatus.DONE) {
-                    val edited = attempt.copy(rowVersion = attempt.rowVersion + 1)
+                    val edited = attempt.copy(rowVersion = outboxDao.nextVersion(AppConstants.SyncEntity.ATTEMPT, attempt.uid, attempt.rowVersion))   // D2 + D4
                     attemptDao.updateAttempt(edited)
                     outboxDao.enqueue(AppConstants.SyncEntity.ATTEMPT, edited.uid, edited.rowVersion)
                     queued = true

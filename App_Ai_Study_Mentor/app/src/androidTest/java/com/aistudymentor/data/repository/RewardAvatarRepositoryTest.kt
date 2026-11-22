@@ -100,8 +100,8 @@ class RewardAvatarRepositoryTest {
         assertEquals(11, db.profileDao().get()!!.rowVersion)
         assertTrue(repository().equipAvatar(null) is AppResult.Success)
         assertTrue(repository().equipAvatar(null) is AppResult.Success)
-        assertEquals(original.copy(updatedAt = now, rowVersion = 12), db.profileDao().get())
-        assertEquals(12, db.outboxDao().find("profile", original.userUid)!!.queuedVersion)
+        assertEquals(original.copy(updatedAt = now, rowVersion = 11), db.profileDao().get())   // D2 (11 Mục 3.2): bản 11 chưa gửi ⇒ sửa tiếp giữ 11
+        assertEquals(11, db.outboxDao().find("profile", original.userUid)!!.queuedVersion)
         assertEquals(2, scheduled.get())
     }
 
@@ -130,11 +130,11 @@ class RewardAvatarRepositoryTest {
         val profile = db.profileDao().get()!!
         assertEquals(RewardAvatar.OWL.uri, profile.urlAvt)
         assertEquals(122L, profile.totalXp)
-        assertEquals(12, profile.rowVersion)
+        assertEquals(11, profile.rowVersion)   // D2 (11 Mục 3.2): XP + avatar cùng đợt chưa gửi ⇒ 1 version mới (10 ⇒ 11)
         assertEquals(original.displayName, profile.displayName)
         assertEquals(original.subjects, profile.subjects)
         assertEquals(original.explanationStyle, profile.explanationStyle)
-        assertEquals(12, db.outboxDao().find("profile", original.userUid)!!.queuedVersion)
+        assertEquals(11, db.outboxDao().find("profile", original.userUid)!!.queuedVersion)
     }
 
     @Test fun schedulerFailureKeepsCommittedChoice(): Unit = runBlocking {

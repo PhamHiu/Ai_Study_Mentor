@@ -203,8 +203,8 @@ class RewardCatalogIntegrationTest {
         val owned = db.gamificationDao().getUserRewards()
         assertEquals(listOf(1L, 2L), owned.map { it.rewardId })
         assertEquals("claimed", owned.first().status)
-        assertEquals(2, owned.first().rowVersion)
-        assertEquals(2, db.outboxDao().find("user_reward", owned.first().uid)!!.queuedVersion)
+        assertEquals(1, owned.first().rowVersion)   // D2 (11 Mục 3.2): mở khóa (v1) chưa gửi ⇒ nhận vẫn giữ 1
+        assertEquals(1, db.outboxDao().find("user_reward", owned.first().uid)!!.queuedVersion)
         assertEquals(2, db.outboxDao().countPending())
         assertTrue(scheduled.get() in 1..2)
     }
@@ -215,7 +215,7 @@ class RewardCatalogIntegrationTest {
         val first = repo.claimReward(1) as AppResult.Success
         assertEquals("claimed", first.data.status)
         assertEquals(first.data, (repository().claimReward(1) as AppResult.Success).data)
-        assertEquals(2, db.gamificationDao().findUserReward(1)!!.rowVersion)
+        assertEquals(1, db.gamificationDao().findUserReward(1)!!.rowVersion)   // D2 (11 Mục 3.2): mở khóa (v1) chưa gửi ⇒ nhận vẫn giữ 1
         assertEquals(1, db.outboxDao().countPending())
         assertEquals(1, scheduled.get())
         assertEquals(profile, db.profileDao().get())

@@ -80,5 +80,17 @@ abstract class OutboxDao {
         }
     }
 
+    /**
+     * `row_version` mới cho 1 lần SỬA bản ghi, theo D2 ([OutboxVersion], 11 Mục 3.2): bản hiện tại chưa gửi lần nào
+     * ⇒ giữ [current]; còn lại ⇒ +1. Dùng cho mọi chỗ sửa thay cho tự `+1`; thao tác XÓA (D5) vẫn `+1`.
+     *
+     * ⚠️ Chỉ gọi BÊN TRONG `db.withTransaction { }` của Repository, cùng transaction với lệnh ghi bản ghi + [enqueue]
+     * (đọc ngoài ⇒ SyncWorker có thể đổi dòng sang SYNCING / xóa ở giữa ⇒ giữ version sai ⇒ mất bản sửa mới).
+     *
+     * @param current `row_version` hiện tại của bản ghi — đọc trong CÙNG transaction.
+     */
+    open suspend fun nextVersion(entity: String, uid: String, current: Int): Int =
+        OutboxVersion.next(find(entity, uid), current)
+
     // Giai đoạn Đồng bộ (SyncRepositoryImpl) thêm: markSyncing, markPending, markRetry, markFailed, getPendingBatch…
 }
