@@ -27,6 +27,21 @@ data class AiSlotConfig(
         val FALLBACK_KEYS = Keys(ConfigKey.AI_FALLBACK_PROVIDER, ConfigKey.AI_FALLBACK_BASE_URL, ConfigKey.AI_FALLBACK_MODEL, ConfigKey.AI_FALLBACK_API_KEY)
         val IMAGE_KEYS = Keys(ConfigKey.AI_IMAGE_PROVIDER, ConfigKey.AI_IMAGE_BASE_URL, ConfigKey.AI_IMAGE_MODEL, ConfigKey.AI_IMAGE_API_KEY)
 
+        /**
+         * Vị trí chat chính. Khóa server luôn thắng; chưa có khóa server (bản debug) ⇒ câu có tệp / "AI số 3"
+         * ([vision]) dùng [debugContentKey] (hạn mức riêng) nếu có, còn lại [debugMainKey].
+         */
+        suspend fun primaryChat(read: suspend (String) -> String?, vision: Boolean, debugMainKey: String, debugContentKey: String): AiSlotConfig {
+            val debugKey = if (vision && debugContentKey.isNotBlank()) debugContentKey else debugMainKey
+            val slot = resolve(read, PRIMARY_KEYS, AiSlotConfig("deepseek", DEFAULT_BASE_URL, DeepSeekProvider.DEFAULT_MAIN_MODEL, debugKey))
+            // Cấu hình cũ còn model Gemini (đã bỏ) ⇒ model mặc định
+            return if (slot.model.startsWith("gemini")) slot.copy(model = DeepSeekProvider.DEFAULT_MAIN_MODEL) else slot
+        }
+
+        /** Vị trí chat dự phòng (mặc định Vilao — khớp `ai_models` seed của server). */
+        suspend fun fallbackChat(read: suspend (String) -> String?, debugKey: String): AiSlotConfig =
+            resolve(read, FALLBACK_KEYS, AiSlotConfig("vilao", DEFAULT_BASE_URL, OpenAiProvider.DEFAULT_OPENAI_VILAO_MODEL, debugKey))
+
         /** Đọc từng field qua [read] (cấu hình server); field thiếu / trống ⇒ lấy của [default]. */
         suspend fun resolve(read: suspend (String) -> String?, keys: Keys, default: AiSlotConfig): AiSlotConfig {
             suspend fun value(key: String) = read(key)?.trim()?.takeIf { it.isNotEmpty() }

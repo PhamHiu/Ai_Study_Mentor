@@ -10,7 +10,7 @@ import com.aistudymentor.utils.AppResult
  */
 interface IAiProvider {
 
-    /** Định danh nhà cung cấp (`deepseek` | `openai`), dùng ghi vào `ai_usage_logs.provider`. */
+    /** Định danh lớp (`deepseek` | `openai`). `ai_usage_logs.provider` KHÔNG dùng tên này mà dùng `ai.<vị trí>_provider` (`AiGateway`). */
     val providerName: String
 
     /**

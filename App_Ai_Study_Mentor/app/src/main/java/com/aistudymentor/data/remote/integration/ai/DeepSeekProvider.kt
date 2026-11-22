@@ -35,8 +35,6 @@ class DeepSeekProvider @Inject constructor(
     companion object {
         /** AI3 — trả lời chính (nhanh, rẻ). */
         const val DEFAULT_MAIN_MODEL = "deepseek-v4.1-flash"
-        /** AI1 — xử lý nội dung tệp (văn bản sau OCR). */
-        const val DEFAULT_CONTENT_MODEL = "deepseek-v4.1-flash"
 
         val MAIN_KEY: String get() = com.aistudymentor.BuildConfig.DEEPSEEK_KEY_MAIN
     }
