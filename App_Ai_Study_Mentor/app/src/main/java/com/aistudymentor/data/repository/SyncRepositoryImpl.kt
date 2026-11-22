@@ -9,6 +9,7 @@ import com.aistudymentor.data.local.entity.LevelRewardEntity
 import com.aistudymentor.data.remote.api.AccountApi
 import com.aistudymentor.data.remote.api.ConfigApi
 import com.aistudymentor.data.remote.api.SyncApi
+import com.aistudymentor.data.remote.integration.storage.AttachmentStorage
 import com.aistudymentor.data.local.entity.OutboxEntity
 import com.aistudymentor.data.remote.dto.sync.SyncChangeDto
 import com.aistudymentor.data.remote.dto.sync.SyncItemDto
@@ -28,6 +29,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -43,6 +45,7 @@ class SyncRepositoryImpl @Inject constructor(
     private val syncApi: SyncApi,
     /** 10 handler — 1 / loại dữ liệu (`@IntoSet`, 11 Mục 2.7). */
     private val handlers: Set<@JvmSuppressWildcards ISyncHandler>,
+    private val attachmentStorage: AttachmentStorage,
     private val syncScheduler: SyncScheduler,
     private val progressFiles: com.aistudymentor.data.local.file.ProgressJsonStore
 ) : ISyncRepository {
@@ -102,10 +105,13 @@ class SyncRepositoryImpl @Inject constructor(
      */
     suspend fun pushOutbox(): SyncOutcome {
         val byEntity = handlers.associateBy { it.entity }
-        val retried = mutableSetOf<Long>()
+        val retried = mutableSetOf<Long>()                                   // RETRY / upload lỗi ⇒ để lượt sau
         while (true) {
-            val batch = outboxDao.getPendingBatch(AppConstants.Sync.PUSH_BATCH).filter { it.localId !in retried }
-            if (batch.isEmpty()) return if (retried.isEmpty()) SyncOutcome.OK else SyncOutcome.RETRY
+            val candidates = outboxDao.getPendingBatch(AppConstants.Sync.PUSH_BATCH).filter { it.localId !in retried }
+            if (candidates.isEmpty()) return if (retried.isEmpty()) SyncOutcome.OK else SyncOutcome.RETRY
+            val (batch, uploadFailed) = candidates.partition { uploadAttachmentIfNeeded(it) }
+            uploadFailed.forEach { retried += it.localId }
+            if (batch.isEmpty()) continue
             outboxDao.markSyncing(batch.map { it.localId })
             val changes = batch.map { snapshot(it, byEntity[it.entity]) }
             val res = safeApiCall { syncApi.push(SyncPushRequestDto(changes)) }
@@ -125,6 +131,20 @@ class SyncRepositoryImpl @Inject constructor(
                     else -> outboxDao.markFailed(row.localId, result.errorCode ?: AppConstants.ErrorCode.VALIDATION)
                 }
             }
+        }
+    }
+
+    override suspend fun loadAfterLogin(): AppResult<Unit> {
+        stepError = null
+        val latestSeq = when (val cfg = refreshConfig()) {
+            is AppResult.Success -> cfg.data
+            is AppResult.Error -> return cfg
+        }
+        return when (pullAll(latestSeq, entities = listOf(AppConstants.SyncEntity.PROFILE))) {
+            SyncOutcome.OK -> AppResult.Success(Unit)
+            SyncOutcome.LOCKED -> AppResult.Error(AppConstants.ErrorCode.ACCOUNT_LOCKED, "Tài khoản đã bị khóa")
+            SyncOutcome.UNAUTHORIZED -> AppResult.Error(AppConstants.ErrorCode.UNAUTHORIZED, "Phiên đăng nhập đã hết hạn")
+            SyncOutcome.RETRY -> AppResult.Error(stepError ?: AppConstants.ErrorCode.NETWORK, "Chưa tải được hồ sơ")
         }
     }
 
@@ -157,6 +177,31 @@ class SyncRepositoryImpl @Inject constructor(
         return outcome
     }
 
+    /**
+     * D7b: tin nhắn có tệp (`local_attachment_uri`) mà chưa có `image_url` ⇒ upload `<authUid>/<uid>.<đuôi>` rồi lưu `image_url`
+     * (không phải bản sửa của user ⇒ không đổi `row_version`, tin nhắn đang chờ gửi). Lỗi ⇒ `false`: giữ PENDING, không gửi tin thiếu ảnh.
+     * Tệp không còn trên máy ⇒ gửi không kèm ảnh.
+     */
+    private suspend fun uploadAttachmentIfNeeded(row: OutboxEntity): Boolean {
+        if (row.entity != AppConstants.SyncEntity.MESSAGE) return true
+        val msg = db.conversationDao().findMessageByUid(row.entityUid) ?: return true
+        if (msg.imageUrl != null) return true
+        val file = msg.localAttachmentUri?.let { File(it) }?.takeIf { it.isFile } ?: return true
+        val owner = secureStorage.getString(SecureStorage.KEY_OWNER_UID) ?: profileDao.get()?.userUid ?: return false
+        val ext = file.extension.lowercase().ifBlank { "bin" }
+        val path = "$owner/${msg.uid}.$ext"
+        val bytes = withContext(Dispatchers.IO) { file.readBytes() }
+        return when (val res = attachmentStorage.upload(path, bytes, mimeOf(ext))) {
+            is AppResult.Success -> { db.conversationDao().updateMessage(msg.copy(imageUrl = path)); true }
+            is AppResult.Error -> { if (stepError == null) stepError = res.code; false }
+        }
+    }
+
+    private fun mimeOf(ext: String) = when (ext) {
+        "jpg", "jpeg" -> "image/jpeg"; "png" -> "image/png"; "webp" -> "image/webp"; "pdf" -> "application/pdf"
+        else -> "application/octet-stream"
+    }
+
     /** Snapshot gửi lên; `rowVersion` = `queued_version` của dòng Outbox. Không còn bản ghi ⇒ dấu xóa `{deleted: true, data: {}}`. */
     private suspend fun snapshot(row: OutboxEntity, handler: ISyncHandler?): SyncChangeDto =
         handler?.loadChange(row.entityUid)?.copy(rowVersion = row.queuedVersion)
@@ -180,11 +225,16 @@ class SyncRepositoryImpl @Inject constructor(
      * trong 1 transaction, commit xong mới lưu con trỏ. Handler trả `false` (chưa có cha) ⇒ dừng loại đó, không lưu con trỏ.
      * Sau trang `xp`: tính lại tổng XP + `xp_earned` (GHI NHỚ #13).
      */
-    suspend fun pullAll(latestSeq: Map<String, Long>, fullResync: Boolean = false): SyncOutcome {
+    suspend fun pullAll(
+        latestSeq: Map<String, Long>,
+        fullResync: Boolean = false,
+        /** Chỉ pull các loại này (giữ thứ tự cha → con của `ORDER`) — `loadAfterLogin` chỉ cần `profile`. */
+        entities: Collection<String> = AppConstants.SyncEntity.ORDER
+    ): SyncOutcome {
         val byEntity = handlers.associateBy { it.entity }
         // Tải lại toàn bộ (11 Mục 3.7): mọi con trỏ về 0, không bỏ qua loại nào, gom uid server để đối chiếu
         if (fullResync) AppConstants.SyncEntity.ORDER.forEach { secureStorage.remove(SecureStorage.KEY_PULL_CURSOR_PREFIX + it) }
-        for (entity in AppConstants.SyncEntity.ORDER) {
+        for (entity in AppConstants.SyncEntity.ORDER.filter { it in entities }) {
             val handler = byEntity[entity] ?: continue
             val key = SecureStorage.KEY_PULL_CURSOR_PREFIX + entity
             var cursor = secureStorage.getString(key)?.toLongOrNull() ?: 0L

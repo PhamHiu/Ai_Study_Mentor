@@ -269,7 +269,7 @@ Gộp xong server **luôn chạm** bản ghi (D1): gộp có thể không đổi
 
 | Tình huống | App làm |
 |---|---|
-| Đăng nhập (cần mạng) | Supabase Auth (+ 2FA) ⇒ kiểm tra `owner_uid` (dòng dưới) ⇒ `GET /config` bản đủ (lỗi mạng ⇒ dùng bản đang có / mặc định) ⇒ pull `profile` (lỗi ⇒ báo thử lại) ⇒ vào màn hình ⇒ `requestSync()` khôi phục các loại còn lại ở nền |
+| Đăng nhập (cần mạng) | Supabase Auth (+ 2FA) ⇒ kiểm tra `owner_uid` (dòng dưới) ⇒ hồ sơ máy **chưa có cấp học** (máy mới / cài lại) ⇒ `loadAfterLogin()` = `GET /config` bản đủ + pull `profile` (lỗi mạng ⇒ dùng bản đang có / mặc định, vẫn vào app; bị khóa ⇒ đăng xuất) ⇒ vào màn hình ⇒ `requestSync()` khôi phục các loại còn lại ở nền. Mở app khi hồ sơ đã đủ ⇒ không chờ mạng, chỉ `requestSync()` (`GetStartDestinationUseCase`) |
 | Đăng nhập user **khác** `owner_uid` | Còn dòng Outbox ⇒ hỏi "Còn N mục chưa sao lưu của tài khoản khác, tiếp tục sẽ xóa". Đồng ý ⇒ **xóa con trỏ pull trước, `clearAllTables()` sau**, lưu `owner_uid` mới |
 | Bấm "Đăng xuất" | Còn dòng Outbox ⇒ đồng bộ ngay; vẫn còn ⇒ hỏi "Còn N mục chưa sao lưu sẽ mất" ⇒ đồng ý mới xóa (cùng thứ tự trên) |
 | Hết phiên (401) · bị khóa (403) | Về màn đăng nhập, **giữ Room và Outbox**; đăng nhập lại đúng user ⇒ đồng bộ tiếp |
