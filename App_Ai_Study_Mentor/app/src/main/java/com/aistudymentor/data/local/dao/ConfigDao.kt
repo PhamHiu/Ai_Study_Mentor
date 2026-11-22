@@ -24,4 +24,8 @@ interface ConfigDao {
     /** Thêm hoặc cập nhật nhiều setting (giai đoạn Đồng bộ: lưu kết quả `GET /config`). */
     @Upsert
     suspend fun upsertAll(settings: List<AppSettingEntity>)
+
+    /** `GET /config` trả `changed = true` ⇒ thay TOÀN BỘ `app_settings` (11 Mục 3.1) — gọi cùng transaction với [upsertAll]. */
+    @Query("DELETE FROM app_settings")
+    suspend fun deleteAll()
 }

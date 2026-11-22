@@ -128,5 +128,7 @@ class SecureStorage @Inject constructor(@ApplicationContext context: Context) {
         const val KEY_PULL_CURSOR_PREFIX = "pull_cursor."
         /** Thời điểm đồng bộ gần nhất — "Đã đồng bộ lúc …" trên Home. */
         const val KEY_LAST_SYNC_AT = "last_sync_at"
+        /** Mã lỗi của lượt đồng bộ gần nhất (D8 — 11 Mục 3.9); lượt thành công ⇒ xóa. */
+        const val KEY_LAST_SYNC_ERROR = "last_sync_error"
     }
 }

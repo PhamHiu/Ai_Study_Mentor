@@ -1,5 +1,6 @@
 package com.aistudymentor.data.repository
 
+import com.aistudymentor.data.repository.sync.SyncOutcome
 import com.aistudymentor.utils.AppResult
 
 /**
@@ -28,6 +29,18 @@ interface ISyncRepository {
      * 403 `ACCOUNT_LOCKED` ⇒ trả lỗi để UseCase đăng xuất + báo "Tài khoản đã bị khóa".
      */
     suspend fun sendPendingFcmToken(): AppResult<Unit>
+
+    /**
+     * `GET /config?version=<đang có>` (05 Mục 5.7). `changed = true` ⇒ thay toàn bộ `app_settings` + cập nhật `level_rewards`
+     * trong 1 transaction. Trả `latestSeq` (D9 — bỏ qua pull loại không có gì mới). Lỗi (mạng, 403…) ⇒ giữ cấu hình đang có.
+     */
+    suspend fun refreshConfig(): AppResult<Map<String, Long>>
+
+    /**
+     * 1 lượt đồng bộ (11 Mục 2.5, trừ bước 3 hỏi AI — `SyncWorker` làm): dọn ⇒ `refreshConfig` ⇒ FCM ⇒ push ⇒ pull (tải lại toàn bộ
+     * khi quá `TOMBSTONE_DAYS`) ⇒ pull xong lưu `last_sync_at`; lượt có lỗi lưu `last_sync_error` (D8), lượt xong hết thì xóa.
+     */
+    suspend fun runSync(now: Long = System.currentTimeMillis()): SyncOutcome
 
     /** Hẹn 1 lượt đồng bộ ngay (nút "Đồng bộ ngay" ở Hồ sơ); chưa có mạng ⇒ WorkManager tự chạy khi có mạng. */
     fun requestSync()

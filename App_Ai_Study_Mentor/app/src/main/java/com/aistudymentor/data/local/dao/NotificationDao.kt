@@ -23,6 +23,10 @@ interface NotificationDao {
     @Update
     suspend fun update(notification: NotificationEntity)
 
+    /** Đối chiếu tải lại toàn bộ (11 Mục 3.7). */
+    @Query("SELECT uid FROM notifications")
+    suspend fun getAllUids(): List<String>
+
     /** Pull nhận dấu xóa (Admin xóa — D5). */
     @Query("DELETE FROM notifications WHERE uid = :uid")
     suspend fun deleteByUid(uid: String)

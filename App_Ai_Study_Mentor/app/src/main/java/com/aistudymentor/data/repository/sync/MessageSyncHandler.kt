@@ -21,6 +21,8 @@ class MessageSyncHandler @Inject constructor(private val db: AppDatabase) : ISyn
     override val entity = SyncEntity.MESSAGE
     private val dao get() = db.conversationDao()
 
+    override suspend fun localUids(): List<String> = dao.getAllMessageUids()
+
     override suspend fun loadChange(uid: String): SyncChangeDto? {
         val m = dao.findMessageByUid(uid) ?: return null
         val conversationUid = dao.getConversation(m.conversationLocalId)?.uid ?: return null

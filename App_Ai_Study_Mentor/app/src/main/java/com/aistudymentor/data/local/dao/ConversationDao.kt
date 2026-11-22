@@ -97,6 +97,14 @@ interface ConversationDao {
     @Query("SELECT uid FROM messages WHERE conversation_local_id = :conversationLocalId")
     suspend fun getMessageUids(conversationLocalId: Long): List<String>
 
+    /** Đối chiếu tải lại toàn bộ (11 Mục 3.7). */
+    @Query("SELECT uid FROM conversations")
+    suspend fun getAllConversationUids(): List<String>
+
+    /** Đối chiếu tải lại toàn bộ (11 Mục 3.7). */
+    @Query("SELECT uid FROM messages")
+    suspend fun getAllMessageUids(): List<String>
+
     /** Pull nhận dấu xóa tin nhắn (D5). */
     @Query("DELETE FROM messages WHERE uid = :uid")
     suspend fun deleteMessageByUid(uid: String)

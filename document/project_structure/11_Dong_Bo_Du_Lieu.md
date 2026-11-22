@@ -119,7 +119,7 @@ WorkManager.enqueueUniqueWork("sync", ExistingWorkPolicy.APPEND_OR_REPLACE, requ
 | 3. Hỏi AI | Mỗi tin nhắn `RECEIVED` ⇒ gọi AI trực tiếp (đặt trước push để câu trả lời được backup ngay lượt này). Chưa có khóa AI (chưa tải được cấu hình) ⇒ giữ `RECEIVED`. Câu đầu kèm ảnh / PDF chưa kiểm tra trùng ⇒ kiểm tra trước; trùng ⇒ lưu `duplicate_of_local_id`, dừng hội thoại đó (popup hiện khi user mở) |
 | 4. Push | Tin nhắn có tệp mà chưa có `image_url` ⇒ upload Storage `<authUid>/<uid>.<đuôi>` (`upsert = true`), lỗi ⇒ để dòng đó `PENDING` ⇒ lấy ≤ 100 dòng `PENDING` theo thứ tự cha → con rồi `created_at` ⇒ `SYNCING` ⇒ `handler.loadChange(uid)` dựng snapshot (không còn bản ghi ⇒ gửi xóa, xem 3.7) ⇒ `POST /sync/push` ⇒ xử lý kết quả từng mục; lặp tới khi hết `PENDING` hoặc chỉ còn mục `RETRY` |
 | 5. Pull | `last_sync_at` cũ hơn `TOMBSTONE_DAYS` ⇒ **tải lại toàn bộ + đối chiếu** (3.7). Còn lại: từng loại cha → con, **bỏ qua** loại có `latestSeq ≤ pull_cursor` ⇒ `GET /sync/pull` ⇒ áp dụng cả trang trong 1 transaction ⇒ lưu con trỏ |
-| 6. Kết thúc | Lưu `last_sync_at`, `last_sync_error` ⇒ `Result.success()` hoặc `Result.retry()` (backoff) |
+| 6. Kết thúc | Pull xong (kể cả push còn mục `RETRY`) ⇒ lưu `last_sync_at`. Lượt có lỗi ⇒ `last_sync_error` = mã lỗi của bước lỗi (`NETWORK`, `ACCOUNT_LOCKED`, `UNAUTHORIZED`, `SERVER_ERROR`); xong hết ⇒ xóa ⇒ `Result.success()` hoặc `Result.retry()` (backoff). Bước 0–2, 4–6 nằm ở `ISyncRepository.runSync()` (trả `SyncOutcome`); bước 3 ở `SyncWorker` |
 
 ### 2.6 Khung API đồng bộ
 
