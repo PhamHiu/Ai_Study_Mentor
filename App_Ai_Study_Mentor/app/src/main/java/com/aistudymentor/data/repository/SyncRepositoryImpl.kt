@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonObject
 import com.aistudymentor.data.remote.dto.account.UpdateFcmTokenRequestDto
+import com.aistudymentor.sync.SyncMode
 import com.aistudymentor.sync.SyncScheduler
 import com.aistudymentor.utils.AppConstants
 import com.aistudymentor.utils.AppResult
@@ -156,16 +157,9 @@ class SyncRepositoryImpl @Inject constructor(
     @Volatile private var stepError: String? = null
 
     override suspend fun runSync(now: Long): SyncOutcome {
-        stepError = null
-        outboxDao.resetSyncing(now)                                                   // bước 0: lượt trước chết giữa chừng
-        outboxDao.resetStaleFailed(before = now - DAY_MS, now = now)                  // D6
-        val latestSeq = when (val cfg = refreshConfig()) {
-            is AppResult.Success -> cfg.data
-            is AppResult.Error -> { stepError = cfg.code; return finish(outcomeOf(cfg)) }
-        }
-        val fcm = sendPendingFcmToken()
-        if (fcm is AppResult.Error && outcomeOf(fcm).let { it == SyncOutcome.UNAUTHORIZED || it == SyncOutcome.LOCKED }) {
-            stepError = fcm.code; return finish(outcomeOf(fcm))
+        val latestSeq = when (val start = startRun(now)) {
+            is AppResult.Success -> start.data
+            is AppResult.Error -> return finish(outcomeOf(start))
         }
         val fullResync = needsFullResync(now)
         val push = pushOutbox()
@@ -173,6 +167,36 @@ class SyncRepositoryImpl @Inject constructor(
         val pull = pullAll(latestSeq, fullResync)
         if (pull == SyncOutcome.OK) secureStorage.putString(SecureStorage.KEY_LAST_SYNC_AT, now.toString())
         return finish(if (pull != SyncOutcome.OK) pull else push)
+    }
+
+    override suspend fun runPush(now: Long): SyncOutcome {
+        val start = startRun(now)
+        if (start is AppResult.Error) return finish(outcomeOf(start))
+        return finish(pushOutbox())
+    }
+
+    override suspend fun runRestore(now: Long): SyncOutcome {
+        val latestSeq = when (val start = startRun(now)) {
+            is AppResult.Success -> start.data
+            is AppResult.Error -> return finish(outcomeOf(start))
+        }
+        val pull = pullAll(latestSeq, fullResync = true)
+        if (pull == SyncOutcome.OK) secureStorage.putString(SecureStorage.KEY_LAST_SYNC_AT, now.toString())
+        return finish(pull)
+    }
+
+    /** Bước 0–2 chung của mọi lượt: dọn ⇒ `GET /config` ⇒ FCM. Lỗi ⇒ đã ghi [stepError], người gọi kết thúc lượt. */
+    private suspend fun startRun(now: Long): AppResult<Map<String, Long>> {
+        stepError = null
+        outboxDao.resetSyncing(now)                                                   // bước 0: lượt trước chết giữa chừng
+        outboxDao.resetStaleFailed(before = now - DAY_MS, now = now)                  // D6
+        val cfg = refreshConfig()
+        if (cfg is AppResult.Error) { stepError = cfg.code; return cfg }
+        val fcm = sendPendingFcmToken()
+        if (fcm is AppResult.Error && outcomeOf(fcm).let { it == SyncOutcome.UNAUTHORIZED || it == SyncOutcome.LOCKED }) {
+            stepError = fcm.code; return fcm
+        }
+        return cfg
     }
 
     private fun finish(outcome: SyncOutcome): SyncOutcome {
@@ -298,7 +322,11 @@ class SyncRepositoryImpl @Inject constructor(
         else -> SyncOutcome.RETRY
     }
 
-    override fun requestSync() = syncScheduler.enqueue()
+    override fun requestSync() = syncScheduler.enqueue(SyncMode.FULL, replacePending = true)
+
+    override fun requestPush() = syncScheduler.enqueue(SyncMode.PUSH)
+
+    override fun requestRestore() = syncScheduler.enqueue(SyncMode.RESTORE)
 
     override suspend fun retryFailed(): Int = outboxDao.retryFailed()
 

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nút tròn trắng viền xanh chứa bút nhỏ ở góc ảnh đại diện (màn Cá nhân) — cho biết bấm để đổi ảnh -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="@android:color/white" />
+    <stroke
+        android:width="1.5dp"
+        android:color="?attr/mentor_teal" />
+</shape>

@@ -86,7 +86,8 @@ class ChatViewModel @Inject constructor(
     private val accountRepository: com.aistudymentor.data.repository.IAccountRepository,
     private val streamBus: com.aistudymentor.usecase.chat.AiStreamBus,
     private val observeChatXpUseCase: com.aistudymentor.usecase.gamification.ObserveChatXpUseCase,
-    searchHistoryUseCase: com.aistudymentor.usecase.history.SearchHistoryUseCase
+    searchHistoryUseCase: com.aistudymentor.usecase.history.SearchHistoryUseCase,
+    private val getProfileUseCase: com.aistudymentor.usecase.profile.GetProfileUseCase
 ) : ViewModel() {
 
     // ── Bảng lịch sử nhanh (☰ trên thanh tiêu đề) ──
@@ -153,8 +154,10 @@ class ChatViewModel @Inject constructor(
     private val _attachedFile = MutableStateFlow<AttachedFileInfo?>(null)
     val attachedFile: StateFlow<AttachedFileInfo?> = _attachedFile.asStateFlow()
 
+    /** Mặc định = phong cách giải thích người dùng chọn trong hồ sơ (CONCISE khi hồ sơ chưa chọn); đổi ở chat thì giữ lựa chọn đó. */
     private val _selectedStyle = MutableStateFlow(AppConstants.ExplanationStyle.CONCISE)
     val selectedStyle: StateFlow<String> = _selectedStyle.asStateFlow()
+    private var styleChosenInChat = false
 
     private val _isBusy = MutableStateFlow(false)
     val isBusy: StateFlow<Boolean> = _isBusy.asStateFlow()
@@ -187,6 +190,7 @@ class ChatViewModel @Inject constructor(
     private var rateLimitUntilMillis: Long = 0L
 
     init {
+        applyProfileStyle()
         refreshQuota()
         observeConversationDuplicateFlag()
         observeNetworkReconnection()
@@ -250,7 +254,18 @@ class ChatViewModel @Inject constructor(
 
     fun setExplanationStyle(style: String) {
         if (style in AppConstants.ExplanationStyle.ALL) {
+            styleChosenInChat = true
             _selectedStyle.value = style
+        }
+    }
+
+    /** Theo dõi hồ sơ: sửa phong cách ở Hồ sơ ⇒ chat đổi theo, trừ khi người dùng đã tự chọn trong màn chat này. */
+    private fun applyProfileStyle() {
+        viewModelScope.launch {
+            getProfileUseCase()
+                .map { it?.explanationStyle?.takeIf { s -> s in AppConstants.ExplanationStyle.ALL } }
+                .catch { emit(null) }
+                .collect { style -> if (style != null && !styleChosenInChat) _selectedStyle.value = style }
         }
     }
 

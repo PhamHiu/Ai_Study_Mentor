@@ -1,6 +1,7 @@
 package com.aistudymentor.ui.history
 
 import android.content.res.ColorStateList
+import com.aistudymentor.ui.common.installPullToRefresh
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -43,6 +44,10 @@ class HistoryFragment : Fragment(R.layout.fragment_history) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _binding = FragmentHistoryBinding.bind(view)
+        // Vuốt xuống ⇒ đồng bộ; khung chứa 3 danh sách (theo bộ lọc) + trạng thái trống — hỏi danh sách đang hiện đã ở đầu chưa.
+        installPullToRefresh(binding.listCard.parent as View) {
+            listOf(binding.rvHistory, binding.rvSubjects, binding.rvSaved).any { it.isShown && it.canScrollVertically(-1) }
+        }
         val adapter = HistoryAdapter(onBookmark = {
             scrollTopAfterSave = true
             viewModel.toggleConversationSaved(it.localId)

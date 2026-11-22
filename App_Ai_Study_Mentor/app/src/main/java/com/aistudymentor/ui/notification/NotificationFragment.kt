@@ -1,6 +1,7 @@
 package com.aistudymentor.ui.notification
 
 import android.os.Bundle
+import com.aistudymentor.ui.common.installPullToRefresh
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -31,6 +32,7 @@ class NotificationFragment : Fragment(R.layout.fragment_notification) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentNotificationBinding.bind(view)
+        installPullToRefresh(binding.rvNotifications.parent as View) { binding.rvNotifications.isShown && binding.rvNotifications.canScrollVertically(-1) }
         binding.toolbar.setNavigationOnClickListener { findNavController().navigateUp() }
         binding.rvNotifications.layoutManager = LinearLayoutManager(requireContext())
         binding.rvNotifications.adapter = adapter

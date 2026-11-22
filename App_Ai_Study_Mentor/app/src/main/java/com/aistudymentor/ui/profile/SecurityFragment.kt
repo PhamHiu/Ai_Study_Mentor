@@ -10,13 +10,12 @@ import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
 import com.aistudymentor.R
 import com.aistudymentor.databinding.FragmentSecurityBinding
-import com.aistudymentor.databinding.ItemProfileRowBinding
 import com.aistudymentor.ui.auth.render
 import com.aistudymentor.utils.collectWhenStarted
 import com.aistudymentor.utils.showToast
 import dagger.hilt.android.AndroidEntryPoint
 
-/** Màn Bảo mật (prototype `m-security`): đổi mật khẩu, trạng thái 2FA, cách dữ liệu được bảo vệ. */
+/** Màn Bảo mật (prototype `m-security`): đổi mật khẩu · 2FA (đang phát triển). */
 @AndroidEntryPoint
 class SecurityFragment : Fragment(R.layout.fragment_security) {
 
@@ -45,12 +44,9 @@ class SecurityFragment : Fragment(R.layout.fragment_security) {
             tvTitle.setText(R.string.sec_2fa_title)
             tvSubtitle.setText(R.string.sec_2fa_desc)
             tvSubtitle.isVisible = true
-            switchView.isChecked = false
-            switchView.isEnabled = false
             switchView.contentDescription = getString(R.string.sec_2fa_title)
+            setupInDevelopmentSwitch(switchView)
         }
-        binding.rowProtectDb.info(R.drawable.ic_lock, R.string.sec_protect_db)
-        binding.rowProtectSession.info(R.drawable.ic_key, R.string.sec_protect_session)
 
         collectWhenStarted(viewModel.strength) { strength ->
             binding.passwordMeter.render(strength, typed = !binding.etNew.text.isNullOrEmpty())
@@ -67,18 +63,6 @@ class SecurityFragment : Fragment(R.layout.fragment_security) {
                 is SecurityViewModel.Event.Error -> showToast(event.message)
             }
         }
-    }
-
-    /** Dòng thông tin (không bấm được). */
-    private fun ItemProfileRowBinding.info(icon: Int, text: Int) {
-        ivIcon.setImageResource(icon)
-        tvTitle.setText(text)
-        tvTitle.setTextAppearance(R.style.TextAppearance_App_Profile_Small)
-        ivChevron.isVisible = false
-        tvValue.isVisible = false
-        root.isClickable = false
-        root.isFocusable = false
-        root.background = null
     }
 
     override fun onDestroyView() {

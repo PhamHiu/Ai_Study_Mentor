@@ -210,6 +210,7 @@ dependencies {
 
     // D: danh sách lịch sử / bookmark.
     implementation(libs.androidx.recyclerview)
+    implementation(libs.androidx.swiperefreshlayout)   // vuốt xuống để làm mới (đồng bộ)
 
     // D: unit test và integration test dùng Room thật trong bộ nhớ.
     testImplementation(libs.junit)

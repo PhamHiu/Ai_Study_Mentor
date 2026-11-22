@@ -21,6 +21,7 @@ enum class SyncRunResult { SUCCESS, RETRY }
  *   Lỗi khác (vd chưa có khóa AI) ⇒ câu đó giữ nguyên, đi tiếp.
  * - Bước 0–2, 4–6: [ISyncRepository.runSync]. Hết phiên / bị khóa ⇒ đăng xuất GIỮ Room + Outbox ([LogoutUseCase] `force = true`)
  *   ⇒ UI đang nghe phiên tự về màn đăng nhập; đăng nhập lại đúng user thì đồng bộ tiếp (11 Mục 3.3).
+ * - [SyncMode.PUSH] / [SyncMode.RESTORE] (màn Đồng bộ): bỏ bước hỏi AI, chỉ tải lên / chỉ tải lại toàn bộ.
  */
 class SyncRunner @Inject constructor(
     private val chatRepository: IChatRepository,
@@ -29,9 +30,13 @@ class SyncRunner @Inject constructor(
     private val syncRepository: ISyncRepository,
     private val logoutUseCase: LogoutUseCase
 ) {
-    suspend fun run(): SyncRunResult {
-        answerPendingQuestions()
-        return when (syncRepository.runSync()) {
+    suspend fun run(mode: SyncMode = SyncMode.FULL): SyncRunResult {
+        val outcome = when (mode) {
+            SyncMode.FULL -> { answerPendingQuestions(); syncRepository.runSync() }
+            SyncMode.PUSH -> syncRepository.runPush()
+            SyncMode.RESTORE -> syncRepository.runRestore()
+        }
+        return when (outcome) {
             SyncOutcome.OK -> SyncRunResult.SUCCESS
             SyncOutcome.RETRY -> SyncRunResult.RETRY
             SyncOutcome.UNAUTHORIZED, SyncOutcome.LOCKED -> { logoutUseCase(force = true); SyncRunResult.SUCCESS }

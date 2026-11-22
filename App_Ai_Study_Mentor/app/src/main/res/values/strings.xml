@@ -17,6 +17,8 @@
     <string name="state_retry">Thử lại</string>
     <string name="action_back">Quay lại</string>
 
+    <!-- ── A: vuốt xuống để làm mới (đồng bộ) ── -->
+    <string name="refresh_offline">Chưa có mạng — sẽ tự đồng bộ khi có mạng</string>
     <!-- ── A: đăng nhập (prototype m-login) ── -->
     <string name="login_title">Chào mừng trở lại</string>
     <string name="login_subtitle">Đăng nhập để xem lịch sử câu hỏi, câu trả lời đã lưu và thống kê học tập.</string>
@@ -104,7 +106,13 @@
     <string name="feedback_category_bug">Báo lỗi</string>
     <string name="feedback_category_feature">Đề xuất tính năng</string>
     <string name="feedback_category_ai_answer">AI trả lời chưa đúng</string>
+    <string name="feedback_content_section">Nội dung</string>
+    <string name="feedback_title_hint">Tiêu đề</string>
     <string name="feedback_content_hint">Nội dung phản hồi</string>
+    <string name="feedback_images_title">Ảnh minh họa (tùy chọn)</string>
+    <string name="feedback_image_add">Thêm ảnh</string>
+    <string name="feedback_image_desc">Ảnh minh họa đã chọn</string>
+    <string name="feedback_image_remove">Bỏ ảnh này</string>
     <string name="feedback_send">Gửi</string>
     <string name="feedback_offline_note">Phản hồi được lưu trên máy và tự gửi khi có mạng.</string>
 
@@ -228,7 +236,7 @@
     <string name="game_delete">Xóa</string>
     <string name="game_delete_title">Xóa trò chơi?</string>
     <string name="game_delete_message">\"%1$s\" cùng toàn bộ câu hỏi và bài đã làm sẽ bị xóa khỏi máy và khỏi bản sao lưu ở lần đồng bộ tới. XP đã nhận được giữ nguyên. Không thể hoàn tác.</string>
-    <string name="game_best_score">Điểm cao nhất %1$s</string>
+    <string name="game_best_score">Cao nhất %1$s câu đúng</string>
     <string name="game_not_played">Chưa làm</string>
     <string name="game_difficulty_easy">Dễ</string>
     <string name="game_difficulty_medium">Trung bình</string>
@@ -251,11 +259,9 @@
     <string name="game_time_label">Thời gian (phút)</string>
     <string name="game_minutes_value">%1$d</string>
     <string name="game_exam_info_difficulty">Độ khó: AI tự trộn Dễ, Trung bình, Khó</string>
-    <string name="game_exam_info_points">Điểm theo độ khó từng câu: 10 / 20 / 30</string>
     <string name="game_exam_info_xp">Hoàn thành lần đầu: +%1$d XP</string>
     <string name="game_stage_row_label">Màn %1$d · %2$s</string>
-    <string name="game_stage_row_desc">10 câu · %1$d đ/câu</string>
-    <string name="game_stage_row_points">%1$d đ</string>
+    <string name="game_stage_row_desc">10 câu</string>
     <string name="game_xp_plus">+%1$d XP</string>
     <string name="game_create_button">Tạo trò chơi</string>
     <string name="game_creating">AI đang tạo câu hỏi…</string>
@@ -267,33 +273,33 @@
     <string name="action_close">Đóng</string>
 
     <!-- Bản đồ màn -->
-    <string name="game_stages_subtitle">%1$s · %2$s · tạo %3$s</string>
-    <string name="game_stages_points">%1$s / %2$s điểm</string>
+    <string name="game_quiz_prefix">Quiz:</string>
+    <string name="game_created_on">Tạo %1$s</string>
+    <string name="game_stages_points">%1$d/%2$d câu đúng</string>
     <string name="game_stages_done">%1$d/%2$d màn hoàn thành · +%3$d XP đã nhận</string>
     <string name="game_stage_title">Màn %1$d · %2$s</string>
-    <string name="game_stage_done_desc">%1$s/%2$s điểm · %3$d/%4$d câu đúng</string>
+    <string name="game_stage_done_desc">%1$d/%2$d câu đúng</string>
     <string name="game_stage_done_xp">+%1$d XP đã nhận · làm lại +2 XP</string>
-    <string name="game_stage_progress_desc">Đang làm %1$d/%2$d câu · %3$d đ/câu</string>
-    <string name="game_stage_todo_desc">Chưa làm · %1$s điểm tối đa</string>
+    <string name="game_stage_progress_desc">Đang làm %1$d/%2$d câu</string>
+    <string name="game_stage_todo_desc">Chưa làm · %1$d câu</string>
     <string name="game_stage_todo_xp">+%1$d XP khi hoàn thành</string>
     <string name="game_stage_continue_tag">Tiếp tục</string>
     <string name="game_stage_continue_button">Tiếp tục Màn %1$d</string>
     <string name="game_stage_start_button">Bắt đầu Màn %1$d</string>
-    <string name="game_points_vs_xp_title">Điểm và XP khác nhau thế nào?</string>
-    <string name="game_points_vs_xp_desc">Điểm (10/20/30 mỗi câu) là kết quả bài làm trong màn. XP là điểm kinh nghiệm để lên cấp và mở khóa phần thưởng.</string>
+    <string name="game_points_vs_xp_title">XP là gì?</string>
+    <string name="game_points_vs_xp_desc">XP là điểm kinh nghiệm nhận khi hoàn thành màn, dùng để lên cấp và mở khóa phần thưởng.</string>
 
     <!-- Làm bài -->
     <string name="quiz_question_counter">Câu %1$d/%2$d</string>
     <string name="quiz_stage_label">Màn %1$d · %2$s</string>
     <string name="quiz_exam_label">Exam · %1$d câu</string>
     <string name="quiz_practice_label">Luyện tập · %1$d câu</string>
-    <string name="quiz_points_label">%1$s điểm</string>
-    <string name="quiz_exam_question_tag">Câu %1$d · %2$s · %3$s điểm</string>
+    <string name="quiz_exam_question_tag">Câu %1$d · %2$s</string>
     <string name="quiz_answer_hint_fill">Nhập từ / biểu thức còn thiếu</string>
     <string name="quiz_answer_hint_short">Nhập câu trả lời</string>
     <string name="quiz_check_answer">Kiểm tra đáp án</string>
     <string name="quiz_save_answer">Lưu câu trả lời</string>
-    <string name="quiz_correct">Chính xác! +%1$s điểm</string>
+    <string name="quiz_correct">Chính xác!</string>
     <string name="quiz_wrong">Chưa đúng</string>
     <string name="quiz_correct_answer">Đáp án: %1$s</string>
     <string name="quiz_explanation">Giải thích: %1$s</string>
@@ -314,8 +320,8 @@
     <string name="quiz_next_short">Câu sau</string>
     <string name="quiz_submit">Nộp bài</string>
     <string name="quiz_submit_confirm_title">Nộp bài khi còn %1$d câu chưa làm?</string>
-    <string name="quiz_submit_confirm_desc">Câu chưa làm được tính 0 điểm. Bạn còn %1$s để làm tiếp.</string>
-    <string name="quiz_submit_confirm_desc_untimed">Câu chưa làm được tính 0 điểm.</string>
+    <string name="quiz_submit_confirm_desc">Câu chưa làm được tính là sai. Bạn còn %1$s để làm tiếp.</string>
+    <string name="quiz_submit_confirm_desc_untimed">Câu chưa làm được tính là sai.</string>
     <string name="quiz_keep_going">Làm tiếp</string>
     <string name="quiz_time_up">Hết giờ — bài đã được nộp tự động</string>
     <string name="quiz_resumed">Tiếp tục lượt làm dở</string>

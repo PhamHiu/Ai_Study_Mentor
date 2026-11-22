@@ -1,6 +1,7 @@
 package com.aistudymentor.ui.gamification
 
 import android.os.Bundle
+import com.aistudymentor.ui.common.installPullToRefresh
 import android.view.View
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -28,6 +29,7 @@ class RewardFragment : Fragment(R.layout.fragment_reward) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentRewardBinding.bind(view)
+        installPullToRefresh(binding.rvRewards.parent as View) { binding.rvRewards.isShown && binding.rvRewards.canScrollVertically(-1) }
         binding.toolbar.setNavigationOnClickListener { findNavController().navigateUp() }
         val header = RewardHeaderAdapter({ viewModel.equip(null) }, { viewModel.useTheme(null) })
         val rewards = RewardAdapter(viewModel::claim, viewModel::equip, viewModel::useTheme)

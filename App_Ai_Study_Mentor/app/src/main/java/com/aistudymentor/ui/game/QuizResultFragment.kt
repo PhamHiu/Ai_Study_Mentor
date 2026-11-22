@@ -28,7 +28,6 @@ import com.aistudymentor.utils.renderState
 import com.aistudymentor.utils.showToast
 import com.google.android.material.color.MaterialColors
 import dagger.hilt.android.AndroidEntryPoint
-import kotlin.math.roundToInt
 
 /**
  * [Bước 10 — Fragment] Kết quả màn chơi (F27, F23, F33; prototype "Kết quả & đồng bộ bài làm"). Chủ: C.
@@ -105,12 +104,14 @@ class QuizResultFragment : Fragment(R.layout.fragment_quiz_result) {
         binding.toolbar.subtitle = listOfNotNull(game.topic, GameUi.difficultyLabel(context, detail.quiz.difficultyQuizzes)).joinToString(" · ")
 
         // Tổng kết
-        val score = attempt.score ?: 0.0
-        val total = detail.quiz.totalPoints
-        val percent = if (total > 0) (score / total * 100).roundToInt() else 0
+        // Điểm tạm ẩn ⇒ hiện số câu đúng / tổng số câu (điểm vẫn lưu trong attempt.score)
+        val answers = detail.answers.associateBy { it.questionLocalId }
+        val correct = detail.questions.count { answers[it.localId]?.isCorrect == true }
+        val totalQuestions = detail.questions.size
+        val percent = if (totalQuestions > 0) correct * 100 / totalQuestions else 0
         binding.progressRing.setProgressCompat(percent, false)
         binding.tvPercent.text = "$percent%"
-        binding.tvScore.text = "${GameUi.points(score)}/${GameUi.points(total)} đ"
+        binding.tvScore.text = "$correct/$totalQuestions"
         binding.tvHeadline.text = getString(
             when {
                 percent >= 80 -> R.string.result_great
@@ -119,8 +120,6 @@ class QuizResultFragment : Fragment(R.layout.fragment_quiz_result) {
             }
         )
 
-        val answers = detail.answers.associateBy { it.questionLocalId }
-        val correct = detail.questions.count { answers[it.localId]?.isCorrect == true }
         binding.tvCorrectTag.text = getString(R.string.result_correct_count, correct, detail.questions.size)
         GameUi.styleTag(binding.tvCorrectTag, R.color.game_ok_soft, R.color.game_ok)
 
@@ -339,7 +338,7 @@ class QuizResultFragment : Fragment(R.layout.fragment_quiz_result) {
                     GameUi.color(context, if (ok) R.color.game_ok else R.color.game_bad)
                 )
                 b.tvFeedbackTitle.text = when {
-                    ok -> context.getString(R.string.quiz_correct, GameUi.points(answer?.pointsEarned ?: 0.0))
+                    ok -> context.getString(R.string.quiz_correct)
                     picked == null -> context.getString(R.string.result_no_answer)
                     else -> context.getString(R.string.quiz_wrong)
                 }

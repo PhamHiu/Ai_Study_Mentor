@@ -12,7 +12,7 @@ import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Lưu 2 công tắc thông báo trong `SecureStorage`, khóa riêng theo `userUid`. */
+/** Lưu công tắc thông báo trong `SecureStorage`, khóa riêng theo `userUid`. */
 @Singleton
 class NotificationPreferenceRepositoryImpl @Inject constructor(
     private val storage: SecureStorage
@@ -29,17 +29,10 @@ class NotificationPreferenceRepositoryImpl @Inject constructor(
         write(userUid, KEY_GLOBAL, enabled) { it.copy(globalEnabled = enabled) }
     }
 
-    override suspend fun setReminderEnabled(userUid: String, enabled: Boolean) {
-        write(userUid, KEY_REMINDER, enabled) { it.copy(reminderEnabled = enabled) }
-    }
-
     private suspend fun ensureLoaded(userUid: String) {
         if (userUid in cache.value) return
         val loaded = withContext(Dispatchers.IO) {
-            NotificationPreferences(
-                globalEnabled = read(userUid, KEY_GLOBAL) ?: true,
-                reminderEnabled = read(userUid, KEY_REMINDER) ?: true
-            )
+            NotificationPreferences(globalEnabled = read(userUid, KEY_GLOBAL) ?: true)
         }
         cache.update { if (userUid in it) it else it + (userUid to loaded) }
     }
@@ -63,6 +56,5 @@ class NotificationPreferenceRepositoryImpl @Inject constructor(
 
     private companion object {
         const val KEY_GLOBAL = "pref.notify.global."
-        const val KEY_REMINDER = "pref.notify.reminder."
     }
 }

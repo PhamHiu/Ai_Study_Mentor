@@ -560,7 +560,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
             if (realMessages.isEmpty()) {
                 binding.tvToolbarTitle.text = ConversationTopic.TITLE_GUARD
                 binding.tvToolbarSubtitle.text = listOfNotNull(subjectLabel, statusSuffix).joinToString(" · ")
-                    setTitleRenamable(null)
+                setTitleRenamable(null)
             } else {
                 binding.tvToolbarTitle.text = conv.title?.takeIf { it.isNotBlank() }
                     ?: getString(R.string.chat_title_new)
@@ -629,12 +629,9 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
         }
         refreshQuickChips()
 
-        val hasPendingOfflineMsg = messages.any {
-            it.sender == ChatRepositoryImpl.SENDER_USER &&
-                it.requestState == AppConstants.RequestState.RECEIVED
-        }
-        binding.layoutOfflineCloudCard.isVisible = isOffline || hasPendingOfflineMsg
-        binding.layoutOfflineFeatures.isVisible = isOffline || hasPendingOfflineMsg
+        // Câu chờ vừa được AI trả lời (danh sách đổi, mạng không đổi) ⇒ phải cập nhật CẢ thanh "Ngoại tuyến",
+        // không chỉ 2 thẻ — trước đây thanh kẹt "Ngoại tuyến · Gửi câu chờ" tới khi mở lại màn.
+        renderOfflineState(isOffline, messages)
     }
 
     private fun renderAttachmentPreview(attached: AttachedFileInfo?) {

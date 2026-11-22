@@ -1,6 +1,7 @@
 package com.aistudymentor.ui.history
 
 import android.os.Bundle
+import com.aistudymentor.ui.common.installPullToRefresh
 import android.view.View
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -22,6 +23,7 @@ class BookmarkFragment : Fragment(R.layout.fragment_bookmark) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _binding = FragmentBookmarkBinding.bind(view)
+        installPullToRefresh(binding.rvMessages.parent as View) { binding.rvMessages.isShown && binding.rvMessages.canScrollVertically(-1) }
         view.applyHistoryBottomInset()
         binding.toolbar.setNavigationOnClickListener { findNavController().navigateUp() }
         val adapter = HistoryMessageAdapter(createHistoryMarkwon(), viewModel::toggle, open = {

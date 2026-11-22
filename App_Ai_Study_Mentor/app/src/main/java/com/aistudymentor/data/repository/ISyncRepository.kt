@@ -51,12 +51,27 @@ interface ISyncRepository {
      */
     suspend fun runSync(now: Long = System.currentTimeMillis()): SyncOutcome
 
+    /** Nút "Đồng bộ" (màn Đồng bộ): như [runSync] nhưng chỉ tải lên (dọn ⇒ cấu hình ⇒ FCM ⇒ push), không pull. */
+    suspend fun runPush(now: Long = System.currentTimeMillis()): SyncOutcome
+
+    /**
+     * Nút "Khôi phục" (màn Đồng bộ): dọn ⇒ cấu hình ⇒ FCM ⇒ pull TẢI LẠI TOÀN BỘ (11 Mục 3.7: con trỏ về 0, bản ghi server không trả
+     * và không còn trong Outbox bị xóa ở máy). Thay đổi chưa tải lên (còn trong Outbox) được giữ. Không push.
+     */
+    suspend fun runRestore(now: Long = System.currentTimeMillis()): SyncOutcome
+
     /** D6 "Thử lại": mọi mục FAILED về hàng chờ (chưa gửi — người gọi hẹn [requestSync]). @return số mục. */
     suspend fun retryFailed(): Int
 
     /** D8 (11 Mục 3.9): đang đồng bộ · số chờ / lỗi trong Outbox · lần thành công cuối · lỗi lượt gần nhất — phát lại khi Outbox / WorkManager đổi. */
     fun observeStatus(): Flow<SyncStatus>
 
-    /** Hẹn 1 lượt đồng bộ ngay (nút "Đồng bộ ngay" ở Hồ sơ); chưa có mạng ⇒ WorkManager tự chạy khi có mạng. */
+    /** Hẹn 1 lượt đồng bộ đầy đủ NGAY (mở app, vuốt làm mới) — bỏ lượt đang chờ thử lại; chưa có mạng ⇒ WorkManager tự chạy khi có mạng. */
     fun requestSync()
+
+    /** Hẹn 1 lượt [runPush] (chưa có mạng ⇒ chạy khi có mạng). */
+    fun requestPush()
+
+    /** Hẹn 1 lượt [runRestore] (chưa có mạng ⇒ chạy khi có mạng). */
+    fun requestRestore()
 }

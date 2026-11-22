@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Màn Gửi phản hồi (A): giới hạn ô nhập (khớp AppConstants.Feedback) + bo góc ô ảnh xem trước. -->
+<resources>
+    <!-- Tiêu đề + ": " + nội dung ≤ AppConstants.Feedback.MAX_LENGTH (2000) = giới hạn server -->
+    <integer name="feedback_title_max">80</integer>
+    <integer name="feedback_content_max">1900</integer>
+
+    <style name="ShapeAppearance.App.FeedbackThumb" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">12dp</item>
+    </style>
+</resources>

@@ -66,11 +66,8 @@ class GameAdapter(
                 val stage = game.stages.firstOrNull()
                 binding.tvBest.text = when {
                     stage?.bestScore == null -> context.getString(R.string.game_not_played)
-                    game.gameMode == GameMode.PRACTICE ->
-                        context.getString(R.string.game_best_score, "${stage.bestCorrect ?: 0}/${stage.questionCount}")
-                    else -> context.getString(
-                        R.string.game_best_score, "${GameUi.points(stage.bestScore)}/${GameUi.points(stage.totalPoints)}"
-                    )
+                    // Điểm tạm ẩn ⇒ mọi chế độ hiện số câu đúng cao nhất
+                    else -> context.getString(R.string.game_best_score, "${stage.bestCorrect ?: 0}/${stage.questionCount}")
                 }
             }
         }

@@ -79,4 +79,18 @@ class SyncRunnerTest {
         assertEquals(SyncRunResult.SUCCESS, runner.run())
         coVerify(exactly = 1) { sync.runSync(any()) }
     }
+
+    @Test fun push_chiTaiLen_khongHoiAi() = runTest {
+        coEvery { sync.runPush(any()) } returns SyncOutcome.OK
+        assertEquals(SyncRunResult.SUCCESS, runner.run(SyncMode.PUSH))
+        coVerify(exactly = 1) { sync.runPush(any()) }
+        coVerify(exactly = 0) { sync.runSync(any()); sync.runRestore(any()); chat.getPendingUserMessages() }
+    }
+
+    @Test fun restore_taiLaiToanBo_hetPhienThiDangXuat() = runTest {
+        coEvery { sync.runRestore(any()) } returns SyncOutcome.UNAUTHORIZED
+        assertEquals(SyncRunResult.SUCCESS, runner.run(SyncMode.RESTORE))
+        coVerify(exactly = 0) { sync.runSync(any()); sync.runPush(any()) }
+        coVerify(exactly = 1) { logout(true) }
+    }
 }

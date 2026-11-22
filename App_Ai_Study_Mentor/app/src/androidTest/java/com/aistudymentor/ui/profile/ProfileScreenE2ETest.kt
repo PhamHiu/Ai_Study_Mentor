@@ -51,7 +51,7 @@ class ProfileScreenE2ETest {
         waitUntil(5_000) { assertEquals(R.id.profileFragment, destination(s)) }
     }
 
-    @Test fun showsProfile_globalSwitchLocksReminder_choiceSurvivesReopen_opensSecurity() {
+    @Test fun showsProfile_notificationSwitch_choiceSurvivesReopen_opensSecurity() {
         val s = ActivityScenario.launch(MainActivity::class.java)
         waitPastSplash(s)
         UiFlows.completeProfileSetup(s)
@@ -59,22 +59,19 @@ class ProfileScreenE2ETest {
 
         waitUntil(5_000) { onView(withText("pf@example.com")).check(matches(isDisplayed())) }
         waitUntil(5_000) { switchIn(R.id.rowNotifyAll).check(matches(allOf(isEnabled(), isChecked()))) }
-        switchIn(R.id.rowNotifyReminder).check(matches(allOf(isEnabled(), isChecked())))
 
-        // Tắt tổng ⇒ nhắc ôn bị khóa nhưng vẫn giữ trạng thái bật
+        // Một công tắc duy nhất (gồm cả nhắc ôn tập) ⇒ tắt
         switchIn(R.id.rowNotifyAll).perform(click())
-        waitUntil(5_000) { switchIn(R.id.rowNotifyReminder).check(matches(not(isEnabled()))) }
-        switchIn(R.id.rowNotifyReminder).check(matches(isChecked()))
-        onView(withText(R.string.pf_notify_reminder_off_parent)).check(matches(isDisplayed()))
+        waitUntil(5_000) { switchIn(R.id.rowNotifyAll).check(matches(not(isChecked()))) }
 
         // Rời màn rồi mở lại ⇒ lựa chọn còn nguyên
         s.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         openProfile(s)
         waitUntil(5_000) { switchIn(R.id.rowNotifyAll).check(matches(not(isChecked()))) }
-        switchIn(R.id.rowNotifyReminder).check(matches(allOf(not(isEnabled()), isChecked())))
 
-        // Giao diện tối chưa hỗ trợ ⇒ công tắc khóa
-        switchIn(R.id.rowDark).check(matches(not(isEnabled())))
+        // Giao diện tối đang phát triển ⇒ bật được nhưng tự gạt về tắt
+        switchIn(R.id.rowDark).check(matches(isEnabled())).perform(click())
+        waitUntil(5_000) { switchIn(R.id.rowDark).check(matches(not(isChecked()))) }
 
         onView(withId(R.id.rowSecurity)).perform(scrollTo(), click())
         waitUntil(5_000) { assertEquals(R.id.securityFragment, destination(s)) }

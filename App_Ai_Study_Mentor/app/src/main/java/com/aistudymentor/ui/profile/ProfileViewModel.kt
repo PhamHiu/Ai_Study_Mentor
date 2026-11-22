@@ -8,9 +8,10 @@ import com.aistudymentor.usecase.auth.LogoutResult
 import com.aistudymentor.data.repository.sync.SyncStatus
 import com.aistudymentor.usecase.auth.LogoutUseCase
 import com.aistudymentor.usecase.sync.GetSyncStatusUseCase
-import com.aistudymentor.usecase.sync.RetrySyncUseCase
-import com.aistudymentor.usecase.gamification.EquippedAvatar
-import com.aistudymentor.usecase.gamification.GetEquippedAvatarUseCase
+import com.aistudymentor.usecase.profile.AvatarImage
+import com.aistudymentor.usecase.profile.ObserveAvatarImageUseCase
+import com.aistudymentor.usecase.profile.ResetAvatarUseCase
+import com.aistudymentor.usecase.profile.SetCustomAvatarUseCase
 import com.aistudymentor.usecase.profile.GetProfileUseCase
 import com.aistudymentor.usecase.profile.ObserveNotificationPreferencesUseCase
 import com.aistudymentor.usecase.profile.SetNotificationPreferenceUseCase
@@ -29,7 +30,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Tab Cá nhân (prototype `m-profile`): hồ sơ (F03–F05), avatar (F35, của D — chỉ đọc), 2 công tắc thông báo,
+ * Tab Cá nhân (prototype `m-profile`): hồ sơ (F03–F05), avatar (bấm để đổi: ảnh từ máy / avatar phần thưởng / mặc định), 2 công tắc thông báo,
  * đồng bộ, bảo mật, phản hồi (F59), đăng xuất (F02). Đăng xuất xong KHÔNG tự điều hướng: phiên đổi ⇒ MainViewModel về màn Chào mừng.
  */
 @HiltViewModel
@@ -38,9 +39,10 @@ class ProfileViewModel @Inject constructor(
     private val setNotificationPreference: SetNotificationPreferenceUseCase,
     getProfile: GetProfileUseCase,
     observeNotificationPreferences: ObserveNotificationPreferencesUseCase,
-    getEquippedAvatar: GetEquippedAvatarUseCase,
-    getSyncStatus: GetSyncStatusUseCase,
-    private val retrySync: RetrySyncUseCase
+    observeAvatarImage: ObserveAvatarImageUseCase,
+    private val setCustomAvatar: SetCustomAvatarUseCase,
+    private val resetAvatar: ResetAvatarUseCase,
+    getSyncStatus: GetSyncStatusUseCase
 ) : ViewModel() {
 
     /** Hồ sơ đang tải ⇒ [Loading]; chưa có dòng `users` trên máy ⇒ [Missing]. */
@@ -55,10 +57,24 @@ class ProfileViewModel @Inject constructor(
         .catch { emit(ProfileState.Missing) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ProfileState.Loading)
 
-    // D/F35: chỉ đọc avatar qua UseCase.
-    val avatar: StateFlow<EquippedAvatar> = getEquippedAvatar()
-        .catch { emit(EquippedAvatar()) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), EquippedAvatar())
+    /** Ảnh đại diện cần vẽ: ảnh tự chọn > avatar phần thưởng > ảnh mạng xã hội > hình người mặc định. */
+    val avatarImage: StateFlow<AvatarImage> = observeAvatarImage()
+        .catch { emit(AvatarImage.Default) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AvatarImage.Default)
+
+    /** "Chọn ảnh từ máy" (chỉ lưu trên máy này). */
+    fun pickAvatar(uri: String) {
+        viewModelScope.launch {
+            (setCustomAvatar(uri) as? AppResult.Error)?.let { _events.send(Event.Error(it.message)) }
+        }
+    }
+
+    /** "Dùng ảnh mặc định": ảnh mạng xã hội nếu đăng nhập Google / Facebook, không thì hình người. */
+    fun useDefaultAvatar() {
+        viewModelScope.launch {
+            (resetAvatar() as? AppResult.Error)?.let { _events.send(Event.Error(it.message)) }
+        }
+    }
 
     /** `null` khi chưa có hồ sơ (chưa biết lưu cho tài khoản nào) ⇒ khóa 2 công tắc. */
     val notificationPreferences: StateFlow<NotificationPreferences?> = observeNotificationPreferences()
@@ -82,20 +98,9 @@ class ProfileViewModel @Inject constructor(
     private val _events = Channel<Event>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
 
-    /** D6: người dùng chạm dòng "Đồng bộ" khi có mục lỗi ⇒ đưa lại hàng chờ + hẹn đồng bộ. */
-    fun retrySync() {
-        viewModelScope.launch { runCatching { retrySync.invoke() } }
-    }
-
-    fun setGlobalNotifications(enabled: Boolean, osPermissionGranted: Boolean) =
-        setSwitch(SetNotificationPreferenceUseCase.Switch.GLOBAL, enabled, osPermissionGranted)
-
-    fun setReminderNotifications(enabled: Boolean, osPermissionGranted: Boolean) =
-        setSwitch(SetNotificationPreferenceUseCase.Switch.REMINDER, enabled, osPermissionGranted)
-
-    private fun setSwitch(switch: SetNotificationPreferenceUseCase.Switch, enabled: Boolean, osPermissionGranted: Boolean) {
+    fun setGlobalNotifications(enabled: Boolean, osPermissionGranted: Boolean) {
         viewModelScope.launch {
-            when (val r = setNotificationPreference(switch, enabled)) {
+            when (val r = setNotificationPreference(enabled)) {
                 is AppResult.Success -> if (enabled && !osPermissionGranted) _events.send(Event.RequestNotificationPermission)
                 is AppResult.Error -> _events.send(Event.Error(r.message))
             }
