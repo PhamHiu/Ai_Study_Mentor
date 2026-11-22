@@ -14,6 +14,9 @@ import com.aistudymentor.data.local.dao.NotificationDao
 import com.aistudymentor.data.local.dao.OutboxDao
 import com.aistudymentor.data.local.dao.ProfileDao
 import com.aistudymentor.data.remote.api.AccountApi
+import com.aistudymentor.data.remote.api.ConfigApi
+import com.aistudymentor.data.remote.api.LeaderboardApi
+import com.aistudymentor.data.remote.api.SyncApi
 import com.aistudymentor.data.remote.integration.AuthInterceptor
 import com.aistudymentor.data.remote.integration.SecureSessionManager
 import com.aistudymentor.data.repository.AuthRepositoryImpl
@@ -91,7 +94,9 @@ object AppModule {
 
     // ── Api (1 dòng / Api) ───────────────────────────────────────────────
     @Provides @Singleton fun provideAccountApi(retrofit: Retrofit): AccountApi = retrofit.create(AccountApi::class.java)
-    // ConfigApi, SyncApi, LeaderboardApi: thêm ở giai đoạn Đồng bộ.
+    @Provides @Singleton fun provideConfigApi(retrofit: Retrofit): ConfigApi = retrofit.create(ConfigApi::class.java)
+    @Provides @Singleton fun provideSyncApi(retrofit: Retrofit): SyncApi = retrofit.create(SyncApi::class.java)
+    @Provides @Singleton fun provideLeaderboardApi(retrofit: Retrofit): LeaderboardApi = retrofit.create(LeaderboardApi::class.java)
 
     // ── Database + Dao (1 dòng / Dao) ────────────────────────────────────
 
