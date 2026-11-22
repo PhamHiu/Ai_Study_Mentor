@@ -8,8 +8,8 @@
     <string name="d_home_rename_save">Lưu</string>
     <string name="d_continue_learning">Tiếp tục học</string>
     <string name="d_view_all">Xem tất cả</string>
-    <string name="d_create_review">Tạo bài ôn</string>
-    <string name="d_view_topic">Xem chủ đề</string>
+    <string name="d_create_review">Chiến luôn</string>
+    <string name="d_view_topic">Ôn lại</string>
     <string name="d_streak_current">%1$s ngày liên tiếp</string>
     <string name="d_streak_best">Kỷ lục %1$s ngày</string>
     <string name="d_completed_attempts">Lượt hoàn tất</string>

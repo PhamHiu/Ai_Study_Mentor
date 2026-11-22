@@ -160,6 +160,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         tvSuggestedTopic.text = topic?.let { getString(R.string.d_v5_topic, it.title) }
         rowSuggestedTopic.isVisible = topic != null
         rowSuggestedTopic.setOnClickListener { topic?.let { openHistoryConversation(it.localId) } }
+        tvTopicPrompt.isVisible = topic != null
         topicActions.isVisible = topic != null
         btnTopicOpen.setOnClickListener { topic?.let { openHistoryConversation(it.localId) } }
         btnTopicPractice.setOnClickListener {

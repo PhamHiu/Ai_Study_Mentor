@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chú bò cổ vũ (mắt cười ^^, miệng mở, má hồng) bám 2 móng vào mép khung — góc phải khung Kết quả.
+     2 móng ở đáy hình (y 52–60) đặt chồng lên mép trên của thẻ. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <!-- Tay + móng bám mép khung -->
+    <path android:fillColor="#FFFFFFFF" android:strokeColor="#FF1F2937" android:strokeWidth="1.6"
+        android:strokeLineJoin="round" android:pathData="M18,40L15,53L25,53L24,42Z" />
+    <path android:fillColor="#FFFFFFFF" android:strokeColor="#FF1F2937" android:strokeWidth="1.6"
+        android:strokeLineJoin="round" android:pathData="M46,40L49,53L39,53L40,42Z" />
+    <path android:fillColor="#FF4B5563" android:pathData="M13,52h12v5q0,3 -3,3h-6q-3,0 -3,-3Z" />
+    <path android:fillColor="#FF4B5563" android:pathData="M39,52h12v5q0,3 -3,3h-6q-3,0 -3,-3Z" />
+    <!-- Sừng -->
+    <path android:fillColor="#FFF5D0A9" android:strokeColor="#FF1F2937" android:strokeWidth="1.4"
+        android:strokeLineJoin="round" android:pathData="M20,14q-3,-6 2,-9q-1,4 2,8Z" />
+    <path android:fillColor="#FFF5D0A9" android:strokeColor="#FF1F2937" android:strokeWidth="1.4"
+        android:strokeLineJoin="round" android:pathData="M44,14q3,-6 -2,-9q1,4 -2,8Z" />
+    <!-- Tai -->
+    <path android:fillColor="#FFE5E7EB" android:strokeColor="#FF1F2937" android:strokeWidth="1.4"
+        android:pathData="M6,22a6,3.5 0,1 0,12 0a6,3.5 0,1 0,-12 0Z" />
+    <path android:fillColor="#FFE5E7EB" android:strokeColor="#FF1F2937" android:strokeWidth="1.4"
+        android:pathData="M46,22a6,3.5 0,1 0,12 0a6,3.5 0,1 0,-12 0Z" />
+    <!-- Đầu -->
+    <path android:fillColor="#FFFFFFFF" android:strokeColor="#FF1F2937" android:strokeWidth="1.8"
+        android:pathData="M14,28a18,17 0,1 0,36 0a18,17 0,1 0,-36 0Z" />
+    <!-- Đốm đen -->
+    <path android:fillColor="#FF1F2937" android:pathData="M17,25q2,-10 11,-9q-1,6 -6,9.5q-3.5,1.5 -5,-0.5Z" />
+    <!-- Mắt cười ^^ -->
+    <path android:strokeColor="#FF1F2937" android:strokeWidth="2" android:strokeLineCap="round"
+        android:pathData="M22,26q3,-4.5 6,0" />
+    <path android:strokeColor="#FF1F2937" android:strokeWidth="2" android:strokeLineCap="round"
+        android:pathData="M36,26q3,-4.5 6,0" />
+    <!-- Má hồng -->
+    <path android:fillColor="#FFFDA4AF" android:pathData="M17.5,31a2.5,2.5 0,1 0,5 0a2.5,2.5 0,1 0,-5 0Z" />
+    <path android:fillColor="#FFFDA4AF" android:pathData="M41.5,31a2.5,2.5 0,1 0,5 0a2.5,2.5 0,1 0,-5 0Z" />
+    <!-- Mõm + lỗ mũi -->
+    <path android:fillColor="#FFFBCFE8" android:strokeColor="#FF1F2937" android:strokeWidth="1.4"
+        android:pathData="M21,37a11,7 0,1 0,22 0a11,7 0,1 0,-22 0Z" />
+    <path android:fillColor="#FF1F2937" android:pathData="M26.8,35a1.2,1.2 0,1 0,2.4 0a1.2,1.2 0,1 0,-2.4 0Z" />
+    <path android:fillColor="#FF1F2937" android:pathData="M34.8,35a1.2,1.2 0,1 0,2.4 0a1.2,1.2 0,1 0,-2.4 0Z" />
+    <!-- Miệng mở cười + lưỡi -->
+    <path android:fillColor="#FF7F1D1D" android:pathData="M27,39q5,7 10,0Z" />
+    <path android:fillColor="#FFFB7185" android:pathData="M29.5,41.6q2.5,2.4 5,0q-2.5,-0.9 -5,0Z" />
+    <!-- Lấp lánh cổ vũ -->
+    <path android:strokeColor="#FFFBBF24" android:strokeWidth="1.8" android:strokeLineCap="round"
+        android:pathData="M56,8l3,-3M58,13h4M51,5l1,-4" />
+</vector>

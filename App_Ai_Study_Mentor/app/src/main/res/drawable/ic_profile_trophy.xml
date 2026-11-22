@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Icon nét theo prototype (document/prototype — I('palette')) -->
+<!-- Icon nét chiếc cúp (cùng kiểu ic_profile_*): dòng "Thành tựu" ở màn Cá nhân -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
@@ -7,31 +7,37 @@
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path
-        android:pathData="M12,6.5a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0"
+        android:pathData="M6,9H4.5a2.5,2.5 0 0,1 0,-5H6"
         android:strokeWidth="2"
         android:strokeColor="@android:color/white"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
     <path
-        android:pathData="M16,10.5a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0"
+        android:pathData="M18,9h1.5a2.5,2.5 0 0,0 0,-5H18"
         android:strokeWidth="2"
         android:strokeColor="@android:color/white"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
     <path
-        android:pathData="M7,7.5a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0"
+        android:pathData="M4,22h16"
         android:strokeWidth="2"
         android:strokeColor="@android:color/white"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
     <path
-        android:pathData="M5,12.5a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0"
+        android:pathData="M10,14.66V17c0,0.55 -0.47,0.98 -0.97,1.21C7.85,18.75 7,20.24 7,22"
         android:strokeWidth="2"
         android:strokeColor="@android:color/white"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
     <path
-        android:pathData="M12 2a10 10 0 0 0 0 20c.93 0 1.5-.75 1.5-1.5 0-.4-.15-.74-.4-1-.25-.26-.4-.6-.4-1 0-.83.67-1.5 1.5-1.5H16a6 6 0 0 0 6-6c0-4.97-4.48-9-10-9z"
+        android:pathData="M14,14.66V17c0,0.55 0.47,0.98 0.97,1.21C16.15,18.75 17,20.24 17,22"
+        android:strokeWidth="2"
+        android:strokeColor="@android:color/white"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M18,2H6v7a6,6 0 0,0 12,0V2Z"
         android:strokeWidth="2"
         android:strokeColor="@android:color/white"
         android:strokeLineCap="round"

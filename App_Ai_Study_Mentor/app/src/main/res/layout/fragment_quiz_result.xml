@@ -30,82 +30,106 @@
             android:paddingTop="4dp"
             android:paddingEnd="@dimen/spacing_md">
 
-            <!-- Tổng kết gọn: vòng điểm bên trái, lời nhận xét + nhãn bên phải -->
-            <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Game.Card"
+            <!-- Tổng kết: thẻ (tên quiz Lexend giữa · vòng % giữa · 3 nhãn giữa) + chú bò cổ vũ bám mép trên góc phải,
+                 bong bóng lời động viên bên trái chú bò (vẽ đè lên thẻ: elevation cao hơn thẻ) -->
+            <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:contentPadding="14dp">
+                android:layout_height="wrap_content">
 
-                <LinearLayout
+                <com.google.android.material.card.MaterialCardView
+                    style="@style/Widget.Game.Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:layout_marginTop="54dp"
+                    app:contentPaddingBottom="14dp"
+                    app:contentPaddingLeft="16dp"
+                    app:contentPaddingRight="16dp"
+                    app:contentPaddingTop="14dp">
 
-                    <FrameLayout
-                        android:layout_width="84dp"
-                        android:layout_height="84dp">
-
-                        <com.google.android.material.progressindicator.CircularProgressIndicator
-                            android:id="@+id/progressRing"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:max="100"
-                            app:indicatorColor="?attr/mentor_teal"
-                            app:indicatorSize="84dp"
-                            app:trackColor="?attr/mentor_surface_2"
-                            app:trackThickness="8dp" />
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_horizontal"
+                        android:orientation="vertical">
 
                         <LinearLayout
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:gravity="center_horizontal"
-                            android:orientation="vertical">
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
 
                             <TextView
-                                android:fontFamily="@font/be_vietnam_pro_bold"
-                                android:id="@+id/tvPercent"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:textSize="19sp" />
+                                android:fontFamily="@font/lexend_extrabold"
+                                android:text="@string/game_quiz_prefix"
+                                android:textColor="?attr/mentor_teal_strong"
+                                android:textSize="20sp" />
 
                             <TextView
-                                android:fontFamily="@font/be_vietnam_pro_regular"
-                                android:id="@+id/tvScore"
+                                android:id="@+id/tvQuizName"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:alpha="0.6"
-                                android:textSize="12sp" />
+                                android:layout_marginStart="6dp"
+                                android:ellipsize="end"
+                                android:fontFamily="@font/lexend_extrabold"
+                                android:maxLines="2"
+                                android:textColor="?attr/mentor_ink"
+                                android:textSize="20sp" />
                         </LinearLayout>
-                    </FrameLayout>
 
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="14dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
+                        <FrameLayout
+                            android:layout_width="112dp"
+                            android:layout_height="112dp"
+                            android:layout_marginTop="12dp">
 
-                        <TextView
-                            android:fontFamily="@font/be_vietnam_pro_bold"
-                            android:id="@+id/tvHeadline"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:textSize="16sp" />
+                            <com.google.android.material.progressindicator.CircularProgressIndicator
+                                android:id="@+id/progressRing"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center"
+                                android:max="100"
+                                app:indicatorColor="?attr/mentor_teal"
+                                app:indicatorSize="112dp"
+                                app:trackColor="?attr/mentor_surface_2"
+                                app:trackThickness="10dp" />
 
+                            <LinearLayout
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center"
+                                android:gravity="center_horizontal"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/tvPercent"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/lexend_extrabold"
+                                    android:textColor="?attr/mentor_ink"
+                                    android:textSize="24sp" />
+
+                                <TextView
+                                    android:id="@+id/tvScore"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:alpha="0.7"
+                                    android:fontFamily="@font/be_vietnam_pro_regular"
+                                    android:textSize="13sp" />
+                            </LinearLayout>
+                        </FrameLayout>
+
+                        <!-- 3 nhãn ở giữa: mức độ · thời gian · +XP -->
                         <com.google.android.material.chip.ChipGroup
                             android:id="@+id/groupTags"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
+                            android:layout_marginTop="12dp"
                             app:chipSpacingHorizontal="6dp"
                             app:chipSpacingVertical="6dp">
 
                             <TextView
-                                android:id="@+id/tvCorrectTag"
+                                android:id="@+id/tvDifficultyTag"
                                 style="@style/Widget.Game.Tag" />
 
                             <TextView
@@ -117,8 +141,49 @@
                                 style="@style/Widget.Game.Tag" />
                         </com.google.android.material.chip.ChipGroup>
                     </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Bong bóng lời động viên + chú bò cổ vũ bám mép trên góc phải (2 móng chồng lên mép thẻ) -->
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="top|end"
+                    android:layout_marginEnd="12dp"
+                    android:elevation="6dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvHeadline"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="12dp"
+                        android:background="@drawable/bg_cow_bubble"
+                        android:fontFamily="@font/be_vietnam_pro_bold"
+                        android:gravity="center"
+                        android:maxWidth="190dp"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="8dp"
+                        android:textColor="?attr/mentor_teal_strong"
+                        android:textSize="13sp" />
+
+                    <!-- Đuôi bong bóng chỉ sang chú bò -->
+                    <ImageView
+                        android:layout_width="14dp"
+                        android:layout_height="8dp"
+                        android:layout_marginStart="-3dp"
+                        android:layout_marginBottom="12dp"
+                        android:importantForAccessibility="no"
+                        android:rotation="-90"
+                        android:src="@drawable/ic_cow_bubble_tail" />
+
+                    <ImageView
+                        android:layout_width="64dp"
+                        android:layout_height="64dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_cow_cheer" />
                 </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+            </FrameLayout>
 
             <!-- D/C: bài đã lưu nhưng giao dịch XP chưa hoàn tất. -->
             <LinearLayout

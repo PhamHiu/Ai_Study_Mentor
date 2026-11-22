@@ -18,6 +18,8 @@ data class RewardContent(
     val rewards: List<RewardItem>,
     val claiming: Set<Long> = emptySet(),
     val equipped: EquippedAvatar = EquippedAvatar(),
+    /** Ảnh đại diện đang dùng (giống Home / Cá nhân): ảnh tự chọn > avatar phần thưởng > ảnh mạng xã hội > hình người. */
+    val avatarImage: com.aistudymentor.usecase.profile.AvatarImage = com.aistudymentor.usecase.profile.AvatarImage.Default,
     val equipping: Boolean = false,
     val theme: com.aistudymentor.utils.RewardTheme = com.aistudymentor.utils.RewardTheme.DEFAULT,
     val changingTheme: Boolean = false,
@@ -34,7 +36,8 @@ class RewardViewModel @Inject constructor(
     private val equipAvatar: EquipAvatarUseCase,
     private val getEquippedTheme: GetEquippedThemeUseCase,
     private val equipTheme: EquipThemeUseCase,
-    private val getAchievements: GetAchievementsUseCase
+    private val getAchievements: GetAchievementsUseCase,
+    private val observeAvatarImage: com.aistudymentor.usecase.profile.ObserveAvatarImageUseCase
 ) : ViewModel() {
     private val reload = MutableStateFlow(0)
     private val pending = MutableStateFlow<Set<Long>>(emptySet())
@@ -46,8 +49,14 @@ class RewardViewModel @Inject constructor(
     private val content = reload.flatMapLatest {
         flow<UiState<RewardContent>> {
             emit(UiState.Loading)
-            emitAll(combine(getXpStatus(), getRewards(), getEquippedAvatar(), getEquippedTheme(), getAchievements()) { xp, rewards, equipped, theme, achievements ->
-                if (xp == null) UiState.Empty else UiState.Success(RewardContent(xp, rewards, equipped = equipped, theme = theme, achievements = achievements))
+            // combine tối đa 5 luồng có kiểu ⇒ ghép thêm ảnh đại diện ở ngoài
+            emitAll(combine(
+                combine(getXpStatus(), getRewards(), getEquippedAvatar(), getEquippedTheme(), getAchievements()) { xp, rewards, equipped, theme, achievements ->
+                    if (xp == null) null else RewardContent(xp, rewards, equipped = equipped, theme = theme, achievements = achievements)
+                },
+                observeAvatarImage()
+            ) { content, avatar ->
+                if (content == null) UiState.Empty else UiState.Success(content.copy(avatarImage = avatar))
             })
         }.catch { emit(UiState.Error("Không thể đọc phần thưởng. Vui lòng thử lại.")) }
     }
