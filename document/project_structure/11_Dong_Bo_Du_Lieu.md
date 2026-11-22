@@ -234,7 +234,7 @@ Thêm loại dữ liệu mới = thêm 1 handler mỗi bên + 1 dòng đăng ký
 
 **Giải pháp D2 — gộp version khi chưa gửi** (app, lúc sửa bản ghi):
 - **Vấn đề:** mỗi lần sửa `+1` ⇒ máy sửa offline 5 lần thắng máy sửa 1 lần dù máy kia sửa sau.
-- **Cách làm:** Repository, trong transaction: đọc dòng Outbox của bản ghi ⇒ quyết định version ⇒ ghi bản ghi ⇒ `enqueue`.
+- **Cách làm:** Repository, trong transaction: đọc dòng Outbox của bản ghi ⇒ quyết định version ⇒ ghi bản ghi ⇒ `enqueue`. Mọi chỗ sửa gọi **`outboxDao.nextVersion(entity, uid, rowVersion)`** (luật thuần `OutboxVersion.next`) — không tự `+1`; đọc bản ghi, `nextVersion`, ghi và `enqueue` phải **cùng 1 `db.withTransaction`** (đọc ngoài ⇒ `SyncWorker` đổi dòng sang `SYNCING` ở giữa ⇒ giữ version sai ⇒ `deleteIfSent` xóa mất bản sửa mới). Chỉ dấu xóa (D5) mới `row_version + 1`. Test JVM `SyncVersionGuardTest` chặn tự `+1` ngoài dấu xóa.
 
 | Dòng Outbox của bản ghi | `row_version` |
 |---|---|
