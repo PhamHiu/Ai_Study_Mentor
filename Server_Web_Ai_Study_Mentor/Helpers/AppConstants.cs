@@ -112,6 +112,11 @@ public static class AppConstants
         public const string Streak = "streak"; public const string System = "system";
         public static readonly string[] All = [Reminder, Quiz, Reward, Streak, System];
     }
+    /// <summary><c>notifications.status</c> (SDD OD-12): chỉ có đã lên lịch và đã gửi, không có bản nháp. Pull chỉ trả <c>sent</c>.</summary>
+    public static class NotificationStatus
+    {
+        public const string Scheduled = "scheduled"; public const string Sent = "sent";
+    }
     public static class EducationLevel
     {
         public const string Thcs = "THCS"; public const string Thpt = "THPT"; public const string DaiHoc = "DAIHOC";

@@ -1,21 +1,23 @@
+@model LoginViewModel
 @{
     Layout = "_LayoutAdmin";
     ViewData["Title"] = "Đăng nhập Admin";
     ViewData["AdminNav"] = "login";
     ViewData["AdminLogin"] = true;
     ViewData["OriginalDashboard"] = false;
+    ViewData["RealPage"] = true;
 }
 <div class="loginwrap">
   <div class="loginart"><div class="row" style="gap:10px;position:relative;z-index:1"><span class="logo" style="background:var(--surface);color:var(--teal)"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 3v4M21 5h-4"/></svg></span><b style="font-family:var(--f-display);font-size:17px">AI Study Mentor · Admin</b></div>
     <div class="col" style="gap:14px;position:relative;z-index:1;max-width:440px"><h1 style="font-size:32px;line-height:1.15">Vận hành nền tảng AI Study Mentor</h1>
-      <p style="opacity:.9">Theo dõi người dùng, chi phí AI, thông báo và phản hồi trên một bảng điều khiển.</p>
-      <div class="row" style="gap:10px;flex-wrap:wrap"><span class="tag" style="background:rgba(255,255,255,.18);color:inherit">12.480 học sinh</span><span class="tag" style="background:rgba(255,255,255,.18);color:inherit">186k câu hỏi AI</span><span class="tag" style="background:rgba(255,255,255,.18);color:inherit">Gemini + OpenAI</span></div></div>
-    <span class="xs" style="opacity:.8;position:relative;z-index:1">Giao diện mẫu dành cho quản trị viên AI Study Mentor</span></div>
-  <div class="loginform"><form onsubmit="return false">
+      <p style="opacity:.9">Theo dõi người dùng, chi phí AI, thông báo và phản hồi trên một bảng điều khiển.</p></div>
+    <span class="xs" style="opacity:.8;position:relative;z-index:1">Dành cho quản trị viên AI Study Mentor</span></div>
+  <div class="loginform"><form asp-action="Index" method="post" data-real>
     <div class="col" style="gap:4px"><h2 style="font-size:24px">Đăng nhập quản trị</h2><p class="muted sm">Tài khoản phải có role = admin.</p></div>
-    <div class="af"><label for="al-mail">Email công việc</label><input id="al-mail" class="ain" placeholder="admin@@example.com" autocomplete="username"></div>
-    <div class="af"><label for="al-pw">Mật khẩu</label><input id="al-pw" class="ain" type="password" placeholder="Nhập mật khẩu" autocomplete="current-password"></div>
-    <div class="af"><label for="al-otp">Mã xác thực 2 lớp</label><input id="al-otp" class="ain" placeholder="6 chữ số" inputmode="numeric" maxlength="6"></div>
-    <button type="button"  type="button" class="abtn" style="height:44px;justify-content:center" disabled title="Giao diện mẫu — chưa xử lý nghiệp vụ">Đăng nhập (demo)</button><p class="mini-note">Bản mẫu không xác thực thật. Điền đủ email, mật khẩu và mã 6 số để vào Dashboard thử nghiệm.</p>
-    <p class="xs faint row" style="gap:6px"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg> Phiên bản prototype · xác thực thật được xử lý khi kết nối backend</p>
-  </form></div></div><p class="preview-entry"><a href="/admin-preview/dashboard">Xem giao diện Dashboard mẫu →</a></p>
+    <div asp-validation-summary="ModelOnly" class="ui-flash bad"></div>
+    <input type="hidden" asp-for="ReturnUrl" />
+    <div class="af"><label asp-for="Email">Email</label><input asp-for="Email" class="ain" placeholder="admin@@example.com" autocomplete="username"><span asp-validation-for="Email"></span></div>
+    <div class="af"><label asp-for="Password">Mật khẩu</label><input asp-for="Password" class="ain" placeholder="Nhập mật khẩu" autocomplete="current-password"><span asp-validation-for="Password"></span></div>
+    <button type="submit" class="abtn" style="height:44px;justify-content:center">Đăng nhập</button>
+    <p class="xs faint row" style="gap:6px"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg> Mật khẩu được kiểm tra bởi Supabase Auth</p>
+  </form></div></div>

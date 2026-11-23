@@ -434,3 +434,15 @@ dialog{max-width:min(540px,92vw);max-height:85vh;border:1px solid var(--line);bo
 @media(max-width:480px){.admin-preview .g4{grid-template-columns:1fr}.admin-preview .ahead{align-items:stretch;flex-direction:column;gap:14px}.admin-preview .atop{padding:10px 12px;gap:10px}.who>div:last-child{display:none}.admin-preview .apage{padding:16px 12px}.admin-login{padding:12px}.loginform{padding:24px 16px}.kv{grid-template-columns:1fr!important}.kv dd{margin:0 0 8px}.admin-preview .filters{flex-wrap:wrap}.admin-preview .panel{min-width:0}.admin-preview .tbl-wrap{max-width:100%;overflow-x:auto}}
 
 @media(max-width:960px){.admin-preview .admin{display:block}.admin-preview .aside{display:none}.menu-toggle{display:grid}.admin-preview .aside.is-open{display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;width:min(280px,85vw);z-index:40;background:var(--surface);overflow:auto;box-shadow:var(--shadow-lg)}.admin-preview .aside.is-open .brand2{display:flex}.admin-preview .aside.is-open h6{display:block}}
+
+/* ===== Trang đã nối dữ liệu thật (Đăng nhập, Thông báo) ===== */
+.ui-flash{padding:12px 16px;border-radius:10px;font-size:13px;font-weight:600;line-height:1.5}
+.ui-flash.ok{background:var(--ok-soft);color:var(--ok)}
+.ui-flash.bad{background:var(--bad-soft);color:var(--bad)}
+.ui-flash ul{margin:0;padding-left:18px}
+.validation-summary-valid{display:none}
+.field-validation-error{color:var(--bad);font-size:12px}
+.tabs a{flex:1;padding:8px 6px;border-radius:9px;font-size:12.5px;font-weight:600;color:var(--ink-2);text-align:center;text-decoration:none}
+.tabs a[aria-current="page"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.chip input{accent-color:var(--teal)}
+.aside-bottom form button{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer}

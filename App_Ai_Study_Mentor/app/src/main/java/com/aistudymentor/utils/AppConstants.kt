@@ -144,6 +144,17 @@ object AppConstants {
         val BLOCKED_KEYWORDS = emptyList<String>()
     }
     object Sync     { const val MAX_RETRY = 5; const val PUSH_BATCH = 100; const val PULL_LIMIT = 200; const val WORK_NAME = "sync"; const val TOMBSTONE_DAYS = 30 }   // TOMBSTONE_DAYS = server (11 Mục 3.7)
+    /** Thông báo push (06, Mục 9.4). `type` cùng giá trị server gửi trong data FCM và cột `notifications.type`. */
+    object Notification {
+        const val TYPE_REMINDER = "reminder"; const val TYPE_MISTAKE = "mistake"; const val TYPE_MOTIVATION = "motivation"
+        const val TYPE_SUMMARY = "summary"; const val TYPE_SYSTEM = "system"
+        val CHANNEL_TYPES = listOf(TYPE_REMINDER, TYPE_MISTAKE, TYPE_MOTIVATION, TYPE_SUMMARY, TYPE_SYSTEM)
+        const val CHANNEL_PREFIX = "notify_"   // id channel = CHANNEL_PREFIX + type
+        // Khóa trong phần `data` của tin FCM
+        const val DATA_TITLE = "title"; const val DATA_BODY = "body"; const val DATA_TYPE = "type"
+        // Bấm thông báo ⇒ MainActivity nhận extra EXTRA_OPEN = OPEN_INBOX (mở hộp thư khi có NotificationFragment)
+        const val EXTRA_OPEN = "open"; const val OPEN_INBOX = "notifications"
+    }
     object NavArgs {
         const val OPEN_CAMERA = "openCamera"
         const val CONVERSATION_LOCAL_ID = "conversationLocalId"; const val GAME_ID = "gameId"

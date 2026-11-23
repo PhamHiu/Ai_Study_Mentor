@@ -1,22 +1,14 @@
+@model NotificationFormViewModel
 @{
     Layout = "_LayoutAdmin";
-    ViewData["Title"] = "Tạo / sửa thông báo";
+    ViewData["Title"] = "Sửa thông báo";
     ViewData["AdminNav"] = "notifications";
     ViewData["AdminLogin"] = false;
     ViewData["OriginalDashboard"] = false;
+    ViewData["RealPage"] = true;
+    ViewData["SubmitText"] = "Lưu thay đổi";
 }
-<div class="ahead"><div><h1>Sửa thông báo đã lên lịch</h1><p>Soạn, xem trước và xác nhận trước khi gửi</p></div><div class="filters"><a  class="abtn ghost" href="/admin-preview/notifications"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg> Quay lại</a></div></div>
-
- <div class="new-noti-grid"><div class="panel">
- <div class="af"><label for="nn-title">Tiêu đề thông báo</label><input id="nn-title" class="ain" maxlength="60" value="Thử thách Toán cuối tuần" placeholder="Nhập tiêu đề"><span class="hint">Tối đa 60 ký tự</span></div>
- <div class="af"><label for="nn-body">Nội dung thông báo</label><textarea id="nn-body" class="ain" style="min-height:120px">Hoàn thành 3 màn game Toán trong cuối tuần để nhận huy hiệu Bậc thầy Toán.</textarea><span class="hint">Không nhập thông tin cá nhân hoặc dữ liệu nhạy cảm.</span></div>
- <div class="af"><label>Đối tượng nhận</label><div class="target"><button type="button"  aria-pressed="false" disabled title="Giao diện mẫu — chưa xử lý nghiệp vụ"><b>Tất cả</b><span>≈ 12.480 người</span></button><button type="button"  aria-pressed="true" disabled title="Giao diện mẫu — chưa xử lý nghiệp vụ"><b>Theo hồ sơ</b><span>Cấp học / môn học</span></button><button type="button"  aria-pressed="false" disabled title="Giao diện mẫu — chưa xử lý nghiệp vụ"><b>Theo hoạt động</b><span>Nhắc ôn và quay lại</span></button></div></div>
- <div class="af"><label>Cấp học</label><div class="chips"><button type="button"  class="chip" aria-pressed="false" disabled title="Giao diện mẫu — chưa xử lý nghiệp vụ">THCS</button><button type="button"  class="chip" aria-pressed="true" disabled title="Giao diện mẫu — chưa xử lý nghiệp vụ">THPT</button><button type="button"  class="chip" aria-pressed="false" disabled title="Giao diện mẫu — chưa xử lý nghiệp vụ">Đại học</button></div></div>
-
- <div class="data-note"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 3.13a4 4 0 0 1 0 7.75M21 21v-2a4 4 0 0 0-3-3.85"/></svg> Dự kiến 5.820 người dùng nhận thông báo (mẫu)</div>
- <div class="af"><label>Thời điểm gửi</label><div class="tabs switcher" style="max-width:300px"><button type="button"  aria-pressed="false" disabled title="Giao diện mẫu — chưa xử lý nghiệp vụ">Gửi ngay</button><button type="button"  aria-pressed="true" disabled title="Giao diện mẫu — chưa xử lý nghiệp vụ">Lên lịch</button></div>
- <input class="ain" aria-label="Thời điểm gửi" type="datetime-local" id="nn-at" value="2026-11-25T08:00" style="max-width:320px"></div>
- <div class="row" style="justify-content:flex-end;flex-wrap:wrap"><a  class="abtn ghost" href="/admin-preview/notifications">Hủy</a><button type="button"  class="abtn" data-ui-dialog><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> Xem lại lịch gửi</button></div>
- </div><div class="col" style="gap:16px"><div class="panel"><div class="ph"><h3>Xem trước trên Android</h3><span class="tag teal">Dữ liệu mẫu</span></div>
- <div class="notice-preview"><span class="mini-note">THÔNG BÁO ĐẨY</span><div class="pushcard"><div class="ico"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div><div><div class="mini-note">AI Study Mentor · Bây giờ</div><b class="sm" id="pv-t">Thử thách Toán cuối tuần</b><p class="sm muted" id="pv-b">Hoàn thành 3 màn game Toán trong cuối tuần để nhận huy hiệu Bậc thầy Toán.</p></div></div></div></div>
- <div class="panel"><h3>Lưu ý trước khi gửi</h3><p class="mini-note">Gửi hàng loạt cần kiểm tra người nhận và thời gian. Thông báo đã gửi không thể chỉnh sửa.</p><p class="mini-note">Bản HTML này không kết nối Firebase và không gửi thông báo thật.</p></div></div></div>
+<div class="ahead"><div><h1>Sửa thông báo đã lên lịch</h1><p>Chỉ sửa được khi chưa gửi cho ai</p></div><div class="filters"><a class="abtn ghost" asp-action="Details" asp-route-id="@Model.Id"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg> Quay lại</a></div></div>
+<form asp-action="Edit" asp-route-id="@Model.Id" method="post" data-real>
+    <partial name="_NotificationForm" model="Model" />
+</form>

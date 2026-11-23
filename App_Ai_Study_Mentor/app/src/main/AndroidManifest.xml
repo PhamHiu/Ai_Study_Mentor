@@ -72,7 +72,22 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
-        <!-- AppFirebaseMessagingService (data/remote/integration/fcm/): khai báo ở giai đoạn Thông báo -->
+        <!-- Nhận FCM: token mới + tin push (06, Mục 9.4) -->
+        <service
+            android:name=".data.remote.integration.fcm.AppFirebaseMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
+        <!-- Tin FCM có phần `notification` khi app ở nền: Android tự hiện bằng icon + channel này -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notification" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="notify_system" />
 
         <!-- Tải sẵn font Google (res/values/preloaded_fonts.xml) khi mở app -->
         <meta-data

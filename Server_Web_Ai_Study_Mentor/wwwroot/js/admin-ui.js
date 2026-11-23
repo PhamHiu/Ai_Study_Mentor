@@ -1,4 +1,4 @@
-// Presentation only: menu and dialog visibility. No API, persistence, filtering or business actions.
+// Presentation: menu and dialog visibility. No API, persistence, filtering or business actions.
 document.addEventListener("click", event => {
     const button = event.target.closest("[data-ui-menu], [data-ui-dialog], [data-ui-close]");
     if (!button) return;
@@ -10,7 +10,10 @@ document.addEventListener("click", event => {
         button.setAttribute("aria-expanded", String(expanded));
     }
 });
-document.addEventListener("submit", event => event.preventDefault());
+// Form của bản xem trước không gửi đi; form đã nối dữ liệu thật đánh dấu data-real.
+document.addEventListener("submit", event => {
+    if (!event.target.hasAttribute("data-real")) event.preventDefault();
+});
 document.addEventListener("keydown", event => {
     if (event.key !== "Escape") return;
     document.getElementById("admin-sidebar")?.classList.remove("is-open");

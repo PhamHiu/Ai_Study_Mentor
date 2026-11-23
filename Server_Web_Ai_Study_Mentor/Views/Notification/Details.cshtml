@@ -1,3 +1,32 @@
-@{ Layout = "_LayoutAdmin"; ViewData["Title"] = "Chi tiết thông báo"; ViewData["AdminNav"] = "notifications"; }
-<div class="ahead"><div><h1>Chi tiết thông báo</h1><p>Thông báo mẫu · đã lên lịch</p></div><a class="abtn ghost" href="/admin-preview/notifications">Quay lại</a></div>
-<section class="panel"><h2>Thử thách Toán cuối tuần</h2><p>Hoàn thành bài luyện tập Toán và ôn lại câu trả lời đã lưu.</p><dl class="kv"><dt>Đối tượng</dt><dd>THPT · quan tâm Toán</dd><dt>Thời gian</dt><dd>25/11/2026 · 08:00</dd><dt>Trạng thái</dt><dd><span class="tag warn">Đã lên lịch</span></dd><dt>Đã nhận / đã đọc</dt><dd>— / —</dd></dl><a class="abtn" href="/admin-preview/notifications/edit">Xem giao diện chỉnh sửa</a></section>
+@using Server_Web_Ai_Study_Mentor.Helpers
+@model Server_Web_Ai_Study_Mentor.DTOs.Admin.NotificationGroupDto
+@{
+    Layout = "_LayoutAdmin";
+    ViewData["Title"] = "Chi tiết thông báo";
+    ViewData["AdminNav"] = "notifications";
+    ViewData["AdminLogin"] = false;
+    ViewData["OriginalDashboard"] = false;
+    ViewData["RealPage"] = true;
+    var (text, css) = NotificationLabels.Status(Model);
+}
+<div class="ahead"><div><h1>Chi tiết thông báo</h1><p>@NotificationLabels.Source(Model) · @NotificationLabels.Type(Model.Type)</p></div><a class="abtn ghost" asp-action="Index">Quay lại</a></div>
+<section class="panel"><h2>@Model.Title</h2><p style="white-space:pre-line">@Model.Body</p>
+ <dl class="kv">
+  <dt>Loại</dt><dd>@NotificationLabels.Type(Model.Type)</dd>
+  <dt>Người nhận</dt><dd>@Model.RecipientCount.ToString("N0") học sinh</dd>
+  <dt>Tạo lúc</dt><dd>@VietnamTime.Format(Model.CreatedAt)</dd>
+  <dt>Hẹn gửi</dt><dd>@VietnamTime.Format(Model.ScheduledAt)</dd>
+  <dt>Gửi xong lúc</dt><dd>@VietnamTime.Format(Model.SentAt)</dd>
+  <dt>Trạng thái</dt><dd><span class="tag @css">@text</span></dd>
+  <dt>Đã nhận / đã đọc</dt><dd>@Model.SentCount.ToString("N0") / @Model.ReadCount.ToString("N0")</dd>
+ </dl>
+ @if (Model.Editable)
+ {
+   <div class="row" style="gap:8px"><a class="abtn" asp-action="Edit" asp-route-id="@Model.Id">Sửa</a>
+   <form asp-action="Delete" asp-route-id="@Model.Id" method="post" data-real onsubmit="return confirm('Xóa thông báo đã lên lịch này?')"><button type="submit" class="abtn danger">Xóa</button></form></div>
+ }
+ else if (!Model.FullySent)
+ {
+   <p class="mini-note">Còn @((Model.RecipientCount - Model.SentCount).ToString("N0")) người chưa gửi được (lỗi tạm của Firebase) — hệ thống tự gửi lại mỗi phút.</p>
+ }
+</section>
