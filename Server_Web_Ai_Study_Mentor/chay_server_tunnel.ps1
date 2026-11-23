@@ -37,6 +37,28 @@ if ($LASTEXITCODE -ne 0) {
     & $devtunnel port create $TunnelName -p $port --protocol http
 }
 
+# 2b. User Secrets (HUONG_DAN_FIREBASE.md Mục 4.2) — chạy trong thư mục server
+Push-Location $PSScriptRoot
+$secrets = (dotnet user-secrets list 2>$null | Out-String)
+# Firebase: tự trỏ tới file khóa trong firebaseFCM/PrivateKey (đặt file vào đó ở Mục 4.1)
+$key = Get-ChildItem "$PSScriptRoot\firebaseFCM\PrivateKey" -Filter *.json -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($key) {
+    if ($secrets -notmatch [regex]::Escape("Firebase:CredentialPath = $($key.FullName)")) {
+        dotnet user-secrets set "Firebase:CredentialPath" $key.FullName | Out-Null
+        Write-Host "Đã đặt Firebase:CredentialPath = $($key.Name)" -ForegroundColor Cyan
+    }
+} else {
+    Write-Host "Chưa có file khóa Firebase trong firebaseFCM\PrivateKey ⇒ server chạy nhưng chưa gửi được push." -ForegroundColor Yellow
+}
+# 3 khóa còn lại: chưa có thì hỏi nhập 1 lần (Enter để bỏ qua)
+foreach ($name in "ConnectionStrings:SupabaseDb", "Supabase:Url", "Supabase:AnonKey") {
+    if ($secrets -notmatch "(?m)^$([regex]::Escape($name)) = ") {
+        $value = Read-Host "Chưa có $name — nhập giá trị (Enter để bỏ qua)"
+        if ($value) { dotnet user-secrets set $name $value | Out-Null }
+    }
+}
+Pop-Location
+
 # 3. Bật tunnel ở cửa sổ riêng (xem URL / lỗi ở đó)
 $tunnel = Start-Process $devtunnel -ArgumentList "host", $TunnelName -PassThru
 Write-Host "Tunnel '$TunnelName' đang chạy — xem URL ở cửa sổ tunnel." -ForegroundColor Green
