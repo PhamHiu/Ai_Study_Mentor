@@ -27,7 +27,8 @@ interface ISyncRepository {
     suspend fun pendingCount(): Int
 
     /**
-     * Gửi FCM token đang chờ (`PUT /me/fcm-token`); không có token chờ ⇒ `Success` ngay.
+     * Gửi FCM token (`PUT /me/fcm-token`): token chờ, không có thì token hiện tại của Firebase. Gọi lúc đăng nhập và
+     * MỖI lượt đồng bộ (server trùng token thì bỏ qua); Firebase không có token ⇒ `Success` ngay.
      * 403 `ACCOUNT_LOCKED` ⇒ trả lỗi để UseCase đăng xuất + báo "Tài khoản đã bị khóa".
      */
     suspend fun sendPendingFcmToken(): AppResult<Unit>

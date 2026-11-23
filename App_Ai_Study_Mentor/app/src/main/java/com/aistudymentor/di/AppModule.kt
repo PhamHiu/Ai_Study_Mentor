@@ -18,6 +18,8 @@ import com.aistudymentor.data.remote.api.ConfigApi
 import com.aistudymentor.data.remote.api.LeaderboardApi
 import com.aistudymentor.data.remote.api.SyncApi
 import com.aistudymentor.data.remote.integration.storage.AttachmentStorage
+import com.aistudymentor.data.remote.integration.fcm.FcmTokenSource
+import com.aistudymentor.data.remote.integration.fcm.FirebaseFcmTokenSource
 import com.aistudymentor.data.remote.integration.storage.StorageClient
 import com.aistudymentor.data.remote.integration.AuthInterceptor
 import com.aistudymentor.data.remote.integration.SecureSessionManager
@@ -102,6 +104,8 @@ object AppModule {
 
     // Upload tệp đính kèm (D7b) — interface để test thay bản giả
     @Provides fun provideAttachmentStorage(client: StorageClient): AttachmentStorage = client
+    // FCM token hiện tại — interface để test thay bản giả
+    @Provides fun provideFcmTokenSource(source: FirebaseFcmTokenSource): FcmTokenSource = source
 
     // ── Database + Dao (1 dòng / Dao) ────────────────────────────────────
 

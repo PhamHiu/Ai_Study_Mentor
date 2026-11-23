@@ -40,7 +40,8 @@ class SyncTestStorage(context: Context) {
                 NotificationSyncHandler(db), FeedbackSyncHandler(db)),
             attachmentStorage = attachments,
             syncScheduler = scheduler,
-            progressFiles = ProgressJsonStore(File(context.cacheDir, "sync-test-${System.nanoTime()}"))
+            progressFiles = ProgressJsonStore(File(context.cacheDir, "sync-test-${System.nanoTime()}")),
+            fcmTokenSource = { null }   // không hỏi Firebase thật — test chỉ dùng token chờ
         )
     }
 }

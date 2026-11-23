@@ -25,4 +25,10 @@
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
   </ItemGroup>
 
+  <!-- Khóa service account Firebase: chỉ để ở máy, không đưa vào bản build / publish (Web SDK mặc định chép mọi *.json) -->
+  <ItemGroup>
+    <Content Remove="firebaseFCM\**" />
+    <None Remove="firebaseFCM\**" />
+  </ItemGroup>
+
 </Project>

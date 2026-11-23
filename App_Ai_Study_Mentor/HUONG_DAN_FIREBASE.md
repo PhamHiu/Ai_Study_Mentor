@@ -39,17 +39,23 @@ Kết quả:
 Server (`Server_Web_Ai_Study_Mentor`) đã có: đăng nhập Admin, trang **Thông báo** (tạo / sửa / xóa / gửi ngay / hẹn giờ),
 `FcmPushSender` và job Hangfire gửi thông báo hẹn giờ mỗi phút.
 
+> 📁 Các bước dưới đây làm ở **thư mục server `Server_Web_Ai_Study_Mentor/`**.
+
 ### 4.1 Lấy khóa service account (1 lần)
 
 Firebase Console ⇒ ⚙️ **Project settings** ⇒ **Service accounts** ⇒ **Generate new private key** ⇒ file JSON.
-Giữ bí mật, **không commit**, để ngoài thư mục project (ví dụ `C:\keys\ai-study-mentor-firebase.json`).
+Chép file vào **`Server_Web_Ai_Study_Mentor/firebaseFCM/PrivateKey/`** (thư mục có sẵn). Giữ bí mật, **không commit** —
+`.gitignore` đã chặn mọi file trong thư mục này, `.csproj` không đưa nó vào bản build / publish.
 
 ### 4.2 Cấu hình server bằng User Secrets
 
-Trong thư mục `Server_Web_Ai_Study_Mentor` chạy:
+**Cách nhanh:** chạy `Server_Web_Ai_Study_Mentor/chay_server_tunnel.ps1` — script tự đặt `Firebase:CredentialPath` theo file
+khóa ở 4.1, và hỏi nhập 3 khóa còn lại nếu chưa có (chỉ hỏi lần đầu).
+
+**Cách thủ công:** trong thư mục `Server_Web_Ai_Study_Mentor` chạy:
 
 ```powershell
-dotnet user-secrets set "Firebase:CredentialPath" "C:\keys\ai-study-mentor-firebase.json"
+dotnet user-secrets set "Firebase:CredentialPath" "<đường dẫn>\Server_Web_Ai_Study_Mentor\firebaseFCM\PrivateKey\<tên file khóa>.json"
 dotnet user-secrets set "ConnectionStrings:SupabaseDb" "<chuỗi kết nối PostgreSQL của Supabase>"
 dotnet user-secrets set "Supabase:Url" "https://<project>.supabase.co"
 dotnet user-secrets set "Supabase:AnonKey" "<anon key>"

@@ -21,6 +21,12 @@ captures/
 *.keystore
 *.jks
 
+# Khóa service account Firebase (server gửi FCM) — chỉ để ở máy, trỏ bằng User Secrets Firebase:CredentialPath
+# Giữ cấu trúc thư mục (.gitkeep), không đẩy file khóa bên trong
+Server_Web_Ai_Study_Mentor/firebaseFCM/PrivateKey/*
+!Server_Web_Ai_Study_Mentor/firebaseFCM/PrivateKey/.gitkeep
+*firebase-adminsdk*.json
+
 # Ghi chú / kế hoạch cá nhân (không đưa lên repo nhóm)
 /mytask/
 /LUONG_AI_CHATBOT.md
