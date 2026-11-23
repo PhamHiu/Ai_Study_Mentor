@@ -27,6 +27,7 @@ App đã có code nhận thông báo push: `AppFirebaseMessagingService` (`data/
 2. Vào màn **Cá nhân** ⇒ bật công tắc **Thông báo** ⇒ cho phép quyền thông báo khi máy hỏi.
 3. Lấy FCM token: Android Studio ⇒ **Logcat**, lọc tag `AppFcm` ⇒ dòng `FCM token: ...` (chỉ bản debug).
    Token chỉ in ở lần chạy đầu sau khi có `google-services.json` — không thấy thì gỡ app rồi cài lại.
+   (Chỉ dòng log in 1 lần; việc **gửi** token lên server làm ở mọi lần đăng nhập và mọi lượt đồng bộ — xem Mục 4.4.)
 4. Firebase Console ⇒ **Engage / Messaging** ⇒ **Create your first campaign** ⇒ **Firebase Notification messages**.
 5. Nhập tiêu đề, nội dung ⇒ **Send test message** ⇒ dán token ⇒ **Test**.
 
@@ -72,6 +73,11 @@ UPDATE users SET role = 'admin' WHERE email = '<email>';
 1. Chạy server ⇒ mở `http://localhost:5231/` ⇒ trang đăng nhập ⇒ đăng nhập bằng tài khoản Admin.
 2. Trang **Thông báo** ⇒ **Tạo thông báo** ⇒ chọn loại, nhập tiêu đề, nội dung ⇒ **Gửi ngay** ⇒ **Tạo thông báo**.
 3. Máy ảo (đã đăng nhập app bằng tài khoản học sinh, đã gửi token lên server) hiện thông báo.
+   - App gửi token (`PUT /api/v1/me/fcm-token`) lúc đăng nhập và **mỗi lượt đồng bộ** (kéo làm mới, mở app, `SyncWorker`):
+     token chờ từ `onNewToken`, không có thì hỏi Firebase token hiện tại (`FcmTokenSource`). Server trùng token thì bỏ qua.
+   - Kiểm tra: Logcat lọc `OkHttp` ⇒ thấy `PUT .../me/fcm-token` trả `200`; Supabase ⇒ cột `users.fcm_token` có giá trị.
+   - Không nhận được push ⇒ kiểm tra `users.fcm_token` trước. `NULL` ⇒ kéo đồng bộ lại 1 lần; vẫn `NULL` thì xem
+     tài khoản có dòng `users` chưa (thiếu dòng ⇒ server trả `403`, token không được lưu).
 4. Trang chi tiết hiện số người nhận / đã nhận / đã đọc. Thử **Lên lịch** vài phút sau ⇒ đến giờ máy nhận (job chạy mỗi phút).
 5. Xem job: `http://localhost:5231/hangfire` (chỉ Admin).
 
