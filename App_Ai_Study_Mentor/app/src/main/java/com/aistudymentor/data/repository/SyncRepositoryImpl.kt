@@ -10,6 +10,7 @@ import com.aistudymentor.data.remote.api.AccountApi
 import com.aistudymentor.data.remote.api.ConfigApi
 import com.aistudymentor.data.remote.api.SyncApi
 import com.aistudymentor.data.remote.integration.storage.AttachmentStorage
+import com.aistudymentor.data.remote.integration.fcm.FcmTokenSource
 import com.aistudymentor.data.local.entity.OutboxEntity
 import com.aistudymentor.data.remote.dto.sync.SyncChangeDto
 import com.aistudymentor.data.remote.dto.sync.SyncItemDto
@@ -52,7 +53,8 @@ class SyncRepositoryImpl @Inject constructor(
     private val handlers: Set<@JvmSuppressWildcards ISyncHandler>,
     private val attachmentStorage: AttachmentStorage,
     private val syncScheduler: SyncScheduler,
-    private val progressFiles: com.aistudymentor.data.local.file.ProgressJsonStore
+    private val progressFiles: com.aistudymentor.data.local.file.ProgressJsonStore,
+    private val fcmTokenSource: FcmTokenSource
 ) : ISyncRepository {
 
     /** Chặn 2 lần gọi chồng nhau (vd phiên phát lại khi xoay máy). */
@@ -76,7 +78,10 @@ class SyncRepositoryImpl @Inject constructor(
     override suspend fun pendingCount(): Int = outboxDao.countPending()
 
     override suspend fun sendPendingFcmToken(): AppResult<Unit> {
-        val token = secureStorage.getString(SecureStorage.KEY_PENDING_FCM_TOKEN) ?: return AppResult.Success(Unit)
+        // Không có token chờ (onNewToken chỉ chạy khi token mới sinh) ⇒ hỏi Firebase token hiện tại
+        val token = secureStorage.getString(SecureStorage.KEY_PENDING_FCM_TOKEN)
+            ?: fcmTokenSource.currentToken()
+            ?: return AppResult.Success(Unit)
         val result = safeApiCallNoData { accountApi.updateFcmToken(UpdateFcmTokenRequestDto(token)) }
         if (result is AppResult.Success) secureStorage.remove(SecureStorage.KEY_PENDING_FCM_TOKEN)
         return result
