@@ -73,7 +73,7 @@
             android:layout_height="wrap_content"
             android:lineSpacingExtra="2dp"
             android:textColor="?attr/mentor_on_teal"
-            android:textAppearance="@style/TextAppearance.App.Chat.Body.Bold" />
+            android:textAppearance="@style/TextAppearance.App.Chat.Body" />
     </LinearLayout>
 
     <!-- Dòng trạng thái bên dưới bong bóng (09:12 · ✓ Đã đồng bộ / 🕒 Sẽ gửi khi có mạng) -->

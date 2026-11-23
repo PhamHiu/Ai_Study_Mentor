@@ -805,8 +805,9 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
     }
 
     /**
-     * Hàng chip gợi ý hỏi tiếp (kiểu chat nhanh) cố định trên ô nhập: tối đa 3 gợi ý của AI + chip "Luyện tập thêm".
-     * Tin nhắn chào hỏi / gõ sai ⇒ chỉ chip hướng dẫn. Tự ẩn khi AI đang xử lý, đang gõ, hoặc hết lượt hỏi.
+     * Hàng chip gợi ý hỏi tiếp (kiểu chat nhanh) cố định trên ô nhập: tối đa 3 gợi ý của AI ("Luyện tập thêm" chỉ ở
+     * khung [cardPracticeCta] dưới câu trả lời). Tin nhắn chào hỏi / gõ sai ⇒ chỉ chip hướng dẫn.
+     * Tự ẩn khi AI đang xử lý, đang gõ, hết lượt hỏi, hoặc không có gợi ý nào.
      */
     private fun refreshQuickChips() {
         val b = _binding ?: return
@@ -815,19 +816,14 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
         val locked = !b.edtComposerInput.isEnabled
         val hasLearning = hasLearningAnswer
         b.cardPracticeCta.isVisible = hasLearning && !busy
-        val show = !typing && !busy && !locked && (hasLearning || quickChipsForChitChat)
+        val hasChips = if (hasLearning) quickChipFollowUps.isNotEmpty() else quickChipsForChitChat
+        val show = !typing && !busy && !locked && hasChips
 
         val signature = "$hasLearning|$quickChipsForChitChat|${quickChipFollowUps.joinToString("¦")}"
         if (show && signature != quickChipsSignature) {
             quickChipsSignature = signature
             b.layoutQuickChips.removeAllViews()
             if (hasLearning) {
-                // "Luyện tập thêm" đứng ĐẦU hàng, rồi mới tới các gợi ý hỏi tiếp.
-                b.layoutQuickChips.addView(
-                    buildQuickChip(getString(R.string.chat_quick_chip_practice), R.drawable.ic_chat_target, true) {
-                        showPracticeSetupSheet()
-                    }
-                )
                 quickChipFollowUps.take(3).forEach { q ->
                     b.layoutQuickChips.addView(buildQuickChip(q, R.drawable.ic_chat_sparkle, false) {
                         viewModel.submitQuestion(q)

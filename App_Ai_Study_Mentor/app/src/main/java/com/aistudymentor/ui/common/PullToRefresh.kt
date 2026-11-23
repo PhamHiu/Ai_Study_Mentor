@@ -44,6 +44,10 @@ class PullRefreshViewModel @Inject constructor(
     /** Phát khi người dùng vuốt lúc chưa có mạng (đã hẹn, chạy khi có mạng). */
     val offline: Flow<Unit> = _offline.receiveAsFlow()
 
+    private val _done = Channel<Boolean>(Channel.CONFLATED)
+    /** Lượt đã xong (tải dữ liệu về máy): `true` = không lỗi. Quá hạn chờ ⇒ không phát. */
+    val done: Flow<Boolean> = _done.receiveAsFlow()
+
     fun refresh() {
         if (_refreshing.value) return
         _refreshing.value = true
@@ -54,6 +58,7 @@ class PullRefreshViewModel @Inject constructor(
                 if (!running && !requestSync()) { _offline.trySend(Unit); return@launch }
                 withTimeoutOrNull(START_TIMEOUT_MS) { getSyncStatus().first { it.isSyncing } }
                 withTimeoutOrNull(FINISH_TIMEOUT_MS) { getSyncStatus().first { !it.isSyncing } }
+                    ?.let { _done.trySend(it.lastError == null) }
             } catch (ce: CancellationException) {
                 throw ce
             } catch (_: Exception) {
@@ -100,4 +105,5 @@ fun Fragment.bindPullToRefresh(swipe: SwipeRefreshLayout, canScrollUp: (() -> Bo
     swipe.setOnRefreshListener { refresher.refresh() }
     collectWhenStarted(refresher.refreshing) { swipe.isRefreshing = it }
     collectWhenStarted(refresher.offline) { showToast(getString(R.string.refresh_offline)) }
+    collectWhenStarted(refresher.done) { ok -> showToast(getString(if (ok) R.string.refresh_done else R.string.refresh_failed)) }
 }
