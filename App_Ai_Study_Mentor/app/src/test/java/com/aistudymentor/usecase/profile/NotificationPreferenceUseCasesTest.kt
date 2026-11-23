@@ -25,7 +25,7 @@ class NotificationPreferenceUseCasesTest {
     /** Lựa chọn khác nhau cho 2 tài khoản để thấy đổi tài khoản thì đổi theo. */
     private val prefs = mockk<INotificationPreferenceRepository>(relaxUnitFun = true) {
         every { observe("A") } returns flowOf(NotificationPreferences(globalEnabled = false))
-        every { observe("B") } returns flowOf(NotificationPreferences(reminderEnabled = false))
+        every { observe("B") } returns flowOf(NotificationPreferences(globalEnabled = true))
     }
 
     private fun user(uid: String) = ProfileEntity(userUid = uid, email = "$uid@x.vn", updatedAt = 0)
@@ -36,20 +36,20 @@ class NotificationPreferenceUseCasesTest {
         profile.value = user("A")
         assertEquals(NotificationPreferences(globalEnabled = false), observe().first())
         profile.value = user("B")
-        assertEquals(NotificationPreferences(reminderEnabled = false), observe().first())
+        assertEquals(NotificationPreferences(globalEnabled = true), observe().first())
     }
 
     @Test fun setWithoutProfileFailsAndWritesNothing() = runTest {
         val set = SetNotificationPreferenceUseCase(account, prefs)
-        assertTrue(set(SetNotificationPreferenceUseCase.Switch.GLOBAL, false) is AppResult.Error)
+        assertTrue(set(false) is AppResult.Error)
         coVerify(exactly = 0) { prefs.setGlobalEnabled(any(), any()) }
     }
 
     @Test fun setWritesForCurrentAccountOnly() = runTest {
         profile.value = user("B")
         val set = SetNotificationPreferenceUseCase(account, prefs)
-        assertTrue(set(SetNotificationPreferenceUseCase.Switch.REMINDER, false) is AppResult.Success)
-        coVerify(exactly = 1) { prefs.setReminderEnabled("B", false) }
-        coVerify(exactly = 0) { prefs.setReminderEnabled("A", any()) }
+        assertTrue(set(false) is AppResult.Success)
+        coVerify(exactly = 1) { prefs.setGlobalEnabled("B", false) }
+        coVerify(exactly = 0) { prefs.setGlobalEnabled("A", any()) }
     }
 }

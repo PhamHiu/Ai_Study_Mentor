@@ -28,7 +28,6 @@ import com.aistudymentor.utils.renderState
 import com.aistudymentor.utils.showToast
 import com.google.android.material.color.MaterialColors
 import dagger.hilt.android.AndroidEntryPoint
-import kotlin.math.roundToInt
 
 /**
  * [Bước 10 — Fragment] Kết quả màn chơi (F27, F23, F33; prototype "Kết quả & đồng bộ bài làm"). Chủ: C.
@@ -95,22 +94,25 @@ class QuizResultFragment : Fragment(R.layout.fragment_quiz_result) {
         val attempt = detail.attempt
         val game = detail.game
 
-        // Tiêu đề: "Kết quả Màn 2" · "Phương trình bậc hai · Trung bình"
+        // Tiêu đề thanh trên: "Kết quả Màn 2"; tên quiz nằm trong khung tổng kết
         val stageName = when (game.gameMode) {
             GameMode.STANDARD -> getString(R.string.result_stage_name, ui.stageIndex + 1)
             GameMode.EXAM -> getString(R.string.game_filter_exam)
             else -> getString(R.string.game_filter_practice)
         }
         binding.toolbar.title = getString(R.string.result_title, stageName)
-        binding.toolbar.subtitle = listOfNotNull(game.topic, GameUi.difficultyLabel(context, detail.quiz.difficultyQuizzes)).joinToString(" · ")
+        binding.toolbar.subtitle = null
+        binding.tvQuizName.text = game.topic
 
         // Tổng kết
-        val score = attempt.score ?: 0.0
-        val total = detail.quiz.totalPoints
-        val percent = if (total > 0) (score / total * 100).roundToInt() else 0
+        // Điểm tạm ẩn ⇒ hiện số câu đúng / tổng số câu (điểm vẫn lưu trong attempt.score)
+        val answers = detail.answers.associateBy { it.questionLocalId }
+        val correct = detail.questions.count { answers[it.localId]?.isCorrect == true }
+        val totalQuestions = detail.questions.size
+        val percent = if (totalQuestions > 0) correct * 100 / totalQuestions else 0
         binding.progressRing.setProgressCompat(percent, false)
         binding.tvPercent.text = "$percent%"
-        binding.tvScore.text = "${GameUi.points(score)}/${GameUi.points(total)} đ"
+        binding.tvScore.text = "$correct/$totalQuestions"
         binding.tvHeadline.text = getString(
             when {
                 percent >= 80 -> R.string.result_great
@@ -119,10 +121,10 @@ class QuizResultFragment : Fragment(R.layout.fragment_quiz_result) {
             }
         )
 
-        val answers = detail.answers.associateBy { it.questionLocalId }
-        val correct = detail.questions.count { answers[it.localId]?.isCorrect == true }
-        binding.tvCorrectTag.text = getString(R.string.result_correct_count, correct, detail.questions.size)
-        GameUi.styleTag(binding.tvCorrectTag, R.color.game_ok_soft, R.color.game_ok)
+        // Nhãn mức độ (số câu đúng đã hiện trong vòng tròn)
+        binding.tvDifficultyTag.text = GameUi.difficultyLabel(context, detail.quiz.difficultyQuizzes)
+        val (diffSoft, diffStrong) = GameUi.difficultyColors(detail.quiz.difficultyQuizzes)
+        GameUi.styleTag(binding.tvDifficultyTag, diffSoft, diffStrong)
 
         val rawSeconds = ((attempt.completedAt ?: attempt.startedAt) - attempt.startedAt).coerceAtLeast(0) / 1000
         val durationSeconds = if (detail.quiz.timeLimitMinutes != null) {
@@ -137,7 +139,7 @@ class QuizResultFragment : Fragment(R.layout.fragment_quiz_result) {
 
         binding.layoutXpPending.isVisible = attempt.status == AppConstants.AttemptStatus.DONE && attempt.xpEarned == null
         val xp = attempt.xpEarned ?: 0
-        binding.tvXpTag.isVisible = xp > 0
+        binding.tvXpTag.isVisible = true                                     // luôn hiện, không có XP ⇒ "+0 XP"
         binding.tvXpTag.text = getString(R.string.game_xp_plus, xp)
         GameUi.styleTag(binding.tvXpTag, R.color.game_sun_soft, R.color.game_sun_strong, R.drawable.ic_game_zap)
 
@@ -260,28 +262,33 @@ class QuizResultFragment : Fragment(R.layout.fragment_quiz_result) {
                 val correctText = if (isChoice) QuizGrader.correctLetter(question) ?: question.correctAnswer else question.correctAnswer
                 val pickedText = if (isChoice) picked?.uppercase() else picked
 
-                // Vòng số câu: xanh = đúng, đỏ = sai, xám = bỏ trống
-                val (fill, fg) = when {
-                    ok -> GameUi.color(context, R.color.game_ok_soft) to GameUi.color(context, R.color.game_ok)
-                    picked != null -> GameUi.color(context, R.color.game_bad_soft) to GameUi.color(context, R.color.game_bad)
-                    else -> GameUi.color(context, R.color.game_surface_2) to
-                        MaterialColors.getColor(b.root, com.google.android.material.R.attr.colorOnSurfaceVariant)
+                // Vòng số câu: xanh = đúng, đỏ = sai hoặc bỏ trống
+                val (fill, fg) = if (ok) {
+                    GameUi.color(context, R.color.game_ok_soft) to GameUi.color(context, R.color.game_ok)
+                } else {
+                    GameUi.color(context, R.color.game_bad_soft) to GameUi.color(context, R.color.game_bad)
                 }
                 b.tvNumber.text = (item.position + 1).toString()
                 b.tvNumber.backgroundTintList = android.content.res.ColorStateList.valueOf(fill)
                 b.tvNumber.setTextColor(fg)
 
                 b.tvQuestion.text = QuizTextRenderer.render(context, question.questionText.replace(WHITESPACE, " "), boldLabels = false)
-                b.tvSummary.text = QuizTextRenderer.render(
-                    context,
+                // Tóm tắt 2 phần, cách nhau bằng khoảng trắng: phần của người làm (đúng xanh · sai / bỏ trống đỏ) + đáp án đúng (xanh)
+                val green = GameUi.color(context, R.color.game_ok)
+                val red = GameUi.color(context, R.color.game_bad)
+                fun part(text: String, color: Int): CharSequence = android.text.SpannableStringBuilder(
+                    QuizTextRenderer.render(context, text.replace(WHITESPACE, " "), boldLabels = false)
+                ).apply { setSpan(android.text.style.ForegroundColorSpan(color), 0, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
+                b.tvSummary.text = android.text.SpannableStringBuilder().apply {
                     when {
-                        ok -> context.getString(R.string.result_summary_correct, pickedText.orEmpty())
-                        pickedText != null -> context.getString(R.string.result_summary_wrong, pickedText, correctText)
-                        else -> context.getString(R.string.result_summary_blank, correctText)
-                    }.replace(WHITESPACE, " "),
-                    boldLabels = false
-                )
-                b.tvSummary.setTextColor(fg)
+                        ok -> append(part(context.getString(R.string.result_summary_you, pickedText.orEmpty()), green))
+                            .append("   ").append(part(context.getString(R.string.result_summary_right), green))
+                        pickedText != null -> append(part(context.getString(R.string.result_summary_you, pickedText), red))
+                            .append("   ").append(part(context.getString(R.string.result_summary_answer, correctText), green))
+                        else -> append(part(context.getString(R.string.result_summary_blank), red))
+                            .append("   ").append(part(context.getString(R.string.result_summary_answer, correctText), green))
+                    }
+                }
 
                 // Nút Lưu chỉ có icon bookmark — giống popup chi tiết: chưa lưu viền xám, đã lưu đặc xanh
                 val saved = answer?.needRemember == true
@@ -339,7 +346,7 @@ class QuizResultFragment : Fragment(R.layout.fragment_quiz_result) {
                     GameUi.color(context, if (ok) R.color.game_ok else R.color.game_bad)
                 )
                 b.tvFeedbackTitle.text = when {
-                    ok -> context.getString(R.string.quiz_correct, GameUi.points(answer?.pointsEarned ?: 0.0))
+                    ok -> context.getString(R.string.quiz_correct)
                     picked == null -> context.getString(R.string.result_no_answer)
                     else -> context.getString(R.string.quiz_wrong)
                 }

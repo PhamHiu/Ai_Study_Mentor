@@ -19,6 +19,8 @@ class NotificationSyncHandler @Inject constructor(private val db: AppDatabase) :
     override val entity = SyncEntity.NOTIFICATION
     private val dao get() = db.notificationDao()
 
+    override suspend fun localUids(): List<String> = dao.getAllUids()
+
     override suspend fun loadChange(uid: String): SyncChangeDto? = dao.findByUid(uid)?.let {
         SyncChangeDto(entity, it.uid, it.rowVersion, data = AppJson.encodeToJsonElement(toDto(it)))
     }

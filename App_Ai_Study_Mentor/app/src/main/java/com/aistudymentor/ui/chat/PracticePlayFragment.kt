@@ -200,7 +200,7 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
             q.questionType.equals(AppConstants.QuestionType.FILL_BLANK, ignoreCase = true) -> "Điền chỗ trống"
             else -> "Trả lời ngắn"
         }
-        binding.tvQuestionPoints.text = "${q.points.toInt()} điểm"
+        binding.tvQuestionPoints.isVisible = false                           // điểm tạm ẩn (sẽ làm lại cơ chế điểm)
         binding.tvQuestionText.text = cleanDisplayString(q.questionText)
 
         if (isMcq) {
@@ -347,9 +347,8 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
 
         val totalQuestions = questions.size.coerceAtLeast(1)
         val correctCount = attemptRecords.count { it.isCorrect }
-        val totalPossiblePoints = questions.sumOf { it.points.toInt() }.coerceAtLeast(1)
-        val earnedPoints = attemptRecords.sumOf { it.earnedPoints }
-        val percent = ((earnedPoints.toDouble() / totalPossiblePoints.toDouble()) * 100.0)
+        // Điểm tạm ẩn ⇒ kết quả theo số câu đúng / tổng số câu
+        val percent = ((correctCount.toDouble() / totalQuestions.toDouble()) * 100.0)
             .roundToInt()
             .coerceIn(0, 100)
         val xpEarned = ui.attempt.xpEarned ?: 0
@@ -396,7 +395,7 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
         val firstRender = renderedResultAttemptId != ui.attempt.localId
         if (firstRender) {
             renderedResultAttemptId = ui.attempt.localId
-            playResultAnimation(percent, earnedPoints, totalPossiblePoints, passed)
+            playResultAnimation(percent, correctCount, totalQuestions, passed)
         }
 
         if (firstRender) viewLifecycleOwner.lifecycleScope.launch {
@@ -426,7 +425,7 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
         _binding?.fireworksView?.stop()
     }
 
-    private fun playResultAnimation(percent: Int, earnedPoints: Int, totalPoints: Int, passed: Boolean) {
+    private fun playResultAnimation(percent: Int, correct: Int, total: Int, passed: Boolean) {
         resultAnimators.forEach { it.cancel() }
         resultAnimators.clear()
 
@@ -469,7 +468,7 @@ class PracticePlayFragment : Fragment(R.layout.fragment_practice_play) {
                 val f = anim.animatedValue as Float
                 binding.progressResultRing.progress = (percent * 10 * f).roundToInt()
                 binding.tvResultPercent.text = "${(percent * f).roundToInt()}%"
-                binding.tvResultPoints.text = "${(earnedPoints * f).roundToInt()}/$totalPoints đ"
+                binding.tvResultPoints.text = "${(correct * f).roundToInt()}/$total"
             }
             start()
         }

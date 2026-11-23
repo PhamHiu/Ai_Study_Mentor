@@ -21,6 +21,8 @@ class AttemptSyncHandler @Inject constructor(private val db: AppDatabase) : ISyn
     override val entity = SyncEntity.ATTEMPT
     private val dao get() = db.attemptDao()
 
+    override suspend fun localUids(): List<String> = dao.getAllAttemptUids()
+
     override suspend fun loadChange(uid: String): SyncChangeDto? {
         val a = dao.findAttemptByUid(uid) ?: return null
         val dto = toDto(a) ?: return null

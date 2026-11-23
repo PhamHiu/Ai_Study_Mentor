@@ -49,6 +49,9 @@
         <action
             android:id="@+id/action_profile_to_security"
             app:destination="@id/securityFragment" />
+        <action
+            android:id="@+id/action_profile_to_sync"
+            app:destination="@id/syncFragment" />
     </fragment>
 
     <!-- ── auth (A): welcome · login · register · forgotPassword · updatePassword · (sau) mfaVerify ── -->
@@ -105,6 +108,11 @@
         android:id="@+id/securityFragment"
         android:name="com.aistudymentor.ui.profile.SecurityFragment"
         android:label="@string/sec_title" />
+    <!-- Đồng bộ (mở từ Hồ sơ): Đồng bộ = tải lên · Khôi phục = tải lại toàn bộ từ server -->
+    <fragment
+        android:id="@+id/syncFragment"
+        android:name="com.aistudymentor.ui.profile.SyncFragment"
+        android:label="@string/sync_title" />
     <!-- ── dịch thuật · máy tính Casio (B) ── -->
     <fragment
         android:id="@+id/translateFragment"
@@ -188,7 +196,11 @@
         android:name="com.aistudymentor.ui.gamification.RewardFragment"
         android:label="@string/reward_title" />
     <!-- ── gamification: leaderboard (giai đoạn có server) ── -->
-    <!-- ── notification ── -->
+    <!-- ── notification (A4) ── -->
+    <fragment
+        android:id="@+id/notificationFragment"
+        android:name="com.aistudymentor.ui.notification.NotificationFragment"
+        android:label="@string/notification_title" />
 
     <!-- ── feedback (A) — [Bước 11 — Điều hướng] ── -->
     <fragment

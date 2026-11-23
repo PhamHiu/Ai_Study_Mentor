@@ -149,7 +149,7 @@ class QuizPlayFragment : Fragment(R.layout.fragment_quiz_play) {
         if (timed) {
             binding.tvQuestionTag.text = getString(
                 R.string.quiz_exam_question_tag, ui.index + 1,
-                GameUi.difficultyLabel(context, question.difficultyQuestions), GameUi.points(question.points)
+                GameUi.difficultyLabel(context, question.difficultyQuestions)
             )
             val (soft, strong) = GameUi.difficultyColors(question.difficultyQuestions)
             GameUi.styleTag(binding.tvQuestionTag, soft, strong)
@@ -157,8 +157,7 @@ class QuizPlayFragment : Fragment(R.layout.fragment_quiz_play) {
             binding.tvQuestionTag.text = GameUi.typeLabel(context, question.questionType)
             GameUi.styleTag(binding.tvQuestionTag, R.color.game_teal_soft, R.color.game_teal_strong)
         }
-        binding.tvPointsLabel.isVisible = !timed
-        binding.tvPointsLabel.text = getString(R.string.quiz_points_label, GameUi.points(question.points))
+        binding.tvPointsLabel.isVisible = false                              // điểm tạm ẩn (sẽ làm lại cơ chế điểm)
         binding.btnFlag.isVisible = timed
         binding.btnFlag.text = getString(if (question.localId in ui.flagged) R.string.quiz_flagged else R.string.quiz_flag)
         binding.tvQuestion.text = QuizTextRenderer.render(context, question.questionText)
@@ -239,7 +238,7 @@ class QuizPlayFragment : Fragment(R.layout.fragment_quiz_play) {
         binding.cardFeedback.setCardBackgroundColor(GameUi.color(context, if (ok) R.color.game_ok_soft else R.color.game_bad_soft))
         binding.imgFeedback.setImageResource(if (ok) R.drawable.ic_game_check else R.drawable.ic_game_close)
         binding.imgFeedback.imageTintList = ColorStateList.valueOf(GameUi.color(context, if (ok) R.color.game_ok else R.color.game_bad))
-        binding.tvFeedbackTitle.text = if (ok) getString(R.string.quiz_correct, GameUi.points(answer.pointsEarned)) else getString(R.string.quiz_wrong)
+        binding.tvFeedbackTitle.text = if (ok) getString(R.string.quiz_correct) else getString(R.string.quiz_wrong)
 
         binding.tvCorrectAnswer.isVisible = !ok
         binding.tvCorrectAnswer.text = QuizTextRenderer.render(context, getString(R.string.quiz_correct_answer, correctAnswerText(question)))

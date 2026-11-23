@@ -78,6 +78,10 @@ interface GameDao {
     @Update
     suspend fun updateGame(game: GameEntity)
 
+    /** Đối chiếu tải lại toàn bộ (11 Mục 3.7). */
+    @Query("SELECT uid FROM games")
+    suspend fun getAllGameUids(): List<String>
+
     /** Pull lượt làm: tra quiz cha theo `quizUid`. */
     @Query("SELECT * FROM quizzes WHERE uid = :uid")
     suspend fun findQuizByUid(uid: String): QuizEntity?

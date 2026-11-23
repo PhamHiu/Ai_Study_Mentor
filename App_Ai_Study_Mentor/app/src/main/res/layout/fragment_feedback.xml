@@ -1,107 +1,195 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- [Bước 9 — Layout] Màn Gửi phản hồi (F59; 06, Mục 10). Id: camelCase + tiền tố loại view. -->
+<!-- [Bước 9 — Layout] Màn Gửi phản hồi (F59; 06, Mục 10). Cùng kiểu với Bảo mật / Đồng bộ: nút back + tiêu đề đậm, các khung thẻ.
+     Loại phản hồi · Tiêu đề + Nội dung (gửi lên server dạng "tiêu đề: nội dung") · Ảnh minh họa (chỉ xem trước, tạm chưa gửi). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical">
 
-    <com.google.android.material.appbar.MaterialToolbar
-        android:id="@+id/toolbar"
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        app:navigationContentDescription="@string/action_back"
-        app:navigationIcon="@drawable/ic_arrow_back"
-        app:title="@string/feedback_title" />
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="8dp">
+
+        <ImageButton
+            android:id="@+id/btnBack"
+            style="@style/Widget.App.BackButton"
+            android:contentDescription="@string/action_back" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:text="@string/feedback_title"
+            android:textAppearance="@style/TextAppearance.App.Profile.Title"
+            android:textColor="?attr/mentor_ink" />
+    </LinearLayout>
 
     <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="@dimen/spacing_md">
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="24dp">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/feedback_category_label"
-                android:textAppearance="?attr/textAppearanceTitleSmall" />
+            <!-- Loại phản hồi: chọn đúng 1 -->
+            <LinearLayout
+                style="@style/Widget.App.Profile.Card"
+                android:paddingTop="14dp"
+                android:paddingBottom="10dp">
 
-            <!-- 4 loại phản hồi, chọn đúng 1 -->
-            <com.google.android.material.chip.ChipGroup
-                android:id="@+id/chipGroupCategory"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_sm"
-                app:checkedChip="@id/chipSuggestion"
-                app:selectionRequired="true"
-                app:singleSelection="true">
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipSuggestion"
-                    style="@style/Widget.Material3.Chip.Filter"
+                <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/feedback_category_suggestion" />
+                    android:text="@string/feedback_category_label"
+                    android:textAppearance="@style/TextAppearance.App.Profile.Name"
+                    android:textColor="?attr/mentor_ink" />
 
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipBug"
-                    style="@style/Widget.Material3.Chip.Filter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/feedback_category_bug" />
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipFeature"
-                    style="@style/Widget.Material3.Chip.Filter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/feedback_category_feature" />
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipAiAnswer"
-                    style="@style/Widget.Material3.Chip.Filter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/feedback_category_ai_answer" />
-
-            </com.google.android.material.chip.ChipGroup>
-
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/tilContent"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_md"
-                android:hint="@string/feedback_content_hint"
-                app:counterEnabled="true"
-                app:counterMaxLength="2000">
-
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/edtContent"
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chipGroupCategory"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="top"
-                    android:inputType="textMultiLine|textCapSentences"
-                    android:maxLength="2000"
-                    android:minLines="4" />
-            </com.google.android.material.textfield.TextInputLayout>
+                    android:layout_marginTop="8dp"
+                    app:checkedChip="@id/chipSuggestion"
+                    app:selectionRequired="true"
+                    app:singleSelection="true">
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipSuggestion"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/feedback_category_suggestion" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipBug"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/feedback_category_bug" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipFeature"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/feedback_category_feature" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipAiAnswer"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/feedback_category_ai_answer" />
+                </com.google.android.material.chip.ChipGroup>
+            </LinearLayout>
+
+            <!-- Tiêu đề + Nội dung -->
+            <LinearLayout
+                style="@style/Widget.App.Profile.Card"
+                android:layout_marginTop="14dp"
+                android:paddingTop="14dp"
+                android:paddingBottom="10dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/feedback_content_section"
+                    android:textAppearance="@style/TextAppearance.App.Profile.Name"
+                    android:textColor="?attr/mentor_ink" />
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/tilTitle"
+                    style="@style/Widget.App.TextInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    app:counterEnabled="true"
+                    app:counterMaxLength="@integer/feedback_title_max">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/edtTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="@string/feedback_title_hint"
+                        android:imeOptions="actionNext"
+                        android:inputType="textCapSentences"
+                        android:maxLength="@integer/feedback_title_max"
+                        android:maxLines="1"
+                        android:textAppearance="@style/TextAppearance.App.Profile.Body" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/tilContent"
+                    style="@style/Widget.App.TextInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    app:counterEnabled="true"
+                    app:counterMaxLength="@integer/feedback_content_max">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/edtContent"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="top"
+                        android:hint="@string/feedback_content_hint"
+                        android:inputType="textMultiLine|textCapSentences"
+                        android:maxLength="@integer/feedback_content_max"
+                        android:minLines="5"
+                        android:textAppearance="@style/TextAppearance.App.Profile.Body" />
+                </com.google.android.material.textfield.TextInputLayout>
+            </LinearLayout>
+
+            <!-- Ảnh minh họa: chọn nhiều ảnh, xem trước dạng ô vuông nhỏ (tạm chưa gửi lên server) -->
+            <LinearLayout
+                style="@style/Widget.App.Profile.Card"
+                android:layout_marginTop="14dp"
+                android:paddingTop="14dp"
+                android:paddingBottom="14dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/feedback_images_title"
+                    android:textAppearance="@style/TextAppearance.App.Profile.Name"
+                    android:textColor="?attr/mentor_ink" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvImages"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:nestedScrollingEnabled="false"
+                    android:overScrollMode="never" />
+            </LinearLayout>
 
             <TextView
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_sm"
+                android:layout_marginTop="12dp"
                 android:text="@string/feedback_offline_note"
-                android:textAppearance="?attr/textAppearanceBodySmall" />
+                android:textAppearance="@style/TextAppearance.App.Profile.Caption"
+                android:textColor="?attr/mentor_ink_3" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSend"
+                style="@style/Widget.App.Button"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_md"
+                android:layout_marginTop="14dp"
                 android:text="@string/feedback_send" />
 
             <com.google.android.material.progressindicator.CircularProgressIndicator
@@ -109,7 +197,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal"
-                android:layout_marginTop="@dimen/spacing_md"
+                android:layout_marginTop="12dp"
                 android:indeterminate="true"
                 android:visibility="gone" />
         </LinearLayout>

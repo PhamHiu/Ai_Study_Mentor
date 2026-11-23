@@ -30,6 +30,10 @@ interface AttemptDao {
     @Query("SELECT * FROM quiz_attempts WHERE uid = :uid")
     suspend fun findAttemptByUid(uid: String): QuizAttemptEntity?
 
+    /** Đối chiếu tải lại toàn bộ (11 Mục 3.7). */
+    @Query("SELECT uid FROM quiz_attempts")
+    suspend fun getAllAttemptUids(): List<String>
+
     /** Pull nhận dấu xóa lượt làm (D5) — CASCADE xóa câu trả lời. */
     @Query("DELETE FROM quiz_attempts WHERE uid = :uid")
     suspend fun deleteAttemptByUid(uid: String)

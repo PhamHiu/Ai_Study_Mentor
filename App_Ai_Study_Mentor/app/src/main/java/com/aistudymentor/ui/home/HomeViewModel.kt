@@ -25,15 +25,19 @@ class HomeViewModel @Inject constructor(
     getProfile: GetProfileUseCase,
     searchHistory: SearchHistoryUseCase,
     getHomeUsage: com.aistudymentor.usecase.home.GetHomeUsageUseCase,
-    getEquippedAvatar: com.aistudymentor.usecase.gamification.GetEquippedAvatarUseCase,
-    private val saveProfile: com.aistudymentor.usecase.profile.SaveProfileUseCase
+    private val saveProfile: com.aistudymentor.usecase.profile.SaveProfileUseCase,
+    observeUnreadNotifications: com.aistudymentor.usecase.notification.ObserveUnreadNotificationCountUseCase,
+    observeAvatarImage: com.aistudymentor.usecase.profile.ObserveAvatarImageUseCase
 ) : ViewModel() {
+    /** Ảnh đại diện (giống màn Cá nhân): ảnh tự chọn > avatar phần thưởng > ảnh mạng xã hội > hình người mặc định. */
+    val avatarImage = observeAvatarImage().catch { emit(com.aistudymentor.usecase.profile.AvatarImage.Default) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), com.aistudymentor.usecase.profile.AvatarImage.Default)
+    /** A4: số thông báo chưa đọc trên chuông. */
+    val unreadNotifications = observeUnreadNotifications().catch { emit(0) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
     private val reload = MutableStateFlow(0)
     val usage = reload.flatMapLatest { getHomeUsage().map { it as com.aistudymentor.data.repository.HomeUsage? }
         .catch { emit(null) } }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
-    val avatar = getEquippedAvatar().catch { emit(com.aistudymentor.usecase.gamification.EquippedAvatar()) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000),
-            com.aistudymentor.usecase.gamification.EquippedAvatar())
     private val profile = getProfile().catch { emit(null) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 

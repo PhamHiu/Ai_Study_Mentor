@@ -8,6 +8,21 @@
     android:layout_height="match_parent"
     tools:context=".MainActivity">
 
+    <!-- Ảnh nền chung (sóng xanh nhạt) sau mọi màn trong app. Mặc định ẩn (tránh nháy lúc khởi động); MainActivity chỉ bật
+         ở màn trong app — Khởi động / xác thực / thiết lập hồ sơ dùng nền riêng (bg_au_screen + vòng tròn). -->
+    <ImageView
+        android:id="@+id/imgAppBackground"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop"
+        android:src="@drawable/bg_app"
+        android:visibility="gone"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toTopOf="@id/bottomNav"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
     <androidx.fragment.app.FragmentContainerView
         android:id="@+id/navHostFragment"
         android:name="androidx.navigation.fragment.NavHostFragment"

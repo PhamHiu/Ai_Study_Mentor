@@ -57,7 +57,13 @@ object AppConstants {
     }
     /** Trạng thái phản hồi — Admin đổi trên Web Admin. */
     object FeedbackStatus { const val NEW = "new"; const val PROCESSING = "processing"; const val DONE = "done" }
-    object Feedback { const val MAX_LENGTH = 2000 }
+    object Feedback {
+        const val MAX_LENGTH = 2000
+        /** Tiêu đề nối vào trước nội dung: "tiêu đề: nội dung" (1 cột content ở server; tách ở dấu ":" ĐẦU TIÊN khi hiển thị). */
+        const val TITLE_MAX_LENGTH = 80; const val TITLE_SEPARATOR = ": "
+        /** Ảnh minh họa chỉ xem trước trên máy, tạm chưa gửi. */
+        const val MAX_IMAGES = 5
+    }
     object Upload    { const val MAX_BYTES = 5L * 1024 * 1024; val ALLOWED_MIME = listOf("image/jpeg", "image/png", "application/pdf") }
     object AiFeature {
         const val CHAT = "chat"; const val IMAGE_EXTRACT = "image_extract"; const val ENHANCE = "enhance"
@@ -137,7 +143,7 @@ object AppConstants {
         val STAGE_REWARD = listOf(20, 40, 60, 50)
         val BLOCKED_KEYWORDS = emptyList<String>()
     }
-    object Sync     { const val MAX_RETRY = 5; const val PUSH_BATCH = 100; const val PULL_LIMIT = 200; const val WORK_NAME = "sync" }
+    object Sync     { const val MAX_RETRY = 5; const val PUSH_BATCH = 100; const val PULL_LIMIT = 200; const val WORK_NAME = "sync"; const val TOMBSTONE_DAYS = 30 }   // TOMBSTONE_DAYS = server (11 Mục 3.7)
     /** Thông báo push (06, Mục 9.4). `type` cùng giá trị server gửi trong data FCM và cột `notifications.type`. */
     object Notification {
         const val TYPE_REMINDER = "reminder"; const val TYPE_MISTAKE = "mistake"; const val TYPE_MOTIVATION = "motivation"

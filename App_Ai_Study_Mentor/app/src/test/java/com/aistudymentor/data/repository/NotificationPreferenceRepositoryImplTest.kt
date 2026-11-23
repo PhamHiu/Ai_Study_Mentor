@@ -25,19 +25,18 @@ class NotificationPreferenceRepositoryImplTest {
         every { getString(capture(key)) } answers { saved[key.captured] }
     }
 
-    @Test fun newAccountDefaultsToBothOn() = runTest {
+    @Test fun newAccountDefaultsToOn() = runTest {
         val prefs = NotificationPreferenceRepositoryImpl(storage).observe("A").first()
-        assertEquals(NotificationPreferences(globalEnabled = true, reminderEnabled = true), prefs)
+        assertEquals(NotificationPreferences(globalEnabled = true), prefs)
     }
 
     @Test fun choicesPersistAcrossRestartAndStaySeparatePerAccount() = runTest {
         val repo = NotificationPreferenceRepositoryImpl(storage)
-        repo.setReminderEnabled("A", false)
         repo.setGlobalEnabled("A", false)
 
         val reopened = NotificationPreferenceRepositoryImpl(storage)
-        assertEquals(NotificationPreferences(false, false), reopened.observe("A").first())
-        assertEquals(NotificationPreferences(true, true), reopened.observe("B").first())
+        assertEquals(NotificationPreferences(false), reopened.observe("A").first())
+        assertEquals(NotificationPreferences(true), reopened.observe("B").first())
     }
 
     @Test fun failedWritePreservesLastSavedChoice() = runTest {
@@ -48,19 +47,17 @@ class NotificationPreferenceRepositoryImplTest {
         assertTrue(NotificationPreferenceRepositoryImpl(storage).observe("A").first().globalEnabled)
     }
 
-    @Test fun turningGlobalOffKeepsReminderChoice() = runTest {
+    @Test fun turningOffThenOnAgainIsRemembered() = runTest {
         val repo = NotificationPreferenceRepositoryImpl(storage)
         repo.setGlobalEnabled("A", false)
-        val prefs = repo.observe("A").first()
-        assertFalse(prefs.globalEnabled)
-        assertTrue(prefs.reminderEnabled)
+        assertFalse(repo.observe("A").first().globalEnabled)
         repo.setGlobalEnabled("A", true)
-        assertTrue(repo.observe("A").first().reminderEnabled)
+        assertTrue(NotificationPreferenceRepositoryImpl(storage).observe("A").first().globalEnabled)
     }
 
-    @Test fun reminderIsEffectiveOnlyWhenBothSwitchesAndOsPermissionAllow() {
-        for (global in listOf(true, false)) for (reminder in listOf(true, false)) for (os in listOf(true, false)) {
-            assertEquals(global && reminder && os, NotificationPreferences(global, reminder).isReminderEffective(os))
+    @Test fun reminderIsEffectiveOnlyWhenSwitchAndOsPermissionAllow() {
+        for (global in listOf(true, false)) for (os in listOf(true, false)) {
+            assertEquals(global && os, NotificationPreferences(global).isReminderEffective(os))
         }
     }
 }

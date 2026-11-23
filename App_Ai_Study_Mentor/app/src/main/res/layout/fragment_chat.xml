@@ -12,7 +12,6 @@
     android:id="@+id/chatContent"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/mentor_bg"
     android:orientation="vertical">
 
     <!-- ── Thanh trạng thái Ngoại tuyến toàn cục (.offbar trong index.html) ── -->
@@ -62,7 +61,6 @@
         android:id="@+id/layoutAppBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="?attr/mentor_bg"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="16dp"
@@ -370,7 +368,6 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:background="?attr/mentor_bg"
         android:orientation="vertical">
 
         <androidx.core.widget.NestedScrollView
@@ -745,16 +742,10 @@
                 android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
         </LinearLayout>
 
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="?attr/mentor_line" />
-
-        <!-- Thanh nhập tin nhắn ở dưới cùng (.composer) -->
+        <!-- Thanh nhập tin nhắn ở dưới cùng (.composer): không khung nền bao ngoài; ô nhập + nút ảnh chỉ có viền -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="?attr/mentor_surface"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingStart="12dp"
@@ -764,13 +755,13 @@
 
             <ImageButton
                 android:id="@+id/btnComposerAttach"
-                android:layout_width="42dp"
-                android:layout_height="42dp"
-                android:background="@drawable/bg_chat_composer_btn"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:background="@drawable/bg_chat_composer_outline"
                 android:contentDescription="@string/chat_attach_title"
-                android:padding="11dp"
+                android:padding="14dp"
                 android:src="@drawable/ic_chat_image"
-                app:tint="?attr/mentor_ink_2" />
+                app:tint="?attr/mentor_teal_strong" />
 
             <!-- Khung nhập tin nhắn liền mạch chứa ô gõ + nút chọn phong cách trong suốt -->
             <LinearLayout
@@ -779,9 +770,9 @@
                 android:layout_marginStart="8dp"
                 android:layout_marginEnd="8dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_chat_composer_input"
+                android:background="@drawable/bg_chat_composer_outline"
                 android:gravity="center_vertical"
-                android:minHeight="42dp"
+                android:minHeight="56dp"
                 android:orientation="horizontal">
 
                 <EditText
@@ -794,13 +785,14 @@
                     android:importantForAutofill="no"
                     android:inputType="textMultiLine|textCapSentences"
                     android:maxLines="4"
-                    android:minHeight="42dp"
-                    android:paddingStart="12dp"
-                    android:paddingTop="9dp"
+                    android:minHeight="56dp"
+                    android:paddingStart="14dp"
+                    android:paddingTop="12dp"
                     android:paddingEnd="6dp"
-                    android:paddingBottom="9dp"
+                    android:paddingBottom="12dp"
+                    android:fontFamily="@font/be_vietnam_pro_semibold"
                     android:textColor="?attr/mentor_ink"
-                    android:textColorHint="?attr/mentor_ink_3"
+                    android:textColorHint="?attr/mentor_ink_2"
                     android:textAppearance="@style/TextAppearance.App.Chat.Body" />
 
                 <LinearLayout
@@ -837,11 +829,11 @@
 
             <ImageButton
                 android:id="@+id/btnComposerSend"
-                android:layout_width="42dp"
-                android:layout_height="42dp"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
                 android:background="@drawable/bg_chat_composer_send"
                 android:contentDescription="@string/chat_send_cta"
-                android:padding="11dp"
+                android:padding="15dp"
                 android:src="@drawable/ic_chat_send"
                 app:tint="?attr/mentor_on_teal" />
         </LinearLayout>

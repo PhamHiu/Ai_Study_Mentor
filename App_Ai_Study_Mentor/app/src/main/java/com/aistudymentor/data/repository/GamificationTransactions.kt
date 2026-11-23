@@ -57,6 +57,20 @@ internal class GamificationTransactions(
         return gamificationDao.hasXpBetween(type, ref, start, end)
     }
 
+    /**
+     * Sau trang pull `xp` (11 Mục 3.1): tính lại `total_xp` / `level` / streak từ `xp_ledger`. Số của server ⇒ KHÔNG Outbox,
+     * giữ `row_version` và `updated_at` (không tạo bản sửa giả). Gọi trong transaction của trang pull.
+     */
+    suspend fun recalculateFromLedger(now: Long) {
+        check(db.inTransaction()) { "Tính lại XP phải nằm trong transaction Room." }
+        val profile = profileDao.get() ?: return
+        val total = gamificationDao.sumXp()
+        val progress = LevelCalculator.calculate(total, thresholds())
+        val (current, longest) = streak(now)
+        profileDao.updateXp(profile.userUid, total, progress.level, current, maxOf(longest, profile.longestStreak),
+            profile.updatedAt, profile.rowVersion)
+    }
+
     /** Ngày hôm qua vẫn giữ chuỗi đến hết hôm nay; nghỉ trọn một ngày thì chuỗi về 0. */
     suspend fun streak(now: Long): Pair<Int, Int> {
         val today = DateUtils.toVnDate(now)

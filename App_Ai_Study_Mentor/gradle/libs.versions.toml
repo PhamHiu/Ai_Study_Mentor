@@ -59,6 +59,7 @@ uiautomator = "2.3.0"
 [libraries]
 # D: danh sách Lịch sử / Bookmark / nội dung ôn tập.
 androidx-recyclerview = { module = "androidx.recyclerview:recyclerview", version = "1.4.0" }
+androidx-swiperefreshlayout = { module = "androidx.swiperefreshlayout:swiperefreshlayout", version = "1.1.0" }
 # D: kiểm thử logic và Room trên thiết bị; không thêm thư viện UI test.
 androidx-test-runner = { module = "androidx.test:runner", version = "1.7.0" }
 # Nền tảng

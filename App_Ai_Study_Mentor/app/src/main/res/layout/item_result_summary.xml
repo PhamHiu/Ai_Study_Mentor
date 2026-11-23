@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 1 thẻ câu hỏi ở danh sách "Xem lại câu trả lời" (màn Kết quả). Chủ: C.
-     Thu gọn: vòng số câu · câu hỏi 2 dòng · "Bạn: C · Đáp án: A" · nút Lưu ở góc trên phải.
+     Thu gọn: vòng số câu · câu hỏi 2 dòng · "Bạn: C  Đáp án: A" (sai đỏ, đúng xanh) + nút Xem chi tiết cùng hàng · nút Lưu góc trên phải.
      Bấm "Xem chi tiết" (hoặc cả thẻ) ⇒ thẻ mở rộng ngay tại chỗ, hiện câu trả lời GIỐNG màn làm bài
      (4 nút A–D đúng xanh / chọn sai đỏ, hoặc ô câu trả lời dạng chữ; khung đáp án + giải thích); bấm lại ⇒ thu gọn.
      Vòng số câu: xanh = đúng, đỏ = sai, xám = bỏ trống (màu đặt trong QuizResultFragment). -->
@@ -55,15 +55,43 @@
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="14sp" />
 
-                <TextView
-                    android:fontFamily="@font/be_vietnam_pro_bold"
-                    android:id="@+id/tvSummary"
+                <!-- Tóm tắt (phần sai / bỏ trống đỏ, đáp án đúng xanh) · nút Xem chi tiết ⇄ Thu gọn cùng hàng -->
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:textSize="12sp" />
+                    android:layout_marginTop="2dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:fontFamily="@font/be_vietnam_pro_bold"
+                        android:id="@+id/tvSummary"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textSize="12sp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnDetail"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                            android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:minHeight="36dp"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
+                        android:text="@string/result_view_detail"
+                        android:textColor="@color/game_teal_strong"
+                        android:textSize="13sp"
+                        app:icon="@drawable/ic_game_expand"
+                        app:iconGravity="textEnd"
+                        app:iconPadding="2dp"
+                        app:iconSize="18dp"
+                        app:iconTint="@color/game_teal_strong" />
+                </LinearLayout>
             </LinearLayout>
 
             <!-- Chỉ icon bookmark (rỗng = chưa lưu, đặc xanh = đã lưu) -->
@@ -191,26 +219,5 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
-
-        <!-- Xem chi tiết ⇄ Thu gọn -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnDetail"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="end"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:minHeight="36dp"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
-            android:text="@string/result_view_detail"
-            android:textColor="@color/game_teal_strong"
-            android:textSize="13sp"
-            app:icon="@drawable/ic_game_expand"
-            app:iconGravity="textEnd"
-            app:iconPadding="2dp"
-            app:iconSize="18dp"
-            app:iconTint="@color/game_teal_strong" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

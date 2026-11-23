@@ -47,7 +47,9 @@ abstract class RepositoryModule {
     @Binds abstract fun bindConfigRepository(impl: ConfigRepositoryImpl): IConfigRepository
     @Binds abstract fun bindAccountRepository(impl: AccountRepositoryImpl): IAccountRepository
     @Binds abstract fun bindFeedbackRepository(impl: FeedbackRepositoryImpl): IFeedbackRepository
+    @Binds abstract fun bindCustomAvatarRepository(impl: com.aistudymentor.data.repository.CustomAvatarRepositoryImpl): com.aistudymentor.data.repository.ICustomAvatarRepository
     @Binds abstract fun bindSyncRepository(impl: SyncRepositoryImpl): ISyncRepository
+    @Binds abstract fun bindNotificationRepository(impl: com.aistudymentor.data.repository.NotificationRepositoryImpl): com.aistudymentor.data.repository.INotificationRepository
     // 10 ISyncHandler (11 Mục 2.7) — thêm loại đồng bộ = thêm 1 dòng, SyncHandlerRegistrationTest kiểm đủ / không trùng
     @Binds @IntoSet abstract fun bindProfileSyncHandler(h: ProfileSyncHandler): ISyncHandler
     @Binds @IntoSet abstract fun bindConversationSyncHandler(h: ConversationSyncHandler): ISyncHandler

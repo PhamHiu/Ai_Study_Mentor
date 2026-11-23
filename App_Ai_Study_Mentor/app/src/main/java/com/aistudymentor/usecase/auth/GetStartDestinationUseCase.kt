@@ -4,6 +4,8 @@ import com.aistudymentor.data.repository.AuthState
 import com.aistudymentor.data.repository.IAccountRepository
 import com.aistudymentor.data.repository.IAuthRepository
 import com.aistudymentor.data.repository.ISyncRepository
+import com.aistudymentor.utils.AppConstants
+import com.aistudymentor.utils.AppResult
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -27,6 +29,8 @@ enum class StartDestination { LOGIN, PROFILE_SETUP, HOME }
  * Bỏ qua trạng thái `Loading` (đang khôi phục phiên) — MainActivity giữ splash tới khi có kết quả.
  * Đã đăng nhập (email, Google, Facebook hoặc khôi phục phiên) ⇒ chuẩn bị Room cho đúng user
  * (đổi user ⇒ xóa dữ liệu cũ — 11, Mục 3.3) rồi bảo đảm Room có hồ sơ.
+ * Hồ sơ máy chưa có cấp học (máy mới / cài lại) ⇒ `loadAfterLogin()` (cấu hình + hồ sơ server) TRƯỚC khi quyết định màn;
+ * mất mạng vẫn vào app, bị khóa ⇒ đăng xuất (giữ Room). Luôn `requestSync()` để khôi phục / backup phần còn lại ở nền (GHI NHỚ #4).
  */
 class GetStartDestinationUseCase @Inject constructor(
     private val authRepository: IAuthRepository,
@@ -41,7 +45,16 @@ class GetStartDestinationUseCase @Inject constructor(
                 when (session) {
                     is AuthState.LoggedIn -> flow {
                         syncRepository.prepareForUser(session.userUid)
-                        accountRepository.ensureLocalProfile(session.userUid, session.email, session.displayName)
+                        val local = accountRepository.ensureLocalProfile(session.userUid, session.email, session.displayName)
+                        if (local.educationLevel == null) {
+                            val loaded = syncRepository.loadAfterLogin()
+                            if (loaded is AppResult.Error && loaded.code == AppConstants.ErrorCode.ACCOUNT_LOCKED) {
+                                authRepository.signOut()
+                                emit(StartDestination.LOGIN)
+                                return@flow
+                            }
+                        }
+                        syncRepository.requestSync()
                         emitAll(accountRepository.observeProfile().map { profile ->
                             if (profile?.educationLevel == null) StartDestination.PROFILE_SETUP else StartDestination.HOME
                         })

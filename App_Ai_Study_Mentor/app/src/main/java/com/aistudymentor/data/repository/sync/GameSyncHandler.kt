@@ -22,6 +22,8 @@ class GameSyncHandler @Inject constructor(private val db: AppDatabase) : ISyncHa
     override val entity = SyncEntity.GAME
     private val dao get() = db.gameDao()
 
+    override suspend fun localUids(): List<String> = dao.getAllGameUids()
+
     override suspend fun loadChange(uid: String): SyncChangeDto? = dao.findGameByUid(uid)?.let {
         SyncChangeDto(entity, it.uid, rowVersion = 1, data = AppJson.encodeToJsonElement(toDto(it)))
     }

@@ -3,6 +3,7 @@ package com.aistudymentor.data.repository
 import com.aistudymentor.data.remote.dto.progress.InsightDto
 import com.aistudymentor.data.remote.integration.ai.AiAnswerDto
 import com.aistudymentor.data.remote.integration.ai.AiQuestionDto
+import com.aistudymentor.utils.AppConstants
 import com.aistudymentor.utils.AppResult
 
 /**
@@ -88,6 +89,27 @@ interface IAiRepository {
      * @param contextSummary nội dung tóm tắt hội thoại (khi tạo `PRACTICE` từ hội thoại).
      * @param isPractice `true` nếu tạo từ hội thoại (`feature = practice`), `false` nếu tạo game (`feature = game`).
      */
+    /**
+     * Sinh NHIỀU bộ câu hỏi (mỗi độ khó trong [difficulties] 1 bộ [countEach] câu) — game Standard 3 màn.
+     * Bản thật: mọi lô của mọi bộ gọi AI SONG SONG; kiểm hạn mức 1 lần, ghi 1 lượt cho cả game; 1 bộ lỗi ⇒ lỗi cả, không trừ lượt.
+     * Thân mặc định (cho bản giả lập / test): gọi lần lượt từng độ khó.
+     */
+    suspend fun generateQuestionSets(
+        topic: String,
+        questionType: String,
+        difficulties: List<String>,
+        countEach: Int
+    ): AppResult<Map<String, List<AiQuestionDto>>> {
+        val sets = LinkedHashMap<String, List<AiQuestionDto>>()
+        for (difficulty in difficulties) {
+            when (val r = generateQuestions(AppConstants.AiFeature.GAME, topic, questionType, difficulty, countEach)) {
+                is AppResult.Success -> sets[difficulty] = r.data
+                is AppResult.Error -> return r
+            }
+        }
+        return AppResult.Success(sets)
+    }
+
     suspend fun generateQuestions(
         topic: String,
         questionTypes: List<String>,

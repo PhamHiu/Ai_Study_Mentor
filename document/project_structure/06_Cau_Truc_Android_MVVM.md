@@ -240,7 +240,7 @@ AIStudyMentorApp/
 │       │   │   │   │       │   ├── AiPrompts.kt         # ghép mẫu prompt (từ cấu hình) với dữ liệu
 │       │   │   │   │       │   └── AiDtos.kt            # AiRequestDto · AiResultDto · AiAnswerDto
 │       │   │   │   │       │                              AiQuestionDto
-│       │   │   │   │       ├── storage/StorageClient.kt # MỚI — upload ảnh/PDF lên Supabase Storage
+│       │   │   │   │       ├── storage/StorageClient.kt # MỚI — upload ảnh/PDF lên Supabase Storage (AttachmentStorage)
 │       │   │   │   │       └── fcm/AppFirebaseMessagingService.kt   # onNewToken ⇒ lưu chờ + đồng
 │       │   │   │   │                                                  bộ · onMessageReceived ⇒ hiển
 │       │   │   │   │                                                  thị + hẹn đồng bộ (pull)
@@ -306,13 +306,14 @@ AIStudyMentorApp/
 │       │   │   │   ├── progress/      GetProgressSummaryUseCase · GetInsightsUseCase
 │       │   │   │   ├── gamification/  GetXpStatusUseCase · GetRewardsUseCase · ClaimRewardUseCase
 │       │   │   │   │                  GetLeaderboardUseCase
-│       │   │   │   ├── notification/  ObserveNotificationsUseCase · RefreshNotificationsUseCase
+│       │   │   │   ├── notification/  ObserveNotificationsUseCase · ObserveUnreadNotificationCountUseCase · MarkNotificationReadUseCase
 │       │   │   │   │                  MarkNotificationReadUseCase
 │       │   │   │   ├── sync/          SyncAllUseCase · GetSyncStatusUseCase
 │       │   │   │   └── feedback/      SendFeedbackUseCase · GetMyFeedbackUseCase
 │       │   │   │
 │       │   │   ├── sync/
 │       │   │   │   ├── SyncWorker.kt       # @HiltWorker — tải cấu hình, trả lời câu hỏi chờ, backup
+│       │   │   │   ├── SyncRunner.kt       # thân doWork: hỏi AI ⇒ ISyncRepository.runSync() (test không cần WorkManager)
 │       │   │   │   │                         Outbox, khôi phục (Mục 8)
 │       │   │   │   └── SyncScheduler.kt    # enqueueUniqueWork("sync") với điều kiện có mạng
 │       │   │   │

@@ -1,6 +1,7 @@
 package com.aistudymentor.ui.home
 
 import android.os.Bundle
+import com.aistudymentor.ui.common.installPullToRefresh
 import android.view.View
 import androidx.core.view.isVisible
 import androidx.core.widget.NestedScrollView
@@ -11,7 +12,7 @@ import androidx.navigation.navOptions
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.aistudymentor.R
 import com.aistudymentor.databinding.FragmentHomeBinding
-import com.aistudymentor.ui.gamification.drawableRes
+import com.aistudymentor.ui.common.showAvatar
 import com.aistudymentor.ui.history.HistoryAdapter
 import com.aistudymentor.ui.history.openHistoryConversation
 import com.aistudymentor.usecase.home.HomeSummary
@@ -35,6 +36,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         super.onViewCreated(view, savedInstanceState)
         val views = FragmentHomeBinding.bind(view)
         _binding = views
+        installPullToRefresh(views.scrollContent)                            // vuốt xuống ⇒ đồng bộ
         val adapter = HistoryAdapter(compact = true) { item ->
             findNavController().navigate(R.id.action_home_to_chat, Bundle().apply {
                 putLong(com.aistudymentor.utils.AppConstants.NavArgs.CONVERSATION_LOCAL_ID, item.localId)
@@ -45,14 +47,16 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         views.btnAllHistory.setOnClickListener { openTab(R.id.historyFragment) }
         collectWhenStarted(viewModel.displayName) { name ->
             views.tvDisplayName.text = name ?: getString(R.string.d_home_name_empty)
-            views.tvAvatarInitials.text = name?.split(Regex("\\s+"))?.takeLast(2)
-                ?.mapNotNull { it.firstOrNull()?.uppercaseChar() }?.joinToString("").orEmpty().ifBlank { "AI" }
         }
-        collectWhenStarted(viewModel.avatar) { equipped ->
-            val avatar = equipped.avatar
-            views.imgAvatar.isVisible = avatar != null
-            views.tvAvatarInitials.isVisible = avatar == null
-            if (avatar != null) views.imgAvatar.setImageResource(avatar.drawableRes)
+        collectWhenStarted(viewModel.unreadNotifications) { count ->                                        // A4
+            binding.tvNotificationBadge.isVisible = count > 0
+            binding.tvNotificationBadge.text = if (count > 99) "99+" else count.toString()
+            binding.btnNotifications.contentDescription =
+                if (count > 0) getString(R.string.home_unread_notifications, count) else getString(R.string.home_open_notifications)
+        }
+        val avatarTint = views.imgAccountPhoto.imageTintList
+        collectWhenStarted(viewModel.avatarImage) { image ->
+            views.imgAccountPhoto.showAvatar(image, (9 * resources.displayMetrics.density).toInt(), avatarTint)
         }
         collectWhenStarted(viewModel.recent) { rows ->
             adapter.submitList(rows)
@@ -62,6 +66,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         views.btnEditName.setOnClickListener { showRenameDialog(viewModel.displayName.value.orEmpty()) }
         collectWhenStarted(viewModel.message) { showToast(it) }
         views.btnRewards.setOnClickListener { findNavController().navigate(R.id.rewardFragment) }
+        views.btnNotifications.setOnClickListener { findNavController().navigate(R.id.notificationFragment) }   // A4
         views.btnOpenChat.setOnClickListener { findNavController().navigate(R.id.action_home_to_chat) }
 
         val openCamera = View.OnClickListener {
@@ -155,6 +160,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         tvSuggestedTopic.text = topic?.let { getString(R.string.d_v5_topic, it.title) }
         rowSuggestedTopic.isVisible = topic != null
         rowSuggestedTopic.setOnClickListener { topic?.let { openHistoryConversation(it.localId) } }
+        tvTopicPrompt.isVisible = topic != null
         topicActions.isVisible = topic != null
         btnTopicOpen.setOnClickListener { topic?.let { openHistoryConversation(it.localId) } }
         btnTopicPractice.setOnClickListener {

@@ -27,21 +27,16 @@ class ObserveNotificationPreferencesUseCase @Inject constructor(
             .flatMapLatest { uid -> if (uid == null) flowOf(null) else preferenceRepository.observe(uid) }
 }
 
-/** Bật / tắt công tắc tổng "Thông báo" hoặc công tắc con "Thông báo nhắc ôn tập" của tài khoản đang đăng nhập. */
+/** Bật / tắt công tắc "Thông báo" (gồm cả nhắc ôn tập) của tài khoản đang đăng nhập. */
 class SetNotificationPreferenceUseCase @Inject constructor(
     private val accountRepository: IAccountRepository,
     private val preferenceRepository: INotificationPreferenceRepository
 ) {
-    enum class Switch { GLOBAL, REMINDER }
-
-    suspend operator fun invoke(switch: Switch, enabled: Boolean): AppResult<Unit> {
+    suspend operator fun invoke(enabled: Boolean): AppResult<Unit> {
         return try {
             val uid = accountRepository.observeProfile().first()?.userUid
                 ?: return AppResult.Error(AppConstants.ErrorCode.NO_DATA, "Chưa có hồ sơ trên máy.")
-            when (switch) {
-                Switch.GLOBAL -> preferenceRepository.setGlobalEnabled(uid, enabled)
-                Switch.REMINDER -> preferenceRepository.setReminderEnabled(uid, enabled)
-            }
+            preferenceRepository.setGlobalEnabled(uid, enabled)
             AppResult.Success(Unit)
         } catch (cancel: kotlinx.coroutines.CancellationException) {
             throw cancel

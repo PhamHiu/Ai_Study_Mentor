@@ -54,6 +54,16 @@ class AuthRepositoryImpl @Inject constructor(
             }
             .distinctUntilChanged()
 
+    override fun observeAccountPhotoUrl(): Flow<String?> =
+        supabase.auth.sessionStatus
+            .map { status ->
+                val meta = (status as? SessionStatus.Authenticated)?.session?.user?.userMetadata
+                listOf("avatar_url", "picture").firstNotNullOfOrNull { key ->
+                    (meta?.get(key) as? kotlinx.serialization.json.JsonPrimitive)?.content?.takeIf { it.startsWith("https://") }
+                }
+            }
+            .distinctUntilChanged()
+
     override suspend fun signIn(email: String, password: String): AppResult<AuthState.LoggedIn> = call {
         supabase.auth.signInWith(Email) {
             this.email = email

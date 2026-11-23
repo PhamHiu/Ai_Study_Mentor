@@ -8,8 +8,8 @@
     <string name="d_home_rename_save">Lưu</string>
     <string name="d_continue_learning">Tiếp tục học</string>
     <string name="d_view_all">Xem tất cả</string>
-    <string name="d_create_review">Tạo bài ôn</string>
-    <string name="d_view_topic">Xem chủ đề</string>
+    <string name="d_create_review">Chiến luôn</string>
+    <string name="d_view_topic">Ôn lại</string>
     <string name="d_streak_current">%1$s ngày liên tiếp</string>
     <string name="d_streak_best">Kỷ lục %1$s ngày</string>
     <string name="d_completed_attempts">Lượt hoàn tất</string>
@@ -47,7 +47,7 @@
     <string name="d_badge_earned_on">Ghi nhận lúc %1$s</string>
     <string name="d_badge_goal_streak">7 ngày có XP</string>
     <string name="d_badge_goal_questions">100 câu hỏi thành công</string>
-    <string name="d_badge_goal_perfect">Đúng 100% số câu</string>
+    <string name="d_badge_goal_perfect" formatted="false">Đúng 100% số câu</string>
     <string name="d_badge_goal_math">10 bài Toán ≥80%</string>
     <string name="d_badge_goal_night">XP lúc 22:00–05:00</string>
     <string name="d_badge_goal_subjects">5 môn đã hỏi AI</string>

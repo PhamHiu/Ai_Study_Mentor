@@ -337,15 +337,7 @@ class AiRepositoryImpl @Inject constructor(
         count: Int,
         context: String?
     ): AppResult<List<AiQuestionDto>> {
-        val types = if (questionType == com.aistudymentor.data.remote.dto.game.CreateGameRequestDto.TYPE_MIXED) {
-            listOf(
-                AppConstants.QuestionType.MULTIPLE_CHOICE,
-                AppConstants.QuestionType.FILL_BLANK,
-                AppConstants.QuestionType.SHORT_ANSWER
-            )
-        } else {
-            listOf(questionType)
-        }
+        val types = questionTypesFor(questionType)
         val isPractice = feature == AppConstants.AiFeature.PRACTICE
         return generateQuestions(
             topic = topic,
@@ -364,7 +356,47 @@ class AiRepositoryImpl @Inject constructor(
         count: Int,
         contextSummary: String?,
         isPractice: Boolean
-    ): AppResult<List<AiQuestionDto>> {
+    ): AppResult<List<AiQuestionDto>> =
+        when (val result = generateSets(topic, questionTypes, listOf(difficulty to count), contextSummary, isPractice)) {
+            is AppResult.Success -> AppResult.Success(result.data.getValue(difficulty))
+            is AppResult.Error -> result
+        }
+
+    override suspend fun generateQuestionSets(
+        topic: String,
+        questionType: String,
+        difficulties: List<String>,
+        countEach: Int
+    ): AppResult<Map<String, List<AiQuestionDto>>> =
+        generateSets(topic, questionTypesFor(questionType), difficulties.map { it to countEach }, null, isPractice = false)
+
+    private fun questionTypesFor(questionType: String): List<String> =
+        if (questionType == com.aistudymentor.data.remote.dto.game.CreateGameRequestDto.TYPE_MIXED) {
+            listOf(
+                AppConstants.QuestionType.MULTIPLE_CHOICE,
+                AppConstants.QuestionType.FILL_BLANK,
+                AppConstants.QuestionType.SHORT_ANSWER
+            )
+        } else {
+            listOf(questionType)
+        }
+
+    /** 1 lô gọi AI: thuộc bộ [difficulty], thứ [index]/[total] của bộ đó. */
+    private data class QuestionBatch(val difficulty: String, val index: Int, val total: Int, val size: Int)
+
+    /**
+     * Sinh 1 hoặc nhiều bộ câu hỏi ([sets] = độ khó → số câu). Kiểm từ cấm + hạn mức 1 lần; chia mỗi bộ thành lô
+     * ≤ [QUESTION_BATCH_SIZE] câu và gọi AI cho MỌI lô của MỌI bộ SONG SONG (game Standard: 6 lô cùng lúc thay vì
+     * 3 màn nối tiếp). Bộ nào không có lô thành công ⇒ lỗi cả, không ghi lượt. Xong ⇒ 1 dòng `ai_usage_logs` (1 lượt).
+     * Mọi câu hỏi đều do AI sinh — không bù bằng câu hỏi mẫu.
+     */
+    private suspend fun generateSets(
+        topic: String,
+        questionTypes: List<String>,
+        sets: List<Pair<String, Int>>,
+        contextSummary: String?,
+        isPractice: Boolean
+    ): AppResult<Map<String, List<AiQuestionDto>>> {
         if (!isPractice) {
             checkBlockedKeywords(topic)?.let { return it }
         }
@@ -385,37 +417,35 @@ class AiRepositoryImpl @Inject constructor(
         }
 
         val maxAllowed = configRepository.getInt(ConfigKey.GAME_MAX_QUESTIONS, AppConstants.Defaults.MAX_QUESTIONS)
-        val safeCount = count.coerceIn(1, maxAllowed)
+        val safeCounts = sets.associate { (difficulty, count) -> difficulty to count.coerceIn(1, maxAllowed) }
 
         val profile = profileDao.get()
         val promptTemplate = configRepository.getString(ConfigKey.PROMPT_QUESTIONS)
         val feature = if (isPractice) AppConstants.AiFeature.PRACTICE else AppConstants.AiFeature.GAME
 
-        // Tối ưu tốc độ: chia thành các lô ≤ QUESTION_BATCH_SIZE câu và gọi AI SONG SONG
-        // (10 câu: ~4–5 giây thay vì ~9 giây). Mọi câu hỏi đều do AI sinh — không bù bằng câu hỏi mẫu.
-        val batchCount = (safeCount + QUESTION_BATCH_SIZE - 1) / QUESTION_BATCH_SIZE
-        val batchSizes = List(batchCount) { i ->
-            (safeCount - i * QUESTION_BATCH_SIZE).coerceAtMost(QUESTION_BATCH_SIZE)
+        val batches = safeCounts.flatMap { (difficulty, safeCount) ->
+            val total = (safeCount + QUESTION_BATCH_SIZE - 1) / QUESTION_BATCH_SIZE
+            List(total) { i -> QuestionBatch(difficulty, i, total, (safeCount - i * QUESTION_BATCH_SIZE).coerceAtMost(QUESTION_BATCH_SIZE)) }
         }
         val outcomes = coroutineScope {
-            batchSizes.mapIndexed { index, size ->
+            batches.map { batch ->
                 async {
                     val (systemPrompt, userPrompt) = AiPrompts.buildQuestionsPrompt(
                         customSystemTemplate = promptTemplate,
                         educationLevel = profile?.educationLevel,
                         topic = topic,
                         questionTypes = questionTypes,
-                        difficulty = difficulty,
-                        count = size,
+                        difficulty = batch.difficulty,
+                        count = batch.size,
                         contextSummary = contextSummary,
-                        batchIndex = index,
-                        batchTotal = batchCount
+                        batchIndex = batch.index,
+                        batchTotal = batch.total
                     )
-                    callGateway(
+                    batch to callGateway(
                         feature = feature,
                         request = AiRequestDto(systemPrompt = systemPrompt, userPrompt = userPrompt, expectJson = true),
                         parser = { raw ->
-                            parseAiQuestionsJson(raw, difficulty, questionTypes)
+                            parseAiQuestionsJson(raw, batch.difficulty, questionTypes)
                                 .ifEmpty { throw IllegalArgumentException("AI không trả về câu hỏi hợp lệ") }
                         }
                     )
@@ -423,31 +453,35 @@ class AiRepositoryImpl @Inject constructor(
             }.awaitAll()
         }
 
-        val successes = outcomes.filterIsInstance<AppResult.Success<AiParsedOutcome<List<AiQuestionDto>>>>()
-        if (successes.isEmpty()) {
-            return outcomes.filterIsInstance<AppResult.Error>().firstOrNull()
-                ?: AppResult.Error(ErrorCode.AI_UNAVAILABLE, AI_UNAVAILABLE_MESSAGE)
+        val result = LinkedHashMap<String, List<AiQuestionDto>>()
+        for ((difficulty, safeCount) in safeCounts) {
+            val mine = outcomes.filter { it.first.difficulty == difficulty }.map { it.second }
+            val successes = mine.filterIsInstance<AppResult.Success<AiParsedOutcome<List<AiQuestionDto>>>>()
+            if (successes.isEmpty()) {
+                return mine.filterIsInstance<AppResult.Error>().firstOrNull()
+                    ?: AppResult.Error(ErrorCode.AI_UNAVAILABLE, AI_UNAVAILABLE_MESSAGE)
+            }
+            // Gộp các lô của bộ, bỏ câu trùng nội dung
+            val seen = HashSet<String>()
+            val unique = successes.flatMap { it.data.data }
+                .filter { seen.add(it.questionText.lowercase().replace(Regex("\\s+"), " ").trim()) }
+                .take(safeCount)
+            result[difficulty] = rebalanceDifficulty(unique, difficulty)
         }
 
-        // Gộp các lô, bỏ câu trùng nội dung
-        val seen = HashSet<String>()
-        val unique = successes.flatMap { it.data.data }
-            .filter { seen.add(it.questionText.lowercase().replace(Regex("\\s+"), " ").trim()) }
-            .take(safeCount)
-        val merged = rebalanceDifficulty(unique, difficulty)
-
-        // 1 dòng ai_usage_logs cho cả bộ đề ⇒ chỉ trừ 1 lượt quota như trước (tổng token của các lô)
-        val first = successes.first().data.rawResult
+        // 1 dòng ai_usage_logs cho cả lần sinh (mọi bộ) ⇒ chỉ trừ 1 lượt (tổng token của các lô)
+        val allSuccesses = outcomes.map { it.second }.filterIsInstance<AppResult.Success<AiParsedOutcome<List<AiQuestionDto>>>>()
+        val first = allSuccesses.first().data.rawResult
         recordUsageLog(
             feature = feature,
             provider = first.provider,
             model = first.model,
-            inputTokens = successes.sumOf { it.data.rawResult.inputTokens },
-            outputTokens = successes.sumOf { it.data.rawResult.outputTokens },
+            inputTokens = allSuccesses.sumOf { it.data.rawResult.inputTokens },
+            outputTokens = allSuccesses.sumOf { it.data.rawResult.outputTokens },
             status = "success",
             errorMessage = null
         )
-        return AppResult.Success(merged)
+        return AppResult.Success(result)
     }
 
     override suspend fun insight(statsSummary: String): AppResult<InsightDto> {

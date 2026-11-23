@@ -55,8 +55,7 @@ class AppFirebaseMessagingService : FirebaseMessagingService() {
         syncScheduler.enqueue()
 
         if (title.isNullOrBlank() || body.isNullOrBlank()) return
-        if (!prefs.globalEnabled) return
-        if (type == AppConstants.Notification.TYPE_REMINDER && !prefs.reminderEnabled) return
+        if (!prefs.globalEnabled) return   // main gộp còn 1 công tắc (bỏ reminderEnabled)
         notificationHelper.show(title, body, type)
     }
 

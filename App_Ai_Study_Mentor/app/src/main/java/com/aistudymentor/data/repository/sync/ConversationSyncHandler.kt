@@ -21,6 +21,8 @@ class ConversationSyncHandler @Inject constructor(private val db: AppDatabase) :
     override val entity = SyncEntity.CONVERSATION
     private val dao get() = db.conversationDao()
 
+    override suspend fun localUids(): List<String> = dao.getAllConversationUids()
+
     override suspend fun loadChange(uid: String): SyncChangeDto? = dao.findConversationByUid(uid)?.let {
         SyncChangeDto(entity, it.uid, it.rowVersion, data = AppJson.encodeToJsonElement(toDto(it)))
     }

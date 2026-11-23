@@ -12,6 +12,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.aistudymentor.R
 import com.aistudymentor.data.remote.dto.gamification.XpStatusDto
 import com.aistudymentor.databinding.ItemRewardHeaderBinding
+import com.aistudymentor.ui.common.showAvatar
 import com.aistudymentor.usecase.gamification.RewardAvailability
 import com.aistudymentor.utils.LevelCalculator
 import java.text.NumberFormat
@@ -20,17 +21,21 @@ import java.util.Locale
 /** Header là một item để XP và danh sách cùng cuộn được khi xoay máy hoặc dùng chữ lớn. */
 class RewardHeaderAdapter(private val resetAvatar: () -> Unit, private val resetTheme: () -> Unit) : RecyclerView.Adapter<RewardHeaderAdapter.Holder>() {
     private data class Header(val xp: XpStatusDto, val available: Int, val claimed: Int, val empty: Boolean,
-        val equipped: com.aistudymentor.usecase.gamification.EquippedAvatar, val equipping: Boolean,
+        val equipped: com.aistudymentor.usecase.gamification.EquippedAvatar,
+        val avatarImage: com.aistudymentor.usecase.profile.AvatarImage, val equipping: Boolean,
         val theme: com.aistudymentor.utils.RewardTheme, val changingTheme: Boolean)
     private var header: Header? = null
     private val numbers = NumberFormat.getIntegerInstance(Locale.forLanguageTag("vi-VN"))
-    class Holder(val binding: ItemRewardHeaderBinding) : RecyclerView.ViewHolder(binding.root)
+    class Holder(val binding: ItemRewardHeaderBinding) : RecyclerView.ViewHolder(binding.root) {
+        /** Màu tô gốc của icon avatar trong layout (ảnh thật thì không tô). */
+        val avatarTint: android.content.res.ColorStateList? = binding.imgAvatar.imageTintList
+    }
 
     fun submitContent(content: RewardContent) {
         val next = Header(content.xp,
             content.rewards.count { it.availability == RewardAvailability.AVAILABLE },
             content.rewards.count { it.availability == RewardAvailability.CLAIMED }, content.rewards.isEmpty(),
-            content.equipped, content.equipping, content.theme, content.changingTheme)
+            content.equipped, content.avatarImage, content.equipping, content.theme, content.changingTheme)
         if (next != header) { header = next; notifyItemChanged(0) }
     }
 
@@ -42,7 +47,8 @@ class RewardHeaderAdapter(private val resetAvatar: () -> Unit, private val reset
         val data = header ?: return@with
         val context = root.context
         val xp = data.xp
-        imgAvatar.setImageResource(data.equipped.avatar?.drawableRes ?: R.drawable.ic_user)
+        // Cùng ảnh đại diện đang dùng ở Home / Cá nhân (ảnh tự chọn, ảnh mạng xã hội, avatar phần thưởng, hình người)
+        imgAvatar.showAvatar(data.avatarImage, (16 * context.resources.displayMetrics.density).toInt(), holder.avatarTint)
         btnResetAvatar.isVisible = data.equipped.canReset
         btnResetAvatar.isEnabled = !data.equipping && !data.changingTheme
         btnResetTheme.isVisible = data.theme != com.aistudymentor.utils.RewardTheme.DEFAULT
