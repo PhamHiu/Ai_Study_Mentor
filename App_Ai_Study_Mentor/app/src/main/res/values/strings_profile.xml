@@ -46,8 +46,12 @@
     <string name="sync_restore_desc">Tải lại toàn bộ dữ liệu từ máy chủ về máy</string>
     <string name="sync_push_started">Đang tải dữ liệu lên máy chủ…</string>
     <string name="sync_push_queued">Chưa có mạng — sẽ tự tải lên khi có mạng</string>
+    <string name="sync_push_done">Đồng bộ thành công</string>
+    <string name="sync_push_failed">Đồng bộ chưa thành công — sẽ tự thử lại</string>
     <string name="sync_restore_started">Đang khôi phục dữ liệu từ máy chủ…</string>
     <string name="sync_restore_queued">Chưa có mạng — sẽ tự khôi phục khi có mạng</string>
+    <string name="sync_restore_done">Khôi phục dữ liệu thành công</string>
+    <string name="sync_restore_failed">Khôi phục chưa thành công — sẽ tự thử lại</string>
     <string name="sync_restore_confirm_title">Khôi phục từ máy chủ?</string>
     <string name="sync_restore_confirm_message">Dữ liệu trên máy sẽ được thay bằng bản trên máy chủ. Những gì chỉ có trên máy mà máy chủ không có sẽ bị xóa; các thay đổi đang chờ tải lên vẫn được giữ.</string>
     <string name="sync_offline_note">Mọi thao tác được lưu trên máy trước, có mạng mới gửi lên máy chủ.</string>

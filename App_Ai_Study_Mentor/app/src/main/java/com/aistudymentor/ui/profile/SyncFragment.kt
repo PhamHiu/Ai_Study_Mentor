@@ -37,6 +37,8 @@ class SyncFragment : Fragment(R.layout.fragment_sync) {
             showToast(getString(when (event) {
                 is SyncViewModel.Event.PushQueued -> if (event.online) R.string.sync_push_started else R.string.sync_push_queued
                 is SyncViewModel.Event.RestoreQueued -> if (event.online) R.string.sync_restore_started else R.string.sync_restore_queued
+                is SyncViewModel.Event.PushDone -> if (event.success) R.string.sync_push_done else R.string.sync_push_failed
+                is SyncViewModel.Event.RestoreDone -> if (event.success) R.string.sync_restore_done else R.string.sync_restore_failed
             }))
         }
     }

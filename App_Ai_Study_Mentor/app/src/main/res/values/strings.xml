@@ -19,6 +19,8 @@
 
     <!-- ── A: vuốt xuống để làm mới (đồng bộ) ── -->
     <string name="refresh_offline">Chưa có mạng — sẽ tự đồng bộ khi có mạng</string>
+    <string name="refresh_done">Đã tải dữ liệu mới nhất về máy</string>
+    <string name="refresh_failed">Chưa tải được dữ liệu — sẽ tự thử lại</string>
     <!-- ── A: đăng nhập (prototype m-login) ── -->
     <string name="login_title">Chào mừng trở lại</string>
     <string name="login_subtitle">Đăng nhập để xem lịch sử câu hỏi, câu trả lời đã lưu và thống kê học tập.</string>
@@ -181,7 +183,6 @@
     <string name="translate_camera_denied">Cần quyền Máy ảnh để chụp ảnh cần dịch.</string>
     <string name="calc_title">Máy tính Casio fx-580</string>
     <string name="chat_quick_notes_title">Ghi nhớ nhanh</string>
-    <string name="chat_quick_chip_practice">Luyện tập thêm</string>
     <string name="chat_quick_chip_send_photo">Gửi ảnh đề bài</string>
     <string name="chat_quick_chip_ask_concept">Hỏi một khái niệm</string>
     <string name="chat_concept_label">Khái niệm chính</string>

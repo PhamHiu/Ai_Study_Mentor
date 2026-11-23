@@ -742,7 +742,7 @@
                 android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold" />
         </LinearLayout>
 
-        <!-- Thanh nhập tin nhắn ở dưới cùng (.composer): không khung nền bao ngoài; ô nhập + nút ảnh chỉ có viền -->
+        <!-- Thanh nhập tin nhắn ở dưới cùng (.composer): không khung nền bao ngoài; ô nhập (có nút "+" thêm ảnh bên trong) chỉ có viền -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -753,21 +753,10 @@
             android:paddingEnd="12dp"
             android:paddingBottom="10dp">
 
-            <ImageButton
-                android:id="@+id/btnComposerAttach"
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:background="@drawable/bg_chat_composer_outline"
-                android:contentDescription="@string/chat_attach_title"
-                android:padding="14dp"
-                android:src="@drawable/ic_chat_image"
-                app:tint="?attr/mentor_teal_strong" />
-
-            <!-- Khung nhập tin nhắn liền mạch chứa ô gõ + nút chọn phong cách trong suốt -->
+            <!-- Khung nhập tin nhắn liền mạch: nút "+" thêm ảnh (trái) + ô gõ 1 dòng + nút chọn phong cách trong suốt -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
                 android:layout_marginEnd="8dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_chat_composer_outline"
@@ -775,6 +764,18 @@
                 android:minHeight="56dp"
                 android:orientation="horizontal">
 
+                <ImageButton
+                    android:id="@+id/btnComposerAttach"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginStart="6dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/chat_attach_title"
+                    android:padding="8dp"
+                    android:src="@drawable/ic_chat_plus"
+                    app:tint="?attr/mentor_teal_strong" />
+
+                <!-- 1 dòng: chữ dài cuộn ngang trong ô, không xuống dòng -->
                 <EditText
                     android:id="@+id/edtComposerInput"
                     android:layout_width="0dp"
@@ -783,10 +784,12 @@
                     android:background="@null"
                     android:hint="@string/chat_composer_hint"
                     android:importantForAutofill="no"
-                    android:inputType="textMultiLine|textCapSentences"
-                    android:maxLines="4"
+                    android:inputType="textCapSentences"
+                    android:maxLines="1"
+                    android:scrollHorizontally="true"
+                    android:ellipsize="end"
                     android:minHeight="56dp"
-                    android:paddingStart="14dp"
+                    android:paddingStart="4dp"
                     android:paddingTop="12dp"
                     android:paddingEnd="6dp"
                     android:paddingBottom="12dp"
@@ -818,6 +821,7 @@
 
                     <TextView
                         android:id="@+id/tvComposerStyleName"
+                        android:maxLines="1"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="4dp"
