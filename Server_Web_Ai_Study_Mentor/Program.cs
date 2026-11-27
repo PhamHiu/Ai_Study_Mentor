@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using Hangfire;
 using Hangfire.PostgreSql;
 using Microsoft.AspNetCore.Authentication;
@@ -29,6 +30,11 @@ namespace Server_Web_Ai_Study_Mentor
         public static void Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
+            if (builder.Environment.IsDevelopment() && builder.Configuration["DataProtection:KeyDirectory"] is { Length: > 0 } keyDirectory)
+            {
+                var keys = builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(keyDirectory));
+                if (OperatingSystem.IsWindows()) keys.ProtectKeysWithDpapi();
+            }
 
             // ===== DbContext (PostgreSQL Supabase, cột snake_case) =====
             builder.Services.AddDbContext<MentorDbContext>(options =>
@@ -125,10 +131,11 @@ namespace Server_Web_Ai_Study_Mentor
             builder.Services.AddSingleton<IPushSender, FcmPushSender>(); // khởi tạo Firebase 1 lần
             builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
             builder.Services.AddScoped<INotificationService, NotificationService>();
+            builder.Services.AddScoped<IUserService, UserService>(); // ADM02 Quản lý người dùng
 
             // ===== Hangfire: lưu job trong PostgreSQL (schema "hangfire"). Chưa có chuỗi kết nối ⇒ không bật =====
             var dbConnection = builder.Configuration.GetConnectionString("SupabaseDb");
-            var hangfireEnabled = !string.IsNullOrWhiteSpace(dbConnection);
+            var hangfireEnabled = !string.IsNullOrWhiteSpace(dbConnection) && builder.Configuration.GetValue("Hangfire:Enabled", true);
             if (hangfireEnabled)
             {
                 builder.Services.AddHangfire(c => c
@@ -160,6 +167,7 @@ namespace Server_Web_Ai_Study_Mentor
             app.UseRateLimiter(); // sau xác thực: phân nhóm theo claim user_id
             app.UseAuthorization();
 
+            app.UseStaticFiles();
             app.MapStaticAssets();
             // Route mặc định vào trang đăng nhập Admin (05 Mục 6)
             app.MapControllerRoute(
