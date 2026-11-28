@@ -1,0 +1,100 @@
+<mxfile host="65bd71144e">
+    <diagram id="13_arch_android_mvvm" name="Android MVVM Architecture">
+        <mxGraphModel dx="221" dy="147" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="800" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="title" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=18;fontStyle=1;fontColor=#1F3A5F;" value="Android App Architecture (MVVM)" vertex="1">
+                    <mxGeometry height="30" width="700" x="40" y="10" as="geometry"/>
+                </mxCell>
+                <mxCell id="app" parent="1" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#64748B;dashed=1;verticalAlign=top;align=center;fontStyle=1;fontSize=14;fontColor=#334155;" value="Android App (Kotlin)" vertex="1">
+                    <mxGeometry height="560" width="860" x="120" y="50" as="geometry"/>
+                </mxCell>
+                <mxCell id="student" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontStyle=1;" value="Student" vertex="1">
+                    <mxGeometry height="70" width="40" x="40" y="100" as="geometry"/>
+                </mxCell>
+                <mxCell id="b1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#2563EB;dashed=1;align=left;verticalAlign=middle;spacingLeft=8;fontStyle=1;fontColor=#2563EB;" value="Presentation" vertex="1">
+                    <mxGeometry height="195" width="600" x="140" y="85" as="geometry"/>
+                </mxCell>
+                <mxCell id="b2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#7C3AED;dashed=1;align=left;verticalAlign=middle;spacingLeft=8;fontStyle=1;fontColor=#7C3AED;" value="Domain" vertex="1">
+                    <mxGeometry height="90" width="600" x="140" y="295" as="geometry"/>
+                </mxCell>
+                <mxCell id="b3" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#DB2777;dashed=1;align=left;verticalAlign=middle;spacingLeft=8;fontStyle=1;fontColor=#DB2777;" value="Data" vertex="1">
+                    <mxGeometry height="190" width="600" x="140" y="400" as="geometry"/>
+                </mxCell>
+                <mxCell id="view" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DBEAFE;strokeColor=#2563EB;" value="&lt;b&gt;View&lt;/b&gt;&lt;br&gt;Activity / Fragment · XML layouts" vertex="1">
+                    <mxGeometry height="60" width="480" x="240" y="105" as="geometry"/>
+                </mxCell>
+                <mxCell id="vm" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E0E7FF;strokeColor=#4F46E5;" value="&lt;b&gt;ViewModel&lt;/b&gt;&lt;br&gt;UI state (StateFlow)" vertex="1">
+                    <mxGeometry height="60" width="480" x="240" y="205" as="geometry"/>
+                </mxCell>
+                <mxCell id="uc" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EDE9FE;strokeColor=#7C3AED;" value="&lt;b&gt;UseCase&lt;/b&gt;&lt;br&gt;Business logic" vertex="1">
+                    <mxGeometry height="60" width="480" x="240" y="310" as="geometry"/>
+                </mxCell>
+                <mxCell id="repo" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE7F3;strokeColor=#DB2777;" value="&lt;b&gt;Repository&lt;/b&gt;&lt;br&gt;Room first, sync later" vertex="1">
+                    <mxGeometry height="55" width="480" x="240" y="415" as="geometry"/>
+                </mxCell>
+                <mxCell id="room" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;size=10;fillColor=#DCFCE7;strokeColor=#16A34A;" value="&lt;b&gt;Local Database&lt;/b&gt;&lt;br&gt;Room" vertex="1">
+                    <mxGeometry height="80" width="150" x="240" y="495" as="geometry"/>
+                </mxCell>
+                <mxCell id="remote" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFEDD5;strokeColor=#EA580C;" value="&lt;b&gt;Remote API&lt;/b&gt;&lt;br&gt;Retrofit" vertex="1">
+                    <mxGeometry height="70" width="150" x="405" y="500" as="geometry"/>
+                </mxCell>
+                <mxCell id="sdk" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFE4E6;strokeColor=#E11D48;" value="&lt;b&gt;Service SDKs&lt;/b&gt;&lt;br&gt;Supabase · FCM" vertex="1">
+                    <mxGeometry height="70" width="150" x="570" y="500" as="geometry"/>
+                </mxCell>
+                <mxCell id="svc" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;" value="&lt;b&gt;Service&lt;/b&gt;&lt;br&gt;Background services&lt;br&gt;&lt;br&gt;Sync (WorkManager)&lt;br&gt;FCM Messaging&lt;br&gt;Notification" vertex="1">
+                    <mxGeometry height="165" width="180" x="770" y="205" as="geometry"/>
+                </mxCell>
+                <mxCell id="backend" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E2E8F0;strokeColor=#334155;" value="&lt;b&gt;Backend Server&lt;/b&gt;&lt;br&gt;REST API /api/v1&lt;br&gt;Sync · AI Gateway" vertex="1">
+                    <mxGeometry height="70" width="220" x="370" y="670" as="geometry"/>
+                </mxCell>
+                <mxCell id="ai" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E2E8F0;strokeColor=#334155;" value="&lt;b&gt;AI Provider&lt;/b&gt;" vertex="1">
+                    <mxGeometry height="50" width="160" x="130" y="680" as="geometry"/>
+                </mxCell>
+                <mxCell id="supa" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E2E8F0;strokeColor=#334155;" value="&lt;b&gt;Supabase / Firebase&lt;/b&gt;&lt;br&gt;Auth · Storage · FCM" vertex="1">
+                    <mxGeometry height="70" width="200" x="640" y="670" as="geometry"/>
+                </mxCell>
+                <mxCell id="e0" edge="1" parent="1" source="student" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;dashed=0;" target="view" value="uses">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e1" edge="1" parent="1" source="view" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;dashed=0;exitX=0.35;exitY=1;entryX=0.35;entryY=0;" target="vm" value="user events">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e2" edge="1" parent="1" source="vm" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;dashed=1;exitX=0.65;exitY=0;entryX=0.65;entryY=1;" target="view" value="observe state">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e3" edge="1" parent="1" source="vm" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;dashed=0;" target="uc" value="">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e4" edge="1" parent="1" source="uc" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;dashed=0;" target="repo" value="">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e5" edge="1" parent="1" source="repo" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;dashed=0;exitX=0.16;exitY=1;entryX=0.513;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" target="room" value="">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e6" edge="1" parent="1" source="repo" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;dashed=0;exitX=0.5;exitY=1;" target="remote" value="">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e7" edge="1" parent="1" source="repo" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;dashed=0;exitX=0.84;exitY=1;entryX=0.486;entryY=0.006;entryDx=0;entryDy=0;entryPerimeter=0;" target="sdk" value="">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e8" edge="1" parent="1" source="svc" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;dashed=0;exitX=0.5;exitY=1;entryX=1;entryY=0.5;" target="repo" value="">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e9" edge="1" parent="1" source="remote" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;dashed=0;" target="backend" value="HTTPS + JWT">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e10" edge="1" parent="1" source="backend" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;dashed=0;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="ai" value="AI requests">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e11" edge="1" parent="1" source="sdk" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;dashed=0;" target="supa" value="">
+                    <mxGeometry relative="1" x="0.0051" as="geometry"/>
+                </mxCell>
+                <mxCell id="e12" edge="1" parent="1" source="supa" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;dashed=1;exitX=1;exitY=0.5;entryX=0.75;entryY=1;" target="svc" value="push">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>
