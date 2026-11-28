@@ -161,17 +161,17 @@ Gốc mã nguồn: `app/src/main/java/com/aistudymentor/`
 
 ## 5. Bên trong project ASP.NET Core — Web Admin MVC + Web API
 
-Gốc mã nguồn: `AIStudyMentor/` (1 project, mỗi tầng là 1 thư mục — xem `05` Mục 3)
+Web Admin và Web API chạy trong cùng project `Server_Web_Ai_Study_Mentor/` trên .NET 10. Khi quản trị viên mở trang quản lý người dùng, MVC Controller gọi Service. Service lấy dữ liệu qua Repository và EF Core (Npgsql) từ PostgreSQL trên Supabase. Controller chuyển kết quả cho Razor View để tạo HTML trả về trình duyệt.
 
 ```
 ┌──────────────────────────────────┐   ┌──────────────────────────────────┐
 │ ANDROID APP (Student)            │   │ ADMIN (trình duyệt web)          │
 └────────────────┬─────────────────┘   └────────────────┬─────────────────┘
-                 │ (A) /api/v1/* — 5 endpoint           │ (B) /Login, /Dashboard…
+                 │ (A) /api/v1/* — 5 endpoint           │ (B) /Login, /User…
                  ▼                                      ▼
 ┌─────────────────────────────────┐   ┌──────────────────────────────────────────────┐
 │ API CONTROLLERS  Controllers/Api│   │ VIEW   Views/**/*.cshtml                     │
-│ Config · Sync · Account ·       │   │        (Razor + CoreUI + Chart.js)           │
+│ Config · Sync · Account ·       │   │        (Razor + CSS + JavaScript)            │
 │ Leaderboard  → JSON             │   │            ▲ ViewModel (Models/)             │
 │ (bọc trong ApiResponse)         │   │ CONTROLLER Controllers/Web/*Controller.cs    │
 │                                 │   │        trả View() / JsonResult (biểu đồ)     │
