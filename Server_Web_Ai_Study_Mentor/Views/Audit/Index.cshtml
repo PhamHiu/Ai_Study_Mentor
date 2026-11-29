@@ -1,0 +1,42 @@
+@model AdminAuditList
+@{
+    Layout = "_LayoutAdmin";
+    ViewData["Title"] = "Nhật ký kiểm toán";
+    ViewData["AdminNav"] = "audit";
+    ViewData["RealPage"] = true;
+    string Tag(string a) => a.StartsWith("user.lock") || a.EndsWith("delete") ? "bad" : a.Contains("unlock") ? "ok" : a.StartsWith("model") ? "info" : "warn";
+}
+<div class="ahead"><div><h1>Nhật ký kiểm toán</h1><p>@Model.Total.ToString("N0") bản ghi · chỉ ghi thêm, không sửa / không xóa</p></div></div>
+@if (Model.Notice != null) { <p class="data-note">@Model.Notice</p> }
+
+<div class="panel">
+<form method="get" action="/admin-preview/audit" class="filters" style="margin-bottom:4px">
+  <span class="muted xs" style="margin-right:4px">Lọc thao tác:</span>
+  <select class="sel" name="action" onchange="this.form.submit()">
+    <option value="all" selected="@(Model.Action == "all")">Mọi thao tác</option>
+    @foreach (var a in Model.Actions) { <option value="@a" selected="@(Model.Action == a)">@AdminAuditList.ActionLabel(a)</option> }
+  </select>
+</form>
+<div class="tbl-wrap"><table class="tbl" style="min-width:720px"><thead><tr><th>Thời gian</th><th>Admin</th><th>Thao tác</th><th>Chi tiết</th></tr></thead><tbody>
+@foreach (var r in Model.Rows) {
+  <tr><td class="mono xs" style="white-space:nowrap">@r.CreatedAt.AddHours(7).ToString("dd/MM/yyyy HH:mm:ss")</td>
+  <td class="sm"><b>@r.Actor</b><br/><span class="muted xs">#@r.AdminId</span></td>
+  <td><span class="tag @Tag(r.Action)">@AdminAuditList.ActionLabel(r.Action)</span></td>
+  <td class="sm muted">@r.Summary</td></tr>
+}
+@if (!Model.Rows.Any()) { <tr><td colspan="4" class="muted" style="text-align:center;padding:24px">@(Model.Live ? "Chưa có thao tác nào được ghi nhận." : "Đăng nhập quản trị để xem nhật ký thật.")</td></tr> }
+</tbody></table></div>
+
+@if (Model.Pages > 1) {
+  <div class="footer-pagination"><p class="mini-note">Trang @Model.Page / @Model.Pages · @Model.Total.ToString("N0") bản ghi</p>
+  <div class="pages" style="display:flex;gap:6px;align-items:center">
+    @{ string Url(int p) => $"/admin-preview/audit?page={p}&action={Model.Action}"; }
+    @if (Model.Page > 1) { <a class="abtn ghost sm" href="@Url(Model.Page - 1)">←</a> }
+    @for (int p = Math.Max(1, Model.Page - 2); p <= Math.Min(Model.Pages, Model.Page + 2); p++) {
+      if (p == Model.Page) { <span class="abtn sm">@p</span> } else { <a class="abtn ghost sm" href="@Url(p)">@p</a> }
+    }
+    @if (Model.Page < Model.Pages) { <a class="abtn ghost sm" href="@Url(Model.Page + 1)">→</a> }
+  </div></div>
+}
+</div>
+<p class="xs muted">Mỗi dòng ghi lại admin (email + ID), thao tác, chi tiết và thời điểm theo giờ Việt Nam. Dữ liệu chỉ thêm mới, giao diện không có nút sửa hay xóa.</p>

@@ -1,37 +1,102 @@
+@model AdminAiCatalog
+@using System.Globalization
 @{
+    ViewData["RealPage"] = true;
     Layout = "_LayoutAdmin";
     ViewData["Title"] = "Sử dụng & chi phí AI";
     ViewData["AdminNav"] = "ai";
-    ViewData["AdminLogin"] = false;
-    ViewData["OriginalDashboard"] = false;
-}
+    var apis = Model.Activity.Select(a => (a.Provider, a.Model, a.KeyRef)).Distinct()
+        .Concat(Model.Models.Where(m => !Model.Activity.Any(a => a.Provider == m.Provider && a.Model == m.Model))
+            .Select(m => (m.Provider, m.Model, KeyRef: (string?)null)))
+        .OrderBy(a => a.Provider).ThenBy(a => a.Model).ThenBy(a => a.KeyRef);
 
-  <div class="ahead"><div><h1>Sử dụng & chi phí AI</h1><p>Tháng 11/2026 · số liệu sử dụng AI minh họa</p></div><div class="filters"><span class="data-note">Tháng 11/2026 · dữ liệu mẫu</span><a  class="abtn ghost" href="/admin-preview/settings"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg> Cấu hình giới hạn</a></div></div>
-  <div class="panel"><div class="ph"><div><h3>Ngân sách AI tháng</h3><span class="sub">Cảnh báo tự động ở mốc 70% · 90% · 100% (quota.budget_alerts)</span></div><div class="row" style="gap:10px"><b style="font-family:var(--f-display);font-size:22px">$412,60</b><span class="muted">/ $600</span><span class="tag warn">68,8%</span></div></div>
-    <div class="budget" style="margin-top:14px"><i style="width:68.8%"></i><span class="mk" style="left:calc(70% - 1px)"><span>70%</span></span><span class="mk" style="left:calc(90% - 1px)"><span>90%</span></span><span class="mk" style="left:calc(100% - 1px)"><span>100%</span></span></div>
-    <div class="row xs muted" style="gap:18px;flex-wrap:wrap"><span>Dự báo cuối tháng: <b style="color:var(--bad)">$634</b> (vượt 5,7%)</span><span>Trung bình $37,50/ngày</span><span>11 ngày đã qua</span></div></div>
-  <div class="agrid g4">
-    <div class="stat"><div class="top2"><span class="l">Lượt gọi AI</span><span class="ico sm "><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg></span></div><div class="v">64.210</div><div class="row between"><span class="delta up">↑ 9,2%</span></div></div>
-    <div class="stat"><div class="top2"><span class="l">Token đã dùng</span><span class="ico sm info"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></svg></span></div><div class="v">48,2 tr</div><div class="row between"><span class="xs faint">vào 31,6 tr · ra 16,6 tr</span></div></div>
-    <div class="stat"><div class="top2"><span class="l">Chi phí API</span><span class="ico sm sun"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span></div><div class="v">$412,60</div><div class="row between"><span class="delta down">↑ 12% so với T10</span></div></div>
-    <div class="stat"><div class="top2"><span class="l">Tỷ lệ chuyển dự phòng</span><span class="ico sm coral"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg></span></div><div class="v">3,1%</div><div class="row between"><span class="xs faint">1.990 lượt sang OpenAI</span></div></div>
-  </div>
-  <div class="agrid g21">
-    <div class="panel"><div class="ph"><div><h3>Chi phí theo ngày</h3><span class="sub">USD · ADM03.02</span></div><div class="legend"><span><i style="background:var(--teal)"></i>Gemini</span><span><i style="background:var(--coral)"></i>OpenAI (dự phòng)</span></div></div>
-      <svg class="chart" viewBox="0 0 640 220" role="img" aria-label="Chi phí theo ngày"><line x1="46" x2="628" y1="192" y2="192" style="stroke:var(--line)"/><text x="38" y="196" text-anchor="end">$0</text><line x1="46" x2="628" y1="103" y2="103" style="stroke:var(--line)"/><text x="38" y="107" text-anchor="end">$25</text><line x1="46" x2="628" y1="14" y2="14" style="stroke:var(--line)"/><text x="38" y="18" text-anchor="end">$50</text><rect x="55.52363636363636" y="81.64" width="33.86181818181818" height="110.36" rx="3" style="fill:var(--teal)"/><rect x="55.52363636363636" y="77.368" width="33.86181818181818" height="4.272000000000006" rx="3" style="fill:var(--coral)"/><text x="72.45454545454545" y="212" text-anchor="middle">01</text><rect x="108.43272727272728" y="74.52" width="33.86181818181818" height="117.48" rx="3" style="fill:var(--teal)"/><rect x="108.43272727272728" y="71.67200000000001" width="33.86181818181818" height="2.8479999999999848" rx="3" style="fill:var(--coral)"/><text x="125.36363636363637" y="212" text-anchor="middle">02</text><rect x="161.34181818181818" y="78.08" width="33.86181818181818" height="113.92" rx="3" style="fill:var(--teal)"/><rect x="161.34181818181818" y="72.74" width="33.86181818181818" height="5.340000000000003" rx="3" style="fill:var(--coral)"/><text x="178.27272727272728" y="212" text-anchor="middle">03</text><rect x="214.2509090909091" y="92.32" width="33.86181818181818" height="99.68" rx="3" style="fill:var(--teal)"/><rect x="214.2509090909091" y="90.18399999999998" width="33.86181818181818" height="2.13600000000001" rx="3" style="fill:var(--coral)"/><text x="231.1818181818182" y="212" text-anchor="middle">04</text><rect x="267.15999999999997" y="99.44" width="33.86181818181818" height="92.56" rx="3" style="fill:var(--teal)"/><rect x="267.15999999999997" y="98.01599999999999" width="33.86181818181818" height="1.4240000000000066" rx="3" style="fill:var(--coral)"/><text x="284.09090909090907" y="212" text-anchor="middle">05</text><rect x="320.06909090909085" y="70.96" width="33.86181818181818" height="121.04" rx="3" style="fill:var(--teal)"/><rect x="320.06909090909085" y="63.484" width="33.86181818181818" height="7.475999999999992" rx="3" style="fill:var(--coral)"/><text x="336.99999999999994" y="212" text-anchor="middle">06</text><rect x="372.9781818181818" y="63.84" width="33.86181818181818" height="128.16" rx="3" style="fill:var(--teal)"/><rect x="372.9781818181818" y="59.924" width="33.86181818181818" height="3.916000000000004" rx="3" style="fill:var(--coral)"/><text x="389.9090909090909" y="212" text-anchor="middle">07</text><rect x="425.8872727272727" y="60.28" width="33.86181818181818" height="131.72" rx="3" style="fill:var(--teal)"/><rect x="425.8872727272727" y="36.07200000000002" width="33.86181818181818" height="24.207999999999984" rx="3" style="fill:var(--coral)"/><text x="442.8181818181818" y="212" text-anchor="middle">08</text><rect x="478.7963636363636" y="63.84" width="33.86181818181818" height="128.16" rx="3" style="fill:var(--teal)"/><rect x="478.7963636363636" y="60.636" width="33.86181818181818" height="3.2040000000000006" rx="3" style="fill:var(--coral)"/><text x="495.7272727272727" y="212" text-anchor="middle">09</text><rect x="531.7054545454545" y="56.72" width="33.86181818181818" height="135.28" rx="3" style="fill:var(--teal)"/><rect x="531.7054545454545" y="53.16" width="33.86181818181818" height="3.5600000000000023" rx="3" style="fill:var(--coral)"/><text x="548.6363636363635" y="212" text-anchor="middle">10</text><rect x="584.6145454545454" y="81.64" width="33.86181818181818" height="110.36" rx="3" style="fill:var(--teal)"/><rect x="584.6145454545454" y="79.148" width="33.86181818181818" height="2.4920000000000044" rx="3" style="fill:var(--coral)"/><text x="601.5454545454544" y="212" text-anchor="middle">11</text></svg>
-      <p class="xs faint">Ngày 09/11 chi phí OpenAI tăng do Gemini timeout 12 phút.</p></div>
-    <div class="panel"><div class="ph"><h3>Theo chức năng</h3><span class="sub">tháng này</span></div>
-      <div class="tbl-wrap"><table class="tbl" style="min-width:300px"><thead><tr><th>Feature</th><th>Lượt</th><th>Chi phí</th></tr></thead><tbody>
-        <tr><td class="mono xs">Hỏi đáp</td><td>38.420</td><td><b>$198,30</b></td></tr><tr><td class="mono xs">Đọc ảnh/tệp</td><td>9.860</td><td><b>$84,10</b></td></tr><tr><td class="mono xs">Tạo game</td><td>6.240</td><td><b>$61,40</b></td></tr><tr><td class="mono xs">Luyện tập</td><td>4.910</td><td><b>$38,20</b></td></tr><tr><td class="mono xs">Giải thích thêm</td><td>3.420</td><td><b>$21,80</b></td></tr><tr><td class="mono xs">Nhận xét học tập</td><td>1.360</td><td><b>$8,80</b></td></tr></tbody></table></div></div>
-  </div>
-  <div class="panel"><div class="ph"><div><h3>Tài khoản dùng nhiều nhất hôm nay</h3><span class="sub">So với giới hạn 30 câu hỏi và 10 lượt tạo game mỗi ngày · ADM03.03</span></div></div>
-    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Người dùng</th><th>Câu hỏi AI</th><th>Tạo game</th><th>Token</th><th>Chi phí</th><th>Trạng thái</th></tr></thead><tbody>
-    <tr><td><div class="uc"><div class="avatar sm">QB</div><div><b>Trần Quốc Bảo</b><span class="mono">#10232</span></div></div></td>
-      <td><div class="col" style="gap:4px;width:120px"><span class="xs num">30/30</span><div class="bar" style="height:5px"><i style="width:100%;background:var(--bad)"></i></div></div></td>
-      <td class="num">6/10</td><td class="num">84k</td><td>$0,21</td><td><span class="tag bad">Đạt giới hạn</span></td></tr><tr><td><div class="uc"><div class="avatar sm">TT</div><div><b>Dương Thanh Tùng</b><span class="mono">#10240</span></div></div></td>
-      <td><div class="col" style="gap:4px;width:120px"><span class="xs num">27/30</span><div class="bar" style="height:5px"><i style="width:90%;"></i></div></div></td>
-      <td class="num">9/10</td><td class="num">71k</td><td>$0,19</td><td><span class="tag warn">Gần giới hạn</span></td></tr><tr><td><div class="uc"><div class="avatar sm">PA</div><div><b>Bùi Phương Anh</b><span class="mono">#10237</span></div></div></td>
-      <td><div class="col" style="gap:4px;width:120px"><span class="xs num">22/30</span><div class="bar" style="height:5px"><i style="width:73.33333333333333%;"></i></div></div></td>
-      <td class="num">4/10</td><td class="num">52k</td><td>$0,13</td><td><span class="tag ok">Bình thường</span></td></tr><tr><td><div class="uc"><div class="avatar sm">TT</div><div><b>Dương Thanh Tùng</b><span class="mono">#10240</span></div></div></td>
-      <td><div class="col" style="gap:4px;width:120px"><span class="xs num">30/30</span><div class="bar" style="height:5px"><i style="width:100%;background:var(--bad)"></i></div></div></td>
-      <td class="num">10/10</td><td class="num">96k</td><td>$0,26</td><td><span class="tag bad">Đạt giới hạn</span></td></tr></tbody></table></div></div>
+    var series = Model.Series;
+    var n = Math.Max(1, series.Count);
+    var maxCalls = series.Count == 0 ? 1 : Math.Max(1, series.Max(b => b.Calls));
+    double W = 720, H = 240, left = 44, right = 10, top = 14, bottom = 30;
+    double plotW = W - left - right, plotH = H - top - bottom;
+    double bw = plotW / n, barW = Math.Min(34, bw * 0.62);
+    var step = (int)Math.Ceiling(n / 8.0);
+}
+@functions {
+    string F(double d) => d.ToString("0.##", CultureInfo.InvariantCulture);
+    string Money(decimal usd) => "$" + usd.ToString("0.####", CultureInfo.InvariantCulture);
+}
+<div class="ahead"><div><h1>Sử dụng &amp; chi phí AI</h1><p>Theo @Model.PeriodLabel.ToLower() · @(Model.Live ? "số liệu thực từ nhật ký gọi AI" : "dữ liệu mẫu")</p></div>
+<a class="abtn ghost" href="/admin-preview/settings">Danh mục model</a></div>
+@if (Model.Notice != null) { <p class="data-note">@Model.Notice</p> }
+
+<div class="filters" style="margin-bottom:2px"><span class="muted xs" style="margin-right:4px">Khoảng thời gian:</span>
+@foreach (var (key, lbl) in AdminAiCatalog.Periods) {
+    <a class="chip @(!Model.IsCustom && Model.Period == key ? "on" : "")" href="/admin-preview/ai?period=@key">@lbl</a>
+}
+<form method="get" action="/admin-preview/ai" class="daterange @(Model.IsCustom ? "on" : "")">
+  <label>Từ <input type="date" name="from" value="@Model.From" max="@DateTime.Now.ToString("yyyy-MM-dd")"></label>
+  <label>Đến <input type="date" name="to" value="@Model.To" max="@DateTime.Now.ToString("yyyy-MM-dd")"></label>
+  <button class="abtn sm" type="submit">Xem</button>
+  @if (Model.IsCustom) { <a class="abtn ghost sm" href="/admin-preview/ai" title="Bỏ chọn khoảng ngày">✕</a> }
+</form>
+</div>
+
+<div class="agrid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+  <div class="stat"><div class="top2"><span class="l">Tổng request</span></div><div class="v">@Model.TotalCalls.ToString("N0")</div></div>
+  <div class="stat"><div class="top2"><span class="l">Tỉ lệ OK</span></div><div class="v" style="color:@(Model.TotalCalls == 0 ? "var(--ink-3)" : Model.Okrate >= 90 ? "var(--ok)" : Model.Okrate >= 60 ? "var(--warn)" : "var(--bad)")">@(Model.TotalCalls == 0 ? "—" : Model.Okrate + "%")</div><div class="l xs muted">@Model.TotalOk.ToString("N0") OK · @Model.TotalErr.ToString("N0") lỗi</div></div>
+  <div class="stat"><div class="top2"><span class="l">Tổng chi phí</span></div><div class="v">@Money(Model.TotalCost)</div></div>
+  <div class="stat"><div class="top2"><span class="l">Token</span></div><div class="v">@(Model.TotalTokens >= 1000 ? (Model.TotalTokens / 1000.0).ToString("0.#") + "k" : Model.TotalTokens.ToString())</div></div>
+</div>
+
+<section class="panel"><div class="ph"><h2>Lượt gọi theo @Model.PeriodLabel.ToLower()</h2><span class="sub"><span style="color:var(--ok)">■</span> thành công · <span style="color:var(--bad)">■</span> lỗi</span></div>
+<svg class="chart" viewBox="0 0 @F(W) @F(H)" role="img" aria-label="Lượt gọi AI theo @Model.PeriodLabel.ToLower()">
+  @for (int g = 0; g <= 2; g++) {
+      var val = maxCalls * g / 2.0; var y = top + plotH - plotH * g / 2.0;
+      <line x1="@F(left)" x2="@F(W - right)" y1="@F(y)" y2="@F(y)" style="stroke:var(--line)" stroke-width="1"/>
+      @Html.Raw($"<text x='{F(left - 6)}' y='{F(y + 4)}' text-anchor='end'>{val:0}</text>")
+  }
+  @for (int i = 0; i < series.Count; i++) {
+      var b = series[i];
+      double x = left + i * bw + (bw - barW) / 2;
+      double okH = b.Ok / (double)maxCalls * plotH, errH = b.Err / (double)maxCalls * plotH;
+      double okY = top + plotH - okH, errY = okY - errH;
+      if (b.Ok > 0) { <rect x="@F(x)" y="@F(okY)" width="@F(barW)" height="@F(okH)" rx="2" style="fill:var(--ok)"><title>@b.Label · @b.Calls request · @Money(b.Cost)</title></rect> }
+      if (b.Err > 0) { <rect x="@F(x)" y="@F(errY)" width="@F(barW)" height="@F(errH)" rx="2" style="fill:var(--bad)"><title>@b.Label · @b.Err lỗi</title></rect> }
+      if (i % step == 0 || i == series.Count - 1) { @Html.Raw($"<text x='{F(x + barW / 2)}' y='{F(H - 10)}' text-anchor='middle'>{b.Label}</text>") }
+  }
+</svg>
+@if (Model.TotalCalls == 0) { <p class="muted xs">Chưa có lượt gọi nào trong khoảng này.</p> }
+</section>
+
+<section class="panel"><div class="ph"><h2>Bảng theo @Model.PeriodLabel.ToLower()</h2></div>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Mốc</th><th>Request</th><th>OK</th><th>Lỗi</th><th>Token</th><th>Chi phí</th></tr></thead><tbody>
+@foreach (var b in series.AsEnumerable().Reverse()) {
+  <tr><td><b>@b.Label</b></td><td>@b.Calls.ToString("N0")</td><td style="color:var(--ok)">@b.Ok.ToString("N0")</td><td style="color:@(b.Err > 0 ? "var(--bad)" : "var(--ink-3)")">@b.Err.ToString("N0")</td><td>@b.Tokens.ToString("N0")</td><td>@Money(b.Cost)</td></tr>
+}
+<tr style="font-weight:700;background:var(--surface-2)"><td>Tổng</td><td>@Model.TotalCalls.ToString("N0")</td><td style="color:var(--ok)">@Model.TotalOk.ToString("N0")</td><td style="color:@(Model.TotalErr > 0 ? "var(--bad)" : "var(--ink-3)")">@Model.TotalErr.ToString("N0")</td><td>@Model.TotalTokens.ToString("N0")</td><td>@Money(Model.TotalCost)</td></tr>
+</tbody></table></div></section>
+
+<section class="panel"><div class="ph"><h2>Chi phí theo API</h2><span class="sub">theo nhà cung cấp · model · khóa</span></div>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>API / Model</th><th>Mã khóa</th><th>Request</th><th>Token vào / ra</th><th>Chi phí</th><th>Giá vào / ra<br/>USD mỗi 1M</th></tr></thead><tbody>
+@foreach (var key in apis) {
+    var row = Model.Models.FirstOrDefault(m => m.Model == key.Model && m.Provider == key.Provider);
+    var logs = Model.Activity.Where(a => a.Provider == key.Provider && a.Model == key.Model && a.KeyRef == key.KeyRef).OrderBy(a => a.Feature).ThenBy(a => a.Status).ToList();
+    <tr><td><b>@AiBrand.Model(key.Model)</b><br/><small class="muted">@AiBrand.Provider(key.Provider, key.Model)</small></td>
+    <td>@(key.KeyRef ?? (logs.Count > 0 ? "chưa xác định" : "—"))</td>
+    <td>@(Model.Live ? logs.Sum(a => a.Calls).ToString("N0") : "—")</td>
+    <td>@(Model.Live ? $"{logs.Sum(a => a.Input):N0} / {logs.Sum(a => a.Output):N0}" : "—")</td>
+    <td>@(Model.Live ? Money(logs.Sum(a => a.Cost)) : "—")</td>
+    <td>@if (Model.Live && row != null) {
+        <details><summary>@(row.PerReq > 0 ? Money(row.PerReq) + " / ảnh" : row.Input.ToString("0.####", CultureInfo.InvariantCulture) + " / " + row.Output.ToString("0.####", CultureInfo.InvariantCulture)) · Sửa giá</summary>
+        <form action="/admin/ai/prices" method="post" data-real class="mform">@Html.AntiForgeryToken()
+        <input type="hidden" name="id" value="@row.Id"/>
+        <label>Giá vào / 1M <input class="ain" type="number" name="input" step="0.0001" min="0" max="999999.9999" required value="@row.Input.ToString(CultureInfo.InvariantCulture)"/></label>
+        <label>Giá ra / 1M <input class="ain" type="number" name="output" step="0.0001" min="0" max="999999.9999" required value="@row.Output.ToString(CultureInfo.InvariantCulture)"/></label>
+        <label>Giá mỗi ảnh <input class="ain" type="number" name="perReq" step="0.0001" min="0" max="999999.9999" value="@row.PerReq.ToString(CultureInfo.InvariantCulture)"/></label>
+        <div style="grid-column:1/-1"><button class="abtn">Lưu giá</button></div></form></details>
+    } else { <span>@(row == null ? "chưa trong danh mục" : "—")</span> }</td></tr>
+    @if (logs.Count > 0) { <tr><td colspan="6" style="padding:0 10px 11px"><details><summary class="muted xs">Chi tiết theo chức năng và trạng thái</summary><table class="tbl" style="min-width:0;margin-top:8px"><thead><tr><th>Mã khóa</th><th>Chức năng</th><th>Trạng thái</th><th>Request</th><th>Token vào / ra</th><th>Chi phí</th></tr></thead><tbody>
+    @foreach (var item in logs) { <tr><td>@(item.KeyRef ?? "—")</td><td>@item.Feature</td><td style="color:@(item.Status == "success" ? "var(--ok)" : "var(--bad)")">@item.Status</td><td>@item.Calls.ToString("N0")</td><td>@item.Input.ToString("N0") / @item.Output.ToString("N0")</td><td>@Money(item.Cost)</td></tr> }
+    </tbody></table></details></td></tr> }
+}
+</tbody></table></div>
+<p class="xs muted">Chi phí ghi lúc đồng bộ theo (token vào × giá vào + token ra × giá ra) / 1.000.000. Đổi giá chỉ áp cho lượt đồng bộ tiếp theo, không tính lại log cũ. Model tạo ảnh tính theo đơn giá mỗi ảnh (USD / request), không theo token.</p>
+@if (!Model.Live) { <a href="/Login?returnUrl=/admin-preview/ai" class="abtn ghost">Đăng nhập để xem chi phí và sửa giá</a> }
+</section>

@@ -1,28 +1,35 @@
+@model AdminUserDetail
+@using System.Globalization
 @{
     Layout = "_LayoutAdmin";
     ViewData["Title"] = "Chi tiết người dùng";
     ViewData["AdminNav"] = "users";
-    ViewData["AdminLogin"] = false;
-    ViewData["OriginalDashboard"] = false;
+    ViewData["RealPage"] = true;
+    string Initials(string name) { var p = name.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries); return p.Length == 0 ? "?" : (p.Length == 1 ? p[0][..Math.Min(2, p[0].Length)] : $"{p[^2][0]}{p[^1][0]}").ToUpper(); }
+    bool locked = Model.Status == "locked";
+    int pct = Model.ChatQuota == 0 ? 0 : Math.Min(100, (int)Math.Round(Model.AskedToday * 100.0 / Model.ChatQuota));
 }
-<div class="ahead"><div><div class="crumb"><a  href="/admin-preview/users">Người dùng</a><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><span class="mono">#10234</span></div><h1>Phạm Đức Minh</h1><p>ducminh@@example.com · đăng ký 12/09/2026</p></div><div class="filters"><span class="tag ok">Hoạt động</span><button type="button"  class="abtn danger" data-ui-dialog><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Khóa tài khoản</button></div></div>
+<div class="ahead"><div><div class="crumb"><a href="/admin-preview/users">Người dùng</a><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><span class="mono">#@Model.Id</span></div><h1>@Model.Name</h1><p>@(Model.Email ?? "—") · đăng ký @Model.CreatedAt.AddHours(7).ToString("dd/MM/yyyy")</p></div>
+<div class="filters">@if (locked) { <span class="tag bad">Đã khóa</span> } else { <span class="tag ok">Hoạt động</span> }
+@if (Model.Live && Model.Id > 0) {
+  <form action="/admin/users/status" method="post" data-real onsubmit="return confirm('@(locked ? "Mở khóa" : "Khóa") tài khoản #@Model.Id?');">@Html.AntiForgeryToken()
+  <input type="hidden" name="id" value="@Model.Id"/><input type="hidden" name="status" value="@(locked ? "active" : "locked")"/>
+  <button class="abtn @(locked ? "" : "danger")">@(locked ? "Mở khóa tài khoản" : "Khóa tài khoản")</button></form>
+}</div></div>
+@if (Model.Notice != null) { <p class="data-note">@Model.Notice</p> }
 
-  <div class="agrid g12">
-    <div class="panel"><div class="ph"><h3>Thông tin tài khoản</h3><span class="code">ADM02.03</span></div>
-      <div class="row" style="gap:14px"><div class="avatar lg">ĐM</div><div><b style="font-size:16px">Phạm Đức Minh</b><p class="sm muted">Cấp 5 · 1.240 XP</p></div></div>
-      <dl class="kv"><dt>User ID</dt><dd class="mono">10234</dd><dt>Auth ID</dt><dd class="mono xs">8f1c2e4a-…-9b03</dd><dt>Email</dt><dd>ducminh@@example.com</dd><dt>Cấp học</dt><dd>THPT</dd><dt>Môn quan tâm</dt><dd>Toán, Vật lý, Tiếng Anh</dd><dt>Phong cách</dt><dd>Từng bước</dd><dt>Đăng nhập gần nhất</dt><dd>1 giờ trước</dd><dt>2FA</dt><dd>Đã bật</dd><dt>Push (FCM)</dt><dd>Đã đăng ký thiết bị</dd><dt>Trạng thái</dt><dd><span class="tag ok">Hoạt động</span></dd></dl></div>
-    <div class="col" style="gap:16px;min-width:0">
-      <div class="panel"><div class="ph"><h3>Thống kê hoạt động</h3><span class="code">ADM02.05</span></div>
-        <div class="agrid g4" style="gap:10px"><div class="kpi"><span class="l">Hội thoại</span><div class="v">86</div></div><div class="kpi"><span class="l">Câu hỏi</span><div class="v">342</div></div><div class="kpi"><span class="l">Game đã làm</span><div class="v">14</div></div><div class="kpi"><span class="l">Độ chính xác</span><div class="v">78%</div></div></div>
-        <svg class="chart" viewBox="0 0 640 220" role="img" aria-label="Câu hỏi mỗi ngày"><line x1="46" x2="628" y1="192" y2="192" style="stroke:var(--line)"/><text x="38" y="196" text-anchor="end">0</text><line x1="46" x2="628" y1="103" y2="103" style="stroke:var(--line)"/><text x="38" y="107" text-anchor="end">10</text><line x1="46" x2="628" y1="14" y2="14" style="stroke:var(--line)"/><text x="38" y="18" text-anchor="end">20</text><rect x="53.48285714285714" y="120.8" width="26.605714285714285" height="71.2" rx="3" style="fill:var(--teal)"/><text x="66.78571428571428" y="212" text-anchor="middle">29/10</text><rect x="95.05428571428571" y="85.2" width="26.605714285714285" height="106.8" rx="3" style="fill:var(--teal)"/><rect x="136.62571428571428" y="147.5" width="26.605714285714285" height="44.5" rx="3" style="fill:var(--teal)"/><text x="149.92857142857142" y="212" text-anchor="middle">31/10</text><rect x="178.19714285714286" y="192" width="26.605714285714285" height="0" rx="3" style="fill:var(--teal)"/><rect x="219.76857142857142" y="67.4" width="26.605714285714285" height="124.6" rx="3" style="fill:var(--teal)"/><text x="233.07142857142856" y="212" text-anchor="middle">02/11</text><rect x="261.34" y="31.799999999999997" width="26.605714285714285" height="160.2" rx="3" style="fill:var(--teal)"/><rect x="302.9114285714286" y="111.9" width="26.605714285714285" height="80.1" rx="3" style="fill:var(--teal)"/><text x="316.2142857142857" y="212" text-anchor="middle">04/11</text><rect x="344.48285714285714" y="94.1" width="26.605714285714285" height="97.9" rx="3" style="fill:var(--teal)"/><rect x="386.0542857142857" y="49.599999999999994" width="26.605714285714285" height="142.4" rx="3" style="fill:var(--teal)"/><text x="399.35714285714283" y="212" text-anchor="middle">06/11</text><rect x="427.62571428571425" y="129.7" width="26.605714285714285" height="62.30000000000001" rx="3" style="fill:var(--teal)"/><rect x="469.1971428571428" y="165.29999999999998" width="26.605714285714285" height="26.700000000000017" rx="3" style="fill:var(--teal)"/><text x="482.49999999999994" y="212" text-anchor="middle">08/11</text><rect x="510.7685714285714" y="85.2" width="26.605714285714285" height="106.8" rx="3" style="fill:var(--teal)"/><rect x="552.34" y="58.5" width="26.605714285714285" height="133.5" rx="3" style="fill:var(--teal)"/><text x="565.6428571428572" y="212" text-anchor="middle">10/11</text><rect x="593.9114285714286" y="31.799999999999997" width="26.605714285714285" height="160.2" rx="3" style="fill:var(--teal)"/></svg>
-      </div>
-      <div class="panel"><div class="ph"><h3>Mức dùng so với giới hạn</h3><span class="code">ADM03.03</span></div>
-        <div class="col" style="gap:12px">
-          <div class="col" style="gap:5px"><div class="row between sm"><span>Câu hỏi AI hôm nay</span><b class="num">18 / 30</b></div><div class="bar"><i style="width:60%"></i></div></div>
-          <div class="col" style="gap:5px"><div class="row between sm"><span>Lượt tạo Game / Practice hôm nay</span><b class="num">3 / 10</b></div><div class="bar coral"><i style="width:30%"></i></div></div>
-          <div class="row between sm muted"><span>Chi phí AI của tài khoản tháng này</span><b style="color:var(--ink)">$0,84</b></div>
-        </div></div>
-      <div class="panel"><div class="ph"><h3>Hoạt động gần đây</h3></div>
-        <div class="list"><div class="li"><div class="ico sm"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><div class="t"><b style="font-weight:500">Hỏi: "Đạo hàm của y = sin²x"</b><span>Toán · +5 XP · 1 giờ trước</span></div></div><div class="li"><div class="ico sm"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4z"/><path d="M6 11.5h4M8 9.5v4M15 11h.01M18 13h.01"/></svg></div><div class="t"><b style="font-weight:500">Hoàn thành Màn 1 · Phương trình bậc hai</b><span>90/100 điểm · +20 XP · hôm nay 08:40</span></div></div><div class="li"><div class="ico sm"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/></svg></div><div class="t"><b style="font-weight:500">Gửi phản hồi về câu trả lời AI</b><span>#FB-2041 · hôm qua</span></div></div><div class="li"><div class="ico sm"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg></div><div class="t"><b style="font-weight:500">Nhận khung avatar Lá non</b><span>Cấp 3 · 05/11</span></div></div></div></div>
+<div class="agrid g12">
+  <div class="panel"><div class="ph"><h3>Thông tin tài khoản</h3></div>
+    <div class="row" style="gap:14px"><div class="avatar lg">@Initials(Model.Name)</div><div><b style="font-size:16px">@Model.Name</b><p class="sm muted">Cấp @Model.LevelNum · @Model.Xp.ToString("N0") XP</p></div></div>
+    <dl class="kv"><dt>User ID</dt><dd class="mono">@Model.Id</dd><dt>Auth ID</dt><dd class="mono xs">@(Model.AuthId ?? "—")</dd><dt>Email</dt><dd>@(Model.Email ?? "—")</dd><dt>Cấp học</dt><dd>@(string.IsNullOrEmpty(Model.Level) ? "—" : Model.Level)</dd><dt>Môn quan tâm</dt><dd>@(string.IsNullOrEmpty(Model.Subjects) ? "—" : Model.Subjects)</dd><dt>Phong cách</dt><dd>@(string.IsNullOrEmpty(Model.Style) ? "—" : Model.Style)</dd><dt>Push (FCM)</dt><dd>@(Model.HasFcm ? "Đã đăng ký thiết bị" : "Chưa đăng ký")</dd><dt>Tạo lúc</dt><dd>@Model.CreatedAt.AddHours(7).ToString("dd/MM/yyyy HH:mm")</dd><dt>Cập nhật</dt><dd>@Model.UpdatedAt.AddHours(7).ToString("dd/MM/yyyy HH:mm")</dd><dt>Trạng thái</dt><dd>@if (locked) { <span class="tag bad">Đã khóa</span> } else { <span class="tag ok">Hoạt động</span> }</dd></dl></div>
+  <div class="col" style="gap:16px;min-width:0">
+    <div class="panel"><div class="ph"><h3>Thống kê hoạt động</h3></div>
+      <div class="agrid g4" style="gap:10px"><div class="kpi"><span class="l">Hội thoại</span><div class="v">@Model.Conversations.ToString("N0")</div></div><div class="kpi"><span class="l">Câu hỏi AI</span><div class="v">@Model.Questions.ToString("N0")</div></div><div class="kpi"><span class="l">Game đã tạo</span><div class="v">@Model.Games.ToString("N0")</div></div><div class="kpi"><span class="l">Chi phí tháng</span><div class="v">$@Model.CostMonth.ToString("0.####", CultureInfo.InvariantCulture)</div></div></div>
     </div>
+    <div class="panel"><div class="ph"><h3>Mức dùng so với giới hạn</h3></div>
+      <div class="col" style="gap:12px">
+        <div class="col" style="gap:5px"><div class="row between sm"><span>Câu hỏi AI hôm nay</span><b class="num">@Model.AskedToday / @Model.ChatQuota</b></div><div class="bar"><i style="width:@pct%"></i></div></div>
+        <div class="row between sm muted"><span>Chi phí AI tài khoản tháng này</span><b style="color:var(--ink)">$@Model.CostMonth.ToString("0.####", CultureInfo.InvariantCulture)</b></div>
+      </div></div>
   </div>
+</div>

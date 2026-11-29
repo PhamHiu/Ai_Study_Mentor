@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using Hangfire;
 using Hangfire.PostgreSql;
 using Microsoft.AspNetCore.Authentication;
@@ -31,6 +32,13 @@ namespace Server_Web_Ai_Study_Mentor
         public static void Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
+            if (builder.Environment.IsDevelopment() &&
+                builder.Configuration["DataProtection:KeyDirectory"] is { Length: > 0 } keyDirectory)
+            {
+                var protection = builder.Services.AddDataProtection()
+                    .PersistKeysToFileSystem(Directory.CreateDirectory(keyDirectory));
+                if (OperatingSystem.IsWindows()) protection.ProtectKeysWithDpapi();
+            }
 
             // ===== DbContext (PostgreSQL Supabase, cột snake_case) =====
             builder.Services.AddDbContext<MentorDbContext>(options =>
@@ -142,7 +150,8 @@ namespace Server_Web_Ai_Study_Mentor
 
             // ===== Hangfire: lưu job trong PostgreSQL (schema "hangfire"). Chưa có chuỗi kết nối ⇒ không bật =====
             var dbConnection = builder.Configuration.GetConnectionString("SupabaseDb");
-            var hangfireEnabled = !string.IsNullOrWhiteSpace(dbConnection);
+            var hangfireEnabled = !string.IsNullOrWhiteSpace(dbConnection)
+                && builder.Configuration.GetValue("Hangfire:Enabled", true);
             if (hangfireEnabled)
             {
                 builder.Services.AddHangfire(c => c

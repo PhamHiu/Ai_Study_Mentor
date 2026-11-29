@@ -8,6 +8,7 @@ namespace Server_Web_Ai_Study_Mentor.Controllers.Web;
 [ApiExplorerSettings(IgnoreApi = true)]
 public class SettingController : Controller
 {
-    [HttpGet("/admin-preview/settings")]
-    public IActionResult Index() => View();
+    [HttpGet]
+    public IActionResult Index() => Redirect("/admin-preview/settings");
 }
+
