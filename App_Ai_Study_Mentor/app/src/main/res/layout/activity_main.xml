@@ -19,7 +19,7 @@
         android:src="@drawable/bg_app"
         android:visibility="gone"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintBottom_toTopOf="@id/bottomNav"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
@@ -34,13 +34,19 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
-    <com.google.android.material.bottomnavigation.BottomNavigationView
+    <com.aistudymentor.ui.common.SpotlightBottomNavigationView
         android:id="@+id/bottomNav"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:minHeight="56dp"
-        app:itemPaddingTop="4dp"
-        app:itemPaddingBottom="4dp"
+        android:background="@android:color/transparent"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:minHeight="76dp"
+        app:elevation="0dp"
+        app:itemIconSize="20dp"
+        app:itemPaddingTop="11dp"
+        app:itemPaddingBottom="7dp"
+        app:itemRippleColor="@android:color/transparent"
         app:menu="@menu/bottom_nav_menu"
         app:labelVisibilityMode="labeled"
         app:layout_constraintBottom_toBottomOf="parent"
