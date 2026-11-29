@@ -29,4 +29,14 @@ public class SettingRepository(MentorDbContext db) : ISettingRepository
 
     public Task<List<AiModel>> GetAiModelsAsync(CancellationToken ct = default) =>
         db.AiModels.AsNoTracking().ToListAsync(ct);
+
+    public Task<AiModel?> FindAiModelAsync(long modelId, CancellationToken ct = default) =>
+        db.AiModels.FirstOrDefaultAsync(m => m.ModelId == modelId, ct);
+
+    public void AddAiModel(AiModel model) => db.AiModels.Add(model);
+
+    public Task<AppSetting?> FindAppSettingAsync(string key, CancellationToken ct = default) =>
+        db.AppSettings.FirstOrDefaultAsync(s => s.SettingKey == key, ct);
+
+    public void AddAppSetting(AppSetting setting) => db.AppSettings.Add(setting);
 }

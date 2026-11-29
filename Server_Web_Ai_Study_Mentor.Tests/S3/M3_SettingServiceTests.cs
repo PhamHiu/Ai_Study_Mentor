@@ -27,10 +27,11 @@ public class M3_SettingServiceTests(SeededDbFixture fx)
         Assert.True(dto.Changed);
         Assert.Equal(await VersionAsync(c), dto.Version);
         Assert.NotNull(dto.Settings);
-        Assert.Equal(19, dto.Settings.Count); // 13 khóa seed + 6 khóa ghép
-        Assert.Equal(12, dto.Settings.Keys.Count(k => k.StartsWith("ai."))); // 3 vị trí × 4 khóa
+        // SA-M6 (29/11, AI qua server): không ghép _base_url / _api_key nữa ⇒ 13 khóa seed (trước: 19)
+        Assert.Equal(13, dto.Settings.Count);
+        Assert.Equal(6, dto.Settings.Keys.Count(k => k.StartsWith("ai."))); // 3 vị trí × (provider, model)
         foreach (var slot in C.SettingKeys.AiSlots)
-            foreach (var suffix in new[] { "provider", "model", "base_url", "api_key" })
+            foreach (var suffix in new[] { "provider", "model" })
                 Assert.Contains($"ai.{slot}_{suffix}", dto.Settings.Keys);
         Assert.DoesNotContain(C.SettingKeys.ConfigVersion, dto.Settings.Keys);
     });
@@ -47,33 +48,21 @@ public class M3_SettingServiceTests(SeededDbFixture fx)
     });
 
     [Fact]
-    public Task GhepAi_TuAiModels_KhongLoGia() => fx.Db.ExecInRollbackAsync(async (c, ctx) =>
+    public Task KhoaAi_KhongXuongApp() => fx.Db.ExecInRollbackAsync(async (c, ctx) =>
     {
+        // SA-M6 (thay GhepAi_*): khóa AI chỉ server cầm (POST /ai/*) ⇒ /config không lộ khóa, base_url, giá
         await ExecAsync(c, "UPDATE ai_models SET api_key = 'k-primary' WHERE provider = 'deepseek' AND model = 'deepseek-v4.1-flash'");
 
         var s = (await Service(ctx).GetConfigAsync(await UserAsync(c), null)).Settings!;
 
-        Assert.Equal("https://api.vilao.ai/v1", s["ai.primary_base_url"].GetString());
-        Assert.Equal("k-primary", s["ai.primary_api_key"].GetString());
-        Assert.Equal("", s["ai.fallback_api_key"].GetString());
-        Assert.DoesNotContain(s.Keys, k => k.Contains("price"));
+        Assert.DoesNotContain(s.Keys, k => k.EndsWith("_api_key") || k.EndsWith("_base_url") || k.Contains("price"));
+        Assert.DoesNotContain(s.Values, v => v.ToString().Contains("k-primary"));
     });
 
     [Fact]
-    public Task GhepAi_KhongTimThay_ChuoiRong() => fx.Db.ExecInRollbackAsync(async (c, ctx) =>
+    public Task SuaAiModels_VersionVanTang() => fx.Db.ExecInRollbackAsync(async (c, ctx) =>
     {
-        await ExecAsync(c, "UPDATE app_settings SET setting_value = '\"model-la\"' WHERE setting_key = 'ai.image_model'");
-
-        var s = (await Service(ctx).GetConfigAsync(await UserAsync(c), null)).Settings!;
-
-        Assert.Equal("", s["ai.image_base_url"].GetString());
-        Assert.Equal("", s["ai.image_api_key"].GetString());
-        Assert.Equal("https://api.vilao.ai/v1", s["ai.primary_base_url"].GetString()); // vị trí khác không ảnh hưởng
-    });
-
-    [Fact]
-    public Task SuaAiModels_VersionTang_BaseUrlMoi() => fx.Db.ExecInRollbackAsync(async (c, ctx) =>
-    {
+        // Trigger 03 vẫn tăng config.version khi sửa ai_models (vô hại: app tải lại cấu hình)
         var u = await UserAsync(c);
         var before = await Service(ctx).GetConfigAsync(u, null);
 
@@ -82,7 +71,6 @@ public class M3_SettingServiceTests(SeededDbFixture fx)
 
         Assert.True(after.Changed);
         Assert.True(after.Version > before.Version);
-        Assert.Equal("https://moi.vn/v1", after.Settings!["ai.primary_base_url"].GetString());
     });
 
     [Fact]

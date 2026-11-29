@@ -694,6 +694,13 @@ class ChatViewModel @Inject constructor(
                     message = message
                 )
             }
+            AppConstants.ErrorCode.PAYMENT_REQUIRED -> {
+                _guardAlert.value = GuardAlertState(
+                    type = GuardAlertType.QUOTA_EXCEEDED,
+                    title = "⚠️ Dịch vụ AI tạm ngừng",
+                    message = "Hệ thống AI đang gặp sự cố thanh toán. Vui lòng thử lại sau hoặc liên hệ quản trị viên."
+                )
+            }
             AppConstants.ErrorCode.VALIDATION -> {
                 _guardAlert.value = GuardAlertState(
                     type = GuardAlertType.BLOCKED_CONTENT,

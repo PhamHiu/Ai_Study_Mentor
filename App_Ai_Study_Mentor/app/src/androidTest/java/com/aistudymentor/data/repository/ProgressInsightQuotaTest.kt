@@ -6,15 +6,11 @@ import com.aistudymentor.data.local.AppDatabase
 import com.aistudymentor.data.local.entity.AiUsageLogEntity
 import com.aistudymentor.data.local.entity.AppSettingEntity
 import com.aistudymentor.data.remote.integration.ai.AiGateway
-import com.aistudymentor.data.remote.integration.ai.AiProviderHealth
+import com.aistudymentor.data.remote.integration.ai.ServerAiClient
 import com.aistudymentor.data.remote.integration.ai.AttachmentContentExtractor
-import com.aistudymentor.data.remote.integration.ai.DeepSeekProvider
-import com.aistudymentor.data.remote.integration.ai.ImageGenClient
 import com.aistudymentor.data.remote.integration.ai.OnDeviceOcr
 import com.aistudymentor.data.remote.integration.ai.OnDeviceTranslator
-import com.aistudymentor.data.remote.integration.ai.OpenAiProvider
 import com.aistudymentor.data.remote.integration.ai.PdfRasterizer
-import com.aistudymentor.sync.SyncScheduler
 import com.aistudymentor.utils.AppConstants
 import com.aistudymentor.utils.AppJson
 import com.aistudymentor.utils.AppResult
@@ -44,13 +40,13 @@ class ProgressInsightQuotaTest {
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
         val client = OkHttpClient()
         val pdf = PdfRasterizer(context)
-        val openAi = OpenAiProvider(client, AppJson, pdf)
+        // AI qua server: case nào cũng dừng trước khi gọi server ⇒ URL giả, không gọi mạng
+        val server = ServerAiClient(client, AppJson, "http://localhost:1/")
         val ocr = OnDeviceOcr()
         repository = AiRepositoryImpl(
-            db, AiGateway(DeepSeekProvider(openAi), openAi, AiProviderHealth(context)),
-            db.aiUsageDao(), db.profileDao(), db.conversationDao(), ocr, pdf,
-            AttachmentContentExtractor(context, ocr, pdf), OnDeviceTranslator(), ImageGenClient(),
-            db.outboxDao(), ConfigRepositoryImpl(db.configDao()), SyncScheduler(context), AppJson
+            AiGateway(server, pdf), db.aiUsageDao(), db.profileDao(), db.conversationDao(), ocr, pdf,
+            AttachmentContentExtractor(context, ocr, pdf), OnDeviceTranslator(), server,
+            ConfigRepositoryImpl(db.configDao()), AppJson
         )
     }
     @After fun tearDown() { db.close() }

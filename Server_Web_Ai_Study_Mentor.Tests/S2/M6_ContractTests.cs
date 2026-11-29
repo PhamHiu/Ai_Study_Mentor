@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Server_Web_Ai_Study_Mentor.DTOs.Account;
+using Server_Web_Ai_Study_Mentor.DTOs.Ai;
 using Server_Web_Ai_Study_Mentor.DTOs.Common;
 using Server_Web_Ai_Study_Mentor.DTOs.Config;
 using Server_Web_Ai_Study_Mentor.DTOs.Gamification;
@@ -48,6 +49,12 @@ public class M6_ContractTests
         ("sync/SyncItemDto.kt", "SyncItemDto", typeof(SyncItemDto)),
         ("sync/SyncPullResponseDto.kt", "SyncPullResponseDto", typeof(SyncPullResponseDto)),
         ("config/ConfigResponseDto.kt", "ConfigResponseDto", typeof(ConfigResponseDto)),
+        // AI qua server (SA-M1)
+        ("ai/AiProxyDtos.kt", "AiChatRequestDto", typeof(AiChatRequestDto)),
+        ("ai/AiProxyDtos.kt", "AiDeltaDto", typeof(AiDeltaDto)),
+        ("ai/AiProxyDtos.kt", "AiChatDoneDto", typeof(AiChatDoneDto)),
+        ("ai/AiProxyDtos.kt", "AiImageRequestDto", typeof(AiImageRequestDto)),
+        ("ai/AiProxyDtos.kt", "AiImageResultDto", typeof(AiImageResultDto)),
     ];
 
     /// <summary>J3 — field server trả thêm mà app bỏ qua được. Hiện: không có.</summary>

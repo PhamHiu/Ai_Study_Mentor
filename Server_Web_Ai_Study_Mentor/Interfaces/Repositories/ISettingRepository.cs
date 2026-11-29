@@ -2,7 +2,7 @@ using Server_Web_Ai_Study_Mentor.MentorDB.Entities;
 
 namespace Server_Web_Ai_Study_Mentor.Interfaces.Repositories;
 
-/// <summary>Đọc cấu hình chung cho <c>GET /config</c> (05 Mục 5.7). Chỉ đọc, không theo dõi thay đổi.</summary>
+/// <summary>Cấu hình chung: đọc cho <c>GET /config</c> (05 Mục 5.7, không theo dõi) + Admin sửa AI (<c>/AiConfig</c>, có theo dõi — Service gọi SaveChanges).</summary>
 public interface ISettingRepository
 {
     /// <summary>Các dòng <c>app_settings</c> có khóa bắt đầu bằng 1 trong <paramref name="prefixes"/>.</summary>
@@ -14,6 +14,16 @@ public interface ISettingRepository
     /// <summary>Danh mục <c>level_rewards</c>, sắp theo <c>level_required</c> rồi <c>reward_id</c>.</summary>
     Task<List<LevelReward>> GetLevelRewardsAsync(CancellationToken ct = default);
 
-    /// <summary>Toàn bộ <c>ai_models</c> — để ghép <c>ai.&lt;vị trí&gt;_base_url</c> / <c>_api_key</c>.</summary>
+    /// <summary>Toàn bộ <c>ai_models</c> — AI qua server tra base_url / khóa; sync tính <c>cost_usd</c>.</summary>
     Task<List<AiModel>> GetAiModelsAsync(CancellationToken ct = default);
+
+    // ── Admin sửa (Web Admin /AiConfig) — có theo dõi thay đổi ──
+
+    Task<AiModel?> FindAiModelAsync(long modelId, CancellationToken ct = default);
+
+    void AddAiModel(AiModel model);
+
+    Task<AppSetting?> FindAppSettingAsync(string key, CancellationToken ct = default);
+
+    void AddAppSetting(AppSetting setting);
 }

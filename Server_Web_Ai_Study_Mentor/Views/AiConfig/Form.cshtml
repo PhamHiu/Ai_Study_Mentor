@@ -1,0 +1,27 @@
+@model AiModelFormViewModel
+@{
+    Layout = "_LayoutAdmin";
+    var editing = Model.ModelId is not null;
+    ViewData["Title"] = editing ? "Sửa model AI" : "Thêm model AI";
+    ViewData["AdminNav"] = "aiconfig";
+    ViewData["AdminLogin"] = false;
+    ViewData["OriginalDashboard"] = false;
+    ViewData["RealPage"] = true;
+}
+<div class="ahead"><div><h1>@ViewData["Title"]</h1><p>API chuẩn OpenAI (vd Vilao): server gọi <code>&lt;Base URL&gt;/chat/completions</code> và <code>/images/generations</code></p></div></div>
+
+<form asp-action="@(editing ? "Edit" : "Create")" asp-route-id="@Model.ModelId" method="post" data-real autocomplete="off">
+<div class="panel">
+ <div asp-validation-summary="All" class="ui-flash bad"></div>
+ <div class="af"><label asp-for="Provider">Provider</label><input asp-for="Provider" class="ain" maxlength="20" style="max-width:320px" placeholder="deepseek / vilao"><span class="hint">Ghi vào nhật ký AI; <code>deepseek</code> ⇒ server tắt chế độ "suy nghĩ" để trả lời nhanh.</span></div>
+ <div class="af"><label asp-for="Model">Model</label><input asp-for="Model" class="ain" maxlength="60" placeholder="deepseek-v4.1-flash"></div>
+ <div class="af"><label asp-for="BaseUrl">Base URL</label><input asp-for="BaseUrl" class="ain" maxlength="500"></div>
+ <div class="af"><label asp-for="ApiKey">Khóa API</label><input asp-for="ApiKey" class="ain" type="password" autocomplete="new-password" placeholder="@(editing ? "Để trống = giữ khóa hiện tại" : "sk-...")">
+   <span class="hint">@(editing ? $"Khóa hiện tại: {Model.MaskedKey}. " : "")Lưu mã hóa, không hiển thị lại.</span></div>
+ <div class="agrid g2">
+  <div class="af"><label asp-for="InputPricePer1M">Giá đầu vào (USD / 1M token)</label><input asp-for="InputPricePer1M" class="ain" type="number" step="0.0001" min="0"></div>
+  <div class="af"><label asp-for="OutputPricePer1M">Giá đầu ra (USD / 1M token)</label><input asp-for="OutputPricePer1M" class="ain" type="number" step="0.0001" min="0"></div>
+ </div>
+ <div class="row" style="justify-content:flex-end;flex-wrap:wrap"><a class="abtn ghost" asp-action="Index">Hủy</a><button type="submit" class="abtn">@(editing ? "Lưu" : "Thêm model")</button></div>
+</div>
+</form>

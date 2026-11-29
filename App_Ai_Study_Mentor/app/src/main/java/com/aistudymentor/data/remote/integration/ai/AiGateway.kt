@@ -1,173 +1,90 @@
 package com.aistudymentor.data.remote.integration.ai
 
-import android.util.Log
+import com.aistudymentor.data.remote.dto.ai.AiChatDoneDto
+import com.aistudymentor.data.remote.dto.ai.AiChatRequestDto
 import com.aistudymentor.utils.AppConstants
 import com.aistudymentor.utils.AppResult
-import kotlinx.coroutines.CancellationException
+import java.util.Base64
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Kết quả đã giải mã JSON thành công kèm thông tin token để `AiRepositoryImpl` ghi `ai_usage_logs`.
+ * Kết quả đã giải mã thành công kèm [done] — log server đã ghi (`AiRepositoryImpl` lưu vào Room đúng `usageUid`).
  */
 data class AiParsedOutcome<T>(
     val data: T,
-    val rawResult: AiResultDto
+    val done: AiChatDoneDto
 )
 
 /**
- * Điều phối gọi AI với thuật toán chuyển đổi dự phòng (Fallback Pattern):
- * **Bước 1: Gọi DeepSeek (API chính) trước ⇒ Bước 2: Kiểm tra kết quả (bắt lỗi 429, 500/503, timeout, sai JSON) ⇒ Bước 3: Tự động chuyển sang OpenAI / ChatGPT (API phụ)**
- * (06, Mục 4.1 — quy tắc G1, G3).
+ * Cổng gọi AI QUA SERVER (document/project_structure/12). Server tự chọn model, chuyển dự phòng (429 / 5xx / timeout),
+ * kiểm quota và ghi `ai_usage_logs`; app chỉ còn:
+ * 1. Chuẩn bị tệp: ảnh ⇒ base64; PDF ⇒ ảnh trang 1 (server chỉ nhận ảnh).
+ * 2. Giải mã bằng [parser]; sai cấu trúc ⇒ hỏi lại 1 lần với `preferFallback` (vị trí dự phòng), cùng `groupUid`
+ *    với lần đầu ⇒ server gộp 1 dòng log ⇒ không mất thêm lượt.
  *
  * Chỉ `AiRepositoryImpl` được phép gọi lớp này.
  */
 @Singleton
 class AiGateway @Inject constructor(
-    private val deepSeekProvider: DeepSeekProvider,
-    private val openAiProvider: OpenAiProvider,
-    private val health: AiProviderHealth
+    private val server: ServerAiClient,
+    private val pdfRasterizer: PdfRasterizer
 ) {
 
-    /**
-     * Thực thi thuật toán Fallback Pattern:
-     * 1. Gọi [deepSeekProvider] trước.
-     * 2. Nếu thành công và [parser] hợp lệ -> trả về kết quả ngay cho người dùng.
-     *    Nếu gặp lỗi (HTTP 429 hết quota, 500/503 lỗi server, timeout, hoặc ngoại lệ) -> bắt lỗi (`try-catch`),
-     *    ghi nhận `onFailedAttempt` và chuyển sang bước 3.
-     * 3. Tự động chuyển sang gọi [openAiProvider] (ChatGPT dự phòng):
-     *    - Nếu thành công -> log cảnh báo đã dùng API dự phòng và trả về kết quả cho người dùng.
-     *    - Nếu cả 2 cùng lỗi -> trả về thông báo lỗi tổng thể.
-     */
-    suspend fun <T> executeWithFallback(
+    suspend fun <T> execute(
+        feature: String,
         request: AiRequestDto,
-        /** Vị trí `primary` (gọi qua [deepSeekProvider]); `provider` của vị trí ghi vào log + khóa health. */
-        primary: AiSlotConfig,
-        /** Vị trí `fallback` (gọi qua [openAiProvider]). */
-        fallback: AiSlotConfig,
-        onFailedAttempt: (suspend (provider: String, model: String, errorMsg: String) -> Unit)? = null,
+        /** Các lô song song của 1 lần sinh câu hỏi dùng chung ⇒ 1 dòng log, 1 lượt quota. */
+        groupUid: String? = null,
         onDelta: (suspend (String) -> Unit)? = null,
         onRestart: (suspend () -> Unit)? = null,
         parser: (String) -> T
     ): AppResult<AiParsedOutcome<T>> {
-        val primaryKey = primary.apiKey
-        // Thang bậc DeepSeek: model cấu hình → các model nhẹ (hạn mức riêng, nhanh) → OpenAI dự phòng.
-        val primaryLadder = (listOf(primary.model) + PRIMARY_EXTRA_MODELS).distinct()
-        val fallbackKey = fallback.apiKey
-        val fallbackModel = fallback.model
-
+        var dto = toServerRequest(feature, request, groupUid)
         var lastError: AppResult.Error? = null
-
-        // ── Bước 1 & 2: Gọi API Chính (DeepSeek) trước và kiểm tra kết quả ──
-        if (primaryKey.isNotBlank()) {
-          for (primaryModel in primaryLadder) {
-            if (health.isBlocked(AiProviderHealth.keyFor(primary.provider, primaryModel))) {
-                Log.i(TAG, "Bỏ qua DeepSeek $primaryModel (đang khóa do hết hạn mức / quá tải)")
-                continue
-            }
-            try {
-                when (val primaryRes = deepSeekProvider.generate(request, primaryKey, primaryModel, onDelta, primary.baseUrl)) {
-                    is AppResult.Success -> {
-                        val parsed = runCatching { parser(primaryRes.data.rawText) }
-                        if (parsed.isSuccess) {
-                            return AppResult.Success(AiParsedOutcome(parsed.getOrThrow(), primaryRes.data.copy(provider = primary.provider)))
-                        } else {
-                            val ex = parsed.exceptionOrNull()
-                            if (ex is IllegalStateException && ex.message == "MODERATION_BLOCKED") {
-                                return AppResult.Error(
-                                    code = AppConstants.ErrorCode.VALIDATION,
-                                    message = "Nội dung có từ ngữ không phù hợp với môi trường học tập. Hãy viết lại câu hỏi về bài học."
-                                )
-                            }
-                            val errMsg = "DeepSeek trả dữ liệu sai cấu trúc: ${ex?.message}"
-                            Log.w(TAG, "$errMsg -> Chuyển sang API dự phòng OpenAI (ChatGPT)")
-                            onFailedAttempt?.invoke(primary.provider, primaryModel, errMsg)
-                            lastError = AppResult.Error(AppConstants.ErrorCode.AI_UNAVAILABLE, errMsg)
-                        }
+        for (preferFallback in listOf(false, true)) {
+            when (val res = server.chat(dto.copy(preferFallback = preferFallback), onDelta ?: {}, onRestart ?: {})) {
+                is AppResult.Error -> return res   // server đã tự thử cả vị trí dự phòng
+                is AppResult.Success -> {
+                    val parsed = runCatching { parser(res.data.text) }
+                    if (parsed.isSuccess) return AppResult.Success(AiParsedOutcome(parsed.getOrThrow(), res.data))
+                    val ex = parsed.exceptionOrNull()
+                    if (ex is IllegalStateException && ex.message == "MODERATION_BLOCKED") {
+                        return AppResult.Error(AppConstants.ErrorCode.VALIDATION, MODERATION_MESSAGE)
                     }
-                    is AppResult.Error -> {
-                        Log.w(
-                            TAG,
-                            "DeepSeek thất bại (code=${primaryRes.code}, http=${primaryRes.httpStatus}): ${primaryRes.message} -> Tự động chuyển sang OpenAI (ChatGPT)"
-                        )
-                        onFailedAttempt?.invoke(primary.provider, primaryModel, primaryRes.message)
-                        // Hết hạn mức (429) / quá tải (503) ⇒ khóa model một lúc: các câu sau đi thẳng sang ChatGPT,
-                        // không mất thêm một vòng gọi thất bại.
-                        blockMillisFor(primaryRes.httpStatus)?.let { ms ->
-                            health.blockFor(AiProviderHealth.keyFor(primary.provider, primaryModel), ms)
-                        }
-                        lastError = primaryRes
-                    }
+                    lastError = AppResult.Error(AppConstants.ErrorCode.AI_UNAVAILABLE, "AI trả dữ liệu sai cấu trúc: ${ex?.message}")
+                    // Xóa chữ dở đã stream; lần hỏi lại gộp vào log của lần đầu
+                    onRestart?.invoke()
+                    dto = dto.copy(groupUid = dto.groupUid ?: res.data.usageUid)
                 }
-            } catch (ce: CancellationException) {
-                throw ce
-            } catch (e: Exception) {
-                val errMsg = "Ngoại lệ khi gọi DeepSeek: ${e.message}"
-                Log.w(TAG, "$errMsg -> Tự động chuyển sang OpenAI (ChatGPT)")
-                onFailedAttempt?.invoke(primary.provider, primaryModel, errMsg)
-                lastError = AppResult.Error(AppConstants.ErrorCode.AI_UNAVAILABLE, errMsg)
-            }
-            // Lượt này thất bại (lỗi API, sai cấu trúc hoặc đứt mạng giữa chừng) ⇒ xóa chữ dở dang đã stream
-            // trước khi thử lượt sau, để câu trả lời mới không nối tiếp vào phần cũ.
-            onRestart?.invoke()
-          }
-        }
-
-        // ── Bước 3: Tự động chuyển sang gọi API Phụ (OpenAI / ChatGPT) ──
-        if (fallbackKey.isNotBlank()) {
-            try {
-                when (val openAiRes = openAiProvider.generate(request, fallbackKey, fallbackModel, onDelta, fallback.baseUrl)) {
-                    is AppResult.Success -> {
-                        val parsed = runCatching { parser(openAiRes.data.rawText) }
-                        if (parsed.isSuccess) {
-                            Log.i(TAG, "Đã sử dụng thành công API dự phòng OpenAI ($fallbackModel) sau khi DeepSeek gặp sự cố.")
-                            return AppResult.Success(AiParsedOutcome(parsed.getOrThrow(), openAiRes.data.copy(provider = fallback.provider)))
-                        } else {
-                            val ex = parsed.exceptionOrNull()
-                            if (ex is IllegalStateException && ex.message == "MODERATION_BLOCKED") {
-                                return AppResult.Error(
-                                    code = AppConstants.ErrorCode.VALIDATION,
-                                    message = "Nội dung có từ ngữ không phù hợp với môi trường học tập. Hãy viết lại câu hỏi về bài học."
-                                )
-                            }
-                            val errMsg = "OpenAI trả dữ liệu sai cấu trúc: ${ex?.message}"
-                            onFailedAttempt?.invoke(fallback.provider, fallbackModel, errMsg)
-                            lastError = AppResult.Error(AppConstants.ErrorCode.AI_UNAVAILABLE, errMsg)
-                        }
-                    }
-                    is AppResult.Error -> {
-                        onFailedAttempt?.invoke(fallback.provider, fallbackModel, openAiRes.message)
-                        lastError = openAiRes
-                    }
-                }
-            } catch (ce: CancellationException) {
-                throw ce
-            } catch (e: Exception) {
-                val errMsg = "Ngoại lệ khi gọi OpenAI dự phòng: ${e.message}"
-                onFailedAttempt?.invoke(fallback.provider, fallbackModel, errMsg)
-                lastError = AppResult.Error(AppConstants.ErrorCode.AI_UNAVAILABLE, errMsg)
             }
         }
+        return lastError!!
+    }
 
-        return lastError ?: AppResult.Error(
-            code = AppConstants.ErrorCode.AI_UNAVAILABLE,
-            message = "Cả DeepSeek và OpenAI dự phòng đều đang tạm thời gián đoạn, vui lòng thử lại sau."
+    private fun toServerRequest(feature: String, request: AiRequestDto, groupUid: String?): AiChatRequestDto {
+        var bytes = request.attachmentBytes
+        var mime = request.attachmentMimeType
+        var prompt = request.userPrompt
+        if (bytes != null && mime == "application/pdf") {
+            val page = pdfRasterizer.firstPageJpeg(bytes)
+            bytes = page
+            mime = if (page != null) "image/jpeg" else null
+            if (page != null) prompt = "(Ảnh đính kèm là TRANG 1 của tệp PDF.)\n$prompt"
+        }
+        val isImage = bytes != null && mime?.startsWith("image/") == true
+        return AiChatRequestDto(
+            feature = feature,
+            systemPrompt = request.systemPrompt,
+            userPrompt = prompt,
+            attachmentMimeType = if (isImage) mime else null,
+            attachmentBase64 = if (isImage) Base64.getEncoder().encodeToString(bytes) else null,
+            maxOutputTokens = request.maxOutputTokens,
+            groupUid = groupUid
         )
     }
 
     companion object {
-        private const val TAG = "AiGateway"
-        private const val QUOTA_BLOCK_MS = 10 * 60 * 1000L
-        private const val OVERLOAD_BLOCK_MS = 60 * 1000L
-
-        /** Thời gian khóa model theo mã HTTP lỗi; `null` ⇒ lỗi tạm thời khác, không khóa. */
-        internal fun blockMillisFor(httpStatus: Int?): Long? = when (httpStatus) {
-            429 -> QUOTA_BLOCK_MS
-            503 -> OVERLOAD_BLOCK_MS
-            else -> null
-        }
-
-        /** Model DeepSeek nhẹ dùng khi model chính hết hạn mức (đã đo 16/11/2026: 3.5-flash-lite ~1,6s, 3.1-flash-lite ~3,4s). */
-        val PRIMARY_EXTRA_MODELS = emptyList<String>()
+        const val MODERATION_MESSAGE = "Nội dung có từ ngữ không phù hợp với môi trường học tập. Hãy viết lại câu hỏi về bài học."
     }
 }
