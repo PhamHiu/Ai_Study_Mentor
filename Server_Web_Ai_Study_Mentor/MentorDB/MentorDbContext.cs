@@ -32,6 +32,7 @@ public class MentorDbContext(DbContextOptions<MentorDbContext> options) : DbCont
     public DbSet<AiUsageLog> AiUsageLogs => Set<AiUsageLog>();
     public DbSet<AppSetting> AppSettings => Set<AppSetting>();
     public DbSet<SyncLog> SyncLogs => Set<SyncLog>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

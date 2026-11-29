@@ -13,4 +13,6 @@ public record AiUsageLogDto(
     string CreatedAt,
     int InputTokens = 0,
     int OutputTokens = 0,
-    string? ErrorMessage = null);
+    string? ErrorMessage = null,
+    string? KeyRef = null,
+    Guid? QuotaGroup = null);

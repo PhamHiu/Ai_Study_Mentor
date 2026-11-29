@@ -42,6 +42,13 @@ public class LoginController(IAuthService authService) : Controller
             user = null;
             error = e.Message;
         }
+        catch (Exception e) when (e is HttpRequestException or Npgsql.NpgsqlException ||
+                                  e is OperationCanceledException && !ct.IsCancellationRequested)
+        {
+            user = null;
+            error = "Không thể kết nối tới Supabase để xác thực tài khoản quản trị. Vui lòng thử lại sau.";
+            Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+        }
         if (user is null)
         {
             ModelState.AddModelError("", error ?? "Email, mật khẩu không đúng hoặc tài khoản không có quyền quản trị.");

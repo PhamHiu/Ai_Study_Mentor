@@ -446,3 +446,20 @@ dialog{max-width:min(540px,92vw);max-height:85vh;border:1px solid var(--line);bo
 .tabs a[aria-current="page"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
 .chip input{accent-color:var(--teal)}
 .aside-bottom form button{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer}
+
+/* Danh mục model AI — thẻ model + form Thêm/Sửa */
+details summary{list-style:none;cursor:pointer}
+details summary::-webkit-details-marker{display:none}
+.mcard{gap:12px}
+.mname{font-family:var(--f-display);font-size:15.5px;font-weight:700;display:block;max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mkpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px}
+.mkpis .kpi{padding:10px}
+.mkpis .kpi .v{font-size:18px}
+.mmeta{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11.5px;flex-wrap:wrap}
+.kmono{font-family:var(--f-mono);font-size:11px;color:var(--ink-3);max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:rtl;text-align:left}
+.dot{width:9px;height:9px;border-radius:99px;flex:none;display:inline-block}
+.dot.ok{background:var(--ok)} .dot.bad{background:var(--bad)}
+.mform{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin-top:10px}
+.mform label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--ink-2)}
+.mact{position:relative}
+@media(max-width:560px){.mform{grid-template-columns:1fr}}

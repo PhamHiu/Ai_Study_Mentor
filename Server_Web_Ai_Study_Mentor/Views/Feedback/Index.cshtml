@@ -1,25 +1,59 @@
+@model AdminFeedbackList
 @{
     Layout = "_LayoutAdmin";
     ViewData["Title"] = "Phản hồi người dùng";
     ViewData["AdminNav"] = "feedback";
-    ViewData["AdminLogin"] = false;
-    ViewData["OriginalDashboard"] = false;
+    ViewData["RealPage"] = true;
+    int maxCat = Model.ByCat.Count == 0 ? 1 : Math.Max(1, Model.ByCat.Max(c => c.Count));
+    var catColor = new[] { "var(--coral)", "var(--bad)", "var(--info)", "var(--teal)", "var(--sun)" };
 }
+<div class="ahead"><div><h1>Phản hồi người dùng</h1><p>Góp ý, báo lỗi, đề xuất và vấn đề về câu trả lời AI@(Model.Live ? "" : " · giao diện mẫu")</p></div></div>
+@if (Model.Notice != null) { <p class="data-note">@Model.Notice</p> }
 
-  <div class="ahead"><div><h1>Phản hồi người dùng</h1><p>Góp ý, báo lỗi, đề xuất và vấn đề về câu trả lời AI</p></div><div class="filters"></div></div>
-  <div class="agrid g21">
-    <div class="agrid g3">
-      <div class="stat"><div class="top2"><span class="l">Chưa xử lý</span><span class="ico sm sun"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span></div><div class="v">14</div><div class="row between"><span class="xs faint">cũ nhất 3 ngày</span></div></div>
-      <div class="stat"><div class="top2"><span class="l">Đang xử lý</span><span class="ico sm info"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></span></div><div class="v">6</div><div class="row between"><span class="xs faint">trung bình 1,4 ngày</span></div></div>
-      <div class="stat"><div class="top2"><span class="l">Đã hoàn thành</span><span class="ico sm ok"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span></div><div class="v">132</div><div class="row between"><span class="delta up">↑ 18 tuần này</span></div></div>
-    </div>
-    <div class="panel"><div class="ph"><h3>Theo loại</h3><span class="code">ADM04.07</span></div>
-      <div class="hbars"><div class="r" style="grid-template-columns:130px 1fr 64px"><span class="muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Vấn đề AI</span><div class="bar"><i style="width:100%;background:var(--coral)"></i></div><b class="num" style="text-align:right">58</b></div><div class="r" style="grid-template-columns:130px 1fr 64px"><span class="muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Báo lỗi</span><div class="bar"><i style="width:70.6896551724138%;background:var(--bad)"></i></div><b class="num" style="text-align:right">41</b></div><div class="r" style="grid-template-columns:130px 1fr 64px"><span class="muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Đề xuất tính năng</span><div class="bar"><i style="width:56.896551724137936%;background:var(--info)"></i></div><b class="num" style="text-align:right">33</b></div><div class="r" style="grid-template-columns:130px 1fr 64px"><span class="muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Góp ý</span><div class="bar"><i style="width:34.48275862068966%;background:var(--teal)"></i></div><b class="num" style="text-align:right">20</b></div></div></div>
+<div class="agrid g21">
+  <div class="agrid g3">
+    <div class="stat"><div class="top2"><span class="l">Chưa xử lý</span><span class="ico sm sun"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span></div><div class="v">@Model.NewCount</div></div>
+    <div class="stat"><div class="top2"><span class="l">Đang xử lý</span><span class="ico sm info"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></span></div><div class="v">@Model.Processing</div></div>
+    <div class="stat"><div class="top2"><span class="l">Đã hoàn thành</span><span class="ico sm ok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span></div><div class="v">@Model.Done</div></div>
   </div>
-  <div class="panel">
-    <div class="filters"><div class="search" style="display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border-radius:10px;background:var(--surface-2);color:var(--ink-3);flex:1;min-width:180px"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input id="fb-q" placeholder="Tìm trong nội dung…" style="border:0;background:none;outline:0;flex:1;min-width:0;color:var(--ink)"></div>
-      <select class="sel" id="fb-type" aria-label="Loại"><option>Mọi loại</option><option>Vấn đề AI</option><option>Báo lỗi</option><option>Đề xuất tính năng</option><option>Góp ý</option></select>
-      <select class="sel" id="fb-st" aria-label="Trạng thái"><option>Mọi trạng thái</option><option>Chưa xử lý</option><option>Đang xử lý</option><option>Đã hoàn thành</option></select></div>
-    <div class="tbl-wrap"><table class="tbl" style="min-width:780px"><thead><tr><th>Mã</th><th>Người gửi</th><th>Loại</th><th>Nội dung</th><th>Ngày gửi</th><th>Trạng thái</th><th></th></tr></thead><tbody>
-    <tr><td class="mono xs">#FB-2048</td><td class="sm"><b>Nguyễn Minh Anh</b></td><td><span class="tag coral">Vấn đề AI</span></td><td class="sm muted" style="max-width:300px"><span style="display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden">Ở bước 3, nên giải thích vì sao chia cho 2a. Phần Vi-ét chưa nói khi nào dùng được.</span></td><td class="sm num">11/11 09:20</td><td><span class="tag warn">Chưa xử lý</span></td><td><a  class="abtn ghost sm" href="/admin-preview/feedback/details">Xử lý</a></td></tr><tr><td class="mono xs">#FB-2047</td><td class="sm"><b>Lê Gia Hân</b></td><td><span class="tag bad">Báo lỗi</span></td><td class="sm muted" style="max-width:300px"><span style="display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden">Ứng dụng đứng khi tải ảnh PDF nhiều trang.</span></td><td class="sm num">11/11 08:02</td><td><span class="tag warn">Chưa xử lý</span></td><td><a  class="abtn ghost sm" href="/admin-preview/feedback/details">Xử lý</a></td></tr><tr><td class="mono xs">#FB-2046</td><td class="sm"><b>Trần Quốc Bảo</b></td><td><span class="tag info">Đề xuất tính năng</span></td><td class="sm muted" style="max-width:300px"><span style="display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden">Mong có chế độ học nhóm và thi đấu với bạn bè.</span></td><td class="sm num">10/11 22:41</td><td><span class="tag info">Đang xử lý</span></td><td><a  class="abtn ghost sm" href="/admin-preview/feedback/details">Xử lý</a></td></tr><tr><td class="mono xs">#FB-2045</td><td class="sm"><b>Bùi Phương Anh</b></td><td><span class="tag coral">Vấn đề AI</span></td><td class="sm muted" style="max-width:300px"><span style="display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden">AI nhận nhầm môn Sinh học thành Hóa học.</span></td><td class="sm num">10/11 20:15</td><td><span class="tag info">Đang xử lý</span></td><td><a  class="abtn ghost sm" href="/admin-preview/feedback/details">Xử lý</a></td></tr><tr><td class="mono xs">#FB-2044</td><td class="sm"><b>Ngô Thảo Vy</b></td><td><span class="tag teal">Góp ý</span></td><td class="sm muted" style="max-width:300px"><span style="display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden">Giao diện tối rất dễ chịu, mong có thêm cỡ chữ lớn.</span></td><td class="sm num">10/11 19:02</td><td><span class="tag ok">Đã hoàn thành</span></td><td><a  class="abtn ghost sm" href="/admin-preview/feedback/details">Xử lý</a></td></tr><tr><td class="mono xs">#FB-2043</td><td class="sm"><b>Hồ Tuấn Kiệt</b></td><td><span class="tag bad">Báo lỗi</span></td><td class="sm muted" style="max-width:300px"><span style="display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden">Không nhận được thông báo nhắc ôn tập lúc 20:00.</span></td><td class="sm num">09/11 21:30</td><td><span class="tag ok">Đã hoàn thành</span></td><td><a  class="abtn ghost sm" href="/admin-preview/feedback/details">Xử lý</a></td></tr>
-    </tbody></table></div></div>
+  <div class="panel"><div class="ph"><h3>Theo loại</h3></div>
+    <div class="hbars">
+    @if (!Model.ByCat.Any()) { <p class="muted xs">Chưa có dữ liệu.</p> }
+    @for (int i = 0; i < Model.ByCat.Count; i++) { var c = Model.ByCat[i];
+      <div class="r" style="grid-template-columns:140px 1fr 48px"><span class="muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">@c.Cat</span><div class="bar"><i style="width:@(c.Count * 100.0 / maxCat)%;background:@catColor[i % catColor.Length]"></i></div><b class="num" style="text-align:right">@c.Count</b></div> }
+    </div></div>
+</div>
+
+<div class="panel">
+  <form method="get" action="/admin-preview/feedback" class="filters" style="margin-bottom:4px">
+    <div class="filter-input" style="flex:1;min-width:180px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input name="q" placeholder="Tìm trong nội dung…" value="@Model.Q"></div>
+    <select class="sel" name="status" onchange="this.form.submit()">
+      <option value="all" selected="@(Model.StatusFilter == "all")">Mọi trạng thái</option>
+      <option value="new" selected="@(Model.StatusFilter == "new")">Chưa xử lý</option>
+      <option value="processing" selected="@(Model.StatusFilter == "processing")">Đang xử lý</option>
+      <option value="done" selected="@(Model.StatusFilter == "done")">Đã hoàn thành</option>
+    </select>
+    <button class="abtn" type="submit">Tìm</button>
+  </form>
+  <div class="tbl-wrap"><table class="tbl" style="min-width:780px"><thead><tr><th>Mã</th><th>Người gửi</th><th>Loại</th><th>Nội dung</th><th>Ngày gửi</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+  @foreach (var f in Model.Rows) { var si = AdminFeedbackList.StatusInfo(f.Status);
+    <tr><td class="mono xs">#@f.Id</td><td class="sm"><b>@f.Sender</b></td><td><span class="tag">@f.Category</span></td>
+    <td class="sm muted" style="max-width:320px"><span style="display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden">@f.Content</span></td>
+    <td class="sm num" style="white-space:nowrap">@f.CreatedAt.AddHours(7).ToString("dd/MM HH:mm")</td>
+    <td><span class="tag @si.Tag">@si.Label</span></td>
+    <td><a class="abtn ghost sm" href="/admin-preview/feedback/details?id=@f.Id">Xử lý</a></td></tr>
+  }
+  @if (!Model.Rows.Any()) { <tr><td colspan="7" class="muted" style="text-align:center;padding:24px">@(Model.Live ? "Không có phản hồi nào khớp." : "Đăng nhập quản trị để xem dữ liệu thật.")</td></tr> }
+  </tbody></table></div>
+  @if (Model.Pages > 1) {
+    <div class="footer-pagination"><p class="mini-note">Trang @Model.Page / @Model.Pages · @Model.Total.ToString("N0") phản hồi</p>
+    <div class="pages" style="display:flex;gap:6px;align-items:center">
+      @{ string Url(int p) => $"/admin-preview/feedback?page={p}&status={Model.StatusFilter}&q={Uri.EscapeDataString(Model.Q ?? "")}"; }
+      @if (Model.Page > 1) { <a class="abtn ghost sm" href="@Url(Model.Page - 1)">←</a> }
+      @for (int p = Math.Max(1, Model.Page - 2); p <= Math.Min(Model.Pages, Model.Page + 2); p++) {
+        if (p == Model.Page) { <span class="abtn sm">@p</span> } else { <a class="abtn ghost sm" href="@Url(p)">@p</a> }
+      }
+      @if (Model.Page < Model.Pages) { <a class="abtn ghost sm" href="@Url(Model.Page + 1)">→</a> }
+    </div></div>
+  }
+</div>

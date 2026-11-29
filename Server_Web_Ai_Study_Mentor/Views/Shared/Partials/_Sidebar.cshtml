@@ -8,6 +8,7 @@
 <h6>Thông báo & phản hồi</h6><a href="/Notification"aria-current="@(ViewData["AdminNav"] as string == "notifications" ? "page" : null)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span>Thông báo</span></a>
 <a href="/admin-preview/feedback" aria-current="@(ViewData["AdminNav"] as string == "feedback" ? "page" : null)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Phản hồi</span></a>
 <h6>Phân tích</h6><a href="/admin-preview/reports" aria-current="@(ViewData["AdminNav"] as string == "reports" ? "page" : null)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15v2M11 11v6M15 7v10M19 12v5"/></svg><span>Báo cáo</span></a>
+<a href="/admin-preview/audit" aria-current="@(ViewData["AdminNav"] as string == "audit" ? "page" : null)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span>Nhật ký kiểm toán</span></a>
 <div class="aside-bottom">@if (User.IsInRole(Server_Web_Ai_Study_Mentor.Helpers.AppConstants.Roles.Admin))
 {<form asp-controller="Login" asp-action="Logout" method="post" data-real><button type="submit" title="@User.Identity?.Name"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg><span>Đăng xuất</span></button></form>}
 else

@@ -93,7 +93,8 @@ public static class AppConstants
     {
         public const string Chat = "chat"; public const string ImageExtract = "image_extract"; public const string Enhance = "enhance";
         public const string Game = "game"; public const string Practice = "practice"; public const string Insight = "insight";
-        public static readonly string[] All = [Chat, ImageExtract, Enhance, Game, Practice, Insight];
+        public const string ImageGeneration = "image_generation";
+        public static readonly string[] All = [Chat, ImageExtract, Enhance, Game, Practice, Insight, ImageGeneration];
     }
     public static class FeedbackCategory
     {

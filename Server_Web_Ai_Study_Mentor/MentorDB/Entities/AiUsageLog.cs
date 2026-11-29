@@ -15,6 +15,9 @@ public class AiUsageLog : ISyncRow
     /// <summary>Chuỗi app gửi (= <c>ai.&lt;vị trí&gt;_provider</c>), không kiểm theo danh sách.</summary>
     public string Provider { get; set; } = null!;
     public string Model { get; set; } = null!;
+    [System.ComponentModel.DataAnnotations.MaxLength(16)]
+    public string? KeyRef { get; set; }
+    public Guid? QuotaGroup { get; set; }
     public int InputTokens { get; set; }
     public int OutputTokens { get; set; }
     /// <summary>Server tính khi nhận push.</summary>

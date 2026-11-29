@@ -56,7 +56,9 @@ public class AiUsageSyncHandler(
         var aiModel = (await settings.GetAiModelsAsync(ct)).FirstOrDefault(m => m.Provider == provider && m.Model == model);
         var cost = aiModel == null
             ? 0m
-            : Math.Round((inputTokens * aiModel.InputPricePer1M + outputTokens * aiModel.OutputPricePer1M) / 1_000_000m, 5);
+            : feature == Helpers.AppConstants.AiFeature.ImageGeneration
+                ? Math.Round(aiModel.PricePerRequest, 5) // API tạo ảnh: mỗi lần tạo = 1 đơn giá, không theo token
+                : Math.Round((inputTokens * aiModel.InputPricePer1M + outputTokens * aiModel.OutputPricePer1M) / 1_000_000m, 5);
 
         usages.Add(new AiUsageLog
         {
@@ -64,6 +66,8 @@ public class AiUsageSyncHandler(
             UserId = userId,
             RowVersion = change.RowVersion,
             ModelId = aiModel?.ModelId,
+            KeyRef = dto.KeyRef is { Length: 16 } key && key.All(char.IsAsciiHexDigit) ? key.ToLowerInvariant() : null,
+            QuotaGroup = dto.QuotaGroup,
             Feature = feature,
             Provider = provider,
             Model = model,
@@ -84,6 +88,6 @@ public class AiUsageSyncHandler(
         var since = DateTime.UtcNow.AddDays(-Helpers.AppConstants.Sync.AiUsagePullDays);
         return SyncPage<AiUsageLog>.From(await usages.GetPageAsync(x => x.UserId == userId, after, limit + 1, ct), limit)
             .ToResponse(after, x => x.SyncSeq, rows => rows.Where(x => x.CreatedAt >= since).Select(x => SyncRules.Item(x, () =>
-                new AiUsageLogDto(x.Feature, x.Provider, x.Model, x.Status, SyncTime.Format(x.CreatedAt), x.InputTokens, x.OutputTokens, x.ErrorMessage))));
+                new AiUsageLogDto(x.Feature, x.Provider, x.Model, x.Status, SyncTime.Format(x.CreatedAt), x.InputTokens, x.OutputTokens, x.ErrorMessage, x.KeyRef, x.QuotaGroup))));
     }
 }

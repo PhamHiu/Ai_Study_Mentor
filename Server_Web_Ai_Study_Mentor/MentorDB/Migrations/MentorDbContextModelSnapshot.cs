@@ -64,6 +64,10 @@ namespace Server_Web_Ai_Study_Mentor.MentorDB.Migrations
                         .HasDefaultValue(0m)
                         .HasColumnName("output_price_per_1m");
 
+                    b.Property<decimal>("PricePerRequest")
+                        .HasColumnType("numeric")
+                        .HasColumnName("price_per_request");
+
                     b.Property<string>("Provider")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -128,6 +132,11 @@ namespace Server_Web_Ai_Study_Mentor.MentorDB.Migrations
                         .HasDefaultValue(false)
                         .HasColumnName("is_deleted");
 
+                    b.Property<string>("KeyRef")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("key_ref");
+
                     b.Property<string>("Model")
                         .IsRequired()
                         .HasMaxLength(60)
@@ -149,6 +158,10 @@ namespace Server_Web_Ai_Study_Mentor.MentorDB.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("provider");
+
+                    b.Property<Guid?>("QuotaGroup")
+                        .HasColumnType("uuid")
+                        .HasColumnName("quota_group");
 
                     b.Property<long>("RowVersion")
                         .ValueGeneratedOnAdd()
@@ -225,6 +238,47 @@ namespace Server_Web_Ai_Study_Mentor.MentorDB.Migrations
                         .HasDatabaseName("ix_app_settings_updated_by");
 
                     b.ToTable("app_settings", (string)null);
+                });
+
+            modelBuilder.Entity("Server_Web_Ai_Study_Mentor.MentorDB.Entities.AuditLog", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("action");
+
+                    b.Property<string>("Actor")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("actor");
+
+                    b.Property<long>("AdminId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("admin_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)")
+                        .HasColumnName("summary");
+
+                    b.HasKey("Id")
+                        .HasName("pk_audit_logs");
+
+                    b.ToTable("audit_logs", (string)null);
                 });
 
             modelBuilder.Entity("Server_Web_Ai_Study_Mentor.MentorDB.Entities.Conversation", b =>
