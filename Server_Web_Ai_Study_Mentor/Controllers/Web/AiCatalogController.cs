@@ -16,14 +16,14 @@ public class AiCatalogController(MentorDbContext db, IAuthorizationService autho
         AdminAiCatalog.Periods.Any(x => x.Key == p) ? p! : "day";
 
     [AllowAnonymous, HttpGet("/admin-preview/settings")]
-    public async Task<IActionResult> Settings(string? period, CancellationToken ct) =>
-        View("~/Views/Setting/Index.cshtml", await Load(NormPeriod(period), ct));
+    public async Task<IActionResult> Settings(string? period, string? from, string? to, CancellationToken ct) =>
+        View("~/Views/Setting/Index.cshtml", await Load(NormPeriod(period), from, to, ct));
 
     [AllowAnonymous, HttpGet("/admin-preview/ai")]
-    public async Task<IActionResult> Usage(string? period, CancellationToken ct) =>
-        View("~/Views/AiUsage/Index.cshtml", await Load(NormPeriod(period), ct));
+    public async Task<IActionResult> Usage(string? period, string? from, string? to, CancellationToken ct) =>
+        View("~/Views/AiUsage/Index.cshtml", await Load(NormPeriod(period), from, to, ct));
 
-    private async Task<AdminAiCatalog> Load(string period, CancellationToken ct)
+    private async Task<AdminAiCatalog> Load(string period, string? from, string? to, CancellationToken ct)
     {
         if (!(await authorization.AuthorizeAsync(User, AppConstants.Policies.Admin)).Succeeded)
             return AdminAiCatalog.Defaults("Cấu hình mặc định trong mã nguồn. Đăng nhập quản trị để xem cấu hình, chi phí và lượt gọi thực tế.");
@@ -34,8 +34,20 @@ public class AiCatalogController(MentorDbContext db, IAuthorizationService autho
                     (s.SettingKey.EndsWith("_provider") || s.SettingKey.EndsWith("_model")))
                 .ToDictionaryAsync(s => s.SettingKey, s => JsonSerializer.Deserialize<string>(s.SettingValue, (JsonSerializerOptions?)null) ?? "", ct);
 
-            var (sinceUtc, keys, keyOf, label) = PlanPeriod(period);
-            var logs = await db.AiUsageLogs.Where(l => !l.IsDeleted && l.CreatedAt >= sinceUtc)
+            var custom = TimeBuckets.Custom(from, to);
+            DateTime sinceUtc, untilUtc;
+            List<DateTime> keys; Func<DateTime, DateTime> keyOf; Func<DateTime, string> label;
+            if (custom != null)
+            {
+                sinceUtc = custom.SinceUtc; untilUtc = custom.UntilUtc;
+                keys = custom.Keys; keyOf = custom.KeyOf; label = custom.Label;
+            }
+            else
+            {
+                (sinceUtc, keys, keyOf, label) = PlanPeriod(period);
+                untilUtc = DateTime.SpecifyKind(DateTime.UtcNow.AddDays(1), DateTimeKind.Utc);
+            }
+            var logs = await db.AiUsageLogs.Where(l => !l.IsDeleted && l.CreatedAt >= sinceUtc && l.CreatedAt < untilUtc)
                 .Select(l => new UsageSlim(l.Provider, l.Model, l.KeyRef, l.Feature, l.Status, l.InputTokens, l.OutputTokens, l.CostUsd, l.CreatedAt))
                 .ToListAsync(ct);
 
@@ -71,7 +83,7 @@ public class AiCatalogController(MentorDbContext db, IAuthorizationService autho
                     hasKey, tail, s.calls, s.ok, s.intok, s.outtok, s.cost);
             }).ToList();
 
-            return new(rows, settings, activity, series, period, true, null);
+            return new(rows, settings, activity, series, period, true, null, custom?.FromText, custom?.ToText);
         }
         catch (Exception ex) when (ex is NpgsqlException or TimeoutException || ex is InvalidOperationException && string.IsNullOrWhiteSpace(db.Database.GetConnectionString()))
         {

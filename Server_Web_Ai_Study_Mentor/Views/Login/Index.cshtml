@@ -8,12 +8,12 @@
     ViewData["RealPage"] = true;
 }
 <div class="loginwrap">
-  <div class="loginart"><div class="row" style="gap:10px;position:relative;z-index:1"><span class="logo" style="background:var(--surface);color:var(--teal)"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 3v4M21 5h-4"/></svg></span><b style="font-family:var(--f-display);font-size:17px">AI Study Mentor · Admin</b></div>
+  <div class="loginart"><div class="row" style="gap:10px;position:relative;z-index:1"><span class="logo" style="background:#fff"><img src="~/mentor/logo-cow.jpg" asp-append-version="true" alt="AI Study Mentor" class="logo-img" /></span><b style="font-family:var(--f-display);font-size:17px">AI Study Mentor · Admin</b></div>
     <div class="col" style="gap:14px;position:relative;z-index:1;max-width:440px"><h1 style="font-size:32px;line-height:1.15">Vận hành nền tảng AI Study Mentor</h1>
       <p style="opacity:.9">Theo dõi người dùng, chi phí AI, thông báo và phản hồi trên một bảng điều khiển.</p></div>
     <span class="xs" style="opacity:.8;position:relative;z-index:1">Dành cho quản trị viên AI Study Mentor</span></div>
   <div class="loginform"><form asp-action="Index" method="post" data-real>
-    <div class="col" style="gap:4px"><h2 style="font-size:24px">Đăng nhập quản trị</h2><p class="muted sm">Tài khoản phải có role = admin.</p></div>
+    <div class="col" style="gap:4px"><h2 style="font-size:24px">Đăng nhập quản trị</h2></div>
     <div asp-validation-summary="ModelOnly" class="ui-flash bad"></div>
     <input type="hidden" asp-for="ReturnUrl" />
     <div class="af"><label asp-for="Email">Email</label><input asp-for="Email" class="ain" placeholder="admin@@example.com" autocomplete="username"><span asp-validation-for="Email"></span></div>

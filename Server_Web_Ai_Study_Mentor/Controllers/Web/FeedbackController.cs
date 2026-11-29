@@ -29,8 +29,10 @@ public class FeedbackController(MentorDbContext db, IAuthorizationService author
             int cNew = await baseq.CountAsync(f => f.Status == AppConstants.FeedbackStatus.New, ct);
             int cProc = await baseq.CountAsync(f => f.Status == AppConstants.FeedbackStatus.Processing, ct);
             int cDone = await baseq.CountAsync(f => f.Status == AppConstants.FeedbackStatus.Done, ct);
-            var byCat = await baseq.GroupBy(f => f.Category).Select(g => new FeedbackCat(g.Key, g.Count()))
-                .OrderByDescending(x => x.Count).ToListAsync(ct);
+            var byCat = (await baseq.GroupBy(f => f.Category)
+                    .Select(g => new { Cat = g.Key, Count = g.Count() })
+                    .OrderByDescending(x => x.Count).ToListAsync(ct))
+                .Select(x => new FeedbackCat(x.Cat, x.Count)).ToList();
 
             var query = baseq;
             if (status != "all") query = query.Where(f => f.Status == status);

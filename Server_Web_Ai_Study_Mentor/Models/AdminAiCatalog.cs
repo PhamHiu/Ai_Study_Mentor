@@ -17,8 +17,10 @@ public record TimeBucket(string Label, int Calls, int Ok, int Err, long Tokens, 
 
 public record AdminAiCatalog(
     List<AdminModelRow> Models, Dictionary<string, string> Settings, List<ApiActivity> Activity,
-    List<TimeBucket> Series, string Period, bool Live, string? Notice)
+    List<TimeBucket> Series, string Period, bool Live, string? Notice,
+    string? From = null, string? To = null)
 {
+    public bool IsCustom => !string.IsNullOrEmpty(From) && !string.IsNullOrEmpty(To);
     public int TotalCalls => Series.Sum(b => b.Calls);
     public int TotalOk => Series.Sum(b => b.Ok);
     public int TotalErr => Series.Sum(b => b.Err);
@@ -29,7 +31,7 @@ public record AdminAiCatalog(
     public static readonly (string Key, string Label)[] Periods =
         [("hour", "Giờ"), ("day", "Ngày"), ("week", "Tuần"), ("month", "Tháng"), ("year", "Năm")];
 
-    public string PeriodLabel => Periods.FirstOrDefault(p => p.Key == Period).Label ?? "Ngày";
+    public string PeriodLabel => IsCustom ? $"{From} → {To}" : Periods.FirstOrDefault(p => p.Key == Period).Label ?? "Ngày";
 
     public static AdminAiCatalog Defaults(string notice) => new([
         new(0, "deepseek", "deepseek-v4.1-flash", "https://api.deepseek.com/v1", 0, 0, 0, false, "", 0, 0, 0, 0, 0),

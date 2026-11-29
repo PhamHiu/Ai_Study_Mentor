@@ -28,9 +28,19 @@
 <div class="ahead"><div><h1>Báo cáo &amp; thống kê</h1><p>Hoạt động học tập @Model.RangeLabel.ToLower() @(Model.Live ? "· từ cơ sở dữ liệu" : "· giao diện mẫu")</p></div>
 <div class="filters"><div class="tabs">
 @foreach (var (key, lbl) in ReportVm.Ranges) {
-    <a href="/admin-preview/reports?range=@key" aria-current="@(Model.Range == key ? "page" : null)">@lbl</a>
+    <a href="/admin-preview/reports?range=@key" aria-current="@(!Model.IsCustom && Model.Range == key ? "page" : null)">@lbl</a>
 }
-</div></div></div>
+</div>
+<form method="get" action="/admin-preview/reports" class="daterange @(Model.IsCustom ? "on" : "")">
+  <label>Từ <input type="date" name="from" value="@Model.From" max="@DateTime.Now.ToString("yyyy-MM-dd")"></label>
+  <label>Đến <input type="date" name="to" value="@Model.To" max="@DateTime.Now.ToString("yyyy-MM-dd")"></label>
+  <button class="abtn sm" type="submit">Xem</button>
+  @if (Model.IsCustom) { <a class="abtn ghost sm" href="/admin-preview/reports" title="Bỏ chọn khoảng ngày">✕</a> }
+</form>
+@{ var xlsQs = Model.IsCustom ? $"?from={Model.From}&to={Model.To}" : $"?range={Model.Range}"; }
+<a class="abtn sm" href="/admin-preview/reports/excel@(xlsQs)" title="Tải báo cáo ra Excel">
+  <svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width:15px;height:15px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+  Tải Excel</a></div></div>
 @if (Model.Notice != null) { <p class="data-note">@Model.Notice</p> }
 
 <div class="agrid g4">

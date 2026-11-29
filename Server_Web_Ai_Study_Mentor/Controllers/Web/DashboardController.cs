@@ -15,17 +15,29 @@ public class DashboardController(MentorDbContext db, IAuthorizationService autho
     private static readonly string[] GameFeatures = ["game", "practice"];
 
     [HttpGet("/admin-preview/dashboard")]
-    public async Task<IActionResult> Index(string? range, CancellationToken ct)
+    public async Task<IActionResult> Index(string? range, string? from, string? to, CancellationToken ct)
     {
         var key = DashboardVm.Ranges.Any(r => r.Key == range) ? range! : "14";
         if (!(await authorization.AuthorizeAsync(User, AppConstants.Policies.Admin)).Succeeded)
             return View(DashboardVm.Defaults("Giao diện mẫu. Đăng nhập quản trị để xem số liệu thực từ hệ thống."));
         try
         {
-            bool isYear = key == "year";
-            var (sinceUtc, keys, keyOf, label) = Plan(key);
+            var custom = TimeBuckets.Custom(from, to);
+            bool isYear = custom == null && key == "year";
+            DateTime sinceUtc, untilUtc;
+            List<DateTime> keys; Func<DateTime, DateTime> keyOf; Func<DateTime, string> label;
+            if (custom != null)
+            {
+                sinceUtc = custom.SinceUtc; untilUtc = custom.UntilUtc;
+                keys = custom.Keys; keyOf = custom.KeyOf; label = custom.Label;
+            }
+            else
+            {
+                (sinceUtc, keys, keyOf, label) = Plan(key);
+                untilUtc = DateTime.SpecifyKind(DateTime.UtcNow.AddDays(1), DateTimeKind.Utc);
+            }
 
-            var logs = await db.AiUsageLogs.Where(l => !l.IsDeleted && l.CreatedAt >= sinceUtc)
+            var logs = await db.AiUsageLogs.Where(l => !l.IsDeleted && l.CreatedAt >= sinceUtc && l.CreatedAt < untilUtc)
                 .Select(l => new Slim(l.UserId, l.Feature, l.Status, l.CostUsd, l.CreatedAt)).ToListAsync(ct);
 
             var idx = new Dictionary<DateTime, int>();
@@ -47,7 +59,7 @@ public class DashboardController(MentorDbContext db, IAuthorizationService autho
             decimal cost = logs.Sum(l => l.CostUsd);
 
             long totalUsers = await db.Users.LongCountAsync(ct);
-            long newUsers = await db.Users.LongCountAsync(u => u.CreatedAt >= sinceUtc, ct);
+            long newUsers = await db.Users.LongCountAsync(u => u.CreatedAt >= sinceUtc && u.CreatedAt < untilUtc, ct);
             int lockedUsers = await db.Users.CountAsync(u => u.Status == AppConstants.UserStatus.Locked, ct);
 
             int feedbackOpen = await db.Feedback.CountAsync(f => !f.IsDeleted && f.Status != AppConstants.FeedbackStatus.Done, ct);
@@ -56,7 +68,8 @@ public class DashboardController(MentorDbContext db, IAuthorizationService autho
             int scheduled = await db.Notifications.CountAsync(n => !n.IsDeleted && n.Status == AppConstants.NotificationStatus.Scheduled, ct);
 
             return View(new DashboardVm(key, isYear, totalUsers, newUsers, lockedUsers, activeUsers,
-                questions, calls, errors, cost, trend, features, feedbackOpen, aiErrors24, scheduled, true, null));
+                questions, calls, errors, cost, trend, features, feedbackOpen, aiErrors24, scheduled, true, null,
+                custom?.FromText, custom?.ToText));
         }
         catch (Exception ex) when (ex is NpgsqlException or TimeoutException || ex is InvalidOperationException && string.IsNullOrWhiteSpace(db.Database.GetConnectionString()))
         {

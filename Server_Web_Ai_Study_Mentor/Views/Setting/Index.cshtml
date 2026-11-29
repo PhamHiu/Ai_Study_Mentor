@@ -14,8 +14,14 @@
 
 <div class="filters" style="margin-bottom:4px"><span class="muted xs" style="margin-right:4px">Thống kê theo:</span>
 @foreach (var (key, lbl) in AdminAiCatalog.Periods) {
-    <a class="chip @(Model.Period == key ? "on" : "")" href="/admin-preview/settings?period=@key">@lbl</a>
+    <a class="chip @(!Model.IsCustom && Model.Period == key ? "on" : "")" href="/admin-preview/settings?period=@key">@lbl</a>
 }
+<form method="get" action="/admin-preview/settings" class="daterange @(Model.IsCustom ? "on" : "")">
+  <label>Từ <input type="date" name="from" value="@Model.From" max="@DateTime.Now.ToString("yyyy-MM-dd")"></label>
+  <label>Đến <input type="date" name="to" value="@Model.To" max="@DateTime.Now.ToString("yyyy-MM-dd")"></label>
+  <button class="abtn sm" type="submit">Xem</button>
+  @if (Model.IsCustom) { <a class="abtn ghost sm" href="/admin-preview/settings" title="Bỏ chọn khoảng ngày">✕</a> }
+</form>
 </div>
 
 @if (Model.Live) {
