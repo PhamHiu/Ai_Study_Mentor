@@ -141,6 +141,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
         setupWindowInsets()
         setupRecyclerView()
         setupClickListeners()
+        setupMascot()
         setupHistoryPanel()
         observeViewModel()
         collectWhenStarted(viewModel.conversationLocalId) { reviewTime.open(it) }
@@ -253,6 +254,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
         // Mở BottomSheet Thêm đề bài (#m-ask sheet)
         binding.btnComposerAttach.setOnClickListener {
             bounceView(it)
+            hopCowAlongComposer(0.03f, AiBlobMascotView.Mood.CURIOUS, "Oa đề bài gì đây ta")
             showAttachmentSourceSheet()
         }
         binding.btnRemoveComposerAttachment.setOnClickListener {
@@ -261,14 +263,49 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
 
         // Chọn phong cách trả lời ở thanh nhập câu hỏi
         binding.btnComposerStyle.setOnClickListener {
+            hopCowAlongComposer(0.65f, AiBlobMascotView.Mood.WINK, "Chọn kiểu bé bò giảng nha")
             showStylePickerMenu()
         }
 
+        // Khi người dùng chạm vào ô nhập: chú bò nhảy xuống bám mép khung nhập nhòm vào, chữ hiển thị sang bên cạnh
+        binding.edtComposerInput.setOnFocusChangeListener { _, hasFocus ->
+            if (hasFocus) {
+                val len = binding.edtComposerInput.text?.length ?: 0
+                syncMascotState()
+                binding.mascotCompanionBlob.onUserTyping(len)
+                updateCowSpeech("Cho bé bò nhòm chữ với nha")
+                hopCowAlongComposer(((len % 28) / 28f).coerceIn(0.04f, 0.58f))
+            } else if (!viewModel.isBusy.value) {
+                syncMascotState()
+            }
+        }
+
         // Gửi câu hỏi từ thanh composer màn 10 (#m-chat)
-        binding.edtComposerInput.doOnTextChanged { _, _, _, _ -> refreshQuickChips() }
+        binding.edtComposerInput.doOnTextChanged { text, _, _, _ ->
+            refreshQuickChips()
+            val len = text?.length ?: 0
+            if (len > 0) {
+                syncMascotState()
+                binding.mascotWelcomeBlob.onUserTyping(len)
+                binding.mascotCompanionBlob.onUserTyping(len)
+                val peekLine = when ((len / 6) % 4) {
+                    0 -> "Cho bé bò nhòm chữ với nha"
+                    1 -> "Oa bạn viết chữ xinh thế"
+                    2 -> "Để bé bò xem đề bài nào"
+                    else -> "Bài này nhìn thú vị ghê á"
+                }
+                updateCowSpeech(peekLine)
+                // Chú bò bước lon ton ngang theo độ dài dòng chữ người dùng đang gõ để nhòm xuống
+                val normX = (0.04f + (len.coerceAtMost(32) / 32f) * 0.54f).coerceIn(0.04f, 0.58f)
+                hopCowAlongComposer(normX)
+            } else if (!viewModel.isBusy.value) {
+                syncMascotState()
+            }
+        }
 
         binding.btnComposerSend.setOnClickListener {
             bounceView(it)
+            hopCowAlongComposer(0.14f, AiBlobMascotView.Mood.THINKING, "Đợi xíu bé bò giải giúp nha")
             val text = binding.edtComposerInput.text?.toString().orEmpty()
             viewModel.submitQuestion(text)
             if (text.isNotBlank()) {
@@ -333,6 +370,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
 
         collectWhenStarted(viewModel.attachedFile) { attached ->
             renderAttachmentPreview(attached)
+            syncMascotState()
         }
 
         // Chữ AI chảy về (streaming): chỉ hiện thẻ tạm khi đã có chữ hiển thị thật, ẩn chấm "đang phân tích".
@@ -361,11 +399,13 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
                 binding.layoutStreamingCard.isVisible = false
                 binding.layoutAiThinking.isVisible = viewModel.isBusy.value
             }
+            syncMascotState()
         }
 
         collectWhenStarted(viewModel.isBusy) { busy ->
             binding.layoutAiThinking.isVisible = busy && binding.layoutStreamingCard.isVisible.not()
             refreshQuickChips()
+            syncMascotState()
             if (!busy) messageAdapter?.onImproveFinished()   // AI lỗi ⇒ hộp "Giải thích thêm" không kẹt ở "Đang soạn…"
         }
 
@@ -376,6 +416,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
         collectWhenStarted(viewModel.isOffline) { offline ->
             renderOfflineState(offline, viewModel.messages.value)
             renderConversationHeader(viewModel.conversation.value, viewModel.messages.value, offline)
+            syncMascotState()
         }
 
         collectWhenStarted(viewModel.selectedStyle) { style ->
@@ -405,6 +446,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
                 binding.tvGuardTitle.text = alert.title
                 binding.tvGuardMessage.text = alert.message
             }
+            syncMascotState()
         }
 
         collectWhenStarted(viewModel.duplicatePrompt) { prompt ->
@@ -415,6 +457,12 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
 
         collectWhenStarted(viewModel.toastMessage) { msg ->
             showToast(msg)
+            val lower = msg.lowercase()
+            if (lower.contains("lỗi") || lower.contains("không thể") || lower.contains("ngoại tuyến") || lower.contains("thất bại") || lower.contains("hết")) {
+                binding.mascotWelcomeBlob.setMood(AiBlobMascotView.Mood.WORRIED, forceBounce = true)
+                binding.mascotCompanionBlob.setMood(AiBlobMascotView.Mood.WORRIED, forceBounce = true)
+                updateCowSpeech("Huhu lỗi mất rùi bò xin lỗi nha", isHurt = true)
+            }
         }
 
         collectWhenStarted(viewModel.navigateToQuiz) { quizLocalId ->
@@ -579,6 +627,8 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
 
         val previousCount = lastRenderedMessageCount
         lastRenderedMessageCount = messages.size
+        val gotNewAiMessage = messages.size > previousCount &&
+            messages.lastOrNull()?.sender == ChatRepositoryImpl.SENDER_AI
 
         messageAdapter?.submitList(messages) {
             val b = _binding ?: return@submitList
@@ -632,6 +682,213 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
         // Câu chờ vừa được AI trả lời (danh sách đổi, mạng không đổi) ⇒ phải cập nhật CẢ thanh "Ngoại tuyến",
         // không chỉ 2 thẻ — trước đây thanh kẹt "Ngoại tuyến · Gửi câu chờ" tới khi mở lại màn.
         renderOfflineState(isOffline, messages)
+        syncMascotState(justCompletedAiAnswer = gotNewAiMessage && previousCount > 0)
+    }
+
+    /**
+     * Khởi tạo nhân vật Mascot "Chú Bò Sữa Chibi" (AiBlobMascotView):
+     * - Chỉ nói vài câu nũng nịu cực kỳ dễ thương ở dòng chữ nhỏ ngay bên dưới (không dùng bất kỳ icon nhựa / emoji nào).
+     * - Khi chạm vào chú bò: chú bò bị thương kêu "Ui zia ui zia...", chạm càng nhiều càng sưng cục u, dán băng cá nhân,
+     *   quấn băng trắng, khóc huhu và chắp 2 móng van xin đừng đánh nữa.
+     */
+    private fun setupMascot() {
+        val handleCowHurt: (Int, Boolean) -> Unit = { level, isCompanion ->
+            val hurtLine = when (level) {
+                1 -> "Ui zia đau bé bò mà"
+                2 -> "Ui zia ui zia sưng cục u rùi kìa"
+                3 -> "Huhu ui zia đau quá đừng đánh bò nữa mà"
+                4 -> "Tha cho bé bò đi mà huhu đừng làm vậy nữa"
+                5 -> "Ui zia bò bầm dập hết rùi thương bò đi mà"
+                else -> "Huhu bò sắp xỉu rùi bò hứa sẽ ngoan mà"
+            }
+            updateCowSpeech(hurtLine, isHurt = true)
+            if (isCompanion) {
+                // Chú bò né nhẹ sang một bên trên thanh nhập khi bị chạm đau
+                val nextNorm = (0.04f + Math.random().toFloat() * 0.48f)
+                hopCowAlongComposer(nextNorm)
+            }
+        }
+
+        binding.mascotWelcomeBlob.onCowHurt = { level ->
+            handleCowHurt(level, false)
+        }
+        binding.mascotCompanionBlob.onCowHurt = { level ->
+            handleCowHurt(level, true)
+        }
+
+        val handleCowHealed: () -> Unit = {
+            updateCowSpeech("Phù hết đau rùi thương bé bò nha", isHurt = false)
+        }
+        binding.mascotWelcomeBlob.onCowHealed = handleCowHealed
+        binding.mascotCompanionBlob.onCowHealed = handleCowHealed
+
+        val handlePlayfulMood: (AiBlobMascotView.Mood) -> Unit = { playfulMood ->
+            val line = when (playfulMood) {
+                AiBlobMascotView.Mood.SLEEPY -> "Khò khò bé bò buồn ngủ quá"
+                AiBlobMascotView.Mood.STAR_EYES -> "Mắt bé bò sáng lấp lánh luôn nè"
+                AiBlobMascotView.Mood.WINK -> "Hihi bò nháy mắt với bạn nè"
+                AiBlobMascotView.Mood.HAPPY -> "Học bài cùng bạn vui quá đi"
+                AiBlobMascotView.Mood.CURIOUS -> "Hôm nay mình giải bài gì nhỉ"
+                else -> "Mòoo bé bò chào bạn nha"
+            }
+            updateCowSpeech(line, isHurt = false)
+        }
+        binding.mascotWelcomeBlob.onPlayfulMoodAutoChanged = handlePlayfulMood
+        binding.mascotCompanionBlob.onPlayfulMoodAutoChanged = handlePlayfulMood
+
+        binding.scrollActiveChat.setOnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
+            val dy = scrollY - oldScrollY
+            if (kotlin.math.abs(dy) > 18 && !viewModel.isBusy.value && binding.edtComposerInput.text.isNullOrBlank()) {
+                val norm = if (dy > 0) 0.45f else 0.08f
+                binding.mascotCompanionBlob.lookTowards(if (dy > 0) 0.5f else -0.5f, AiBlobMascotView.Mood.CURIOUS)
+                hopCowAlongComposer(norm, speech = if (dy > 0) "Ủa kéo xuống xem gì thế" else "Kéo lên đọc lại bài hả")
+            }
+        }
+    }
+
+    private fun updateCowSpeech(line: String, isHurt: Boolean = false) {
+        val b = _binding ?: return
+        val textColor = if (isHurt) {
+            android.graphics.Color.parseColor("#C2410C")
+        } else {
+            android.graphics.Color.parseColor("#0F6E56")
+        }
+        b.tvMascotWelcomeSpeech.text = line
+        b.tvMascotCompanionSpeech.text = line
+        b.tvMascotWelcomeSpeech.setTextColor(textColor)
+        b.tvMascotCompanionSpeech.setTextColor(textColor)
+    }
+
+    /**
+     * Cho chú bò cùng dòng chữ nhỏ dưới chân nhảy lon ton dọc theo mép trên của khung nhập câu hỏi.
+     */
+    private fun hopCowAlongComposer(
+        normX: Float,
+        newMood: AiBlobMascotView.Mood? = null,
+        speech: String? = null
+    ) {
+        val b = _binding ?: return
+        val dockWidth = b.layoutMascotDock.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+        val groupWidth = b.layoutMascotCompanionGroup.width.takeIf { it > 0 } ?: (136 * resources.displayMetrics.density).toInt()
+        val maxTravel = (dockWidth - groupWidth - (24 * resources.displayMetrics.density)).coerceAtLeast(0f)
+        val targetX = maxTravel * normX.coerceIn(0f, 1f)
+
+        newMood?.let {
+            b.mascotCompanionBlob.lookTowards((normX - 0.4f) * 1.8f, it)
+        }
+        speech?.let {
+            if (b.mascotCompanionBlob.hurtLevel == 0) {
+                updateCowSpeech(it, isHurt = false)
+            }
+        }
+
+        b.layoutMascotCompanionGroup.animate()
+            .translationX(targetX)
+            .setDuration(240L)
+            .setInterpolator(android.view.animation.OvershootInterpolator(1.35f))
+            .start()
+    }
+
+    /**
+     * Đồng bộ biểu cảm, vị trí và lời nói dễ thương của Mascot "Chú Bò Sữa Chibi" theo trạng thái thật của Chatbot:
+     * - Khi hội thoại trống VÀ chưa chạm vào ô nhập ⇒ đứng ở giữa màn hình vẫy tay chào.
+     * - Ngay khi người dùng chạm vào ô nhập hoặc gõ chữ ⇒ chú bò NHẢY PHỐC XUỐNG sát mép khung nhập,
+     *   bám 2 móng vào mép trên và nhấp nhô đầu nhòm nhòm vào từng chữ đang gõ!
+     * - Khi đang bị thương (hurtLevel > 0) ⇒ giữ nguyên trạng thái mếu máo van xin cho tới khi tự lành hoặc người dùng gõ chữ.
+     */
+    private var lastAiAnswerCompletedAtMs: Long = 0L
+
+    private fun syncMascotState(justCompletedAiAnswer: Boolean = false) {
+        val b = _binding ?: return
+        val nowMs = System.currentTimeMillis()
+        if (justCompletedAiAnswer) {
+            lastAiAnswerCompletedAtMs = nowMs
+        }
+        val celebratingRecentAnswer = justCompletedAiAnswer || (nowMs - lastAiAnswerCompletedAtMs in 0..4000L)
+        val messages = viewModel.messages.value
+        val busy = viewModel.isBusy.value
+        val streaming = b.layoutStreamingCard.isVisible
+        val typingLen = b.edtComposerInput.text?.length ?: 0
+        val inputFocused = b.edtComposerInput.hasFocus()
+        val attached = viewModel.attachedFile.value != null
+        val alert = viewModel.guardAlert.value != null
+        val offline = viewModel.isOffline.value
+
+        val wasDockHidden = !b.layoutMascotDock.isVisible
+        // Nếu người dùng bắt đầu nhập chữ / chạm vào ô nhập / đính kèm tệp ⇒ chú bò lập tức nhảy xuống thanh nhập để nhòm!
+        val showWelcomeStage = messages.isEmpty() && !busy && !streaming && typingLen == 0 && !inputFocused && !attached
+        b.layoutMascotWelcome.isVisible = showWelcomeStage
+        b.layoutMascotDock.isVisible = !showWelcomeStage
+
+        if (!showWelcomeStage && wasDockHidden) {
+            // Hiệu ứng chú bò từ trên nhảy phốc xuống đậu lên mép khung nhập
+            val jumpDist = -72f * resources.displayMetrics.density
+            b.layoutMascotCompanionGroup.translationY = jumpDist
+            b.layoutMascotCompanionGroup.animate()
+                .translationY(0f)
+                .setDuration(420L)
+                .setInterpolator(android.view.animation.OvershootInterpolator(1.75f))
+                .start()
+        }
+
+        // Nếu đang nhập chữ hoặc đặt con trỏ vào ô nhập, ưu tiên hành động nhòm chữ
+        if (!busy && !streaming && !celebratingRecentAnswer && (typingLen > 0 || inputFocused)) {
+            b.mascotWelcomeBlob.onUserTyping(typingLen)
+            b.mascotCompanionBlob.onUserTyping(typingLen)
+            if (b.mascotCompanionBlob.hurtLevel == 0 && typingLen == 0) {
+                updateCowSpeech("Cho bé bò nhòm chữ với nha")
+            }
+            return
+        }
+
+        val lastMsg = messages.lastOrNull()
+        val hasFailedOrGuardMessage = lastMsg != null && (
+            ChatRepositoryImpl.isGuardMessage(lastMsg.content) ||
+                (!busy && !streaming && lastMsg.sender == ChatRepositoryImpl.SENDER_USER &&
+                    lastMsg.requestState != AppConstants.RequestState.COMPLETED)
+            )
+
+        val (targetMood, speechLine) = when {
+            streaming -> {
+                hopCowAlongComposer(0.22f)
+                AiBlobMascotView.Mood.TALKING to "Nghe bé bò giảng bài nha"
+            }
+            busy -> {
+                hopCowAlongComposer(0.12f)
+                AiBlobMascotView.Mood.THINKING to "Đợi xíu bò đang vắt óc nghĩ nè"
+            }
+            alert || offline || hasFailedOrGuardMessage -> {
+                val errSpeech = when {
+                    offline -> "Huhu mất mạng rùi bò chờ mạng nha"
+                    lastMsg != null && lastMsg.requestState == AppConstants.RequestState.FAILED ->
+                        "Huhu lỗi kết nối AI mất rùi"
+                    else -> "Huhu có lỗi rùi kiểm tra giúp bò nha"
+                }
+                AiBlobMascotView.Mood.WORRIED to errSpeech
+            }
+            celebratingRecentAnswer -> {
+                hopCowAlongComposer(0.28f)
+                AiBlobMascotView.Mood.STAR_EYES to "Giải xong rùi nè bạn giỏi quá"
+            }
+            attached -> {
+                hopCowAlongComposer(0.06f)
+                AiBlobMascotView.Mood.CURIOUS to "Oa đề bài gì đây ta"
+            }
+            messages.isEmpty() -> {
+                AiBlobMascotView.Mood.WAVE to "Mòoo bé bò chào bạn nha"
+            }
+            else -> {
+                AiBlobMascotView.Mood.IDLE to "Hỏi bé bò thêm bài nữa đi mà"
+            }
+        }
+
+        val isErrorState = targetMood == AiBlobMascotView.Mood.WORRIED
+        val isCurrentlyHurt = b.mascotWelcomeBlob.hurtLevel > 0 || b.mascotCompanionBlob.hurtLevel > 0
+        if (!isCurrentlyHurt || celebratingRecentAnswer || busy || streaming || isErrorState) {
+            updateCowSpeech(speechLine, isHurt = isErrorState)
+        }
+        b.mascotWelcomeBlob.setMood(targetMood, forceBounce = justCompletedAiAnswer || isErrorState)
+        b.mascotCompanionBlob.setMood(targetMood, forceBounce = justCompletedAiAnswer || isErrorState)
     }
 
     private fun renderAttachmentPreview(attached: AttachedFileInfo?) {

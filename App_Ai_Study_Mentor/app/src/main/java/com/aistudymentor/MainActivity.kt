@@ -143,9 +143,29 @@ class MainActivity : AppCompatActivity() {
         navController.setGraph(navController.navInflater.inflate(R.navigation.nav_main).apply { setStartDestination(startId) }, null)
         if (startId == R.id.welcomeFragment) viewModel.startSplashTimer()   // đếm giờ splash từ lúc màn splash được dựng
         binding.bottomNav.setupWithNavController(navController)
+        binding.bottomNav.setOnItemSelectedListener { item ->
+            if (item.itemId == R.id.chatFragment && navController.currentDestination?.id != R.id.chatFragment) {
+                // Chạy trọn vẹn hoạt họa vòm đèn vàng trượt vào tab Hỏi AI & bật nảy icon trước khi mở màn Chat
+                binding.bottomNav.showSpotlight(R.id.chatFragment, animate = true, popIcon = true)
+                binding.bottomNav.postDelayed({
+                    if (!isDestroyed && navController.currentDestination?.id != R.id.chatFragment) {
+                        androidx.navigation.ui.NavigationUI.onNavDestinationSelected(item, navController)
+                    }
+                }, 400L)
+                true
+            } else {
+                val handled = androidx.navigation.ui.NavigationUI.onNavDestinationSelected(item, navController)
+                if (handled) {
+                    binding.bottomNav.showSpotlight(item.itemId, animate = true, popIcon = true)
+                }
+                handled
+            }
+        }
         navController.addOnDestinationChangedListener { _, dest, _ ->
             // Màn Chat cần chỗ cho ô soạn tin ⇒ ẩn thanh điều hướng (quay lại bằng nút Back trên thanh tiêu đề)
+            val wasVisible = binding.bottomNav.isVisible
             binding.bottomNav.isVisible = dest.id in topLevelDestinations && dest.id != R.id.chatFragment
+            if (binding.bottomNav.isVisible) binding.bottomNav.showSpotlight(dest.id, animate = wasVisible)
             // Ảnh nền chung chỉ ở màn trong app (màn Khởi động / xác thực có nền riêng — hiện ảnh này sẽ thấy nháy)
             binding.imgAppBackground.isVisible = dest.id !in authDestinations
         }

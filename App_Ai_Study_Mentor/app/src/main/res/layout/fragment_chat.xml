@@ -415,6 +415,34 @@
                         android:textAppearance="@style/TextAppearance.App.Chat.Caption" />
                 </LinearLayout>
 
+                <LinearLayout
+                    android:id="@+id/layoutMascotWelcome"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
+                    android:paddingStart="24dp"
+                    android:paddingTop="38dp"
+                    android:paddingEnd="24dp"
+                    android:paddingBottom="12dp">
+
+                    <com.aistudymentor.ui.chat.AiBlobMascotView
+                        android:id="@+id/mascotWelcomeBlob"
+                        android:layout_width="160dp"
+                        android:layout_height="142dp"
+                        android:contentDescription="AI Cow Mascot" />
+
+                    <TextView
+                        android:id="@+id/tvMascotWelcomeSpeech"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:gravity="center"
+                        android:text="Mòoo bé bò chào bạn nha"
+                        android:textAppearance="@style/TextAppearance.App.Chat.Small.Bold"
+                        android:textColor="?attr/mentor_teal_strong" />
+                </LinearLayout>
+
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/rvMessages"
                     android:layout_width="match_parent"
@@ -660,6 +688,46 @@
                 android:paddingEnd="14dp"
                 android:paddingBottom="6dp" />
         </HorizontalScrollView>
+
+        <!-- Chú Bò Sữa Chibi nhảy xuống bám mép trên thanh nhập câu hỏi để nhòm chữ; lời thoại cute nằm BÊN CẠNH chú bò -->
+        <FrameLayout
+            android:id="@+id/layoutMascotDock"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:paddingStart="14dp"
+            android:paddingTop="2dp"
+            android:paddingEnd="14dp"
+            android:layout_marginBottom="-10dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/layoutMascotCompanionGroup"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.aistudymentor.ui.chat.AiBlobMascotView
+                    android:id="@+id/mascotCompanionBlob"
+                    android:layout_width="86dp"
+                    android:layout_height="74dp"
+                    android:contentDescription="Trợ lý Bò Sữa AI" />
+
+                <TextView
+                    android:id="@+id/tvMascotCompanionSpeech"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_marginBottom="4dp"
+                    android:gravity="center_vertical"
+                    android:maxLines="1"
+                    android:text="Cho bé bò nhòm chữ với nha"
+                    android:textAppearance="@style/TextAppearance.App.Chat.Caption.Bold"
+                    android:textColor="?attr/mentor_teal_strong" />
+            </LinearLayout>
+        </FrameLayout>
 
         <!-- Trạng thái AI đang xử lý -->
         <LinearLayout
