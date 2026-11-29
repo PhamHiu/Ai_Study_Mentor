@@ -19,8 +19,8 @@
     int maxFeat = Model.Features.Count == 0 ? 1 : Math.Max(1, Model.Features.Max(f => f.Calls));
     var subColor = new[] { "var(--teal)", "var(--info)", "var(--coral)", "var(--sun)", "var(--bad)" };
     string FeatLabel(string f) => f switch {
-        "chat" => "chat · hỏi đáp", "image_extract" => "image_extract · đọc ảnh", "image_generation" => "image_generation · tạo ảnh",
-        "game" => "game · tạo game", "practice" => "practice · luyện tập", "enhance" => "enhance · giải thích", "insight" => "insight · nhận xét", _ => f };
+        "chat" => "chat · hỏi đáp", "image_extract" => "image_extract · đọc ảnh", "image_gen" => "image_gen · tạo ảnh",
+        "game" => "game · tạo game", "practice" => "practice · luyện tập", "enhance" => "enhance · giải thích", "insight" => "insight · nhận xét", "assist" => "assist · gọi phụ", _ => f };
 }
 @functions {
     string F(double d) => d.ToString("0.#", CultureInfo.InvariantCulture);

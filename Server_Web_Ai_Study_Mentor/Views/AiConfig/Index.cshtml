@@ -1,0 +1,59 @@
+@model AiConfigViewModel
+@{
+    Layout = "_LayoutAdmin";
+    ViewData["Title"] = "Model & khóa AI";
+    ViewData["AdminNav"] = "aiconfig";
+    ViewData["AdminLogin"] = false;
+    ViewData["OriginalDashboard"] = false;
+    ViewData["RealPage"] = true;
+    var slotNames = new[] { ("primary", "Primary", "Vị trí chính (chat, giải bài, sinh câu hỏi)"), ("fallback", "Fallback", "Dự phòng khi vị trí chính lỗi"), ("image", "Image", "Tạo ảnh minh họa") };
+}
+<div class="ahead"><div><h1>Model & khóa AI</h1><p>App gọi AI qua server — khóa AI chỉ nằm trên server, không bao giờ xuống điện thoại</p></div><div class="filters"><a class="abtn" asp-action="Create"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Thêm model</a></div></div>
+
+<div class="panel"><div class="ph"><h3>Model cho từng vị trí</h3></div>
+ <form asp-action="Slots" method="post" data-real>
+  <div class="agrid g3">
+  @foreach (var (key, field, label) in slotNames)
+  {
+    var current = Model.Slots.GetValueOrDefault(key);
+    <div class="af"><label for="@field">@label</label>
+      <select class="sel" id="@field" name="@field">
+        @if (current is null) { <option value="" selected>— chưa khớp model nào —</option> }
+        @foreach (var m in Model.Models)
+        {
+          <option value="@m.ModelId" selected="@(m.ModelId == current)">@m.Provider / @m.Model</option>
+        }
+      </select></div>
+  }
+  </div>
+  <div class="row" style="justify-content:flex-end"><button type="submit" class="abtn">Lưu vị trí</button></div>
+ </form>
+ <p class="mini-note">Vị trí chính lỗi (HTTP 429 / 5xx / hết giờ) ⇒ server tự chuyển sang dự phòng. 402 khóa model 6 giờ · 429 khóa 10 phút · 503 khóa 1 phút.</p>
+</div>
+
+<div class="panel"><div class="ph"><h3>Danh sách model</h3></div>
+@if (Model.Models.Count == 0)
+{
+  <p class="muted sm">Chưa có model nào.</p>
+}
+else
+{
+ <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Provider</th><th>Model</th><th>Base URL</th><th>Khóa</th><th>Giá vào / 1M</th><th>Giá ra / 1M</th><th>Đang dùng</th><th>Thao tác</th></tr></thead><tbody>
+ @foreach (var m in Model.Models)
+ {
+   var used = slotNames.Where(s => Model.Slots.GetValueOrDefault(s.Item1) == m.ModelId).Select(s => s.Item2).ToList();
+   <tr>
+     <td>@m.Provider</td>
+     <td><b>@m.Model</b></td>
+     <td class="muted">@m.BaseUrl</td>
+     <td><code>@m.MaskedKey</code></td>
+     <td>$@m.InputPricePer1M.ToString("0.####")</td>
+     <td>$@m.OutputPricePer1M.ToString("0.####")</td>
+     <td>@(used.Count == 0 ? "—" : string.Join(", ", used))</td>
+     <td><a class="abtn ghost sm" asp-action="Edit" asp-route-id="@m.ModelId">Sửa</a></td>
+   </tr>
+ }
+ </tbody></table></div>
+}
+ <p class="mini-note">Khóa lưu mã hóa trong <code>ai_models.api_key</code>; trang này chỉ hiện 4 ký tự cuối. Giá dùng để tính <code>cost_usd</code> trong nhật ký AI.</p>
+</div>

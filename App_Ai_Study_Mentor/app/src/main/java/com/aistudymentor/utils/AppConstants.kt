@@ -19,6 +19,7 @@ object AppConstants {
         const val ACCOUNT_LOCKED = "ACCOUNT_LOCKED"; const val PARENT_MISSING = "PARENT_MISSING"
         const val SERVER_ERROR = "SERVER_ERROR"   // server: lỗi không lường trước ⇒ push RETRY (11, Mục 2.6)
         const val QUOTA_EXCEEDED = "QUOTA_EXCEEDED"; const val AI_UNAVAILABLE = "AI_UNAVAILABLE"
+        const val PAYMENT_REQUIRED = "PAYMENT_REQUIRED"  // HTTP 402: API key hết credit/tiền
         const val NETWORK = "NETWORK"; const val NO_DATA = "NO_DATA"; const val UNKNOWN = "UNKNOWN"
         const val CANCELLED = "CANCELLED"   // của app: người dùng tự hủy (đóng hộp chọn tài khoản Google) ⇒ không báo lỗi
     }
@@ -68,6 +69,10 @@ object AppConstants {
     object AiFeature {
         const val CHAT = "chat"; const val IMAGE_EXTRACT = "image_extract"; const val ENHANCE = "enhance"
         const val GAME = "game"; const val PRACTICE = "practice"; const val INSIGHT = "insight"
+        /** Tạo ảnh minh họa qua server (`POST /api/v1/ai/image`) — server ghi log, không tính quota. */
+        const val IMAGE_GEN = "image_gen"
+        /** Gọi phụ (đặt tên hội thoại, gợi ý trọng tâm luyện tập) — server ghi log, không tính quota. */
+        const val ASSIST = "assist"
     }
     object Xp       { const val CHAT = 5; const val PRACTICE_PER_CORRECT = 5; const val REVIEW = 2; const val RETAKE = 2 }
     /** D: nguồn xp_ledger, dùng chung cho B/C/D (06, Mục 6.1; README, Mục 3.1). */
@@ -103,19 +108,13 @@ object AppConstants {
         const val XP_LEVEL_THRESHOLDS = "xp.level_thresholds"
         const val XP_STAGE_REWARD = "xp.stage_reward"
         // AI
-        // AI — 3 vị trí × 4 field (server ghép _base_url / _api_key từ ai_models — GHI NHỚ #9); đọc qua AiSlotConfig
+        // AI — 3 vị trí × (provider, model). Base URL + khóa chỉ ở server (AI qua server — document/project_structure/12)
         const val AI_PRIMARY_PROVIDER = "ai.primary_provider"
-        const val AI_PRIMARY_BASE_URL = "ai.primary_base_url"
         const val AI_PRIMARY_MODEL = "ai.primary_model"
-        const val AI_PRIMARY_API_KEY = "ai.primary_api_key"
         const val AI_FALLBACK_PROVIDER = "ai.fallback_provider"
-        const val AI_FALLBACK_BASE_URL = "ai.fallback_base_url"
         const val AI_FALLBACK_MODEL = "ai.fallback_model"
-        const val AI_FALLBACK_API_KEY = "ai.fallback_api_key"
         const val AI_IMAGE_PROVIDER = "ai.image_provider"
-        const val AI_IMAGE_BASE_URL = "ai.image_base_url"
         const val AI_IMAGE_MODEL = "ai.image_model"
-        const val AI_IMAGE_API_KEY = "ai.image_api_key"          // B: khóa model tạo ảnh minh họa
         // Prompt (mặc định nằm trong AiPrompts của B)
         const val PROMPT_CHAT = "prompt.chat"
         const val PROMPT_CHAT_STEP = "prompt.chat.step"          // phong cách Từng bước

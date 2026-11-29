@@ -18,6 +18,6 @@ public class AiModel
     public decimal InputPricePer1M { get; set; }
     /// <summary>USD / 1 triệu token ra.</summary>
     public decimal OutputPricePer1M { get; set; }
-    /// <summary>USD cho mỗi lần tạo ảnh (feature <c>image_generation</c>) — API ảnh tính theo request, không theo token.</summary>
+    /// <summary>USD cho mỗi lần tạo ảnh (feature <c>image_gen</c>) — API ảnh tính theo request, không theo token.</summary>
     public decimal PricePerRequest { get; set; }
 }

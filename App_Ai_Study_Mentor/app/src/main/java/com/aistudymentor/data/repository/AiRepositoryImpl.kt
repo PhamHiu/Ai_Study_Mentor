@@ -1,11 +1,7 @@
 package com.aistudymentor.data.repository
 
-import androidx.room.withTransaction
-import com.aistudymentor.BuildConfig
-import com.aistudymentor.data.local.AppDatabase
 import com.aistudymentor.data.local.dao.AiUsageDao
 import com.aistudymentor.data.local.dao.ConversationDao
-import com.aistudymentor.data.local.dao.OutboxDao
 import com.aistudymentor.data.local.dao.ProfileDao
 import com.aistudymentor.data.local.entity.AiUsageLogEntity
 import com.aistudymentor.data.remote.dto.progress.InsightDto
@@ -16,10 +12,9 @@ import com.aistudymentor.data.remote.integration.ai.AiPrompts
 import com.aistudymentor.data.remote.integration.ai.AiQuestionDto
 import com.aistudymentor.data.remote.integration.ai.AiQuestionListWrapperDto
 import com.aistudymentor.data.remote.integration.ai.AiRequestDto
-import com.aistudymentor.data.remote.integration.ai.AiResultDto
-import com.aistudymentor.data.remote.integration.ai.AiSlotConfig
+import com.aistudymentor.data.remote.integration.ai.ServerAiClient
+import com.aistudymentor.data.remote.dto.record.AiUsageLogDto
 import com.aistudymentor.data.remote.integration.ai.AiTextResponseDto
-import com.aistudymentor.sync.SyncScheduler
 import com.aistudymentor.utils.AppConstants
 import com.aistudymentor.utils.AppConstants.ConfigKey
 import com.aistudymentor.utils.AppConstants.ErrorCode
@@ -42,15 +37,14 @@ import javax.inject.Singleton
  *
  * Thực hiện đúng 5 bước cho mọi lệnh gọi AI:
  * 1. Chặn nội dung không phù hợp (`abuse.blocked_keywords` — F45) ⇒ `VALIDATION_ERROR`.
- * 2. Kiểm tra quota trong ngày (`ai_usage_logs` hôm nay so với `quota.*`) ⇒ `QUOTA_EXCEEDED`.
+ * 2. Kiểm tra quota trong ngày trên máy (`ai_usage_logs` hôm nay so với `quota.*`) ⇒ `QUOTA_EXCEEDED` sớm; server kiểm lại (nguồn sự thật).
  * 3. Dựng prompt từ `app_settings` (hoặc `AiPrompts`) + hồ sơ học sinh (`education_level`, `explanation_style`).
- * 4. Gọi `AiGateway` (DeepSeek ⇒ lỗi chuyển sang ChatGPT). Cả 2 cùng lỗi ⇒ trả `AI_UNAVAILABLE` / `NETWORK`
- *    (KHÔNG trả dữ liệu mẫu — câu trả lời giả làm học sinh tưởng AI trả lời sai; 06, Mục 11.2).
- * 5. Ghi `ai_usage_logs` + `outboxDao.enqueue(SyncEntity.AI_USAGE, ...)` trong cùng 1 transaction Room rồi hẹn đồng bộ.
+ * 4. Gọi `AiGateway` ⇒ SERVER (`POST /api/v1/ai/chat`): server cầm khóa, chọn model, chuyển dự phòng, ghi log.
+ *    Lỗi ⇒ trả `AI_UNAVAILABLE` / `NETWORK` / `QUOTA_EXCEEDED` (KHÔNG trả dữ liệu mẫu; 06, Mục 11.2).
+ * 5. Lưu dòng `ai_usage_logs` server đã ghi vào Room đúng `uid` (KHÔNG Outbox — log là của server) ⇒ quota trên máy cập nhật ngay.
  */
 @Singleton
 class AiRepositoryImpl @Inject constructor(
-    private val db: AppDatabase,
     private val aiGateway: AiGateway,
     private val aiUsageDao: AiUsageDao,
     private val profileDao: ProfileDao,
@@ -59,10 +53,8 @@ class AiRepositoryImpl @Inject constructor(
     private val pdfRasterizer: com.aistudymentor.data.remote.integration.ai.PdfRasterizer,
     private val contentExtractor: com.aistudymentor.data.remote.integration.ai.AttachmentContentExtractor,
     private val onDeviceTranslator: com.aistudymentor.data.remote.integration.ai.OnDeviceTranslator,
-    private val imageGenClient: com.aistudymentor.data.remote.integration.ai.ImageGenClient,
-    private val outboxDao: OutboxDao,
+    private val serverAi: ServerAiClient,
     private val configRepository: IConfigRepository,
-    private val syncScheduler: SyncScheduler,
     private val json: Json
 ) : IAiRepository {
 
@@ -73,7 +65,7 @@ class AiRepositoryImpl @Inject constructor(
             userPrompt = transcript,
             expectJson = false
         )
-        return when (val outcome = callGateway(AppConstants.AiFeature.INSIGHT, request) { raw -> raw.trim().lineSequence().first().trim() }) {
+        return when (val outcome = callGateway(AppConstants.AiFeature.ASSIST, request) { raw -> raw.trim().lineSequence().first().trim() }) {
             is AppResult.Success -> {
                 val title = com.aistudymentor.utils.ConversationTopic.normalizeUserTitle(
                     outcome.data.data.trim('"', '“', '”', '.', '*', ' ')
@@ -93,7 +85,7 @@ class AiRepositoryImpl @Inject constructor(
             expectJson = false
         )
         return when (
-            val outcome = callGateway(AppConstants.AiFeature.INSIGHT, request) { raw ->
+            val outcome = callGateway(AppConstants.AiFeature.ASSIST, request) { raw ->
                 raw.lines().map { it.trim().trimStart('-', '•', '*', ' ').replace(Regex("^\\d+[.)]\\s*"), "").trim() }
                     .filter { it.length in 4..80 }.distinct().take(4)
             }
@@ -256,7 +248,6 @@ class AiRepositoryImpl @Inject constructor(
             request = request,
             onDelta = onDelta,
             onRestart = onRestart,
-            forceContentKey = useContentModel,
             parser = { raw ->
                 if (raw.contains("[[MODERATION_BLOCKED]]", ignoreCase = true)) {
                     throw IllegalStateException("MODERATION_BLOCKED")
@@ -427,6 +418,8 @@ class AiRepositoryImpl @Inject constructor(
             val total = (safeCount + QUESTION_BATCH_SIZE - 1) / QUESTION_BATCH_SIZE
             List(total) { i -> QuestionBatch(difficulty, i, total, (safeCount - i * QUESTION_BATCH_SIZE).coerceAtMost(QUESTION_BATCH_SIZE)) }
         }
+        // Mọi lô dùng chung 1 nhóm ⇒ server gộp 1 dòng log (cộng token) ⇒ chỉ trừ 1 lượt
+        val group = java.util.UUID.randomUUID().toString()
         val outcomes = coroutineScope {
             batches.map { batch ->
                 async {
@@ -444,6 +437,7 @@ class AiRepositoryImpl @Inject constructor(
                     batch to callGateway(
                         feature = feature,
                         request = AiRequestDto(systemPrompt = systemPrompt, userPrompt = userPrompt, expectJson = true),
+                        groupUid = group,
                         parser = { raw ->
                             parseAiQuestionsJson(raw, batch.difficulty, questionTypes)
                                 .ifEmpty { throw IllegalArgumentException("AI không trả về câu hỏi hợp lệ") }
@@ -469,18 +463,10 @@ class AiRepositoryImpl @Inject constructor(
             result[difficulty] = rebalanceDifficulty(unique, difficulty)
         }
 
-        // 1 dòng ai_usage_logs cho cả lần sinh (mọi bộ) ⇒ chỉ trừ 1 lượt (tổng token của các lô)
-        val allSuccesses = outcomes.map { it.second }.filterIsInstance<AppResult.Success<AiParsedOutcome<List<AiQuestionDto>>>>()
-        val first = allSuccesses.first().data.rawResult
-        recordUsageLog(
-            feature = feature,
-            provider = first.provider,
-            model = first.model,
-            inputTokens = allSuccesses.sumOf { it.data.rawResult.inputTokens },
-            outputTokens = allSuccesses.sumOf { it.data.rawResult.outputTokens },
-            status = "success",
-            errorMessage = null
-        )
+        // Server đã gộp 1 dòng log cho cả lần sinh; lô về sau cùng mang tổng token đầy đủ nhất
+        outcomes.map { it.second }.filterIsInstance<AppResult.Success<AiParsedOutcome<List<AiQuestionDto>>>>()
+            .maxByOrNull { it.data.done.usage.inputTokens + it.data.done.usage.outputTokens }
+            ?.let { saveServerUsage(it.data.done.usageUid, it.data.done.usage) }
         return AppResult.Success(result)
     }
 
@@ -521,17 +507,17 @@ class AiRepositoryImpl @Inject constructor(
         return usedToday to maxQuota
     }
 
-    override suspend fun canGenerateImage(): Boolean = imageSlot().apiKey.isNotBlank()
+    /** Khóa tạo ảnh chỉ ở server ⇒ có tính năng khi server cấu hình model ảnh (`ai.image_model` trong `/config`). */
+    override suspend fun canGenerateImage(): Boolean = !configRepository.getString(ConfigKey.AI_IMAGE_MODEL).isNullOrBlank()
 
     override suspend fun generateImage(prompt: String): AppResult<String> =
-        imageGenClient.generate(prompt, imageSlot())
-
-    /** Vị trí AI ảnh: cấu hình server `ai.image_*`; field trống ⇒ mặc định (bản debug: khóa / model từ `local.properties`). */
-    private suspend fun imageSlot(): AiSlotConfig = AiSlotConfig.resolve(
-        { configRepository.getString(it) }, AiSlotConfig.IMAGE_KEYS,
-        AiSlotConfig(provider = "vilao", baseUrl = AiSlotConfig.DEFAULT_BASE_URL, model = BuildConfig.IMAGE_MODEL,
-            apiKey = if (BuildConfig.DEBUG) BuildConfig.IMAGE_API_KEY else "")
-    )
+        when (val res = serverAi.image(prompt)) {
+            is AppResult.Success -> {
+                saveServerUsage(res.data.usageUid, res.data.usage)
+                AppResult.Success(res.data.url)
+            }
+            is AppResult.Error -> res
+        }
 
     // ── Nội bộ: kiểm tra từ cấm, quota, đọc khóa AI và ghi log ───────────
 
@@ -752,109 +738,58 @@ class AiRepositoryImpl @Inject constructor(
         }
     }
 
-    /** Gọi AI (qua [callGateway]) rồi ghi 1 dòng `ai_usage_logs` thành công. Lỗi ⇒ trả nguyên lỗi, không dữ liệu giả. */
+    /** Gọi AI (qua [callGateway]) rồi lưu dòng log server đã ghi. Lỗi ⇒ trả nguyên lỗi, không dữ liệu giả. */
     private suspend fun <T> executeAndLog(
         feature: String,
         request: AiRequestDto,
         onDelta: (suspend (String) -> Unit)? = null,
         onRestart: (suspend () -> Unit)? = null,
-        /** `true` ⇒ ép dùng khóa/model "AI số 3" (DEEPSEEK_KEY_CONTENT) kể cả khi không có ảnh đính kèm. */
-        forceContentKey: Boolean = false,
         parser: (String) -> T
     ): AppResult<T> =
-        when (val outcome = callGateway(feature, request, onDelta, onRestart, vision = request.attachmentBytes != null || forceContentKey, parser = parser)) {
+        when (val outcome = callGateway(feature, request, onDelta = onDelta, onRestart = onRestart, parser = parser)) {
             is AppResult.Success -> {
-                val raw: AiResultDto = outcome.data.rawResult
-                recordUsageLog(
-                    feature = feature,
-                    provider = raw.provider,
-                    model = raw.model,
-                    inputTokens = raw.inputTokens,
-                    outputTokens = raw.outputTokens,
-                    status = "success",
-                    errorMessage = null
-                )
+                saveServerUsage(outcome.data.done.usageUid, outcome.data.done.usage)
                 AppResult.Success(outcome.data.data)
             }
             is AppResult.Error -> outcome
         }
 
     /**
-     * Gọi `AiGateway` (DeepSeek ⇒ lỗi chuyển ChatGPT) trong giới hạn thời gian tổng.
-     * Chỉ ghi `ai_usage_logs` cho các lần THẤT BẠI; lần thành công do hàm gọi tự ghi
-     * (để bộ câu hỏi sinh nhiều lô song song chỉ tính 1 lượt quota).
+     * Gọi `AiGateway` (⇒ server) trong giới hạn thời gian tổng. Server tự ghi log mọi lần gọi (cả lỗi);
+     * hàm gọi tự lưu log thành công về Room (để bộ câu hỏi nhiều lô chỉ lưu 1 dòng).
      */
     private suspend fun <T> callGateway(
         feature: String,
         request: AiRequestDto,
+        groupUid: String? = null,
         onDelta: (suspend (String) -> Unit)? = null,
         onRestart: (suspend () -> Unit)? = null,
-        vision: Boolean = false,
         parser: (String) -> T
-    ): AppResult<AiParsedOutcome<T>> {
-        // 2 vị trí AI từ cấu hình server (`ai.primary_*`, `ai.fallback_*`); bản debug cho phép fallback sang BuildConfig (G4, G5, A6)
-        val read: suspend (String) -> String? = { configRepository.getString(it) }
-        val primary = AiSlotConfig.primaryChat(read, vision,
-            debugMainKey = if (BuildConfig.DEBUG) BuildConfig.DEEPSEEK_KEY_MAIN else "",
-            debugContentKey = if (BuildConfig.DEBUG) BuildConfig.DEEPSEEK_KEY_CONTENT else "")
-        val fallback = AiSlotConfig.fallbackChat(read, debugKey = if (BuildConfig.DEBUG) BuildConfig.OPENAI_API_KEY else "")
-
-        // Thời gian tổng PHẢI lớn hơn thời gian chờ DeepSeek + ChatGPT cộng lại, nếu không ChatGPT dự phòng
-        // không bao giờ kịp chạy (tổng nhỏ hơn thời gian chờ bậc đầu ⇒ không bao giờ tới bậc dự phòng).
-        return withTimeoutOrNull(TOTAL_AI_TIMEOUT_MS) {
-            aiGateway.executeWithFallback(
-                request = request,
-                primary = primary,
-                fallback = fallback,
-                onFailedAttempt = { provider, model, errMsg ->
-                    recordUsageLog(
-                        feature = feature,
-                        provider = provider,
-                        model = model,
-                        inputTokens = 0,
-                        outputTokens = 0,
-                        status = "error",
-                        errorMessage = errMsg
-                    )
-                },
-                onDelta = onDelta,
-                onRestart = onRestart,
-                parser = parser
-            )
+    ): AppResult<AiParsedOutcome<T>> =
+        withTimeoutOrNull(TOTAL_AI_TIMEOUT_MS) {
+            aiGateway.execute(feature, request, groupUid, onDelta, onRestart, parser)
         } ?: AppResult.Error(code = ErrorCode.AI_UNAVAILABLE, message = AI_UNAVAILABLE_MESSAGE)
-    }
 
-    private suspend fun recordUsageLog(
-        feature: String,
-        provider: String,
-        model: String,
-        inputTokens: Int,
-        outputTokens: Int,
-        status: String,
-        errorMessage: String?
-    ) {
-        val now = System.currentTimeMillis()
-        android.util.Log.i("AiUsage", "$feature · $provider/$model · $status · input=$inputTokens output=$outputTokens")
-        db.withTransaction {
-            val log = AiUsageLogEntity(
-                feature = feature,
-                provider = provider,
-                model = model,
-                inputTokens = inputTokens,
-                outputTokens = outputTokens,
-                status = status,
-                errorMessage = errorMessage,
-                createdAt = now
+    /**
+     * Lưu dòng `ai_usage_logs` SERVER đã ghi (đúng `uid`) ⇒ đếm quota trên máy ngay, không chờ pull.
+     * KHÔNG thêm Outbox: log là của server; pull sau thấy cùng `uid` ⇒ không trùng.
+     */
+    private suspend fun saveServerUsage(uid: String, usage: AiUsageLogDto) {
+        android.util.Log.i("AiUsage", "${usage.feature} · ${usage.provider}/${usage.model} · input=${usage.inputTokens} output=${usage.outputTokens}")
+        if (aiUsageDao.findByUid(uid) != null) return
+        aiUsageDao.insert(
+            AiUsageLogEntity(
+                uid = uid,
+                feature = usage.feature,
+                provider = usage.provider,
+                model = usage.model,
+                inputTokens = usage.inputTokens,
+                outputTokens = usage.outputTokens,
+                status = usage.status,
+                errorMessage = usage.errorMessage,
+                createdAt = runCatching { DateUtils.parseIso(usage.createdAt) }.getOrElse { System.currentTimeMillis() }
             )
-            aiUsageDao.insert(log)
-            outboxDao.enqueue(AppConstants.SyncEntity.AI_USAGE, log.uid, version = 1, now = now)
-        }
-        try { syncScheduler.enqueue() }
-        catch (error: kotlinx.coroutines.CancellationException) { throw error }
-        catch (_: Exception) {
-            // Log/Outbox đã commit: lỗi hẹn backup không được biến kết quả AI thành thất bại.
-            android.util.Log.w("AiRepository", "Đã lưu lượt AI; chưa hẹn được backup.")
-        }
+        )
     }
 
     private suspend fun loadAttachment(path: String?): Pair<ByteArray, String>? = withContext(Dispatchers.IO) {

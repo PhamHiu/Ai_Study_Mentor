@@ -56,7 +56,7 @@ public class AiUsageSyncHandler(
         var aiModel = (await settings.GetAiModelsAsync(ct)).FirstOrDefault(m => m.Provider == provider && m.Model == model);
         var cost = aiModel == null
             ? 0m
-            : feature == Helpers.AppConstants.AiFeature.ImageGeneration
+            : feature == Helpers.AppConstants.AiFeature.ImageGen
                 ? Math.Round(aiModel.PricePerRequest, 5) // API tạo ảnh: mỗi lần tạo = 1 đơn giá, không theo token
                 : Math.Round((inputTokens * aiModel.InputPricePer1M + outputTokens * aiModel.OutputPricePer1M) / 1_000_000m, 5);
 

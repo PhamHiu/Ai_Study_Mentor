@@ -15,6 +15,11 @@ public static class AppConstants
         public const string Forbidden = "FORBIDDEN";
         public const string ParentMissing = "PARENT_MISSING";
         public const string Server = "SERVER_ERROR";
+        // AI qua server (= app ErrorCode)
+        public const string QuotaExceeded = "QUOTA_EXCEEDED";
+        public const string AiUnavailable = "AI_UNAVAILABLE";
+        /// <summary>Nhà cung cấp AI trả 402: khóa hết tiền.</summary>
+        public const string PaymentRequired = "PAYMENT_REQUIRED";
     }
 
     // ── Đồng bộ (11, Mục 2.6) — giá trị GIỐNG HỆT app utils/AppConstants.kt (test S2-M1 tự so) ──
@@ -93,8 +98,27 @@ public static class AppConstants
     {
         public const string Chat = "chat"; public const string ImageExtract = "image_extract"; public const string Enhance = "enhance";
         public const string Game = "game"; public const string Practice = "practice"; public const string Insight = "insight";
-        public const string ImageGeneration = "image_generation";
-        public static readonly string[] All = [Chat, ImageExtract, Enhance, Game, Practice, Insight, ImageGeneration];
+        /// <summary>Tạo ảnh minh họa (<c>POST /ai/image</c>) — có log, không tính quota.</summary>
+        public const string ImageGen = "image_gen";
+        /// <summary>Gọi phụ (đặt tên hội thoại, gợi ý trọng tâm luyện tập) — có log, không tính quota.</summary>
+        public const string Assist = "assist";
+        public static readonly string[] All = [Chat, ImageExtract, Enhance, Game, Practice, Insight, ImageGen, Assist];
+        /// <summary>Tính năng gọi được qua <c>POST /ai/chat</c>.</summary>
+        public static readonly string[] Chatable = [Chat, ImageExtract, Enhance, Game, Practice, Insight, Assist];
+        /// <summary>Đếm lượt cho <c>quota.chat_per_day</c> (= app <c>CHAT_QUOTA_FEATURES</c>).</summary>
+        public static readonly string[] ChatQuota = [Chat, Enhance, Insight];
+        /// <summary>Đếm lượt cho <c>quota.game_per_day</c> (= app <c>GAME_QUOTA_FEATURES</c>).</summary>
+        public static readonly string[] GameQuota = [Game, Practice];
+    }
+
+    /// <summary>AI qua server (<c>POST /api/v1/ai/*</c>).</summary>
+    public static class AiProxy
+    {
+        public const string QuotaChatKey = "quota.chat_per_day";
+        public const string QuotaGameKey = "quota.game_per_day";
+        /// <summary>= app <c>Defaults.CHAT_PER_DAY</c> / <c>GAME_PER_DAY</c> (khi thiếu khóa cấu hình).</summary>
+        public const int DefaultChatPerDay = 30;
+        public const int DefaultGamePerDay = 10;
     }
     public static class FeedbackCategory
     {
@@ -137,7 +161,7 @@ public static class AppConstants
         public const string ConfigVersion = "config.version";
         /// <summary>Chỉ trả cho app các khóa có tiền tố này.</summary>
         public static readonly string[] AppPrefixes = ["quota.", "game.", "xp.", "ai.", "prompt.", "abuse."];
-        /// <summary>Vị trí AI — ghép <c>ai.&lt;vị trí&gt;_base_url</c> / <c>_api_key</c> từ <c>ai_models</c>.</summary>
+        /// <summary>Vị trí AI: <c>ai.&lt;vị trí&gt;_provider/_model</c> ⇒ dòng <c>ai_models</c> (base_url, khóa — chỉ server dùng).</summary>
         public static readonly string[] AiSlots = ["primary", "fallback", "image"];
     }
 }

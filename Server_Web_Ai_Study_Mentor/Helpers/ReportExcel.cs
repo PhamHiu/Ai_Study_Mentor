@@ -13,7 +13,8 @@ public static class ReportExcel
     {
         "chat" => "chat · hỏi đáp",
         "image_extract" => "image_extract · đọc ảnh",
-        "image_generation" => "image_generation · tạo ảnh",
+        "image_gen" => "image_gen · tạo ảnh",
+        "assist" => "assist · gọi phụ",
         "game" => "game · tạo game",
         "practice" => "practice · luyện tập",
         "enhance" => "enhance · giải thích",
