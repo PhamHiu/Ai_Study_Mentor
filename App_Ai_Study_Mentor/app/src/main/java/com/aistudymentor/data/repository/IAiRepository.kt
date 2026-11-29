@@ -13,7 +13,7 @@ import com.aistudymentor.utils.AppResult
  * - Chặn từ khóa không phù hợp (`abuse.blocked_keywords` — F45)
  * - Kiểm tra giới hạn lượt gọi trong ngày (`quota.chat_per_day`, `quota.game_per_day`)
  * - Nạp cấp học & phong cách giải thích từ hồ sơ học sinh
- * - Gọi `AiGateway` (Gemini ⇒ lỗi chuyển sang OpenAI)
+ * - Gọi `AiGateway` ⇒ server (`POST /api/v1/ai/chat`; server chọn model, chuyển dự phòng, ghi log)
  * - Ghi nhật ký `ai_usage_logs` + xếp hàng `outbox` (`ai_usage`)
  *
  * Người dùng:
@@ -44,8 +44,8 @@ interface IAiRepository {
         /** Ghi chú trình bày theo loại câu hỏi (AnswerStylePolicy); `null` ⇒ không thêm hướng dẫn. */
         answerPolicyNote: String? = null,
         /**
-         * `true` ⇒ gọi bằng "AI số 3" (khóa `DEEPSEEK_KEY_CONTENT`) thay cho khóa chat chính.
-         * Khóa này có hạn mức riêng, ít nghẽn hơn nên phản hồi nhanh hơn — dùng cho phần giải thích Luyện tập.
+         * Không còn tác dụng từ khi AI đi qua server (server chọn model theo vị trí AI; trước đây: khóa "AI số 3"
+         * `DEEPSEEK_KEY_CONTENT`). Giữ tham số để nơi gọi không phải đổi.
          */
         useContentModel: Boolean = false
     ): AppResult<AiAnswerDto>

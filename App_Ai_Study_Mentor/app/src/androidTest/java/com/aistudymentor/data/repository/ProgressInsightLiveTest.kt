@@ -6,7 +6,6 @@ import com.aistudymentor.BuildConfig
 import com.aistudymentor.data.local.AppDatabase
 import com.aistudymentor.data.local.entity.*
 import com.aistudymentor.data.remote.integration.ai.*
-import com.aistudymentor.sync.SyncScheduler
 import com.aistudymentor.usecase.progress.*
 import com.aistudymentor.utils.*
 import kotlinx.coroutines.runBlocking
@@ -25,9 +24,7 @@ class ProgressInsightLiveTest {
             InstrumentationRegistry.getArguments().getString("f32_live") == "true")
         assertEquals("Chạy bản riêng bằng -Pf32Verification=true, không dùng app chính.",
             "com.aistudymentor.f32check", BuildConfig.APPLICATION_ID)
-        assertTrue("F32_CONFIG_MISSING: chưa có cấu hình AI debug; không coi là live test đã đạt.",
-            BuildConfig.DEEPSEEK_KEY_MAIN.isNotBlank() || BuildConfig.DEEPSEEK_KEY_CONTENT.isNotBlank() ||
-                BuildConfig.OPENAI_API_KEY.isNotBlank())
+        // AI qua server: cần server chạy ở API_BASE_URL + khóa AI đã nhập ở Web Admin /AiConfig (app không còn giữ khóa)
         println("F32_LIVE_PREFLIGHT configured=true isolated=true")
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
@@ -41,13 +38,12 @@ class ProgressInsightLiveTest {
                 sender = "user", content = "Câu hỏi kiểm thử", createdAt = now))
             val client = OkHttpClient.Builder().readTimeout(60, TimeUnit.SECONDS).build()
             val pdf = PdfRasterizer(context)
-            val openAi = OpenAiProvider(client, AppJson, pdf)
+            val server = ServerAiClient(client, AppJson, BuildConfig.API_BASE_URL)
             val ocr = OnDeviceOcr()
             val ai = AiRepositoryImpl(
-                db, AiGateway(DeepSeekProvider(openAi), openAi, AiProviderHealth(context)),
-                db.aiUsageDao(), db.profileDao(), db.conversationDao(), ocr, pdf,
-                AttachmentContentExtractor(context, ocr, pdf), OnDeviceTranslator(), ImageGenClient(),
-                db.outboxDao(), ConfigRepositoryImpl(db.configDao()), SyncScheduler(context), AppJson)
+                AiGateway(server, pdf), db.aiUsageDao(), db.profileDao(), db.conversationDao(), ocr, pdf,
+                AttachmentContentExtractor(context, ocr, pdf), OnDeviceTranslator(), server,
+                ConfigRepositoryImpl(db.configDao()), AppJson)
             val cache = ProgressInsightRepositoryImpl(db, progressFiles(db))
             val result = GetInsightsUseCase(ProgressRepositoryImpl(db, progressFiles(db)), ai, Clock.systemUTC(), cache) { true }(ProgressPeriod.ALL)
             if (result is AppResult.Error) {

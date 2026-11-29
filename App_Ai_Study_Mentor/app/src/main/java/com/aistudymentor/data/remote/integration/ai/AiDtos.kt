@@ -4,10 +4,10 @@ import com.aistudymentor.utils.AppConstants
 import kotlinx.serialization.Serializable
 
 /**
- * Các DTO dùng cho tầng gọi AI trực tiếp (06, Mục 4.1 — `data/remote/integration/ai/AiDtos.kt`).
+ * Các DTO dùng cho tầng gọi AI (06, Mục 4.1 — `data/remote/integration/ai/AiDtos.kt`). AI đi qua server: xem `ServerAiClient`.
  */
 
-/** Yêu cầu gửi tới một nhà cung cấp AI (`DeepSeekProvider` / `OpenAiProvider`). */
+/** Yêu cầu gọi AI (do `AiRepositoryImpl` dựng; `AiGateway` đổi sang `AiChatRequestDto` gửi server). */
 data class AiRequestDto(
     val systemPrompt: String,
     val userPrompt: String,
@@ -17,19 +17,7 @@ data class AiRequestDto(
     /** Trần số token đầu ra (rút ngắn thời gian chờ); `null` = mặc định của nhà cung cấp. */
     val maxOutputTokens: Int? = null,
     /** Câu hỏi thô (không kèm tóm tắt) — để agent Koog nạp riêng và nén lịch sử. */
-    val rawQuestion: String? = null,
-    /** `true` ⇒ yêu cầu model DeepSeek KHÔNG "suy nghĩ" trước khi trả lời (nhanh hơn ~28%, đã kiểm 8/8 bài đúng). ChatGPT dự phòng bỏ qua cờ này. */
-    val disableThinking: Boolean = false
-)
-
-/** Kết quả thô trả về từ nhà cung cấp AI kèm số token để ghi `ai_usage_logs`. */
-data class AiResultDto(
-    val rawText: String,
-    /** `deepseek` | `openai` */
-    val provider: String,
-    val model: String,
-    val inputTokens: Int = 0,
-    val outputTokens: Int = 0
+    val rawQuestion: String? = null
 )
 
 /**

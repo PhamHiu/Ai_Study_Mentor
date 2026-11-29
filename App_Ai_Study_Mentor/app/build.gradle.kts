@@ -50,12 +50,7 @@ android {
         debug {
             // Emulator gọi backend chạy trên máy (Server_Web_Ai_Study_Mentor: http://localhost:5231)
             buildConfigField("String", "API_BASE_URL", localProp("API_BASE_URL", "http://10.0.2.2:5231/"))
-            // Chỉ bản debug được đọc khóa AI từ local.properties để chạy khi chưa có server (G5)
-            buildConfigField("String", "DEEPSEEK_KEY_MAIN", localProp("DEEPSEEK_KEY_MAIN"))
-            buildConfigField("String", "DEEPSEEK_KEY_CONTENT", localProp("DEEPSEEK_KEY_CONTENT"))
-            buildConfigField("String", "OPENAI_API_KEY", localProp("OPENAI_API_KEY"))
-            buildConfigField("String", "IMAGE_API_KEY", localProp("IMAGE_API_KEY"))
-            buildConfigField("String", "IMAGE_MODEL", localProp("IMAGE_MODEL", "bh5/gemini-3.1-flash-lite-image"))
+            // AI đi qua server (document/project_structure/12): app KHÔNG giữ khóa AI ở bất kỳ bản nào
             // DỮ LIỆU GIẢ (chỉ bản debug): true = đăng nhập giả luôn thành công + bơm dữ liệu mẫu vào Room
             // (src/debug/java/com/aistudymentor/fakedata/). false = đăng nhập Supabase thật. Mọi code xử lý vẫn là code thật.
             // D/F35: opt-in cho bản kiểm tra riêng, không thay package/dữ liệu app thường.
@@ -66,36 +61,17 @@ android {
             buildConfigField("Boolean", "USE_FAKE_DATA",
                 if (verifyF35 || verifyF32) "true" else localProps.getProperty("USE_FAKE_DATA") ?: "true")
             if (verifyF32) {
-                // Chỉ in đường dẫn/trạng thái; không in giá trị khóa từ file riêng.
-                val configFile = rootProject.file("local.properties")
-                val deepSeekConfigured = !localProps.getProperty("DEEPSEEK_KEY_MAIN").isNullOrBlank() ||
-                    !localProps.getProperty("DEEPSEEK_KEY_CONTENT").isNullOrBlank()
-                val openAiConfigured = !localProps.getProperty("OPENAI_API_KEY").isNullOrBlank()
-                logger.lifecycle("F32_CONFIG file={} exists={} deepseek={} openai={}",
-                    configFile.absolutePath, configFile.isFile, deepSeekConfigured, openAiConfigured)
-                check(deepSeekConfigured || openAiConfigured) {
-                    "F32_CONFIG_MISSING: lưu DEEPSEEK_KEY_MAIN/DEEPSEEK_KEY_CONTENT hoặc OPENAI_API_KEY vào file riêng; không commit khóa."
-                }
+                // AI qua server: không cần khóa AI trên máy, chỉ cần server chạy ở API_BASE_URL
                 applicationIdSuffix = ".f32check"
             }
             if (verifyF35) {
                 applicationIdSuffix = ".f35check"
-                // Kiểm tra phần thưởng offline; bản này không chứa khóa AI.
-                buildConfigField("String", "GEMINI_API_KEY", "\"\"")
-                buildConfigField("String", "OPENAI_API_KEY", "\"\"")
-                buildConfigField("String", "DEEPSEEK_KEY_MAIN", "\"\"")
-                buildConfigField("String", "DEEPSEEK_KEY_CONTENT", "\"\"")
-                buildConfigField("String", "IMAGE_API_KEY", "\"\"")
+                // Kiểm tra phần thưởng offline (app không còn khóa AI nào).
             }
         }
         release {
             buildConfigField("String", "API_BASE_URL", localProp("API_BASE_URL_RELEASE", "https://api.aistudymentor.example/"))
-            // Bản release KHÔNG chứa khóa AI — lấy từ cấu hình server (A6)
-            buildConfigField("String", "DEEPSEEK_KEY_MAIN", "\"\"")
-            buildConfigField("String", "DEEPSEEK_KEY_CONTENT", "\"\"")
-            buildConfigField("String", "OPENAI_API_KEY", "\"\"")
-            buildConfigField("String", "IMAGE_API_KEY", "\"\"")
-            buildConfigField("String", "IMAGE_MODEL", localProp("IMAGE_MODEL", "bh5/gemini-3.1-flash-lite-image"))
+            // AI qua server: bản release không chứa khóa AI (document/project_structure/12)
             buildConfigField("Boolean", "USE_FAKE_DATA", "false")   // bản release không có dữ liệu giả
             // R8 — rule ở src/main/keepRules/rules.keep
             optimization {

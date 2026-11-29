@@ -22,6 +22,7 @@ import com.aistudymentor.data.remote.integration.fcm.FcmTokenSource
 import com.aistudymentor.data.remote.integration.fcm.FirebaseFcmTokenSource
 import com.aistudymentor.data.remote.integration.storage.StorageClient
 import com.aistudymentor.data.remote.integration.AuthInterceptor
+import com.aistudymentor.data.remote.integration.ai.ServerAiClient
 import com.aistudymentor.data.remote.integration.SecureSessionManager
 import com.aistudymentor.data.repository.AuthRepositoryImpl
 import io.github.jan.supabase.auth.FlowType
@@ -42,8 +43,6 @@ import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
-import java.util.concurrent.TimeUnit
-import javax.inject.Named
 import javax.inject.Singleton
 
 /**
@@ -84,10 +83,9 @@ object AppModule {
         }
         .build()
 
-    @Provides @Singleton @Named("ai")                 // client gọi AI: KHÔNG gắn token Supabase (G2)
-    fun provideAiOkHttp(): OkHttpClient = OkHttpClient.Builder()
-        .readTimeout(60, TimeUnit.SECONDS)            // AI có thể trả lời chậm
-        .build()
+    @Provides @Singleton                              // AI đi QUA SERVER: dùng client có token Supabase (document/project_structure/12)
+    fun provideServerAiClient(client: OkHttpClient, json: Json): ServerAiClient =
+        ServerAiClient(client, json, BuildConfig.API_BASE_URL)
 
     @Provides @Singleton
     fun provideRetrofit(client: OkHttpClient, json: Json): Retrofit = Retrofit.Builder()
