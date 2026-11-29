@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Protocols;
@@ -19,6 +20,7 @@ using Server_Web_Ai_Study_Mentor.MentorDB;
 using Server_Web_Ai_Study_Mentor.Repositories;
 using Server_Web_Ai_Study_Mentor.Interfaces.Sync;
 using Server_Web_Ai_Study_Mentor.Services;
+using Server_Web_Ai_Study_Mentor.Services.Ai;
 using Server_Web_Ai_Study_Mentor.Services.Sync;
 using Server_Web_Ai_Study_Mentor.Services.Sync.Handlers;
 
@@ -125,6 +127,18 @@ namespace Server_Web_Ai_Study_Mentor
             builder.Services.AddSingleton<IPushSender, FcmPushSender>(); // khởi tạo Firebase 1 lần
             builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
             builder.Services.AddScoped<INotificationService, NotificationService>();
+
+            // ===== AI qua server (document/project_structure/12): khóa AI mã hóa bằng Data Protection, chỉ server cầm =====
+            // DataProtection:KeysPath (tùy chọn) = thư mục giữ bộ khóa giải mã ai_models.api_key — mất thư mục ⇒ Admin nhập lại khóa AI.
+            var dataProtection = builder.Services.AddDataProtection().SetApplicationName("AiStudyMentor");
+            if (builder.Configuration["DataProtection:KeysPath"] is { Length: > 0 } keysPath)
+                dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+            builder.Services.AddSingleton<AiKeyProtector>();
+            builder.Services.AddSingleton<AiProviderHealth>();
+            builder.Services.AddHttpClient<IAiClient, OpenAiCompatibleClient>(c => c.Timeout = Timeout.InfiniteTimeSpan);
+            builder.Services.AddScoped<IAiUsageRepository, AiUsageRepository>();
+            builder.Services.AddScoped<IAiProxyService, AiProxyService>();
+            builder.Services.AddScoped<IAiConfigService, AiConfigService>();   // Web Admin /AiConfig
 
             // ===== Hangfire: lưu job trong PostgreSQL (schema "hangfire"). Chưa có chuỗi kết nối ⇒ không bật =====
             var dbConnection = builder.Configuration.GetConnectionString("SupabaseDb");

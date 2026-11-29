@@ -124,13 +124,16 @@ public class M1_ConstantsTests
     }
 
     [Fact]
-    public void ConfigKeyApp_CoDu12KhoaViTriAi()
+    public void ConfigKeyApp_ChiCoProviderModelViTriAi()
     {
-        // GET /config trả ai.<vị trí>_provider/_base_url/_model/_api_key (SettingService) ⇒ app phải đọc đúng tên (GHI NHỚ #9)
+        // SA-M6 (29/11, AI qua server): /config chỉ trả ai.<vị trí>_provider/_model; app không còn đọc base_url / khóa AI
         var appKeys = Kt("ConfigKey").Consts.Values.ToHashSet();
-        var serverKeys = C.SettingKeys.AiSlots.SelectMany(slot =>
-            new[] { "provider", "base_url", "model", "api_key" }.Select(f => $"ai.{slot}_{f}"));
-
-        Assert.All(serverKeys, k => Assert.True(appKeys.Contains(k), $"app ConfigKey thiếu '{k}'"));
+        foreach (var slot in C.SettingKeys.AiSlots)
+        {
+            Assert.Contains($"ai.{slot}_provider", appKeys);
+            Assert.Contains($"ai.{slot}_model", appKeys);
+            Assert.DoesNotContain($"ai.{slot}_base_url", appKeys);
+            Assert.DoesNotContain($"ai.{slot}_api_key", appKeys);
+        }
     }
 }

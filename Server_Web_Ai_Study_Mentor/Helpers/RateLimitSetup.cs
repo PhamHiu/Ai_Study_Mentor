@@ -25,10 +25,23 @@ public static class RateLimitSetup
     /// <summary>Limiter giống policy <see cref="SyncPolicy"/> — để test.</summary>
     public static PartitionedRateLimiter<HttpContext> CreateSyncLimiter() => PartitionedRateLimiter.Create<HttpContext, string>(SyncPartition);
 
+    /// <summary><c>/api/v1/ai/*</c>: 30 request / phút / user (1 lần sinh game = tới 6 lô song song + thử lại).</summary>
+    public const string AiPolicy = "ai";
+    public const int AiPermitPerMinute = 30;
+
+    public static RateLimitPartition<string> AiPartition(HttpContext context) =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.User.FindFirst(AppConstants.Claims.UserId)?.Value ?? "anonymous",
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = AiPermitPerMinute, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 });
+
+    /// <summary>Limiter giống policy <see cref="AiPolicy"/> — để test.</summary>
+    public static PartitionedRateLimiter<HttpContext> CreateAiLimiter() => PartitionedRateLimiter.Create<HttpContext, string>(AiPartition);
+
     public static IServiceCollection AddSyncRateLimiter(this IServiceCollection services) =>
         services.AddRateLimiter(o =>
         {
             o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             o.AddPolicy(SyncPolicy, SyncPartition);
+            o.AddPolicy(AiPolicy, AiPartition);
         });
 }
