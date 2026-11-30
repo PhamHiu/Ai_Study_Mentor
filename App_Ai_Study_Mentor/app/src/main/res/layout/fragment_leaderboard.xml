@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- F37: bảng xếp hạng tuần (toàn cầu, top 50). Hạng của tôi ghim ở cuối màn (prototype m-leaderboard). Cần mạng, không lưu Room. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/mentor_bg"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
+        style="@style/Widget.PartD.Toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="?attr/actionBarSize"
+        app:navigationIcon="@drawable/ic_arrow_back"
+        app:navigationContentDescription="@string/action_back">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical" android:orientation="vertical" android:paddingVertical="8dp">
+            <TextView style="@style/TextAppearance.PartD.Heading"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/leaderboard_title" android:accessibilityHeading="true" />
+            <TextView style="@style/TextAppearance.PartD.Small"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/leaderboard_subtitle" />
+        </LinearLayout>
+    </com.google.android.material.appbar.MaterialToolbar>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvLeaderboard"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="8dp" />
+
+        <include android:id="@+id/stateLoading" layout="@layout/view_state_loading" android:visibility="gone" />
+        <include android:id="@+id/stateEmpty" layout="@layout/view_state_empty" android:visibility="gone" />
+        <include android:id="@+id/stateError" layout="@layout/view_state_error" android:visibility="gone" />
+    </FrameLayout>
+
+    <!-- Hạng của tôi (kể cả ngoài top 50) -->
+    <include
+        android:id="@+id/myEntry"
+        layout="@layout/item_leaderboard"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginVertical="10dp"
+        android:visibility="gone" />
+</LinearLayout>

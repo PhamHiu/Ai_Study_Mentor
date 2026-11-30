@@ -66,6 +66,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         views.btnEditName.setOnClickListener { showRenameDialog(viewModel.displayName.value.orEmpty()) }
         collectWhenStarted(viewModel.message) { showToast(it) }
         views.btnRewards.setOnClickListener { findNavController().navigate(R.id.rewardFragment) }
+        views.btnLeaderboard.setOnClickListener { findNavController().navigate(R.id.leaderboardFragment) }   // F37
         views.btnNotifications.setOnClickListener { findNavController().navigate(R.id.notificationFragment) }   // A4
         views.btnOpenChat.setOnClickListener { findNavController().navigate(R.id.action_home_to_chat) }
 
