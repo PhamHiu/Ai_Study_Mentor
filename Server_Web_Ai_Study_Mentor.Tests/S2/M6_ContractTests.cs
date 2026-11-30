@@ -58,7 +58,9 @@ public class M6_ContractTests
     ];
 
     /// <summary>J3 — field server trả thêm mà app bỏ qua được. Hiện: không có.</summary>
-    private static readonly HashSet<(Type, string)> ServerExtraAllowed = [];
+    // keyRef / quotaGroup: ghi bởi AI proxy để kiểm toán và gộp quota; app không đọc (bỏ qua field lạ) — PR #74
+    private static readonly HashSet<(Type, string)> ServerExtraAllowed =
+        [(typeof(AiUsageLogDto), "keyRef"), (typeof(AiUsageLogDto), "quotaGroup")];
 
     /// <summary>
     /// Field app luôn gửi (không null) nhưng server để nullable CHỈ để tự trả 400 khi thiếu — không ảnh hưởng JSON app đọc.

@@ -70,7 +70,8 @@ public class M3_RecordDtoTests
     [Fact, Trait("Module", "S2-M3"), Trait("Task", "S2-M3-T1")]
     public void AiUsageLog_GhiJson() =>
         AssertKeys(TestJson.SerializeToNode(new AiUsageLogDto("chat", "vilao", "m", "success", T, 10, 20, null)),
-            "feature", "provider", "model", "inputTokens", "outputTokens", "status", "errorMessage", "createdAt");
+            "feature", "provider", "model", "inputTokens", "outputTokens", "status", "errorMessage", "createdAt",
+            "keyRef", "quotaGroup");
 
     [Fact, Trait("Module", "S2-M3"), Trait("Task", "S2-M3-T1")]
     public void UserReward_DocToiThieu()

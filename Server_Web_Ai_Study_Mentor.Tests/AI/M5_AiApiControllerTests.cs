@@ -89,7 +89,7 @@ public class M5_AiApiControllerTests
             "event: delta\ndata: {\"text\":\"Xin \"}\n\n" +
             "event: restart\ndata: {}\n\n" +
             "event: delta\ndata: {\"text\":\"chào\"}\n\n" +
-            "event: done\ndata: {\"text\":\"chào\",\"usageUid\":\"u-1\",\"usage\":{\"feature\":\"chat\",\"provider\":\"deepseek\",\"model\":\"m\",\"status\":\"success\",\"createdAt\":\"2026-11-29T00:00:00.0000000Z\",\"inputTokens\":1,\"outputTokens\":2,\"errorMessage\":null}}\n\n",
+            "event: done\ndata: {\"text\":\"chào\",\"usageUid\":\"u-1\",\"usage\":{\"feature\":\"chat\",\"provider\":\"deepseek\",\"model\":\"m\",\"status\":\"success\",\"createdAt\":\"2026-11-29T00:00:00.0000000Z\",\"inputTokens\":1,\"outputTokens\":2,\"errorMessage\":null,\"keyRef\":null,\"quotaGroup\":null}}\n\n",
             BodyOf(http));
     }
 

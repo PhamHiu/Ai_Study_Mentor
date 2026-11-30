@@ -121,6 +121,22 @@ data: {"text":"Xin chào","usageUid":"u-1","usage":$usage}
     }
 
     @Test
+    fun matMang_KhongLoChiTietKyThuat() = runBlocking {
+        val res = client(fail = IOException("Failed to connect to /10.0.2.2:5235")).chat(AiChatRequestDto(feature = "chat", userPrompt = "U"), {}, {})
+
+        assertEquals(ServerAiClient.NETWORK_MESSAGE, (res as AppResult.Error).message)
+    }
+
+    @Test
+    fun duLieuHong_KhongHienJsonTho() = runBlocking {
+        val res = client(response = sse("done" to """{"text": 1, broken""")).chat(AiChatRequestDto(feature = "chat", userPrompt = "U"), {}, {})
+
+        val msg = (res as AppResult.Error).message
+        assertEquals(ServerAiClient.UNREADABLE_MESSAGE, msg)
+        assertFalse(msg.contains("{"))
+    }
+
+    @Test
     fun anh_TraUrlVaUsage() = runBlocking {
         val res = client(200, "application/json", """{"success":true,"data":{"url":"https://img/a.png","usageUid":"u-2","usage":$usage}}""")
             .image("con mèo")
