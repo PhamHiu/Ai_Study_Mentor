@@ -25,6 +25,7 @@ import com.aistudymentor.data.remote.integration.ai.AiQuestionDto
 import com.aistudymentor.sync.SyncScheduler
 import com.aistudymentor.utils.AppConstants
 import com.aistudymentor.utils.AppResult
+import com.aistudymentor.utils.AttachmentSignature
 import com.aistudymentor.utils.ConversationTopic
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -197,6 +198,16 @@ class ChatRepositoryImpl internal constructor(
                 if (declaredSize < 0L) declaredSize = measureUriSize(uri)
                 if (declaredSize > AppConstants.Upload.MAX_BYTES) {
                     return@withContext fileTooLarge(displayName, declaredSize)
+                }
+
+                // MIME chỉ đoán theo đuôi tệp ⇒ đối chiếu chữ ký đầu tệp để chặn tệp đổi đuôi (DEF-05)
+                val header = ByteArray(AttachmentSignature.HEADER_BYTES)
+                val headerLength = resolver.openInputStream(uri)?.use { it.read(header) } ?: -1
+                if (headerLength <= 0 || !AttachmentSignature.matches(normalizedMime, header.copyOf(headerLength))) {
+                    return@withContext AppResult.Error(
+                        AppConstants.ErrorCode.VALIDATION,
+                        "Tệp \"$displayName\" không phải ảnh JPG, PNG hoặc PDF thật. Vui lòng chọn đúng tệp đề bài."
+                    )
                 }
 
                 val ext = if (normalizedMime.startsWith("image/")) "jpg" else extensionForMime(normalizedMime)
