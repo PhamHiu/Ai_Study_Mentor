@@ -2,7 +2,6 @@ package com.aistudymentor.ui.theme
 
 import android.content.res.Configuration
 import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
 import android.view.LayoutInflater
 import androidx.appcompat.view.ContextThemeWrapper
 import androidx.core.content.ContextCompat
@@ -57,7 +56,8 @@ class ThemePaletteTest {
                 val context = themed(theme, night)
                 val inflater = LayoutInflater.from(context)
                 val home = inflater.inflate(R.layout.fragment_home, null, false)
-                assertEquals(ThemeColors.getColor(context, R.color.surface), (home.background as ColorDrawable).color)
+                // Home is transparent so the shared bg_app image set by MainActivity shows through
+                assertNull(home.background)
                 for (layout in listOf(R.layout.fragment_history, R.layout.fragment_progress,
                     R.layout.item_reward_header, R.layout.item_reward, R.layout.fragment_chat,
                     R.layout.fragment_practice_play, R.layout.dialog_create_game,
