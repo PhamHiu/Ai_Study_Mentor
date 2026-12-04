@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- F37: bảng xếp hạng tuần (SDD D12: chỉ toàn cầu theo XP tuần, top 50 + hạng của tôi). -->
+<resources>
+    <string name="leaderboard_title">Bảng xếp hạng tuần</string>
+    <string name="leaderboard_short_title">Xếp hạng</string>
+    <string name="leaderboard_subtitle">Toàn cầu · XP từ thứ Hai đến Chủ nhật · top 50</string>
+    <string name="leaderboard_empty">Tuần này chưa có ai nhận XP. Hãy hỏi AI hoặc chơi game để lên bảng!</string>
+    <string name="leaderboard_no_name">Người học ẩn danh</string>
+    <string name="leaderboard_me">Bạn · %1$s</string>
+    <string name="leaderboard_level">Cấp %1$d</string>
+    <string name="leaderboard_xp">%1$s XP</string>
+</resources>

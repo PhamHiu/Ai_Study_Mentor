@@ -195,7 +195,11 @@
         android:id="@+id/rewardFragment"
         android:name="com.aistudymentor.ui.gamification.RewardFragment"
         android:label="@string/reward_title" />
-    <!-- ── gamification: leaderboard (giai đoạn có server) ── -->
+    <!-- ── gamification: leaderboard (F37, GET /leaderboard) ── -->
+    <fragment
+        android:id="@+id/leaderboardFragment"
+        android:name="com.aistudymentor.ui.gamification.LeaderboardFragment"
+        android:label="@string/leaderboard_title" />
     <!-- ── notification (A4) ── -->
     <fragment
         android:id="@+id/notificationFragment"
