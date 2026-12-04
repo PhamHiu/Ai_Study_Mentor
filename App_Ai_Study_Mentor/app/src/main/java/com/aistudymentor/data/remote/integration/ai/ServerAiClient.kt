@@ -76,10 +76,10 @@ class ServerAiClient(client: OkHttpClient, private val json: Json, baseUrl: Stri
             }
         } catch (ce: CancellationException) {
             throw ce
-        } catch (e: IOException) {
-            AppResult.Error(ErrorCode.NETWORK, "Không kết nối được máy chủ: ${e.message}")
-        } catch (e: Exception) {
-            AppResult.Error(ErrorCode.AI_UNAVAILABLE, "Máy chủ trả dữ liệu AI không đọc được: ${e.message}")
+        } catch (_: IOException) {
+            AppResult.Error(ErrorCode.NETWORK, NETWORK_MESSAGE)
+        } catch (_: Exception) {
+            AppResult.Error(ErrorCode.AI_UNAVAILABLE, UNREADABLE_MESSAGE)
         }
     }
 
@@ -96,10 +96,10 @@ class ServerAiClient(client: OkHttpClient, private val json: Json, baseUrl: Stri
             }
         } catch (ce: CancellationException) {
             throw ce
-        } catch (e: IOException) {
-            AppResult.Error(ErrorCode.NETWORK, "Không kết nối được máy chủ: ${e.message}")
-        } catch (e: Exception) {
-            AppResult.Error(ErrorCode.AI_UNAVAILABLE, "Tạo ảnh lỗi: ${e.message}")
+        } catch (_: IOException) {
+            AppResult.Error(ErrorCode.NETWORK, NETWORK_MESSAGE)
+        } catch (_: Exception) {
+            AppResult.Error(ErrorCode.AI_UNAVAILABLE, "Tạo ảnh chưa thành công, vui lòng thử lại.")
         }
     }
 
@@ -126,5 +126,8 @@ class ServerAiClient(client: OkHttpClient, private val json: Json, baseUrl: Stri
         private val JSON = "application/json; charset=utf-8".toMediaType()
         /** Server chờ tối đa 20 s / model rồi mới chuyển dự phòng ⇒ app chờ dài hơn. */
         const val STREAM_READ_TIMEOUT_S = 60L
+        // DEF-01: học sinh chỉ thấy câu dễ hiểu; chi tiết kỹ thuật đã có trong ai_usage_logs trên server
+        const val NETWORK_MESSAGE = "Không kết nối được máy chủ, kiểm tra mạng rồi thử lại."
+        const val UNREADABLE_MESSAGE = "Câu trả lời bị lỗi khi truyền về, vui lòng thử lại."
     }
 }

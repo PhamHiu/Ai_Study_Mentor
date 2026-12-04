@@ -126,13 +126,13 @@ public class M5_OtherModelTests
 
     [Fact]
     [Trait("Task", "S1-M5-T7")]
-    public void Model_Co18Bang()
+    public void Model_Co19Bang()
     {
         string[] expected =
         [
             "users", "conversations", "messages", "conversation_summary", "games", "quizzes", "questions",
             "quiz_attempts", "quiz_answers", "xp_ledger", "level_rewards", "user_level_rewards", "notifications",
-            "ai_usage_logs", "feedback", "app_settings", "ai_models", "sync_logs"
+            "ai_usage_logs", "feedback", "app_settings", "ai_models", "sync_logs", "audit_logs"
         ];
         Assert.Equal(expected.Order(), Model.GetEntityTypes().Select(t => t.GetTableName()!).Order());
     }

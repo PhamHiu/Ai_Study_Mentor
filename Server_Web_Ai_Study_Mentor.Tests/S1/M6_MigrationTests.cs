@@ -13,7 +13,7 @@ namespace Server_Web_Ai_Study_Mentor.Tests.S1;
 public class M6_MigrationTests(PostgresFixture fx)
 {
     [Fact]
-    public async Task Migration_ApVaoDbTrong_Co18Bang()
+    public async Task Migration_ApVaoDbTrong_Co19Bang()
     {
         await using var conn = await fx.Db.OpenConnectionAsync();
         await using var cmd = new NpgsqlCommand(
@@ -26,7 +26,7 @@ public class M6_MigrationTests(PostgresFixture fx)
         [
             "users", "conversations", "messages", "conversation_summary", "games", "quizzes", "questions",
             "quiz_attempts", "quiz_answers", "xp_ledger", "level_rewards", "user_level_rewards", "notifications",
-            "ai_usage_logs", "feedback", "app_settings", "ai_models", "sync_logs"
+            "ai_usage_logs", "feedback", "app_settings", "ai_models", "sync_logs", "audit_logs"
         ];
         Assert.Equal(expected.Order(), tables.Order());
     }
@@ -39,11 +39,11 @@ public class M6_MigrationTests(PostgresFixture fx)
     }
 
     [Fact]
-    public async Task Migration_Du2Migration_DaApHet()
+    public async Task Migration_Du5Migration_DaApHet()
     {
         await using var ctx = ModelFactory.CreateContext(fx.Db.ConnectionString);
         var names = ctx.Database.GetMigrations().Select(m => m[(m.IndexOf('_') + 1)..]).ToArray();
-        Assert.Equal(["InitUsers", "AddSyncTables"], names);
+        Assert.Equal(["InitUsers", "AddSyncTables", "AddModelPricePerRequest", "AddAuditLog", "AddUsageKeyRef"], names);
         Assert.Empty(await ctx.Database.GetPendingMigrationsAsync());
     }
 }
